@@ -10,7 +10,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 
 - **Borracha universal (Shift+E)** — O ícone e o cursor circular tracejado seguem o visual da borracha do lápis (E). Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
 - **Laser (L)** — O Laser usa o traço Gel do lápis por padrão. Selecione a ferramenta e clique no quadradinho ao lado do ícone para mudar a cor dos próximos traços sem alterar a cor do lápis. O rastro desaparece em cerca de dois segundos e fica fora do arquivo. O primeiro traço do lápis começa no centro da cruz, mesmo durante a abertura da barra. O lápis atualiza a prévia do traço em andamento sem redesenhar todo o histórico a cada movimento.
-- **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço e F enquadram a Tree.
+- **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço alterna entre enquadrar a Tree e voltar a 100% de zoom.
 - **Exportação** — PNG e PDF usam blocos em resolução 2×. Acima de 200 megapixels ou um milhão de pixels em um lado, o app pede autorização para reduzir a resolução. O PDF contém imagens e divide Trees grandes em páginas que podem cortar objetos. Guarde o JSON para edição.
 - **Edição** — Ctrl+C e Ctrl+V colam a imagem selecionada no cursor. No texto livre, ajuste a fonte, o negrito ou a cor sem perder o cursor ou o trecho selecionado. Abrir a paleta mantém o texto livre em edição, mesmo antes da primeira letra. Na paleta, passe o mouse pelas cores predefinidas ou recentes para ver a prévia e clique para aplicar. Para cores personalizadas, confirme o código hexadecimal com Enter ou cancele com Esc. Ao sair da prévia de uma fonte, o texto volta à fonte escolhida. Use a seta ao lado do tamanho para pré-visualizar e escolher entre 18 opções de 8 a 128 px. Para um valor personalizado de 8 a 512 px, digite o tamanho e confirme com Enter ou cancele com Esc. Clique com T para o texto livre crescer com o conteúdo ou arraste para definir a largura. O novo ícone de Link com seta preserva os vínculos existentes.
 - **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira é vermelha e os pontos da grade ganharam contraste.
@@ -176,7 +176,8 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 | 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
 | L | Laser temporário. |
 | Shift + E | Borracha universal. |
-| F ou Espaço | Enquadrar a Tree inteira. |
+| F | Enquadrar a Tree inteira. |
+| Espaço | Primeiro toque enquadra a Tree. O segundo volta a 100% de zoom. O ciclo se repete sem limite de tempo entre os toques. |
 | ← ↑ ↓ → | Navegar pelo quadro. Segure a seta para continuar ou use Shift para acelerar. |
 
 ## Formas e texto livre · v0.4

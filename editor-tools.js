@@ -246,6 +246,7 @@ function showShortcuts() {
   element(detailBody,'small','Shift acelera as setas e mantém proporções ao desenhar. Esc cancela a ação atual.');
 }
 libEl('shortcuts').onclick=showShortcuts;
+let spaceZoomProject = null;
 const pressedDirections=new Map();
 document.addEventListener('keyup',e=>{
   fastPan=e.shiftKey;
@@ -276,6 +277,15 @@ document.addEventListener('keydown',e=>{
   if(document.querySelector(':popover-open') && (panDirections.has(id)||key==='Espaço'))return;
   e.preventDefault();
   if(e.repeat)return;
+  if (id==='fit' && key==='Espaço') {
+    const projectId=activeProject?.id ?? "temporary";
+    if (spaceZoomProject===projectId) {
+      spaceZoomProject=null;
+      return commands.zoom[2]();
+    }
+    spaceZoomProject=projectId;
+    return fitView();
+  }
   if(!panDirections.has(id)) return commands[id][2]();
   pressedDirections.set(e.code||e.key,id);
   heldArrows.add(id);
