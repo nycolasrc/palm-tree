@@ -1421,8 +1421,6 @@ document.addEventListener('keydown', e => {
     if (kind) { armFigure(kind); return; }
   }
   if (key === 'delete' || key === 'backspace') deleteSelected();
-  if (e.ctrlKey && key === 'c') { e.preventDefault(); copySelected(); }
-  if (e.ctrlKey && key === 'v') { e.preventDefault(); pasteClipboard(); }
   if (e.ctrlKey && key === 'd') { e.preventDefault(); duplicateSelected(); }
   if (e.ctrlKey && key === 'b') { e.preventDefault(); document.getElementById('btn-bold').click(); }
   if (e.ctrlKey && key === 'z') {
@@ -2416,10 +2414,9 @@ document.getElementById('ctx-paste-clipboard').onclick = async () => {
       if (item.types.some(t => t.startsWith('image/'))) {
         const type = item.types.find(t => t.startsWith('image/'));
         const blob = await item.getType(type);
-        const url = URL.createObjectURL(blob);
         const r = canvasWrap.getBoundingClientRect();
         const w = screenToWorld(ctxMenuPos.x - r.left, ctxMenuPos.y - r.top);
-        addBgImage(url, w.x, w.y);
+        pasteImage(blob, w);
         return;
       }
       // Text from clipboard
@@ -2468,6 +2465,7 @@ const bgImagesLayer = document.getElementById('bg-images-layer');
 const imgPanel = document.getElementById('img-panel');
 
 function addBgImage(src, x, y, w, h) {
+  const projectId = activeProject?.id;
   if (!w || !h) {
     // Async path: load image to get natural dimensions, then mutate state
     const tmpImg = new Image();
@@ -2478,6 +2476,12 @@ function addBgImage(src, x, y, w, h) {
       let iw = natW, ih = natH;
       if (iw > maxDim) { ih = Math.round(ih * maxDim / iw); iw = maxDim; }
       if (ih > maxDim) { iw = Math.round(iw * maxDim / ih); ih = maxDim; }
+      if (activeProject?.id !== projectId) return;
+      if (x == null && y == null) {
+        const center = screenToWorld(canvasWrap.clientWidth / 2, canvasWrap.clientHeight / 2);
+        x = center.x - iw / 2;
+        y = center.y - ih / 2;
+      }
       // saveUndo and all state mutations happen together, atomically
       saveUndo();
       const id = 'img' + (bgImageCounter++);
@@ -3285,24 +3289,45 @@ document.getElementById('image-file-input').addEventListener('change', function(
   this.value = '';
 });
 
-// ─── Paste image from clipboard via Ctrl+V ───
-document.addEventListener('paste', async e => {
-  if (library.open) return;
-  const items = e.clipboardData ? e.clipboardData.items : [];
-  for (const item of items) {
-    if (item.type.startsWith('image/')) {
-      e.preventDefault();
-      const blob = item.getAsFile();
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const cx = canvasWrap.clientWidth / 2;
-        const cy = canvasWrap.clientHeight / 2;
-        const w = screenToWorld(cx, cy);
-        addBgImage(ev.target.result, w.x - 150, w.y - 100);
-      };
-      reader.readAsDataURL(blob);
-      return;
-    }
+// Let the browser deliver the actual clipboard data before choosing what to paste.
+const treeClipboardType = 'application/x-palm-tree-selection';
+function clipboardInEditor(e) {
+  return !library.open && !e.defaultPrevented && !e.target.isContentEditable &&
+    !e.target.closest('input,textarea,select,dialog');
+}
+
+document.addEventListener('copy', e => {
+  if (!clipboardInEditor(e) || !e.clipboardData) return;
+  const previous = clipboard;
+  copySelected();
+  if (previous === clipboard) return;
+  e.preventDefault();
+  // Mark internal copies so an older system image cannot override a new selection.
+  e.clipboardData.setData(treeClipboardType, 'selection');
+  e.clipboardData.setData('text/plain', clipboard.nodes.map(n => n.text || n.title).join('\n') || 'Palm Tree');
+});
+
+function pasteImage(blob, position) {
+  const projectId = activeProject?.id;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (library.open || activeProject?.id !== projectId) return;
+    addBgImage(reader.result, position?.x, position?.y);
+  };
+  reader.readAsDataURL(blob);
+}
+
+document.addEventListener('paste', e => {
+  if (library.open || e.defaultPrevented || !e.clipboardData ||
+      e.target.closest('input,textarea,select,dialog')) return;
+  const data = e.clipboardData;
+  const image = Array.from(data.files).find(file => file.type.startsWith('image/'));
+  if (image) {
+    e.preventDefault();
+    pasteImage(image);
+  } else if (clipboardInEditor(e) && clipboard && data.getData(treeClipboardType)) {
+    e.preventDefault();
+    pasteClipboard();
   }
 });
 function updateStatus() {

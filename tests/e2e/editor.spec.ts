@@ -99,3 +99,22 @@ test('vincula um nó existente e restaura o vínculo entre cópias',async({page}
     return PalmCore.incomingTrees(copies,target.id).length
   })()`)).toBe(1)
 })
+
+test('Ctrl+V insere imagem externa e preserva cópia interna', async ({page, context}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.mouse.click(110, 210)
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas')
+    canvas.getContext('2d')!.fillRect(0, 0, 100, 100)
+    const png = await new Promise<Blob>(resolve => canvas.toBlob(blob => resolve(blob!)))
+    await navigator.clipboard.write([new ClipboardItem({'image/png': png})])
+  })
+  const images = page.locator('.bg-image-el')
+  await page.keyboard.press('Control+v')
+  await expect(images).toHaveCount(1)
+  await page.keyboard.press('Control+c')
+  await page.keyboard.press('Control+v')
+  await expect(images).toHaveCount(2)
+  await page.keyboard.press('Control+z')
+  await expect(images).toHaveCount(1)
+})
