@@ -1,0 +1,17 @@
+#sheet{margin:auto;width:min(640px,94vw);max-height:90vh;overflow:auto;background:#22232d;color:#eee;border:1px solid #454858;border-radius:16px;padding:18px;font:13px Poppins,sans-serif}
+#sheet::backdrop{background:#090a1199}
+#sheet :is(header,footer,nav,label){display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#sheet header{justify-content:space-between;font-size:16px;margin-bottom:12px}
+#sheet footer{margin-top:14px;justify-content:flex-end}
+#sheet output{margin-right:auto;color:#ffd59d}
+#sheet p{font-size:12px;color:#c5c7da;margin:12px 0}
+#sheet :is(button,input,select){font:13px sans-serif;background:#303440;color:white;padding:6px;border:1px solid #555969;border-radius:6px}
+#sheet button{cursor:pointer}
+#sheet button:hover,#sheet [data-op=apply]{background:#357459}
+#sheet input[type=number]{width:60px}
+#sheet input[type=color]{padding:1px;width:32px}
+#sheet section{display:grid;overflow:auto;max-height:45vh}
+#sheet section input{min-width:0;width:100%;height:100%;border-radius:0;box-sizing:border-box}
+#sheet .marked{outline:2px solid #65dca2;outline-offset:-2px}
+.sheet-preview{position:absolute;inset:0;width:100%;height:100%;cursor:move}
+@media(prefers-reduced-motion:no-preference){#sheet[open]{animation:parts-in .18s ease-out}}

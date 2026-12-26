@@ -10,6 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="tables.css">
 </head>
 <body>
 
@@ -404,6 +405,7 @@
 <!-- STATUS BAR -->
 <nav id="dock" aria-label="Tree e navegação">
   <input id="tree-name" aria-label="Nome da Tree" title="Renomear Tree" maxlength="100" value="Palm Tree">
+  <button class="tb-btn" id="new-table" title="Nova tabela" aria-label="Nova tabela"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 8h16M2 12h16M8 8v9"/></svg></button>
   <button class="tb-btn" id="parts-open" title="Componentes e modelos" aria-label="Componentes e modelos" popovertarget="parts"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M2 2h6v6H2zM2 12h6v6H2zM12 12h6v6h-6zM15 1v8m-4-4h8"/></svg></button>
   <button class="tb-btn" id="precision-open" title="Precisão e guias" aria-label="Precisão e guias" aria-controls="precision-panel" aria-expanded="false"><svg viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 13 13 2l5 5L7 18zM6 9l2 2m1-5 2 2m1-5 2 2"/></svg></button>
   <button class="tb-btn" id="organize" aria-expanded="false" aria-controls="layers-panel" title="Camadas, grupos e frames" aria-label="Camadas, grupos e frames"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
@@ -573,8 +575,24 @@
 <script src="typography.js?v=0162"></script>
 <script src="vectors.js?v=0162"></script>
 <script src="creative.js?v=0162"></script>
-<script src="app.js?v=0170"></script>
-<script src="library.js?v=0162"></script>
+<dialog id="sheet">
+<header><strong>Tabela</strong><button data-op="csv">↓ CSV</button></header>
+<nav>
+<button data-op="row">+ Linha</button><button data-op="delrow">− Linha</button>
+<button data-op="col">+ Coluna</button><button data-op="delcol">− Coluna</button>
+<button data-op="merge">Mesclar</button><button data-op="split">Separar</button>
+<label>Fundo <input type="color"></label>
+<select aria-label="Alinhamento"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select>
+<label>Largura <input type="number" min="48" max="480"></label>
+<label>Altura <input type="number" min="28" max="240"></label>
+</nav>
+<p>Use Shift + clique para selecionar um intervalo. Cole dados do Excel com Ctrl + V.</p>
+<section></section>
+<footer><output role="status"></output><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
+</dialog>
+<script src="tables.js"></script>
+<script src="app.js?v=0171"></script>
+<script src="library.js?v=0171"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>
 <aside popover id="parts" aria-label="Componentes e modelos">

@@ -66,9 +66,12 @@ Na revisão 0.16.6, a frente fica lisa e os losangos continuam exclusivos do ver
 
 Entregue na v0.17.0 (84) — modelos locais com nome, miniatura, exclusão e inserção por clique ou arraste entre Trees. IDs novos, fios internos remapeados, Links preservados e fios externos descartados. O teste components.spec.ts verifica persistência, arraste, conexões e desfazer. Ainda falta integrar os modelos ao backup.
 
-Próxima etapa proposta para v0.17.1, sujeita a aprovação.
+Entregue na v0.17.1 (86) — testes em tests/e2e/tables.spec.ts cobrem histórico, colagem tabulada, download e persistência em modelos. Limite de 50 × 50, texto simples por célula.
 
 - Tabelas com edição de linhas e colunas, mesclagem, cores por célula, alinhamento, redimensionamento, colagem do Excel e exportação CSV (86).
+
+Próxima etapa proposta para v0.17.2, sujeita a aprovação.
+
 - Checklists em nós e notas com progresso automático (87), blocos de código, fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
 
 ## v0.18 · Navegação e mapas

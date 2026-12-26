@@ -2,7 +2,13 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.0 · Componentes
+## Estado atual · v0.17.1 · Tabelas
+
+Clique em **Nova tabela** (grade ao lado dos componentes). Dê dois cliques na tabela para editar. Selecione a primeira célula e use **Shift + clique** na última para formar um intervalo. Aplique cor de fundo, alinhamento ou mesclagem. Mesclar exibe o valor superior esquerdo e separar recupera os demais. Ajuste a largura da coluna e a altura da linha pelos campos numéricos. **Aplicar** registra a edição em uma etapa do histórico.
+
+Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas, sem fórmulas nem quebras de linha dentro de células. O CSV inclui todos os valores, inclusive os ocultos pela mesclagem, sem estilos. Valores que podem iniciar fórmulas recebem um apóstrofo de proteção. O editor e a renderização das tabelas ficam em tables.js e tables.css.
+
+### Componentes
 
 Selecione os objetos e clique no ícone de quadrados com **+** ao lado da régua. Dê um nome ao modelo e salve. Em qualquer Tree deste navegador, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
 
@@ -137,9 +143,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.1 aguardando aprovação
+## Próximos passos · v0.17.2 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta é a edição de tabelas. Checklists e demais ferramentas de produtividade seguem no roteiro. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui checklists em nós e notas com progresso automático. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -155,6 +161,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.1 | Tabelas editáveis, mesclagem, estilos, dimensões, colagem do Excel e CSV. |
 | 0.17.0 | Biblioteca local de modelos com miniaturas, arraste e cópias independentes. |
 | 0.16.6 | Frente lisa e verso com losangos nas cartas. |
 | 0.16.5 | Frente pontilhada e verso com losangos nas cartas. |

@@ -920,6 +920,7 @@ async function drawMiniature(canvas,state) {
     }
     for(const n of cards.filter(n=>n.layer===layer)) {
       ctx.save();poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
+      if(Sheets.valid(n.sheet)){Sheets.paint(ctx,n.sheet,n.x,n.y,n.w,n.h);ctx.restore();continue}
       if(n.figure!=='text') {
         const path=new Path2D();
         const icon=iconKinds.has(n.figure),units=icon?24:100;

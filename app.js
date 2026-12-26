@@ -501,6 +501,7 @@ function renderNode(id) {
 
   el.classList.toggle('selected', selectedNodeIds.has(id));
 
+  if (Sheets.valid(n.sheet)) Sheets.mount(el,n);
   if (n.portal) mountPortal(el,n);
   // Bind title/text edit
   const titleEl = el.querySelector('.node-title');
@@ -2328,6 +2329,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         return;
       }
 
+      if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh);
       if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
       // Node background
       ctx.fillStyle = n.color || '#282832';
