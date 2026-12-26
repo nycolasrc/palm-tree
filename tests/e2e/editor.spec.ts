@@ -849,3 +849,22 @@ test('formatação em lote preserva rótulos e desfaz em uma etapa',async ({page
   await expect(page.locator('.wire[stroke-dasharray]')).toHaveCount(0)
   expect(await page.evaluate('wires.map(w=>w.label)')).toEqual(['Fio 0','Fio 1','Fio 2'])
 })
+
+test('contador seleciona somente fios que passam pela área visível',async ({page})=>{
+  await page.evaluate(`{
+    const point=(x,y)=>{const p=screenToWorld(x,y);return createNode(p.x,p.y)}
+    const width=canvasWrap.clientWidth
+    addWire(point(100,150),'right',point(440,150),'left')
+    addWire(point(-500,250),'right',point(width+300,250),'left')
+    addWire(point(width+500,180),'right',point(width+900,180),'left')
+    addWire(point(-700,120),'right',point(120,-600),'left')
+    wires[3].route='line'
+    renderWires()
+  }`)
+  await page.locator('.wire').first().dispatchEvent('mousedown',{button:0})
+  await page.click('#wire-all')
+  expect(await page.evaluate('wires.map(w=>selectedWireIds.has(w.id))')).toEqual([true,true,false,false])
+  await page.evaluate('viewX-=canvasWrap.clientWidth+400; applyTransform()')
+  await page.click('#wire-all')
+  expect(await page.evaluate('wires.map(w=>selectedWireIds.has(w.id))')).toEqual([false,false,true,false])
+})

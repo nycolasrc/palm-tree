@@ -4255,9 +4255,34 @@ linkOptions.forEach(([key,value,title,d], i) => {
   };
   wireTools.append(quick);
 });
+function wireInViewport(w,view) {
+  const path=document.getElementById('w'+w.id);
+  if (!path || !visibleWire(w)) return false;
+  const box=path.getBoundingClientRect();
+  if (box.right<view.left || box.left>view.right || box.bottom<view.top || box.top>view.bottom) return false;
+  if (box.left>=view.left && box.right<=view.right && box.top>=view.top && box.bottom<=view.bottom) return true;
+
+  // A bounding box can overlap a corner even when the actual curve misses it.
+  // No point on a subpath is farther from its midpoint than half its length.
+  const matrix=path.getScreenCTM();
+  if (!matrix) return false;
+  function intersects(start,end) {
+    const mid=(start+end)/2;
+    const {x,y}=path.getPointAtLength(mid).matrixTransform(matrix);
+    const distance=Math.hypot(Math.max(view.left-x,0,x-view.right),Math.max(view.top-y,0,y-view.bottom));
+    if (distance===0) return true;
+    const radius=(end-mid)*viewScale;
+    if (distance>radius) return false;
+    if (radius<0.25) return true;
+    return intersects(start,mid) || intersects(mid,end);
+  }
+  return intersects(0,path.getTotalLength());
+}
 document.getElementById('wire-all').onclick=()=>{
+  const view=canvasWrap.getBoundingClientRect();
+  const inView=wires.filter(w=>wireInViewport(w,view));
   clearSelection();
-  for (const w of wires) if (visibleWire(w)) selectedWireIds.add(w.id);
+  for (const w of inView) selectedWireIds.add(w.id);
   renderWires();
   updateStatus();
 };
