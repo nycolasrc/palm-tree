@@ -1530,17 +1530,11 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 .alignment-options:popover-open { display:flex; }
 
 /* The checkerboard is a picker indicator only, never part of the Tree. */
-:is(.cp-swatch,#cp-preview)[data-value="transparent"], .transparent-option::before {
+:is(.cp-swatch,#cp-preview)[data-value="transparent"], .transparent-option {
   background: linear-gradient(135deg, transparent 45%, #e15264 46% 54%, transparent 55%),
     repeating-conic-gradient(#bbbcc6 0 25%, #f2f2fa 0 50%) 0 0 / 10px 10px !important;
 }
-.transparent-option {
-  display:inline-flex; align-items:center; justify-content:center; gap:7px;
-  color:var(--text); background:var(--bg3); border:1px solid var(--border2);
-  border-radius:6px; padding:5px 8px; cursor:pointer; font-size:12px; vertical-align:middle;
-}
-.transparent-option::before { content:""; width:16px; height:16px; border-radius:3px; }
-.transparent-option:hover, .transparent-option[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
-#cp-transparent { width:100%; margin-top:9px; }
+.transparent-option { padding:0; vertical-align:middle; }
+.transparent-option[aria-pressed="true"] { outline:1px solid var(--accent); outline-offset:1px; }
 #cp-popup { max-height:calc(100vh - 16px); overflow-y:auto; }
 #ink-edit .transparent-option { margin-inline:5px; }
