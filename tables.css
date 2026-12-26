@@ -65,3 +65,8 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .sheet-range{position:absolute;z-index:3;pointer-events:none;background:#65dca224;outline:2px solid #65dca2;outline-offset:-2px}
 .sheet-grip{position:absolute;left:10px;top:-22px;width:36px;height:24px;display:grid;place-items:center;border-radius:7px 7px 0 0;background:#363a47;color:#dde3ef;cursor:move;user-select:none;opacity:0;transition:opacity .15s}
 .node:is(:hover,.selected) .sheet-grip{opacity:1}
+
+#sheet details{color:#a8afbd;font-size:11px}
+#sheet summary{cursor:pointer;width:fit-content}
+#sheet summary:hover,#sheet details[open] summary{color:#82dfb8}
+#sheet details canvas{display:block;margin:10px auto;border-radius:6px;border:1px solid #454956;max-width:100%}

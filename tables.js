@@ -93,9 +93,32 @@ const Sheets=(()=>{
     cpSetSwatch('node-bg-color',p.color);
     cpSetSwatch('node-border-color',p.border||'#41434e');
   }
+  // Draw a temporary view without changing the Tree, undo stack or autosave.
+  let previewNode=null;
+  function preview(key,value){
+    if(value==null){
+      if(previewNode){
+        const n=previewNode;
+        previewNode=null;
+        redraw(document.getElementById(n.id)?.querySelector('.sheet-preview'),n);
+        if(live?.n===n)decorate(live.field,current());
+      }
+      return !!current();
+    }
+    if(!current())return false;
+    const n=live?.n||nodes[[...selectedNodeIds][0]],t=n.sheet;
+    const box=live&&(live.box||[live.a,live.b,live.a,live.b]);
+    const sheet={...t,rows:t.rows.map((row,i)=>row.map((v,j)=>
+      box&&!inside(box,i,j)?v:{...v,[key]:value}))};
+    previewNode=n;
+    redraw(document.getElementById(n.id).querySelector('.sheet-preview'),{...n,sheet});
+    if(live)decorate(live.field,appearance(sheet,sheet.rows[live.a][live.b],live.a));
+    return true;
+  }
   function format(patch,record=true){
     if(!current())return false;
     const n=live?.n||nodes[[...selectedNodeIds][0]];
+    previewNode=null;
     if(record)saveUndo();
     const cells=live?.box?selectedRows().flat():live?[live.v]:n.sheet.rows.flat();
     if(live&&patch.transform){
@@ -114,6 +137,7 @@ const Sheets=(()=>{
   const bar=document.querySelector('#cell-bar'), formula=bar.querySelector('input');
   let live=null;
   function finish(){
+    if(previewNode)preview(null,null);
     if(!live)return;
     live.overlay?.remove();
     live.field.remove();
@@ -332,6 +356,18 @@ const Sheets=(()=>{
       el.append(live.field);
     }
   }
+  const proof=dialog.querySelector('details'),sample=proof.querySelector('canvas');
+  function showSample(){
+    if(!proof.open||!dialog.open)return;
+    const w=target&&sum(target.sheet.w)===sum(s.w)?target.w:sum(s.w);
+    const h=target&&sum(target.sheet.h)===sum(s.h)?target.h:sum(s.h);
+    const scale=Math.min(1,(proof.clientWidth-4)/w,160/h);
+    sample.width=Math.ceil(w*scale*2);sample.height=Math.ceil(h*scale*2);
+    sample.style.width=w*scale+'px';
+    paint(sample.getContext('2d'),s,0,0,w*scale*2,h*scale*2,scale*2);
+  }
+  proof.ontoggle=showSample;
+  dialog.addEventListener('input',showSample);
   const entry=dialog.querySelector('#sheet-entry input');
   entry.oninput=()=>{
     s.rows[r][c].text=entry.value;
@@ -341,7 +377,7 @@ const Sheets=(()=>{
     target=n;
     s=n?structuredClone(n.sheet):{rows:Array.from({length:3},()=>Array.from({length:3},cell)),w:[162,162,162],h:[40,36,36],header:true,spans:[]};
     r=endR=i;c=endC=j;
-    draw();dialog.showModal();area.querySelector('.anchor').focus();
+    draw();dialog.showModal();showSample();area.querySelector('.anchor').focus();
   }
   function highlight(){
     msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
@@ -391,14 +427,21 @@ const Sheets=(()=>{
       };
       area.append(el);
     });
-    highlight();
+    highlight();showSample();
   }
   function style(key,value){
     const box=range();
     s.rows.forEach((row,i)=>row.forEach((v,j)=>{if(inside(box,i,j))v[key]=value}));
     draw();
   }
-  color.onchange=()=>style('bg',color.value);
+  color.oninput=()=>style('bg',color.value);
+  for(const control of [width,height])control.oninput=()=>{
+    if(!control.value||!control.checkValidity())return;
+    if(control===width)s.w[c]=+width.value;
+    else s.h[r]=+height.value;
+    area.style.gridTemplateColumns='34px '+s.w.map(v=>v+'px').join(' ');
+    area.style.gridTemplateRows='28px '+s.h.map(v=>v+'px').join(' ');
+  };
   align.onchange=()=>style('align',align.value);
   width.onchange=()=>{if(width.value&&width.checkValidity())s.w[c]=+width.value;draw()};
   height.onchange=()=>{if(height.value&&height.checkValidity())s.h[r]=+height.value;draw()};
@@ -497,5 +540,5 @@ const Sheets=(()=>{
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };
   document.querySelector('#new-table').onclick=()=>open(null);
-  return {valid,paint,mount,finish,current,format};
+  return {valid,paint,mount,finish,current,format,preview};
 })();

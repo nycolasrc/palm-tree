@@ -82,6 +82,8 @@ Correção de tabelas — estilo por célula ou tabela selecionada. O ResizeObse
 
 Seleção de intervalos no quadro por arraste, com cópia tabulada, formatação e limpeza de valores. A alça superior move a tabela.
 
+Prévia de tabelas — estilos temporários sobre uma cópia visual e miniatura recolhível no editor completo. O teste de prévia verifica que cancelar não altera o documento.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).

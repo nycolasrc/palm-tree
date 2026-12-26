@@ -1838,6 +1838,9 @@ for (const axis of alignmentAxes) {
     option.setAttribute('aria-label',label);
     option.value = value;
     option.innerHTML = '<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+    const previewKey=axis.key==='textAlign'?'align':axis.key;
+    option.onmouseenter=()=>Sheets.preview(previewKey,value);
+    option.onmouseleave=()=>Sheets.preview(previewKey,null);
     option.onclick = ()=>{
       menu.hidePopover();
       if(Sheets.format({[axis.key]:value}))return;
@@ -1874,6 +1877,7 @@ function applyTextProperty(key, value) {
 }
 // Preview without changing the saved dimensions or adding undo entries.
 function previewSize(size) {
+  if(Sheets.preview('fontSize',size))return;
   if (previewRich("fontSize",size)) return;
   for (const id of selectedNodeIds) {
     const n=nodes[id], el=document.getElementById(id);
@@ -2009,6 +2013,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
   });
 
   function applyPreview(f) {
+    if(Sheets.preview('fontFamily',f))return;
     if (previewRich("fontFamily",f)) return;
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction') return;
@@ -3976,11 +3981,16 @@ savedState = _snapshotNow();
 
   // Preview free text without changing the Tree or undo history.
   let pendingColor = null;
+  function sheetColorKey(){
+    return ({'font-color':'fontColor','node-bg-color':'bg','node-border-color':'border'})[currentTarget?.id];
+  }
   function editingFreeText() {
+    if(sheetColorKey()&&Sheets.current())return true;
     return currentTarget?.id==='font-color' && selectedNodeIds.size>0 &&
       (!!richSelection() || [...selectedNodeIds].every(id=>nodes[id]?.figure==='text'));
   }
   function previewTextColor(color) {
+    if(sheetColorKey()&&Sheets.preview(sheetColorKey(),color))return;
     if (!editingFreeText()) return;
     if (previewRich('fontColor',color)) return;
     for (const id of selectedNodeIds) {
