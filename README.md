@@ -17,6 +17,8 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 
 ### Controles do quadro
 
+**Conexões de imagens** — Passe o mouse sobre uma imagem desbloqueada ou selecione-a para ver os quatro pontos de conexão. Arraste de um ponto até o de outra imagem, nó ou forma. O fio acompanha a imagem ao mover, redimensionar ou recortar.
+
 **Cores** — Escolha o primeiro quadradinho da paleta (**Transparente**) para deixar sem cor o fundo, a borda, o cabeçalho, a barra ou o texto de um nó, o preenchimento e contorno de uma forma ou a tinta do lápis. O quadriculado indica transparência. Para voltar a exibir o conteúdo, selecione outra cor. O editor de traços também oferece essa opção. Na biblioteca, a opção transparente remove a etiqueta.
 
 Arraste para desenhar formas pequenas ou estreitas mesmo com zoom. O encaixe é suave perto da grade. Pressione ou solte Shift durante o arraste para alternar as proporções, mesmo com o mouse parado. Um clique simples mantém o tamanho padrão.

@@ -29,7 +29,8 @@ let isolated = null;
 
 const layerIndex = n => layers.findIndex(l => l.id === n.layer);
 const visibleNode = n => !!n && !layers[layerIndex(n)]?.hidden;
-const visibleWire = w => visibleNode(nodes[w.from]) && visibleNode(nodes[w.to]);
+const wireEndpoint = id => nodes[id] || bgImages.find(img=>img.id===id);
+const visibleWire = w => visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
 const sizeWatcher = new ResizeObserver(() => syncFrames());
 
 function styleLayer(n,el) {

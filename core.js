@@ -348,9 +348,10 @@ var PalmCore = (function(exports) {
       }
       for (const value of [n.w, n.h]) check(value == null || finite(value) && value > 0);
     }
+    const endpoints = /* @__PURE__ */ new Set([...Object.keys(nodes), ...state.bgImages.map((img) => img.id)]);
     for (const wire of wires) {
       check(typeof wire.from === "string" && typeof wire.to === "string");
-      check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
+      check(endpoints.has(wire.from) && endpoints.has(wire.to));
       check(wire.label == null || typeof wire.label === "string" && wire.label.length <= 40);
       register("wireIdCounter", wire.id);
     }

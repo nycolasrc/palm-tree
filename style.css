@@ -400,7 +400,7 @@
     align-items: center;
     justify-content: center;
   }
-  .node:hover .port { opacity: 1; }
+  .bg-image-el:is(:hover,.img-selected) .port, .node:hover .port { opacity: 1; }
   .port-dot {
     width: 8px;
     height: 8px;
@@ -740,6 +740,7 @@
     overflow: visible !important;
   }
   /* Hide the 4-corner resize balls while in crop mode */
+  .bg-image-el:is(.img-locked,.crop-mode) .port { display:none; }
   .bg-image-el.crop-mode .img-resize-handle {
     opacity: 0 !important;
     pointer-events: none !important;

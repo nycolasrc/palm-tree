@@ -804,7 +804,7 @@ async function drawMiniature(canvas,state) {
   const zoom=Math.min(2,432/(right-x),214/(bottom-y));
   ctx.translate(250-(right+x)*zoom/2,135-(bottom+y)*zoom/2);
   ctx.scale(zoom,zoom);
-  const byId=new Map(cards.map(n=>[n.id,n]));
+  const byId=new Map([...cards,...pictures].map(n=>[n.id,n]));
   ctx.strokeStyle='#8798b0';
   ctx.lineWidth=2/zoom;
   for(const w of state.wires) {

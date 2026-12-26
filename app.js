@@ -461,10 +461,7 @@ function renderNode(id) {
         style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>
-    <div class="port port-top" data-node="${id}" data-side="top"><div class="port-dot"></div></div>
-    <div class="port port-bottom" data-node="${id}" data-side="bottom"><div class="port-dot"></div></div>
-    <div class="port port-left" data-node="${id}" data-side="left"><div class="port-dot"></div></div>
-    <div class="port port-right" data-node="${id}" data-side="right"><div class="port-dot"></div></div>
+    ${portsHTML(id)}
     <div class="resize-handle resize-nw" data-resize="nw"></div>
     <div class="resize-handle resize-ne" data-resize="ne"></div>
     <div class="resize-handle resize-sw" data-resize="sw"></div>
@@ -602,8 +599,7 @@ function copySelected() {
     copiedNodes.push(JSON.parse(JSON.stringify(nodes[id])));
   });
 
-  // Copy wires that connect two copied nodes
-  const idSet = new Set([...selectedNodeIds]);
+  const idSet = new Set([...selectedNodeIds,...imagesToCopy.map(img=>img.id)]);
   const copiedWires = wires
     .filter(w => idSet.has(w.from) && idSet.has(w.to))
     .map(w => JSON.parse(JSON.stringify(w)));
@@ -653,12 +649,6 @@ function pasteClipboard(duplicate = false) {
     newIds.push(nid);
   });
 
-  // Paste wires between pasted nodes
-  clipboard.wires.forEach(w => {
-    const from = idMap[w.from], to = idMap[w.to];
-    if (from && to) wires.push({ ...w, id: wireIdCounter++, from, fromSide: w.fromSide, to, toSide: w.toSide });
-  });
-
   // Paste strokes
   clipboard.strokes.forEach(s => {
     const copy = JSON.parse(JSON.stringify(s));
@@ -680,7 +670,14 @@ function pasteClipboard(duplicate = false) {
     bgImages.at(-1).layer = activeLayer;
     copyMembership(ci,bgImages.at(-1),copies);
     renderBgImage(newImgId);
+    idMap[ci.id] = newImgId;
     pastedImageIds.push(newImgId);
+  });
+
+  // Paste wires after all endpoints have new IDs
+  clipboard.wires.forEach(w => {
+    const from = idMap[w.from], to = idMap[w.to];
+    if (from && to) wires.push({ ...w, id: wireIdCounter++, from, fromSide: w.fromSide, to, toSide: w.toSide });
   });
 
   // Select pasted nodes/wires/strokes
@@ -754,7 +751,9 @@ function removeSelection(frames) {
     const el = document.getElementById(id);
     if (el) el.remove();
   });
-  bgImages = bgImages.filter(i => !imagesToDelete.includes(i.id));
+  const removedImages = new Set(imagesToDelete);
+  wires = wires.filter(w=>!removedImages.has(w.from) && !removedImages.has(w.to));
+  bgImages = bgImages.filter(i => !removedImages.has(i.id));
   deselectBgImages();
   renderWires(); updateStatus();
 }
@@ -806,8 +805,13 @@ function clearSelection() {
 // ═══════════════════════════════════════════════
 //  WIRES
 // ═══════════════════════════════════════════════
+function portsHTML(id) {
+  return ['top','bottom','left','right'].map(side=>
+    `<div class="port port-${side}" data-node="${id}" data-side="${side}"><div class="port-dot"></div></div>`
+  ).join('');
+}
 function getPortPos(nodeId, side) {
-  const n = nodes[nodeId];
+  const n = wireEndpoint(nodeId);
   const el = document.getElementById(nodeId);
   if (!el || !n) return { x: 0, y: 0 };
 
@@ -886,8 +890,8 @@ function updateWires() { renderWires(); }
 
 // ─── Best side: pick the port that makes the straightest line ───
 function bestSide(fromId, toId) {
-  const a = nodes[fromId];
-  const b = nodes[toId];
+  const a = wireEndpoint(fromId);
+  const b = wireEndpoint(toId);
   if (!a || !b) return { fromSide: 'right', toSide: 'left' };
 
   return PalmCore.chooseSides(itemRect(a), itemRect(b));
@@ -917,6 +921,7 @@ function addWire(from, fromSide, to, toSide) {
   if (exists) return;
   saveUndo();
   wires.push({ id: wireIdCounter++, from, fromSide, to, toSide });
+  scheduleDraft();
   renderWires();
 }
 
@@ -1004,6 +1009,7 @@ function tryInsertNodeIntoWire(nodeId) {
 //  PORT CONNECTING
 // ═══════════════════════════════════════════════
 function onPortMouseDown(e) {
+  if (e.button !== 0 || cropImageId) return;
   e.stopPropagation();
   e.preventDefault();
   const port = e.currentTarget;
@@ -1302,9 +1308,8 @@ document.addEventListener('mouseup', e => {
     const SNAP = 40; // world-space pixels
     let bestNode = null, bestSideStr = null, bestDist = SNAP;
 
-    Object.values(nodes).forEach(n => {
-      if (!visibleNode(n)) return;
-      if (n.id === connectingFrom.nodeId) return;
+    [...Object.values(nodes), ...bgImages].forEach(n => {
+      if (!visibleNode(n) || n.locked || n.id === connectingFrom.nodeId) return;
       const el = document.getElementById(n.id);
       if (!el) return;
       const {w:nw,h:nh} = itemRect(n);
@@ -2717,6 +2722,8 @@ function renderBgImage(id) {
       <div class="img-resize-handle ir-se" data-corner="se" title="Arrastar: livre | Shift+Arrastar: proporcional"></div>
       <div class="img-lock-badge" title="Trancar/Destrancar imagem"></div>
     `;
+    el.insertAdjacentHTML('beforeend',portsHTML(id));
+    el.querySelectorAll('.port').forEach(port=>port.addEventListener('mousedown',onPortMouseDown));
     bgImagesLayer.appendChild(el);
     bindBgImageEvents(el, id);
     // Lock badge click — toggles lock directly on the image
@@ -3014,6 +3021,7 @@ document.addEventListener('mousemove', e => {
     }
     renderBgImage(selectedBgImageId);
   }
+  if ((bgImgDragging || bgImgResizing) && wires.length) updateWires();
 });
 
 document.addEventListener('mouseup', e => {
@@ -3415,6 +3423,7 @@ function _applyCrop() {
       obj.y   = elPos.y + savedR.y;
     }
     renderBgImage(savedId);
+    updateWires();
     scheduleDraft();
   };
   tmp.src = imgObj.originalSrc;
