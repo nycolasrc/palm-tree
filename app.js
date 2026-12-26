@@ -60,6 +60,7 @@ let _nodeResizeMoved = false;
 let resizeCorner = null; // 'nw' | 'ne' | 'sw' | 'se'
 let resizeStartX = 0, resizeStartY = 0;
 let resizeOrigX = 0, resizeOrigY = 0;
+let resizeOrigFontSize;
 let resizeOrigW = 0, resizeOrigH = 0;
 
 // ═══════════════════════════════════════════════
@@ -448,6 +449,7 @@ function renderNode(id) {
 
   // Bind resize handles
   el.querySelectorAll('.resize-handle').forEach(handle => {
+    if (n.figure === 'text') handle.title = 'Shift + arrastar para redimensionar a fonte';
     handle.addEventListener('mousedown', e => onResizeMouseDown(e, id, handle.dataset.resize));
   });
 }
@@ -514,6 +516,7 @@ function onResizeMouseDown(e, id, corner) {
   resizeStartY = e.clientY;
   const n = nodes[id];
   const el = document.getElementById(id);
+  resizeOrigFontSize = n.fontSize;
   resizeOrigX = n.x;
   resizeOrigY = n.y;
   resizeOrigW = el ? el.offsetWidth  : (n.w || 140);
@@ -1020,36 +1023,33 @@ document.addEventListener('mousemove', e => {
     _nodeResizeMoved = true;
     const dx = (e.clientX - resizeStartX) / viewScale / (nodes[resizeNodeId].factor || 1);
     const dy = (e.clientY - resizeStartY) / viewScale / (nodes[resizeNodeId].factor || 1);
-    const MIN_W = nodes[resizeNodeId].figure ? 40 : 100, MIN_H = 40;
-    let newX = resizeOrigX, newY = resizeOrigY;
-    let newW = resizeOrigW, newH = resizeOrigH;
-
-    if (resizeCorner === 'se') {
-      newW = Math.max(MIN_W, snap(resizeOrigW + dx));
-      newH = Math.max(MIN_H, resizeOrigH + dy);
-    } else if (resizeCorner === 'sw') {
-      const w = Math.max(MIN_W, snap(resizeOrigW - dx));
-      newX = resizeOrigX + resizeOrigW - w;
-      newW = w;
-      newH = Math.max(MIN_H, resizeOrigH + dy);
-    } else if (resizeCorner === 'ne') {
-      newW = Math.max(MIN_W, snap(resizeOrigW + dx));
-      const h = Math.max(MIN_H, resizeOrigH - dy);
-      newY = resizeOrigY + resizeOrigH - h;
-      newH = h;
-    } else if (resizeCorner === 'nw') {
-      const w = Math.max(MIN_W, snap(resizeOrigW - dx));
-      const h = Math.max(MIN_H, resizeOrigH - dy);
-      newX = resizeOrigX + resizeOrigW - w;
-      newY = resizeOrigY + resizeOrigH - h;
-      newW = w;
-      newH = h;
-    }
-
     const n = nodes[resizeNodeId];
     const el = document.getElementById(resizeNodeId);
-    newX = resizeOrigX + (newX-resizeOrigX)*(n.factor || 1);
-    newY = resizeOrigY + (newY-resizeOrigY)*(n.factor || 1);
+    const west = resizeCorner.includes('w'), north = resizeCorner.includes('n');
+    const dw = west ? -dx : dx, dh = north ? -dy : dy;
+    let newW = Math.max(n.figure ? 40 : 100, snap(resizeOrigW + dw));
+    let newH = Math.max(40, resizeOrigH + dh);
+
+    if (n.figure === 'text') {
+      const initial = resizeOrigFontSize || defaultText.fontSize;
+      let size = resizeOrigFontSize;
+      if (e.shiftKey) {
+        // Project the drag onto the original diagonal, independent of zoom.
+        const scale = 1 + (dw * resizeOrigW + dh * resizeOrigH) /
+          (resizeOrigW ** 2 + resizeOrigH ** 2);
+        size = Math.max(8, Math.min(512, Math.round(initial * scale)));
+        newW = Math.max(40, resizeOrigW * size / initial);
+        newH = Math.max(40, resizeOrigH * size / initial);
+      }
+      if (n.fontSize !== size) {
+        n.fontSize = size;
+        if (el) el.querySelector('.node-text').style.fontSize = (size || initial) + 'px';
+        syncTextControls(n);
+      }
+    }
+    const factor = n.factor || 1;
+    const newX = resizeOrigX + (west ? (resizeOrigW - newW) * factor : 0);
+    const newY = resizeOrigY + (north ? (resizeOrigH - newH) * factor : 0);
     n.x = newX; n.y = newY; n.w = newW; n.h = newH;
     if (el) {
       el.style.left   = newX + 'px';
