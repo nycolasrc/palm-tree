@@ -5,3 +5,5 @@ Por enquanto, concentre as alterações no editor web. O launcher fica para uma 
 A cada atualização solicitada, teste as mudanças, faça commit dos arquivos pertinentes e publique na main do repositório privado nycolasrc/palm-tree. Confirme o commit remoto antes de informar que a atualização foi publicada. Preserve o histórico remoto.
 
 Em cada atualização, verifique a prévia privada do editor no Cloud e inclua na resposta um link clicável para testar a versão atual no navegador.
+
+Ao alterar a interface, priorize o espaço de criação das Trees com controles compactos e opções secundárias recolhíveis.

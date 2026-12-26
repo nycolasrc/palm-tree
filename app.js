@@ -3339,14 +3339,53 @@ try {
   const prefs = JSON.parse(localStorage.getItem('palm-grid'));
   if (prefs) {
     pattern.value = prefs.mode;
-    if (!pattern.value) pattern.value = 'dots';
+    if (!['dots','squares','lines','none'].includes(pattern.value)) pattern.value = 'dots';
     if (prefs.gridSize >= 10 && prefs.gridSize <= 80) gridSize = Number(prefs.gridSize);
     snapEnabled = prefs.snapEnabled !== false;
   }
 } catch { /* Keep defaults. */ }
 gridField.value = gridSize;
 snapButton.classList.toggle('active', snapEnabled);
-pattern.onchange = () => { drawGrid(); storeGrid(); pattern.blur(); };
+const gridMenu = document.getElementById('grid-menu');
+const gridOptions = document.getElementById('grid-options');
+function syncGridMenu() {
+  for (const button of gridOptions.querySelectorAll('[data-mode]')) {
+    const selected = button.dataset.mode === pattern.value;
+    button.setAttribute('aria-pressed', selected);
+    if (selected) {
+      gridMenu.replaceChildren(button.firstElementChild.cloneNode(true));
+      gridMenu.title = 'Grade · ' + button.title;
+    }
+  }
+}
+syncGridMenu();
+gridOptions.addEventListener('toggle', () => {
+  if (!gridOptions.matches(':popover-open')) return;
+  const rect = gridMenu.getBoundingClientRect();
+  gridOptions.style.left = Math.max(4, Math.min(innerWidth - gridOptions.offsetWidth - 4, rect.left)) + 'px';
+  gridOptions.style.top = rect.bottom + 6 + 'px';
+});
+gridOptions.onclick = event => {
+  const button = event.target.closest('[data-mode]');
+  if (!button) return;
+  pattern.value = button.dataset.mode;
+  syncGridMenu();
+  drawGrid();
+  storeGrid();
+  gridOptions.hidePopover();
+};
+const dockToggle = document.getElementById('dock-toggle');
+function showDock(visible) {
+  document.body.classList.toggle('dock-hidden', !visible);
+  dockToggle.setAttribute('aria-expanded', visible);
+  dockToggle.title = visible ? 'Ocultar barra inferior' : 'Mostrar barra inferior';
+  dockToggle.setAttribute('aria-label', dockToggle.title);
+}
+try { showDock(localStorage.getItem('palm-dock') !== 'hidden'); } catch { showDock(true); }
+dockToggle.onclick = () => {
+  showDock(document.body.classList.contains('dock-hidden'));
+  try { localStorage.setItem('palm-dock', dockToggle.ariaExpanded === 'true' ? 'visible' : 'hidden'); } catch {}
+};
 gridField.onchange = () => { gridField.value = gridSize; storeGrid(); };
 function displayName() {
   nameField.value = treeName;
@@ -3362,7 +3401,8 @@ const zenButton = document.getElementById('zen');
 function toggleZen() {
   const oldHeight = canvasWrap.clientHeight;
   const active = document.body.classList.toggle('zen');
-  zenButton.textContent = active ? 'Sair do Zen' : 'Zen';
+  zenButton.title = active ? 'Sair do Zen (Esc)' : 'Modo Zen (Z)';
+  zenButton.setAttribute('aria-label', zenButton.title);
   viewY += (canvasWrap.clientHeight - oldHeight) / 2;
   applyTransform();
 }
@@ -3685,6 +3725,7 @@ let draftDB, draftState, draftView, draftName, draftTimer, draftDeadline;
 let revision = 0, writing = false, queued = false;
 function draftStatus(message, state = 'pending') {
   draftIndicator.textContent = message;
+  draftIndicator.title = message;
   draftIndicator.dataset.state = state;
 }
 function currentView() {

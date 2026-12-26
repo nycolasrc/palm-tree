@@ -11,7 +11,17 @@ with sync_playwright() as pw:
     expect(p.locator('#draft-status')).to_have_attribute('data-state', 'ok')
     p.fill('#tree-name', 'Plano')
     p.press('#tree-name', 'Enter')
-    p.select_option('#pattern', 'squares')
+    p.click('#grid-menu')
+    for mode in ('lines', 'none', 'dots', 'squares'):
+        p.click('#grid-' + mode)
+        expect(p.locator('#pattern')).to_have_value(mode)
+        if mode != 'squares':
+            p.click('#grid-menu')
+    p.click('#dock-toggle')
+    expect(p.locator('#dock')).to_be_hidden()
+    p.click('#dock-toggle')
+    p.click('#find-node')
+    p.keyboard.press('Escape')
     p.keyboard.press('z')
     expect(p.locator('#toolbar')).to_be_hidden()
     p.keyboard.press('Escape')

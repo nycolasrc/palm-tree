@@ -41,7 +41,9 @@ Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e r
 
 ## Navegação e personalização
 
-Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON e PNG. Escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
+Use o ícone de painel na barra superior para ocultar ou reabrir a barra inferior. A bolinha junto ao botão de salvar indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
+
+Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON e PNG. No menu de grade da barra superior, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
 
 | Atalho | Ação |
 | --- | --- |
