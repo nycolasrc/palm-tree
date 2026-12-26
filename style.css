@@ -1554,8 +1554,8 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 .node.typing :is(.port,.resize-handle) {visibility:hidden}
 .node.typing .node-text:empty::before {content:none}
 #tool-trail {position:absolute;inset:0;pointer-events:none;z-index:2147483646}
-#canvas-wrap:is(.laser-mode,.eraser-mode):not(.panning),
-#canvas-wrap:is(.laser-mode,.eraser-mode):not(.panning) * { cursor:crosshair !important; }
+#canvas-wrap.laser-mode:not(.panning),
+#canvas-wrap.laser-mode:not(.panning) * { cursor:crosshair !important; }
 #tool-laser.active { color:#ff6868 }
 .erase-preview { opacity:0.18 !important; }
 #lib-detail .shortcut-row button {padding:4px 8px;font-size:12px}
@@ -1566,3 +1566,7 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #export-progress {margin:auto;padding:18px 24px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px}
 
 #tool-laser:not(.active) + #laser-color { display:none }
+#canvas-wrap.eraser-mode:not(.panning),
+#canvas-wrap.eraser-mode:not(.panning) * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='18' fill='none' stroke='white' stroke-opacity='.7' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3C/svg%3E") 20 20, default !important;
+}
