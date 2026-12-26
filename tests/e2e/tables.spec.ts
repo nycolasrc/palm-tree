@@ -165,3 +165,43 @@ test('barra flutuante e escrita coexistem sem sobreposição',async({page:p})=>{
   await expect(bar).toBeHidden()
   await expect(tools).toBeVisible()
 })
+
+test('formata apenas B2 e redesenha sem deformar ao redimensionar',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#new-table')
+  await p.click('#sheet [data-op=apply]')
+  await p.click('.sheet-preview')
+  await p.keyboard.type('Teste')
+  await p.click('#btn-bold')
+  await p.click('#btn-italic')
+  await p.fill('#font-size','20')
+  await p.press('#font-size','Enter')
+  for(const [id,value] of [['font-color','#FF0099'],['node-bg-color','#224466']]){
+    await p.click('#'+id)
+    await p.fill('#cp-hex-input',value)
+    await p.press('#cp-hex-input','Enter')
+    await p.keyboard.press('Escape')
+  }
+  const field=p.locator('.cell-editor')
+  await expect(field).toHaveCSS('color','rgb(255, 0, 153)')
+  await expect(field).toHaveCSS('background-color','rgb(34, 68, 102)')
+  await expect(field).toHaveCSS('font-weight','700')
+  await expect(field).toHaveCSS('font-style','italic')
+  await expect(field).toHaveCSS('font-size','20px')
+  expect(await p.evaluate('nodes.n2.sheet.rows[1][0].bold')).toBeUndefined()
+  await p.click('#cell-bar [data-done]')
+  await p.locator('#n2').evaluate(el=>{el.style.width='320px';el.style.height='260px'})
+  await p.waitForFunction("document.querySelector('.sheet-preview').height>480")
+  const ratio=await p.locator('.sheet-preview').evaluate((el:HTMLCanvasElement)=>el.width/el.clientWidth/(el.height/el.clientHeight))
+  expect(ratio).toBeCloseTo(1)
+  const pixels=await p.evaluate(`(()=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=640;canvas.height=520
+    renderExportTile(canvas,nodes.n2.x,nodes.n2.y,2)
+    const data=canvas.getContext('2d').getImageData(220,190,200,140).data
+    return data.some((v,i)=>i%4===0&&v===255&&data[i+1]===0&&data[i+2]===153)
+  })()`)
+  expect(pixels).toBe(true)
+})

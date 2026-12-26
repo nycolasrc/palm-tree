@@ -59,3 +59,5 @@
 #sheet #sheet-entry+section{margin-top:6px}
 .node .cell-editor{position:absolute;z-index:2;box-sizing:border-box;border:none;outline:2px solid #65dca2;outline-offset:-2px;padding:0 7px;font:13px Poppins,sans-serif;border-radius:2px;caret-color:currentColor}
 @media(prefers-reduced-motion:no-preference){#cell-bar:not([hidden]){animation:parts-in .16s ease-out}}
+
+body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-color,#node-header-color,#toggle-title)){display:none!important}

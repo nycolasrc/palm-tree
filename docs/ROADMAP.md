@@ -78,6 +78,8 @@ Revisão da tabela em 0.17.2 — cabeçalho opcional, eixos fixos, arraste, cóp
 
 Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, duplo clique para opções avançadas, colagem e histórico. As barras de seleção e escrita ficam lado a lado, escrita à esquerda e formatação à direita, com rolagem horizontal dos controles em telas estreitas. A barra não avalia fórmulas.
 
+Correção de tabelas — estilo por célula ou tabela selecionada. O ResizeObserver redesenha a grade no tamanho real e o texto usa escala uniforme. O teste B2 verifica cores na exportação e proporção após redimensionar.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).

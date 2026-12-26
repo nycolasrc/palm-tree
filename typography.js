@@ -134,6 +134,7 @@ function updateRich(field,n,event){
   }
 }
 function richValue(key,fallback){
+  if(Sheets.current())return Sheets.current()[key]??fallback;
   const s=richSelection();
   return s ? marks(s.n,s.key)[s.start]?.[key]??s.n[key]??false : fallback;
 }
@@ -143,6 +144,7 @@ function refreshType(n){
   if(n.autoWidth)fitFreeText(el,n);
 }
 function changeRich(patch,clear=false){
+  if(Sheets.format(patch))return;
   const s=richSelection();
   const targets=s?[s.n]:[...selectedNodeIds].map(id=>nodes[id]).filter(n=>n&&n.type!=='junction');
   if(!targets.length)return;
@@ -171,6 +173,12 @@ function typeToggle(k){
   changeRich({[k]:!richValue(k,nodes[[...selectedNodeIds][0]]?.[k])});
 }
 function transformWords(op){
+  if(Sheets.current()){
+    const prefix=op==='bullet'?'• ':'1. ';
+    Sheets.format({transform:text=>op==='upper'?text.toLocaleUpperCase():op==='lower'?text.toLocaleLowerCase():
+      text.startsWith(prefix)?text.slice(prefix.length):prefix+text});
+    return;
+  }
   const s=richSelection()||richSelection(true);
   const n=s?.n||nodes[[...selectedNodeIds][0]];
   if(!n)return;
@@ -214,15 +222,17 @@ function getStyle(){
     if(w)return {wire:wireStyle(w)};
     return;
   }
-  const src={...defaultText,...typeDefaults,...n,...(s?marks(n,s.key)[s.start]:{})};
+  const src={...defaultText,...typeDefaults,...n,...Sheets.current(),...(s?marks(n,s.key)[s.start]:{})};
   const text=Object.fromEntries(typeKeys.map(k=>[k,src[k]]));
   delete text.url;
   const box={textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
   if(n.figure!=='text')Object.assign(box,{color:n.color,border:n.border,bar:n.bar,headerColor:n.headerColor});
+  if(Sheets.current())Object.assign(box,{border:src.border,color:src.color,textAlign:src.textAlign,verticalAlign:src.verticalAlign});
   return {text,box};
 }
 function putStyle(style=copiedStyle){
   if(!style)return;
+  if(style.text&&Sheets.format({...style.text,...style.box}))return;
   if(style.wire){
     const targets=wires.filter(w=>selectedWireIds.has(w.id));
     if(!targets.length)return;

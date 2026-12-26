@@ -1755,7 +1755,7 @@ document.getElementById('btn-bold').addEventListener('click', () => {
 const italicButton=document.getElementById('btn-italic');
 function syncItalic() {
   const targets=[...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type!=='junction');
-  const active=targets.length>0 && targets.every(n=>n.italic);
+  const active=Sheets.current()?.italic??(targets.length>0 && targets.every(n=>n.italic));
   italicButton.classList.toggle('active',active);
   italicButton.setAttribute('aria-pressed',String(active));
 }
@@ -1840,6 +1840,7 @@ for (const axis of alignmentAxes) {
     option.innerHTML = '<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
     option.onclick = ()=>{
       menu.hidePopover();
+      if(Sheets.format({[axis.key]:value}))return;
       const targets = alignedNodes().filter(n=>axis.read(n)!==value);
       if (!targets.length) return;
       saveUndo();
@@ -1855,7 +1856,7 @@ for (const axis of alignmentAxes) {
   alignmentBox.append(trigger,menu);
 }
 function syncAlignment() {
-  const targets = alignedNodes();
+  const targets = Sheets.current()?[Sheets.current()]:alignedNodes();
   for (const axis of alignmentAxes) {
     const values = new Set(targets.map(n=>axis.read(n)));
     for (const option of axis.menu.children) {
@@ -1885,7 +1886,7 @@ function previewSize(size) {
 function commitSize(size) {
   previewSize(null);
   sizeInput.value=fontSize=size;
-  if (richSelection() || [...selectedNodeIds].some(id=>nodes[id]?.fontSize!==size || nodes[id]?.textRuns))
+  if (Sheets.current() || richSelection() || [...selectedNodeIds].some(id=>nodes[id]?.fontSize!==size || nodes[id]?.textRuns))
     applyTextProperty('fontSize',size);
 }
 sizeInput.oninput=()=>previewSize(sizeInput.validity.valid ? sizeInput.valueAsNumber : null);
@@ -1926,6 +1927,7 @@ document.getElementById('font-select').onchange = function() {
 
 // Live color update via custom cp-change event
 document.getElementById('font-color').addEventListener('cp-change', function(e) {
+  if(Sheets.format({fontColor:e.detail}))return;
   fontColor = e.detail;
   selectedNodeIds.forEach(nid => {
     if (nodes[nid].type === 'junction') return;
@@ -1949,12 +1951,13 @@ function updateNodeColorPickers() {
     cpSetSwatch('node-bar-color',    n.bar    || '#4caf7d');
     const showT = n.showTitle !== false;
     document.getElementById('toggle-title').classList.toggle('active', showT);
-    syncTextControls(n);
+    syncTextControls(Sheets.current()||n);
   }
 }
 ['node-bg-color','node-border-color','node-bar-color','node-header-color'].forEach(pid => {
   document.getElementById(pid).addEventListener('cp-change', function(e) {
     const color = e.detail;
+    if((pid==='node-bg-color'||pid==='node-border-color')&&Sheets.format({[pid==='node-bg-color'?'color':'border']:color},false))return;
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
       if (pid === 'node-bg-color') nodes[id].color = color;
@@ -2328,7 +2331,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         return;
       }
 
-      if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh);
+      if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh,scale);
       if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
       // Node background
       ctx.fillStyle = n.color || '#282832';
