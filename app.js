@@ -231,6 +231,7 @@ const figureButton = document.getElementById('figure-button');
 const textButton = document.getElementById('text-button');
 textButton.onclick = () => armFigure('text');
 const figureMenu = document.getElementById('figure-menu');
+let textRange = null;
 let placing = null;
 function figureSVG(kind) {
   return '<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + figures[kind][1] + '"/></svg>';
@@ -293,7 +294,8 @@ function decorateFigure(el, n, field) {
   field.onkeydown = e => {
     if (e.key === 'Escape') field.blur();
   };
-  field.onblur = () => {
+  field.onblur = e => {
+    if (n.figure==='text' && e.relatedTarget?.id==='font-size') rememberTextRange(field);
     field.contentEditable = 'false';
     el.classList.remove('typing');
     if (n.autoWidth) fitFreeText(el,n);
@@ -780,6 +782,7 @@ function markNode(id) {
 }
 
 function clearSelection() {
+  textRange = null;
   isolated = null;
   if (selectedStrokeIds.size) { selectedStrokeIds.clear(); redrawAllStrokes(); }
   selectedNodeIds.forEach(id => {
@@ -1559,15 +1562,50 @@ function zoomBy(f) {
   applyTransform();
 }
 
-// Bold toggle
+// Keep the editable DOM and caret intact while using the formatting toolbar.
+function rememberTextRange(field) {
+  const selection = getSelection();
+  if (selection.rangeCount && field.contains(selection.anchorNode) && field.contains(selection.focusNode))
+    textRange = {field, range:selection.getRangeAt(0).cloneRange()};
+}
+function resumeText() {
+  if (!textRange) return;
+  const {field,range} = textRange;
+  textRange = null;
+  if (!field.isConnected || !selectedNodeIds.has(field.closest('.node').id)) return;
+  field.contentEditable = 'plaintext-only';
+  field.focus({preventScroll:true});
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+document.addEventListener('mousedown', e => {
+  if (!e.target.closest('.tb-format,#cp-popup')) {
+    textRange = null;
+    return;
+  }
+  const field = document.activeElement;
+  if (!field.matches('.node[data-figure="text"] .node-text')) return;
+  if (e.target.closest('#font-size,#font-color')) rememberTextRange(field);
+  else if (e.target.closest('#font-picker,#btn-bold')) e.preventDefault();
+},true);
+const sizeInput = document.getElementById('font-size');
+sizeInput.addEventListener('keydown', e=>{
+  if (e.key!=='Enter' && e.key!=='Escape') return;
+  e.preventDefault();
+  if (e.key==='Escape') sizeInput.value=fontSize;
+  sizeInput.blur();
+  resumeText();
+});
+sizeInput.addEventListener('blur',e=>{
+  if (!e.relatedTarget) queueMicrotask(resumeText);
+  else if (!e.relatedTarget.closest('.tb-format')) textRange=null;
+});
 document.getElementById('btn-bold').addEventListener('click', () => {
   fontBold = !fontBold;
   document.getElementById('btn-bold').classList.toggle('active', fontBold);
-  selectedNodeIds.forEach(id => {
-    if (nodes[id].type === 'junction') return;
-    nodes[id].bold = fontBold;
-    renderNode(id);
-  });
+  applyTextProperty('bold',fontBold);
+  resumeText();
 });
 
 // Toolbar values describe the current selection, never the fallback for other nodes.
@@ -1669,8 +1707,18 @@ function applyTextProperty(key, value) {
   if (!ids.length) return;
   saveUndo();
   for (const id of ids) {
-    nodes[id][key] = value;
-    renderNode(id);
+    const n=nodes[id];
+    n[key] = value;
+    const el=document.getElementById(id);
+    if (n.figure!=='text' || !el) {
+      renderNode(id);
+      continue;
+    }
+    const style=el.querySelector('.node-text').style;
+    style.fontFamily=n.fontFamily || defaultText.fontFamily;
+    style.fontSize=n.fontSize+'px';
+    style.fontWeight=n.bold?'700':'400';
+    if (n.autoWidth) fitFreeText(el,n);
   }
   renderWires();
   scheduleDraft();
@@ -1784,6 +1832,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
     // mark selected
     options.forEach(o => o.classList.toggle('fp-selected', o.dataset.font === f));
     applyTextProperty('fontFamily', f);
+    resumeText();
     dropdown.classList.remove('visible');
   }
 
@@ -1798,8 +1847,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
 
     opt.addEventListener('mouseleave', () => {
       previewActive = false;
-      // restore actual font
-      selectedNodeIds.forEach(id => { if (nodes[id].type !== 'junction') renderNode(id); });
+      applyPreview(null);
     });
 
     opt.addEventListener('mousedown', e => {
@@ -3777,6 +3825,7 @@ savedState = _snapshotNow();
     if (currentTarget && currentTarget.dataset.value !== 'transparent')
       addRecent(currentTarget.dataset.value);
     popup.classList.remove('cp-visible');
+    if (currentTarget?.id==='font-color') resumeText();
     currentTarget = null;
   }
 
@@ -3814,7 +3863,7 @@ savedState = _snapshotNow();
   });
   hexInput.addEventListener('keydown', e => {
     e.stopPropagation();
-    if (e.key === 'Enter') { closePicker(); }
+    if (e.key === 'Enter') { e.preventDefault(); closePicker(); }
     if (e.key === 'Escape') { closePicker(); }
   });
 
