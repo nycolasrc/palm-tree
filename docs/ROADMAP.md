@@ -60,6 +60,8 @@ Na revisão 0.16.4, as cartas giram em 3D durante 520 ms. Com animações desati
 
 Na revisão 0.16.5, a frente das cartas usa pontos cinza e o verso mantém os losangos. O padrão acompanha a face visível no quadro, nas miniaturas e nas exportações.
 
+Na revisão 0.16.6, a frente fica lisa e os losangos continuam exclusivos do verso, inclusive nas miniaturas e exportações.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.

@@ -2,7 +2,7 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.16.5
+## Estado atual · v0.16.6
 
 Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles aparecem numa barra flutuante abaixo da principal. A barra abre com animação e mantém o quadro no lugar. Para mudar a posição, abra **Mais opções (•••) → Barra flutuante** e escolha **Esquerda**, **Centro** (padrão) ou **Direita**. A preferência vale também para lápis e laser e fica salva neste navegador.
 
@@ -10,7 +10,7 @@ Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles apar
 
 Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial ou arraste para definir a área. Segure Shift para manter largura e altura iguais.
 
-- **Carta** — Dê dois cliques para escrever. As cartas novas têm fundo cinza e borda verde. A frente é pontilhada e o verso tem losangos finos. Use **↻ Frente** ou **↻ Verso** abaixo do canto direito para virar a carta. O giro 3D de 180° revela a outra face na metade do movimento e inverte o sentido na volta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles da barra flutuante permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
+- **Carta** — Dê dois cliques para escrever. As cartas novas têm fundo cinza e borda verde. A frente é lisa e o verso tem losangos finos. Use **↻ Frente** ou **↻ Verso** abaixo do canto direito para virar a carta. O giro 3D de 180° revela a outra face na metade do movimento e inverte o sentido na volta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles da barra flutuante permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
 - **Ajustar imagem** — Selecione uma carta com imagem e clique no ícone de recorte na barra flutuante. Arraste a imagem na prévia, ajuste o zoom de 25% a 500% ou gire em passos de 90°. **Restaurar** recupera o enquadramento inicial. **Aplicar** salva as mudanças na face atual. Esc cancela.
 - **Nota adesiva** — Dê dois cliques para editar o texto. Mude as cores, ligue ou desligue a sombra e use o painel de precisão para girar. **Converter em nó** mantém texto e conexões.
 - **Marca-texto** — Abra pelo menu Formas ou pela ponta larga na barra do lápis. Ajuste a cor, a largura, a opacidade e a ponta redonda ou quadrada. Segure Shift durante o arraste para traçar em linha reta. Os controles são independentes do lápis. Passadas separadas acumulam transparência.
@@ -149,6 +149,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.16.6 | Frente lisa e verso com losangos nas cartas. |
 | 0.16.5 | Frente pontilhada e verso com losangos nas cartas. |
 | 0.16.4 | Giro 3D das cartas com perspectiva e iluminação nas duas faces. |
 | 0.16.3 | Cartas com losangos, botão externo e ajuste de imagem por face. |

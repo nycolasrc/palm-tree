@@ -109,7 +109,7 @@ test('carta guarda o enquadramento por face e mantém o botão externo',async({p
   const card=p.locator('#n2')
   const rect=(await card.boundingBox())!
   expect((await card.locator('.face-flip').boundingBox())!.y).toBeGreaterThan(rect.y+rect.height)
-  await expect(card.locator('.face-grid')).toBeVisible()
+  await expect(card.locator('.face-grid')).toHaveCount(0)
   await p.setInputFiles('#face-file',{name:'foto.gif',mimeType:'image/gif',buffer:Buffer.from(pixel,'base64')})
   await p.click('#adjust-photo')
   await p.click('#photo-turn')
@@ -136,7 +136,7 @@ test('giro 3D usa as duas faces, limpa a cópia e respeita movimento desativado'
     document.querySelectorAll('#n2,.node[inert]').forEach(el=>el.getAnimations().forEach(a=>a.pause()))`)
   const card=p.locator('#n2')
   await expect(card).toHaveClass(/card-turning/)
-  await expect(p.locator('.node[inert] .face-grid')).toHaveCSS('background-image',/radial-gradient/)
+  await expect(p.locator('.node[inert] .face-grid')).toHaveCount(0)
   await expect(card.locator('.face-grid')).toHaveCSS('background-image',/svg/)
   await expect(p.locator('.node[inert]')).toHaveCount(1)
   await p.locator('#n2,.node[inert]').evaluateAll(els=>els.forEach(el=>el.getAnimations().forEach(a=>a.play())))
