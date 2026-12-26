@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — Removemos os seis atalhos de cor da barra superior. Para alterar a cor da barra de um nó, selecione o nó e use **Nó → Barra**.
+**Mudança mais recente** — O texto livre ganhou um botão **T** ao lado de **Formas** na barra superior.
+
+Removemos os seis atalhos de cor da barra superior. Para alterar a cor da barra de um nó, selecione o nó e use **Nó → Barra**.
 
 A biblioteca e o editor usam Poppins como fonte padrão da interface, inclusive offline. As fontes escolhidas nas Trees são preservadas.
 
@@ -144,7 +146,7 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 
 ## Formas e texto livre · v0.4
 
-Abra o menu com o quadrado e o círculo na barra superior. Escolha um elemento e clique na área de criação para inseri-lo no tamanho padrão ou arraste para definir o tamanho. Segure Shift ao arrastar para manter largura e altura iguais. Esc cancela a inserção.
+Na barra superior, escolha uma forma no menu com o quadrado e o círculo ou clique no botão **T** para inserir texto livre. Clique na área de criação para inserir o elemento no tamanho padrão ou arraste para definir o tamanho. Segure Shift ao arrastar para manter largura e altura iguais. Esc cancela a inserção.
 
 | Ferramenta | Atalho |
 | --- | --- |

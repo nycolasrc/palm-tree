@@ -223,6 +223,8 @@ const figures = {
   text: ['Texto livre', 'M10 20V5H90V20M50 5V95M30 95H70', 'T']
 };
 const figureButton = document.getElementById('figure-button');
+const textButton = document.getElementById('text-button');
+textButton.onclick = () => armFigure('text');
 const figureMenu = document.getElementById('figure-menu');
 let placing = null;
 function figureSVG(kind) {
@@ -231,11 +233,12 @@ function figureSVG(kind) {
 function armFigure(kind) {
   setTool('select');
   placing = kind;
-  figureButton.classList.add('active');
+  (kind === 'text' ? textButton : figureButton).classList.add('active');
   canvasWrap.classList.add('placing');
   figureMenu.hidePopover();
 }
 for (const [kind, [label, , shortcut]] of Object.entries(figures)) {
+  if (kind === 'text') continue;
   const option = document.createElement('button');
   option.dataset.figure = kind;
   option.innerHTML = figureSVG(kind) + label + (shortcut ? '<kbd>' + shortcut + '</kbd>' : '');
@@ -1454,6 +1457,7 @@ document.addEventListener('keydown', e => {
 function setTool(t) {
   placing = null;
   figureButton.classList.remove('active');
+  textButton.classList.remove('active');
   canvasWrap.classList.remove('placing');
   currentTool = t;
   document.getElementById('tool-select').classList.toggle('active', t === 'select');
