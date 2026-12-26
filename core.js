@@ -466,6 +466,10 @@ var PalmCore = (function(exports) {
           if (!face) continue;
           check(typeof face.text === "string");
           check(face.photo == null || typeof face.photo === "string" && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(face.photo));
+          if (face.photoView != null) {
+            const v = face.photoView;
+            check(object(v) && finite(v.x) && finite(v.y) && Math.abs(v.x) <= 0.5 && Math.abs(v.y) <= 0.5 && finite(v.zoom) && v.zoom >= 0.25 && v.zoom <= 5 && finite(v.angle) && [0, 90, 180, 270].includes(v.angle));
+          }
           if (face.ink != null) {
             records(face.ink);
             for (const line of face.ink) {

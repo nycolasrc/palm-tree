@@ -54,6 +54,8 @@ A revisão 0.16.1 acrescenta prévia temporária de espessura nas linhas selecio
 
 A revisão 0.16.2 reúne controles da seleção, lápis e laser numa barra flutuante animada. O alinhamento fica salvo no navegador e não acompanha a Tree exportada. Em telas estreitas os controles podem ocupar mais de uma linha sobre o quadro.
 
+A revisão 0.16.3 adiciona losangos às duas faces e move o botão de virar para fora da carta. Cartas novas usam cinza e verde. As cores já salvas são preservadas. Cada face guarda um enquadramento independente, limitado à área da imagem para manter espaço para o texto. Miniaturas, PNG e PDF reproduzem o enquadramento da face visível.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.

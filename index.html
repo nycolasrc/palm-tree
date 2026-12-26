@@ -174,6 +174,7 @@
       <button class="tb-btn" id="card-draw" title="Desenhar na carta com a cor e a espessura do lápis · Esc para sair" aria-label="Desenhar na carta">✎</button>
       <button class="tb-btn" id="card-undo" title="Remover último traço da face" aria-label="Remover último traço da face">↶</button>
       <button class="tb-btn" id="add-photo" title="Imagem na carta" aria-label="Imagem na carta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M3 15L8 10L11 13L14 9L18 14"/><circle cx="7" cy="7" r="1"/></svg></button>
+      <button class="tb-btn" id="adjust-photo" title="Ajustar imagem" aria-label="Ajustar imagem" hidden><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 1v14h14M1 5h14v14"/></svg></button>
       <button class="tb-btn" id="remove-photo" title="Remover imagem da face" aria-label="Remover imagem da face">×</button>
     </div>
     <div class="sticky-tools">
@@ -452,6 +453,16 @@
   </div>
   <div id="frame-list"></div>
 </aside>
+<dialog id="photo-editor" aria-label="Ajustar imagem da carta">
+  <form method="dialog">
+    <strong>Ajustar imagem</strong>
+    <div id="photo-preview"><img alt="Prévia da imagem" draggable="false"></div>
+    <small>Arraste para posicionar ou use as setas.</small>
+    <label>Zoom <input id="photo-zoom" type="range" min="25" max="500" step="5"><output></output></label>
+    <div><button type="button" id="photo-turn">↻ Girar 90°</button><button type="button" id="photo-reset">Restaurar</button></div>
+    <div><button value="cancel">Cancelar</button><button value="apply" id="photo-apply">Aplicar</button></div>
+  </form>
+</dialog>
 <dialog id="portals" aria-labelledby="portal-title">
   <header><strong id="portal-title">Links</strong><button id="portal-close" aria-label="Fechar links">×</button></header>
   <input id="portal-search" type="search" maxlength="100" autocomplete="off" placeholder="Buscar ou nomear uma nova Tree" aria-label="Buscar ou nomear uma nova Tree">
