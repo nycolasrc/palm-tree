@@ -519,3 +519,24 @@ test('Tree longa gera PNG em alta resolução e PDF paginado',async ({page})=>{
     }
   }
 })
+
+test('Laser usa Gel e tem cor independente do lápis',async ({page})=>{
+  const swatch=page.locator('#laser-color')
+  await expect(swatch).toBeHidden()
+  await page.keyboard.press('l')
+  await swatch.click()
+  await page.fill('#cp-hex-input','#00FF00')
+  await page.keyboard.press('Enter')
+  await page.mouse.move(120,300)
+  await page.mouse.down()
+  await page.mouse.move(300,300,{steps:8})
+  await page.mouse.up()
+  expect(await page.evaluate('trails.at(-1).style')).toBe('gel')
+  await expect.poll(()=>page.evaluate(`(()=>{
+    const p=worldToScreen(trails.at(-1).points[2].x,trails.at(-1).points[2].y)
+    return [...trailCtx.getImageData(p.x,p.y,1,1).data]
+  })()`)).toEqual([0,255,0,255])
+  await page.click('#tool-pencil')
+  await expect(swatch).toBeHidden()
+  await expect(page.locator('#pencil-color')).toHaveAttribute('data-value','#e8e8f0')
+})

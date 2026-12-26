@@ -3761,7 +3761,7 @@ savedState = _snapshotNow();
     showColor(color);
     if (currentTarget) {
       if (currentTarget.dataset.value === color) return;
-      if (currentTarget.id !== 'pencil-color' && !recorded) {
+      if (!['pencil-color','laser-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();
         recorded = true;
       }

@@ -22,14 +22,29 @@ function paintTrails(now) {
       if (line !== gesture) trails.splice(i,1);
       continue;
     }
-    ctx.strokeStyle = line.laser ? '#ff424e' : '#b4c2cd';
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = line.laser ? 6 : 0;
+    if (line.laser) {
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,(life-now+pts.at(-1).time)/900);
+      ctx.shadowColor=line.color;
+      ctx.shadowBlur=6;
+      if (pts.every(p=>p.x===pts[0].x && p.y===pts[0].y)) {
+        const point=worldToScreen(pts[0].x,pts[0].y);
+        ctx.fillStyle=line.color;
+        ctx.beginPath();
+        ctx.arc(point.x,point.y,2.2,0,Math.PI*2);
+        ctx.fill();
+      } else {
+        renderStroke(ctx,line,worldToScreen,1);
+      }
+      ctx.restore();
+      continue;
+    }
+    ctx.strokeStyle='#b4c2cd';
     for (let j=0;j<pts.length;j++) {
       const b=pts[j], a=pts[j-1] || b;
-      const fade=Math.min(1,Math.max(0,(life-now+b.time)/(line.laser?900:life)));
-      ctx.globalAlpha=fade*(line.laser?1:0.65);
-      ctx.lineWidth=(line.laser?4:12)*fade;
+      const fade=Math.min(1,Math.max(0,(life-now+b.time)/life));
+      ctx.globalAlpha=fade*0.65;
+      ctx.lineWidth=12*fade;
       ctx.beginPath();
       ctx.moveTo(a.x*viewScale+viewX,a.y*viewScale+viewY);
       ctx.lineTo(b.x*viewScale+viewX,b.y*viewScale+viewY);
@@ -107,7 +122,7 @@ canvasWrap.addEventListener('mousedown',e=>{
   e.preventDefault();
   e.stopImmediatePropagation();
   document.activeElement.blur();
-  gesture={laser:currentTool==='laser',points:[],frames:new Set(),items:new Set(),wires:new Set()};
+  gesture={laser:currentTool==='laser',color:document.getElementById('laser-color').dataset.value,style:'gel',size:2,points:[],frames:new Set(),items:new Set(),wires:new Set()};
   trails.push(gesture);
   extendGesture(e);
 },true);

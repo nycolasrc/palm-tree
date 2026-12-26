@@ -2,14 +2,14 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.10
+## Estado atual · v0.10.1
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
 ### Novidades da v0.10
 
 - **Borracha universal (Shift+E)** — Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
-- **Laser (L)** — O rastro desaparece em cerca de dois segundos e fica fora do arquivo. O lápis atualiza a prévia do traço em andamento sem redesenhar todo o histórico a cada movimento.
+- **Laser (L)** — O Laser usa o traço Gel do lápis por padrão. Selecione a ferramenta e clique no quadradinho ao lado do ícone para mudar a cor dos próximos traços sem alterar a cor do lápis. O rastro desaparece em cerca de dois segundos e fica fora do arquivo. O lápis atualiza a prévia do traço em andamento sem redesenhar todo o histórico a cada movimento.
 - **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço e F enquadram a Tree.
 - **Exportação** — PNG e PDF usam blocos em resolução 2×. Acima de 200 megapixels ou um milhão de pixels em um lado, o app pede autorização para reduzir a resolução. O PDF contém imagens e divide Trees grandes em páginas que podem cortar objetos. Guarde o JSON para edição.
 - **Edição** — Ctrl+C e Ctrl+V colam a imagem selecionada no cursor. Clique com T para o texto livre crescer com o conteúdo ou arraste para definir a largura. O novo ícone de Link com seta preserva os vínculos existentes.
@@ -75,6 +75,7 @@ Essas funções ainda estão em planejamento. Uma boa primeira entrega é aprese
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.10.1 | Laser com traço Gel e cor independente. |
 | 0.10 | Borracha universal, Laser, Links, atalhos editáveis, PDF, PNG em blocos e melhorias de desenho, texto e colagem. |
 | 0.9 | Edição e duplicação corrigidas, controles contextuais, atalhos, inserção no cursor, caminho de Links e cópias de recuperação. |
 | 0.8 | Links, referências de origem, retorno e restauração dos vínculos entre cópias. |

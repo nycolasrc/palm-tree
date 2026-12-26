@@ -1564,3 +1564,5 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #lib-detail .shortcut-row {gap:4px}
 .shortcut-rows {display:grid;gap:6px}
 #export-progress {margin:auto;padding:18px 24px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px}
+
+#tool-laser:not(.active) + #laser-color { display:none }
