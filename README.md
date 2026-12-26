@@ -8,7 +8,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 
 ### Novidades da v0.10
 
-- **Borracha universal (Shift+E)** — Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
+- **Borracha universal (Shift+E)** — O ícone é o mesmo da borracha do lápis (E). Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
 - **Laser (L)** — O Laser usa o traço Gel do lápis por padrão. Selecione a ferramenta e clique no quadradinho ao lado do ícone para mudar a cor dos próximos traços sem alterar a cor do lápis. O rastro desaparece em cerca de dois segundos e fica fora do arquivo. O lápis atualiza a prévia do traço em andamento sem redesenhar todo o histórico a cada movimento.
 - **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço e F enquadram a Tree.
 - **Exportação** — PNG e PDF usam blocos em resolução 2×. Acima de 200 megapixels ou um milhão de pixels em um lado, o app pede autorização para reduzir a resolução. O PDF contém imagens e divide Trees grandes em páginas que podem cortar objetos. Guarde o JSON para edição.
