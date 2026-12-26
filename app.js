@@ -1790,6 +1790,7 @@ document.getElementById('font-color').addEventListener('cp-change', function(e) 
     el.querySelectorAll('.node-title, .node-text').forEach(t => { t.style.color = fontColor; });
     nodes[nid].fontColor = fontColor;
   });
+  scheduleDraft();
 });
 
 // Node color pickers
@@ -3749,13 +3750,40 @@ savedState = _snapshotNow();
   let draggingGrad = false, draggingHue = false;
   let recentColors = [];
 
+  // Preview free text without changing the Tree or undo history.
+  let pendingColor = null;
+  function editingFreeText() {
+    return currentTarget?.id==='font-color' && selectedNodeIds.size>0 &&
+      [...selectedNodeIds].every(id=>nodes[id]?.figure==='text');
+  }
+  function previewTextColor(color) {
+    if (!editingFreeText()) return;
+    for (const id of selectedNodeIds) {
+      const field=document.getElementById(id)?.querySelector('.node-text');
+      if (field) field.style.color=color ?? nodes[id].fontColor ?? defaultText.fontColor;
+    }
+  }
+  function bindColorPreview(el,color) {
+    el.onmouseenter=()=>previewTextColor(color);
+    el.onmouseleave=()=>previewTextColor(pendingColor);
+  }
+  function choosePreset(ev,color,recent) {
+    ev.stopPropagation();
+    ev.preventDefault();
+    setHex(color);
+    applyColor(color);
+    if (editingFreeText()) closePicker();
+    else if (!recent) addRecent(color);
+  }
+
   // Build presets
   PRESETS.forEach(c => {
     const d = document.createElement('div');
     d.className = 'cp-preset';
     d.style.background = c;
     d.title = c;
-    d.addEventListener('mousedown', ev => { ev.stopPropagation(); setHex(c); applyColor(); addRecent(c); });
+    bindColorPreview(d,c);
+    d.onmousedown=ev=>choosePreset(ev,c,false);
     presetsEl.appendChild(d);
   });
 
@@ -3768,7 +3796,8 @@ savedState = _snapshotNow();
       d.className = 'cp-recent';
       d.style.background = c;
       d.title = c;
-      d.addEventListener('mousedown', ev => { ev.stopPropagation(); setHex(c); applyColor(); });
+      bindColorPreview(d,c);
+      d.onmousedown=ev=>choosePreset(ev,c,true);
       recentsEl.appendChild(d);
     });
   }
@@ -3839,6 +3868,7 @@ savedState = _snapshotNow();
     preview.dataset.value = color;
     preview.style.background = color;
   }
+  bindColorPreview(transparent,'transparent');
   transparent.onclick = () => {
     applyColor('transparent');
     closePicker();
@@ -3854,6 +3884,15 @@ savedState = _snapshotNow();
   }
 
   function applyColor(color = hsvToHex(hue, sat, val).toUpperCase()) {
+    if (editingFreeText()) {
+      pendingColor=color;
+      showColor(color);
+      previewTextColor(color);
+      return;
+    }
+    commitColor(color);
+  }
+  function commitColor(color) {
     showColor(color);
     if (currentTarget) {
       if (currentTarget.dataset.value === color) return;
@@ -3867,10 +3906,14 @@ savedState = _snapshotNow();
     }
   }
 
-  function closePicker() {
+  function closePicker(cancel=false) {
     if (!popup.classList.contains('cp-visible')) return;
+    draggingGrad=draggingHue=false;
+    if (pendingColor && !cancel) commitColor(pendingColor);
+    pendingColor=null;
+    previewTextColor(null);
     // Save current color to recents on close
-    if (currentTarget && currentTarget.dataset.value !== 'transparent')
+    if (!cancel && currentTarget && currentTarget.dataset.value !== 'transparent')
       addRecent(currentTarget.dataset.value);
     popup.classList.remove('cp-visible');
     if (currentTarget?.id==='font-color') resumeText();
@@ -3907,12 +3950,13 @@ savedState = _snapshotNow();
     let v = this.value.replace(/[^0-9a-fA-F#]/g,'');
     if (!v.startsWith('#')) v = '#' + v;
     this.value = v.toUpperCase();
-    if (v.length === 7) { setHex(v); applyColor(); }
+    if (/^#[0-9a-f]{6}$/i.test(v)) { setHex(v); applyColor(v.toUpperCase()); }
+    else if (editingFreeText()) { pendingColor=null; previewTextColor(null); }
   });
   hexInput.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Enter') { e.preventDefault(); closePicker(); }
-    if (e.key === 'Escape') { closePicker(); }
+    if (e.key === 'Escape') { closePicker(true); }
   });
 
   // Eyedropper
@@ -3934,7 +3978,8 @@ savedState = _snapshotNow();
         const hex = result.sRGBHex.toUpperCase();
         setHex(hex);
         applyColor();
-        addRecent(hex);
+        if (editingFreeText()) closePicker();
+        else addRecent(hex);
       } catch (_) {
         // User cancelled — no action needed
       } finally {
@@ -3991,7 +4036,7 @@ savedState = _snapshotNow();
 
   // Also close on Escape globally
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && popup.classList.contains('cp-visible')) closePicker();
+    if (e.key === 'Escape' && popup.classList.contains('cp-visible')) closePicker(true);
   });
 
   // Helper for JS-side swatch update
