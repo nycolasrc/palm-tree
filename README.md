@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — [a v0.8](https://github.com/nycolasrc/palm-tree/commit/500912d) permite ligar Trees por portais e consultar quais projetos apontam para a Tree aberta. Por exemplo, um nó “Pesquisa” em uma Tree de planejamento pode abrir outra Tree com as referências. A seta de retorno leva de volta ao planejamento.
+**Mudança mais recente** — No clique direito em uma área vazia do quadro, as primeiras opções são **Adicionar Nó**, **Ponto de Junção** e **Criar portal**, nessa ordem.
+
+**Portais** — [a v0.8](https://github.com/nycolasrc/palm-tree/commit/500912d) permite ligar Trees por portais e consultar quais projetos apontam para a Tree aberta. Por exemplo, um nó “Pesquisa” em uma Tree de planejamento pode abrir outra Tree com as referências. A seta de retorno leva de volta ao planejamento.
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos portais. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 

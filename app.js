@@ -3911,7 +3911,13 @@ function positionMenu(x,y,card) {
   action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';
   action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';
   action.textContent = item?.portal ? '↗ Editar portal' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar portal';
-  document.getElementById('ctx-child').style.display =
+  const child = document.getElementById('ctx-child');
+  if (!item && ctxMenuWireId === null) {
+    document.getElementById('ctx-add-junction').after(action, child);
+  } else {
+    ctxMenu.prepend(action, child);
+  }
+  child.style.display =
     ctxMenuWireId === null && selectedNodeIds.size === 1 ? 'flex' : 'none';
   document.getElementById('ctx-link').style.display = ctxMenuWireId !== null ? 'flex' : 'none';
   ctxMenu.classList.add('visible');
