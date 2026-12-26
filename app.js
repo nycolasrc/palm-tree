@@ -1353,7 +1353,7 @@ function showCtxMenu(x, y) {
 function showCtxMenuForWire(x, y) {
   positionMenu(x,y);
 }
-function hideCtxMenu() { ctxMenu.style.display = 'none'; ctxMenuWireId = null; }
+function hideCtxMenu() { ctxMenu.classList.remove('visible'); ctxMenuWireId = null; }
 document.addEventListener('mousedown', e => { if (!ctxMenu.contains(e.target)) hideCtxMenu(); });
 
 document.getElementById('ctx-add').onclick = () => {
@@ -1700,14 +1700,13 @@ document.querySelectorAll('.tb-swatch').forEach(swatch => {
   // Toggle dropdown
   btn.addEventListener('mousedown', e => {
     e.stopPropagation();
-    const open = dropdown.style.display === 'block';
-    dropdown.style.display = open ? 'none' : 'block';
+    dropdown.classList.toggle('visible');
   });
 
   // Close on outside click
   document.addEventListener('mousedown', e => {
     if (!btn.closest('#font-picker').contains(e.target)) {
-      dropdown.style.display = 'none';
+      dropdown.classList.remove('visible');
     }
   });
 
@@ -1731,7 +1730,7 @@ document.querySelectorAll('.tb-swatch').forEach(swatch => {
     options.forEach(o => o.classList.toggle('fp-selected', o.dataset.font === f));
     // re-render all selected nodes properly
     selectedNodeIds.forEach(id => { if (nodes[id].type !== 'junction') renderNode(id); });
-    dropdown.style.display = 'none';
+    dropdown.classList.remove('visible');
   }
 
   options.forEach(opt => {
@@ -3392,7 +3391,7 @@ function enterCropMode(id) {
   // Toolbar
   const tb = document.createElement('div');
   tb.id = 'crop-toolbar';
-  tb.className = 'active';
+  tb.className = 'crop-tools active';
   tb.innerHTML = `<button class="crtb-btn reset" id="crtb-reset">Resetar</button><button class="crtb-btn cancel" id="crtb-cancel">Cancelar</button><button class="crtb-btn confirm" id="crtb-confirm">✓ Aplicar</button>`;
   el.appendChild(tb);
   tb.addEventListener('mousedown', ev => ev.stopPropagation());
@@ -3441,7 +3440,17 @@ function exitCropMode() {
         imgTag.src = obj.src;
       }
       ['#crop-preview-canvas','#crop-dark-canvas','#crop-frame-el','#crop-toolbar'].forEach(sel => {
-        const n = el.querySelector(sel); if (n) n.remove();
+        const n = el.querySelector(sel);
+        if (!n) return;
+        if (sel !== '#crop-toolbar') return n.remove();
+        // Release IDs immediately so a second crop can start during the fade.
+        n.inert = true;
+        n.removeAttribute('id');
+        n.querySelectorAll('[id]').forEach(button => button.removeAttribute('id'));
+        n.classList.remove('active');
+        const effects = n.getAnimations();
+        if (!effects.length) n.remove();
+        else Promise.allSettled(effects.map(effect => effect.finished)).then(() => n.remove());
       });
     }
   }
@@ -4262,7 +4271,7 @@ function positionMenu(x,y) {
   document.getElementById('ctx-child').style.display =
     ctxMenuWireId === null && selectedNodeIds.size === 1 ? 'flex' : 'none';
   document.getElementById('ctx-link').style.display = ctxMenuWireId !== null ? 'flex' : 'none';
-  ctxMenu.style.display = 'block';
+  ctxMenu.classList.add('visible');
   ctxMenu.style.left = Math.max(0,Math.min(x,innerWidth-ctxMenu.offsetWidth-6))+'px';
   ctxMenu.style.top = Math.max(0,Math.min(y,innerHeight-ctxMenu.offsetHeight-6))+'px';
 }

@@ -65,11 +65,12 @@
     overflow: hidden;
     height: 0;
     opacity: 0;
-    transition: height 0.18s ease, opacity 0.18s ease;
+    visibility: hidden;
     z-index: 99;
     pointer-events: none;
   }
   #pencil-subtoolbar.visible {
+    visibility: visible;
     height: 36px;
     opacity: 1;
     pointer-events: auto;
@@ -437,12 +438,9 @@
     z-index: 1000;
     box-shadow: 0 8px 32px rgba(0,0,0,0.4);
     display: none;
-    animation: ctxIn 0.12s ease;
   }
-  @keyframes ctxIn {
-    from { opacity: 0; transform: scale(0.95) translateY(-4px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
+  #font-picker-dropdown { display: none; }
+  #ctx-menu.visible, #font-picker-dropdown.visible { display: block; }
   .ctx-item {
     padding: 7px 12px;
     font-size: 12px;
@@ -762,7 +760,7 @@
   .crop-handle[data-h="w"]  { top:calc(50% - 7px); left:-7px;   cursor: w-resize;  }
 
   /* Confirm / Cancel toolbar floating below the image */
-  #crop-toolbar {
+  .crop-tools {
     display: none;
     position: absolute;
     bottom: -50px;
@@ -781,7 +779,7 @@
     font-size: 12px;
     pointer-events: auto;
   }
-  #crop-toolbar.active { display: flex; }
+  .crop-tools.active { display: flex; }
   .crtb-btn {
     padding: 5px 14px;
     border-radius: 7px;
@@ -1185,3 +1183,74 @@ body:is(.zen,.dock-hidden) #layers-panel {display:none}
 #layers-panel small {margin:7px 3px 5px;font-size:11px}
 #layers-panel .layer-row {gap:1px;padding:2px}
 #frame-list:not(:empty) {margin-top:6px;padding-top:3px}
+
+/* Panel motion. Individual transform properties preserve existing centering. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --panel-ease: cubic-bezier(.2,.8,.2,1);
+    --panel-in: 180ms;
+    --panel-out: 115ms;
+  }
+
+  #pencil-subtoolbar {
+    transition: height 155ms var(--panel-ease), opacity 100ms ease,
+                visibility 0s 155ms;
+  }
+  #pencil-subtoolbar.visible {
+    transition: height 210ms var(--panel-ease), opacity 150ms ease,
+                visibility 0s;
+  }
+  #pencil-subtoolbar > * {
+    translate: 0 -5px;
+    transition: translate 145ms var(--panel-ease), background-color 100ms;
+  }
+  #pencil-subtoolbar.visible > * { translate: none; }
+
+  #layers-panel, #dock { --offset: 0 8px; transform-origin: left bottom; }
+  #img-panel { --offset: -12px 0; transform-origin: left top; }
+  #ctx-menu, #font-picker-dropdown, #grid-options, #figure-menu { transform-origin: left top; }
+  #finder { --offset: 0 -10px; }
+  .crop-tools { --offset: 0 -5px; }
+
+  :is(#ctx-menu,#font-picker-dropdown,#figure-menu,#grid-options,#finder,
+      #link-editor,#ink-edit,#cp-popup,#layers-panel,#img-panel,#dock,.crop-tools) {
+    --duration: var(--panel-in);
+    transition: opacity var(--duration) ease,
+                translate var(--duration) var(--panel-ease),
+                scale var(--duration) var(--panel-ease),
+                display var(--duration) allow-discrete,
+                overlay var(--duration) allow-discrete;
+
+    @starting-style {
+      opacity: 0;
+      translate: var(--offset, 0 -6px);
+      scale: .976;
+    }
+  }
+
+  :is(#ctx-menu,#font-picker-dropdown,#img-panel):not(.visible),
+  #cp-popup:not(.cp-visible), #layers-panel[hidden], .crop-tools:not(.active),
+  :is(#figure-menu,#grid-options,#link-editor,#ink-edit):not(:popover-open),
+  #finder:not([open]), body.dock-hidden:not(.zen) #dock,
+  body:is(.zen,.dock-hidden) #layers-panel, body.zen :is(#img-panel,#cp-popup) {
+    --duration: var(--panel-out);
+    opacity: 0;
+    translate: var(--offset, 0 -6px);
+    scale: .976;
+    pointer-events: none;
+  }
+
+  #finder::backdrop {
+    transition: opacity 140ms ease, display 140ms allow-discrete, overlay 140ms allow-discrete;
+    @starting-style { opacity: 0; }
+  }
+  #finder:not([open])::backdrop { opacity: 0; pointer-events: none; }
+  .tb-btn[data-tip]::after {
+    translate: 0 -3px;
+    transition: opacity 120ms ease, translate 150ms var(--panel-ease);
+  }
+  .tb-btn[data-tip]:hover::after { translate: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-btn[data-tip]::after { transition: none; }
+}
