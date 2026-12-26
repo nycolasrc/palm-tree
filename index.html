@@ -327,9 +327,22 @@
 <!-- STATUS BAR -->
 <nav id="dock" aria-label="Tree e navegação">
   <input id="tree-name" aria-label="Nome da Tree" title="Renomear Tree" maxlength="100" value="Palm Tree">
+  <button class="tb-btn" id="organize" aria-expanded="false" aria-controls="layers-panel" title="Camadas, grupos e frames" aria-label="Camadas, grupos e frames"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
   <button class="tb-btn" id="find-node" title="Buscar nós (Ctrl+K)" aria-label="Buscar nós (Ctrl+K)" ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
   <button class="tb-btn" id="zen" title="Modo Zen (Z)" aria-label="Modo Zen (Z)" ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 </nav>
+<aside id="layers-panel" hidden aria-label="Organizar Tree">
+  <header><strong>Camadas</strong><button id="new-layer" title="Nova camada">＋ Nova</button><button id="close-layers" aria-label="Fechar painel">×</button></header>
+  <div id="layer-list"></div>
+  <small id="selection-count"></small>
+  <div class="layer-actions">
+    <button id="make-group" title="Ctrl ou Cmd + G">Agrupar</button>
+    <button id="split-group">Desagrupar</button>
+    <button id="make-frame">＋ Frame</button>
+    <button id="split-frame">Retirar do frame</button>
+  </div>
+  <div id="frame-list"></div>
+</aside>
 <dialog id="finder" aria-label="Buscar na Tree">
   <form method="dialog"><input id="query" type="search" placeholder="Buscar título ou texto…" aria-label="Buscar nó" autofocus><button aria-label="Fechar">×</button></form>
   <div id="matches"></div>
@@ -369,6 +382,7 @@
   <div class="ctx-item" id="ctx-clear" style="color:var(--danger)"><svg viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M2 14L14 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Limpar Tudo</div>
 </div>
 
+<script src="organize.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

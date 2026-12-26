@@ -138,7 +138,7 @@ function createNode(x, y, title = null, text = '', color = '#282832', border = '
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { id, x: sx, y: sy, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -148,7 +148,7 @@ function createJunctionNode(x, y, skipUndo = false) {
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { id, x: sx, y: sy, type: 'junction', w: 140, h: 140/3 };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, type: 'junction', w: 140, h: 140/3 };
   renderJunctionNode(id);
   updateStatus();
   return id;
@@ -181,6 +181,7 @@ function renderJunctionNode(id) {
       <div class="port port-right"  data-node="${id}" data-side="right"><div class="port-dot"></div></div>
     `;
     transformRoot.appendChild(el);
+    styleLayer(n,el);
     bindNodeEvents(el, id);
 
     el.querySelectorAll('.port').forEach(port => {
@@ -325,7 +326,7 @@ canvasWrap.addEventListener('mousedown', event => {
     saveUndo();
     clearSelection();
     const id = 'n' + nodeIdCounter++;
-    nodes[id] = { ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
+    nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
       color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor,
       fontSize: kind === 'text' ? 20 : 14, bold:fontBold };
     renderNode(id);
@@ -387,6 +388,7 @@ function renderNode(id) {
     el.className = 'node';
     el.id = id;
     transformRoot.appendChild(el);
+    styleLayer(n,el);
     bindNodeEvents(el, id);
   }
 
@@ -451,6 +453,12 @@ function renderNode(id) {
 }
 
 function bindNodeEvents(el, id) {
+  el.addEventListener("mousedown", e => {
+    if (nodes[id].group && e.target.isContentEditable) {
+      if (!e.shiftKey) clearSelection();
+      selectNode(id);
+    }
+  }, true);
   el.addEventListener('mousedown', e => {
     if (e.target.closest('.port')) return;
     if (e.target.closest('.resize-handle')) return;
@@ -558,6 +566,7 @@ function pasteClipboard() {
   const idMap  = {}; // old id → new id
 
   // Paste nodes
+  const copies = new Map();
   clipboard.nodes.forEach(n => {
     let nid;
     if (n.type === 'junction') {
@@ -572,6 +581,7 @@ function pasteClipboard() {
       });
       renderNode(nid);
     }
+    copyMembership(n,nodes[nid],copies);
     idMap[n.id] = nid;
     newIds.push(nid);
   });
@@ -671,10 +681,12 @@ function duplicateSelected() {
   if (selectedNodeIds.size === 0) return;
   saveUndo();
   const newIds = [];
+  const copies = new Map();
   selectedNodeIds.forEach(id => {
     const n = nodes[id];
     if (n.type === 'junction') {
       const nid = createJunctionNode(n.x + 30, n.y + 30, true);
+      copyMembership(n,nodes[nid],copies);
       newIds.push(nid);
     } else {
       const nid = createNode(n.x + 40, n.y + 40, n.title + ' (cópia)', n.text, n.color, n.border, n.bar, n.showTitle, true);
@@ -684,19 +696,30 @@ function duplicateSelected() {
         w: n.w, h: n.h, figure: n.figure,
       });
       renderNode(nid);
+      copyMembership(n,nodes[nid],copies);
       newIds.push(nid);
     }
   });
+  syncFrames();
   clearSelection();
   newIds.forEach(id => selectNode(id));
 }
 
 function selectNode(id) {
+  const node = nodes[id];
+  if (!visibleNode(node)) return;
+  if (node.group) {
+    for (const other of Object.values(nodes)) {
+      if (other.group === node.group && visibleNode(other)) markNode(other.id);
+    }
+  } else markNode(id);
+  updateStatus();
+  updateNodeColorPickers();
+}
+function markNode(id) {
   selectedNodeIds.add(id);
   const el = document.getElementById(id);
   if (el) el.classList.add('selected');
-  updateStatus();
-  updateNodeColorPickers();
 }
 
 function clearSelection() {
@@ -769,8 +792,10 @@ function cubicPath(x1, y1, x2, y2, s1, s2) {
 
 let linkPreview = null;
 function renderWires() {
+  syncFrames();
   wiresGroup.innerHTML = '';
   wires.forEach(w => {
+    if (!visibleWire(w)) return;
     if (linkPreview?.id === w.id) w = linkPreview;
     const p1 = getPortPos(w.from, w.fromSide);
     const p2 = getPortPos(w.to,   w.toSide);
@@ -1142,9 +1167,12 @@ document.addEventListener('mousemove', e => {
     const dy = (e.clientY - dragStartY) / viewScale;
     _nodeDragMoved = true;
     // 1. Move all dragged nodes silently
+    const anchor = Object.values(dragNodes)[0];
+    const moveX = snap(anchor.ox + dx) - anchor.ox;
+    const moveY = snap(anchor.oy + dy) - anchor.oy;
     Object.keys(dragNodes).forEach(nid => {
-      const ox = snap(dragNodes[nid].ox + dx);
-      const oy = snap(dragNodes[nid].oy + dy);
+      const ox = dragNodes[nid].ox + moveX;
+      const oy = dragNodes[nid].oy + moveY;
       nodes[nid].x = ox; nodes[nid].y = oy;
       const el = document.getElementById(nid);
       if (el) { el.style.left = ox + 'px'; el.style.top = oy + 'px'; }
@@ -1191,6 +1219,7 @@ document.addEventListener('mousemove', e => {
     const wx2 = wx1 + w / viewScale; const wy2 = wy1 + h / viewScale;
     clearSelection();
     Object.values(nodes).forEach(n => {
+      if (!visibleNode(n)) return;
       const el = document.getElementById(n.id);
       const nw = el ? el.offsetWidth : 140; const nh = el ? el.offsetHeight : 60;
       if (n.x + nw > wx1 && n.x < wx2 && n.y + nh > wy1 && n.y < wy2) {
@@ -1199,6 +1228,7 @@ document.addEventListener('mousemove', e => {
     });
     // Select wires whose midpoint falls inside the selection rect
     wires.forEach(wire => {
+      if (!visibleWire(wire)) return;
       const p1 = getPortPos(wire.from, wire.fromSide);
       const p2 = getPortPos(wire.to,   wire.toSide);
       if (!p1 || !p2) return;
@@ -1295,6 +1325,7 @@ document.addEventListener('mouseup', e => {
     let bestNode = null, bestSideStr = null, bestDist = SNAP;
 
     Object.values(nodes).forEach(n => {
+      if (!visibleNode(n)) return;
       if (n.id === connectingFrom.nodeId) return;
       const el = document.getElementById(n.id);
       if (!el) return;
@@ -1402,6 +1433,7 @@ document.getElementById('ctx-fit').onclick = () => { fitView(); hideCtxMenu(); }
 document.getElementById('ctx-clear').onclick = () => {
   if (confirm('Limpar todo o canvas?')) {
     saveUndo();
+    clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
     nodes = {}; wires = [];
     transformRoot.replaceChildren(bgImagesLayer); renderWires(); updateStatus();
     pencilDrawings = []; pencilRedoStack = [];
@@ -1784,9 +1816,11 @@ function treeBounds() {
     maxY = Math.max(maxY, y + h);
   }
   for (const n of Object.values(nodes)) {
+    if (!visibleNode(n)) continue;
     const el = document.getElementById(n.id);
     include(n.x, n.y, el?.offsetWidth || 140, el?.offsetHeight || 60);
   }
+  for (const f of frameBoxes()) include(f.x,f.y,f.w,f.h);
   for (const img of bgImages) include(img.x, img.y, img.w, img.h);
   for (const stroke of pencilDrawings) {
     const r = stroke.size || 4;
@@ -1816,7 +1850,7 @@ function fitView() {
 // ═══════════════════════════════════════════════
 function _snapshotNow() {
   return JSON.stringify({
-    nodes,
+    nodes, layers, activeLayer,
     wires,
     nodeIdCounter, wireIdCounter,
     bgImages,
@@ -1863,6 +1897,9 @@ function redo() {
   loadState(JSON.parse(redoStack.pop()));
 }
 function loadState(state) {
+  clearSelection();
+  layers = state.layers || defaultLayers();
+  activeLayer = state.activeLayer || layers[0].id;
   nodes = state.nodes; wires = state.wires;
   nodeIdCounter = state.nodeIdCounter; wireIdCounter = state.wireIdCounter;
   transformRoot.replaceChildren(bgImagesLayer);
@@ -1926,6 +1963,23 @@ function validateTree(state) {
   const validPosition = item => finite(item.x) && finite(item.y);
   const { nodes, wires } = state;
   check(nodes && typeof nodes === 'object' && !Array.isArray(nodes) && Array.isArray(wires));
+  if (state.layers != null) {
+    check(Array.isArray(state.layers) && state.layers.length > 0);
+    const ids = new Set();
+    for (const l of state.layers) {
+      check(l && typeof l.id === 'string' && l.id && !ids.has(l.id));
+      check(typeof l.name === 'string' && l.name.length <= 48 && typeof l.hidden === 'boolean');
+      ids.add(l.id);
+    }
+    check(state.layers.some(l => l.id === state.activeLayer && !l.hidden));
+    for (const n of Object.values(nodes)) check(ids.has(n.layer));
+  } else {
+    state.activeLayer = 'base';
+    for (const n of Object.values(nodes)) n.layer = 'base';
+  }
+  for (const n of Object.values(nodes)) {
+    for (const prop of ['group','frame','frameName']) check(n[prop] == null || (typeof n[prop] === 'string' && n[prop].length <= 48));
+  }
   state.bgImages ??= [];
   state.pencilDrawings ??= [];
   check(Array.isArray(state.bgImages) && Array.isArray(state.pencilDrawings));
@@ -2014,7 +2068,7 @@ function exportPNG() {
   const bounds = treeBounds();
   if (!bounds) return alert('A Tree está vazia.');
   const { minX, minY, maxX, maxY } = bounds;
-  const ids = Object.keys(nodes);
+  const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id])).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
   const pad = 60;
   const bw = maxX - minX + pad * 2;
   const bh = maxY - minY + pad * 2;
@@ -2065,6 +2119,17 @@ function exportPNG() {
     ctx.restore();
   }
 
+  ctx.save();
+  ctx.translate(ox,oy);
+  ctx.scale(scale,scale);
+  for (const f of frameBoxes()) {
+    ctx.strokeStyle = '#579e86';
+    ctx.strokeRect(f.x,f.y,f.w,f.h);
+    ctx.fillStyle = '#8adbb7';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(f.name,f.x+14,f.y+22,f.w-28);
+  }
+  ctx.restore();
   // Draw wires
   wires.forEach(w => {
     const p1 = getPortPos(w.from, w.fromSide);
@@ -3532,6 +3597,7 @@ document.addEventListener('paste', async e => {
   }
 });
 function updateStatus() {
+  scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
   document.getElementById('st-sel').textContent = selectedNodeIds.size;
@@ -3650,6 +3716,7 @@ function searchNodes() {
   matches.replaceChildren();
   const term = normalizeSearch(query.value.trim());
   for (const n of Object.values(nodes)) {
+    if (!visibleNode(n)) continue;
     if (n.type === 'junction') continue;
     const label = [n.title, n.text].filter(Boolean).join(' · ') || 'Sem título';
     if (!normalizeSearch(label).includes(term)) continue;

@@ -72,3 +72,13 @@ Para editar, dê dois cliques no elemento. Use Esc para terminar a edição. Arr
 Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito e escolha **Nó conectado**. O novo nó herda as cores de fundo, borda e barra e recebe uma seta a partir da origem. O editor procura espaço à direita, abaixo dos nós que já ocupam a região. A seleção passa para o novo nó. Repita o atalho para criar uma sequência ou selecione novamente a origem para criar outra ramificação.
 
 Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, alternar entre curva e reta e ativar o tracejado. A barra flutuante mostra o resultado na hora. Passe o mouse sobre os ícones para ver as dicas. Clique em ✓, pressione Enter no campo ou clique fora para confirmar. Use × ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
+
+## Camadas, grupos e frames · v0.6
+
+Abra o painel pelo ícone de camadas na barra inferior, ao lado da busca.
+
+- **Camadas**. Clique em **＋ Nova** para criar uma camada ou no círculo para ativar uma existente. A camada ativa recebe os novos nós, formas, textos e junções. Edite o nome diretamente na lista. Use o número para selecionar os elementos, o olho para ocultar, as setas para reordenar e ↳ para mover a seleção até aquela camada. A camada mais alta aparece na frente. Só é possível excluir camadas vazias e uma camada precisa permanecer visível.
+- **Grupos**. Selecione elementos com Shift ou arraste uma área de seleção. Use **Agrupar** (Ctrl/Cmd + G) para mover o conjunto pela borda de qualquer membro. Use **Desagrupar** (Ctrl/Cmd + Shift + G) para separar os itens.
+- **Frames**. Escolha **＋ Frame** com um ou mais elementos selecionados. Renomeie a moldura no painel e arraste pelo título no quadro. Use + na linha do frame para incluir novos itens, a mira para centralizar e × para dissolver a moldura preservando o conteúdo. O tamanho acompanha os elementos visíveis.
+
+Cada elemento pode pertencer a uma camada, um grupo e um frame. Desenhos livres e imagens de fundo mantêm os controles independentes. O PNG inclui os frames e omite nós ocultos e suas conexões. O JSON preserva tudo. Trees anteriores abrem na Camada 1.
