@@ -7,3 +7,5 @@ A cada atualização solicitada, teste as mudanças, faça commit dos arquivos p
 Em cada atualização, verifique a prévia privada do editor no Cloud e inclua na resposta um link clicável para testar a versão atual no navegador.
 
 Ao alterar a interface, priorize o espaço de criação das Trees com controles compactos e opções secundárias recolhíveis.
+
+Leia o README e docs/ROADMAP.md ao retomar o trabalho. Em cada entrega, mantenha estado atual, histórico, próximos passos, planos e limitações atualizados. Peça aprovação explícita ao usuário antes de iniciar a próxima atualização do plano.

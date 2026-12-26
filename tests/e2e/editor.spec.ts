@@ -889,3 +889,38 @@ test('Espaço alterna enquadramento e 100% sem interferir na digitação',async 
   await expect(page.locator('#n1 .node-text')).toHaveText('Um dois')
   expect(await page.evaluate('viewScale')).toBe(fit)
 })
+
+test('um projeto corrompido não muda a abertura nem bloqueia Links', async ({page})=>{
+  expect(await page.evaluate(`(async()=>{
+    const old=await readKey('current')
+    const broken=makeTree('Danificada','{"portal":')
+    await commitProject(broken,0)
+    await readProjects()
+    try { await openProject(broken); return false } catch {}
+    return (await readKey('current'))===old && activeProject.id===old
+  })()`)).toBe(true)
+  await page.click('#portal-open')
+  await expect(page.locator('#portals')).toBeVisible()
+})
+
+test('histórico inválido mantém dados e revisão da Tree atual',async({page})=>{
+  await page.click('#library-open')
+  await page.waitForFunction('library.open && !busy')
+  await page.evaluate(`historyPanel({...activeProject,history:[{...snapshotOf(activeProject),data:'{'}]})`)
+  await page.click('[aria-label="Restaurar versão"]')
+  await expect(page.locator('.version-row [role=alert]')).toContainText('preservada')
+  expect(await page.evaluate(`(async()=>{
+    const stored=await readKey(projectKey(activeProject.id))
+    return stored.revision===1 && stored.data===initialTree
+  })()`)).toBe(true)
+})
+
+test('backup com versão inválida identifica a Tree e não grava parcialmente',async({page})=>{
+  await page.click('#library-open')
+  await page.waitForFunction('library.open && !busy')
+  const content=await page.evaluate<string>(`JSON.stringify({format:'palm-library-1',folders:['Teste'],
+    projects:[makeTree('Boa'),{...makeTree('Ruim'),history:[{data:'{'}]}]})`)
+  await page.setInputFiles('#lib-file',{name:'teste.json',mimeType:'application/json',buffer:Buffer.from(content)})
+  await expect(page.locator('#lib-status')).toContainText('Ruim”) · versão 1')
+  expect(await page.evaluate("refresh().then(()=>[projects.length,folders.length])")).toEqual([1,0])
+})

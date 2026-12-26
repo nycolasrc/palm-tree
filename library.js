@@ -56,10 +56,10 @@ function baseline(project) {
   draftName = project.name;
   if (draftDB) draftStatus('Salvo neste navegador','ok');
 }
-function activateTree(project) {
+function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   portalTrail.length=0;
   syncBack();
-  const state = validateTree(JSON.parse(project.data));
+
   exitCropMode();
   setTool('select');
   hideCtxMenu();
@@ -136,6 +136,10 @@ function writeDraft(flush=false) {
   return pendingSave;
 }
 async function openProject(project) {
+  // Check before changing the persisted startup project or the navigation trail.
+  let state;
+  try { state=validateTree(JSON.parse(project.data)); }
+  catch { throw new Error('Tree inválida. Exporte o JSON original ou restaure uma versão pelo menu da Tree.'); }
   await transact('readwrite',(store,done,fail)=>{
     const req=store.get(projectKey(project.id));
     req.onsuccess=()=>{
@@ -143,7 +147,7 @@ async function openProject(project) {
       store.put(project.id,'current');
     };
   });
-  activateTree(project);
+  activateTree(project,state);
   library.close();
 }
 async function importProject(state,name) {
@@ -538,15 +542,28 @@ function historyPanel(p) {
   if (!p.history.length) element(detailBody,'small','Ainda não há versões anteriores.');
   for(const version of p.history) {
     const row=element(detailBody,'div',null,'version-row');
+    if (!version || typeof version.data!=='string') {
+      element(row,'span','Versão indisponível · dados ausentes');
+      continue;
+    }
     const when = new Date(version.captured || version.updated).toLocaleString('pt-BR');
     element(row,'span',(version.reason ? 'Antes de · '+version.reason+' · ' : '')+when);
     button(row,'↓','Baixar versão',()=>download(version.name,version.data));
     button(row,'Restaurar','Restaurar versão',async()=>{
+      let restored;
+      try { restored=checkedSnapshot(version); }
+      catch {
+        if (!row.querySelector('[role="alert"]')) {
+          const warning=element(row,'small','Versão inválida. A Tree atual foi preservada. Use ↓ para baixar o original.');
+          warning.setAttribute('role','alert');
+        }
+        return;
+      }
       if (!confirm('Restaurar esta versão? A atual ficará no histórico.')) return;
       detail.close();
       const history=remember(p,true);
       history[0].reason='Restauração';
-      const next=await patchProject(p,{...snapshotOf(version),updated:Date.now(),history});
+      const next=await patchProject(p,{...restored,updated:Date.now(),history});
       await openProject(next);
     });
   }
@@ -653,8 +670,8 @@ function drawLibrary() {
     let data;
     try { data=JSON.parse(p.data); } catch { return normalizeSearch(p.name).includes(query); }
     if (!data?.nodes || !Array.isArray(data.wires)) return normalizeSearch(p.name).includes(query);
-    return normalizeSearch([p.name,p.folder,...Object.values(data.nodes).flatMap(n=>[n.title,n.text,n.frameName]),
-      ...data.wires.map(w=>w.label)].join(' ')).includes(query);
+    return normalizeSearch([p.name,p.folder,...Object.values(data.nodes).flatMap(n=>[n?.title,n?.text,n?.frameName]),
+      ...data.wires.map(w=>w?.label)].join(' ')).includes(query);
   }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='size'?b.data.length-a.data.length:b.updated-a.updated);
   libEl('lib-title').textContent=(inFolder?folderHere():categories[scope])+' · '+rows.length;
   if (!rows.length) element(items,'p',query?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
@@ -855,15 +872,24 @@ libEl('lib-file').onchange=e=>{
   e.target.value='';
   if(!file) return;
   runLibrary(async()=>{
-    const backup=JSON.parse(await file.text());
-    if(backup.format!=='palm-library-1' || !Array.isArray(backup.projects) || !Array.isArray(backup.folders) ||
+    const raw=await file.text();
+    let backup;
+    try { backup=JSON.parse(raw); }
+    catch { throw new Error('Não foi possível ler o JSON do backup. Confira se o arquivo está completo.'); }
+    if(backup?.format!=='palm-library-1' || !Array.isArray(backup.projects) || !Array.isArray(backup.folders) ||
       !backup.folders.every(path=>typeof path==='string')) throw new Error('Backup inválido. Para uma Tree individual, use Importar JSON.');
-    const copies=backup.projects.map(row=>{
-      const snap=checkedSnapshot(row);
+    const copies=backup.projects.map((row,index)=>{
+      const label='Tree '+(index+1)+(typeof row?.name==='string'?' (“'+cleanName(row.name)+'”)':'');
+      function checkEntry(entry,suffix='') {
+        try { return checkedSnapshot(entry); }
+        catch { throw new Error(label+suffix+' inválida no backup. Nenhuma cópia foi criada.'); }
+      }
+      const snap=checkEntry(row);
+      if (row.history!=null && !Array.isArray(row.history)) throw new Error(label+' com histórico inválido. Nenhuma cópia foi criada.');
       return {...makeTree(snap.name),...snap,folder:backup.folders.includes(row.folder)?row.folder:'',
         created:Number(row.created)||Date.now(),star:!!row.star,trash:!!row.trash,tag:tags.includes(row.tag)?row.tag:'',
-        history:row.history.slice(0,historyLimit).map(item=>({
-          ...checkedSnapshot(item),
+        history:(row.history??[]).slice(0,historyLimit).map((item,i)=>({
+          ...checkEntry(item,' · versão '+(i+1)),
           captured:Number(item.captured)||undefined,
           reason:typeof item.reason==='string' ? item.reason.slice(0,64) : undefined
         }))};

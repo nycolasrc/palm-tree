@@ -1,0 +1,67 @@
+# Plano de entregas do Palm Tree
+
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. Apenas a v0.11 está implementada neste ciclo. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+
+## v0.11 · Estabilidade e recuperação
+
+- Validar a Tree antes de substituir o último projeto aberto. Validar uma versão antes de restaurá-la. Preservar a opção de baixar o original.
+- Identificar a Tree e a versão inválidas em um backup. Recusar restaurações parciais e aceitar projetos antigos sem histórico.
+- Isolar registros ilegíveis na busca e nas referências de Links. Testar os fluxos com dados danificados em perfil separado.
+
+## v0.12 · Desempenho
+
+1. **Medir primeiro** (59, 119). Criar Trees pequenas, médias e grandes com imagens e desenhos. Registrar equipamento, navegador e resultados antes e depois. Em Mais opções, oferecer monitor desligado por padrão com FPS, objetos, conexões, pontos desenhados, memória estimada, tamanho da Tree e tempos de salvamento e renderização.
+2. **Renderizar a área visível** (1). Aplicar viewport culling a objetos, imagens, traços e conexões. Manter fios que atravessam a tela mesmo com as duas pontas fora dela. Conferir que busca, seleção, enquadramento, miniaturas e exportação ainda considerem todo o conteúdo pertinente.
+3. **Salvar alterações** (2). Evitar reprocessar imagens grandes ao editar texto. Testar migração, falha de gravação, histórico, recuperação em duas abas e compatibilidade com JSON e backup antes de mudar o armazenamento.
+
+Metas propostas para o equipamento de referência — 60 FPS ao navegar e desenhar, resposta das ferramentas abaixo de 50 ms, latência do traço abaixo de 30 ms, abertura de Tree pequena em menos de 1 s e média em menos de 3 s. Procurar eliminar pausas perceptíveis ao salvar. Ainda falta estabelecer a linha de base.
+
+## v0.13 · Precisão e manipulação
+
+- Guias temporárias para centros, bordas, tamanhos iguais e espaçamento uniforme. Permitir suspender o encaixe por tecla modificadora. Incluir régua e guias personalizadas (63, 91, 92).
+- Alinhar à esquerda, centro, direita, topo, meio e base. Distribuir nos dois eixos e igualar dimensões (64).
+- Duplicar com Alt e arraste, girar, espelhar nos dois eixos, editar tamanho numérico e mostrar dimensões durante o gesto (71–75). Conferir grupos, imagens bloqueadas, fios e desfazer.
+
+## v0.14 · Tipografia e estilos
+
+- Formatar trechos de texto e preservar seleção, quebras, alinhamento e exportação.
+- Copiar e colar estilo (69). Memorizar preferências independentes para texto, lápis, laser, cada forma e conexão sem contaminar as demais ferramentas (66).
+
+## v0.15 · Conexões e vetores
+
+- Rotas inteligentes com segmentos e pontos intermediários editáveis. Linhas independentes retas, curvas ou ortogonais, setas simples e duplas, tracejado, espessura e cor (83).
+- Caneta vetorial Bézier (94). Validar edição, seleção e exportação de caminhos sem objetos nas extremidades.
+
+## v0.16 · Criação e estudo
+
+- Cartas de tamanho livre para escrever e desenhar. Virar com animação para ocultar ou revelar o conteúdo (3). Definir o tratamento do verso nas exportações.
+- Marca-texto independente com transparência, cores, ponta redonda ou quadrada, reta com Shift e controle de sobreposição (81).
+- Notas adesivas com cores, texto ajustável, conexões, tamanho, sombra opcional e conversão em nó (82).
+- Ícones de licença aberta com pesquisa offline, cor, tamanho e espessura (88). Polígonos personalizados e recorte de imagem por forma (93, 95).
+
+## v0.17 · Produtividade
+
+- Biblioteca local de componentes com nome, miniatura e inserção por arraste em outras Trees (84). Gerar novos IDs, manter fios internos e decidir como tratar Links e referências externas antes de implementar. Incluir modelos reutilizáveis.
+- Tabelas com edição de linhas e colunas, mesclagem, cores por célula, alinhamento, redimensionamento, colagem do Excel e exportação CSV (86).
+- Checklists em nós e notas com progresso automático (87), blocos de código, fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
+
+## v0.18 · Navegação e mapas
+
+- Minimapa, visão global e acesso aos favoritos já existentes na biblioteca. Notificações discretas com desfazer (76).
+- Mapas mentais com Tab para filho, Enter para irmão e Shift+Tab para subir. Reorganizar e recolher ramos em modo horizontal, vertical ou radial (89). Foco por ramo com redução de opacidade dos elementos não relacionados (112).
+
+## v0.19 · Apresentação e intercâmbio
+
+- Primeiro validar dois frames ordenados, avanço e retorno pelas setas sem mover o quadro, tela cheia e saída por Esc restaurando a câmera. Depois persistir a ordem, suavizar transições, permitir Laser e desenhos temporários e exportar PDF por frame (85).
+- Importar PDF para anotar, importar e exportar SVG, exportar seleção e fundo transparente (96–99).
+
+## v0.20 · Arquitetura e portabilidade
+
+- Consolidar a divisão gradual de app.js por responsabilidade e a migração TypeScript iniciada na v0.7.5. Unificar estado, comandos, atalhos, seleção e histórico (113–117).
+- Planejar o pacote compactado .palmtree com manifest.json, tree.json, thumbnail.webp, assets/ e attachments/. Incluir anexos locais, preservar importação e exportação JSON e testar portabilidade entre computadores (100, 126).
+- Ao longo das entregas, ampliar testes visuais e de desempenho, automatizar verificações no GitHub Actions, manter histórico, versionamento semântico e auditoria de dependências (118–123). Conferir contraste, teclado e leitores de tela (125).
+
+## v1.0 · Instalação, uso offline e abertura do código
+
+- Verificar a execução completa sem rede, incluindo fontes e ícones (124). Preparar launcher instalável e associação de arquivos para abrir por duplo clique.
+- Antes de tornar o projeto público, decidir a licença com o responsável, revisar licenças de terceiros e preparar guias de instalação, arquitetura, desenvolvimento, contribuição, segurança, changelog e modelos para bugs e sugestões (127). A publicação pública requer decisão própria.

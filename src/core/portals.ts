@@ -3,9 +3,12 @@ import type { Project } from '../storage/versions'
 type Cards = Record<string,{portal?: string}>
 export function incomingTrees(projects: Project[], id: string) {
   return projects.filter(p => {
-    if (p.trash || p.id === id || !p.data.includes('"portal"')) return false
-    const cards: Cards = JSON.parse(p.data).nodes
-    return Object.values(cards).some(card => card.portal === id)
+    if (p.trash || p.id === id || typeof p.data !== 'string' || !p.data.includes('"portal"')) return false
+    // One damaged local record must not block Links in healthy Trees.
+    try {
+      const cards: Cards = JSON.parse(p.data).nodes
+      return Object.values(cards).some(card => card?.portal === id)
+    } catch { return false }
   })
 }
 

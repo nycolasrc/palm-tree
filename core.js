@@ -371,9 +371,13 @@ var PalmCore = (function(exports) {
   }
   function incomingTrees(projects, id) {
     return projects.filter((p) => {
-      if (p.trash || p.id === id || !p.data.includes('"portal"')) return false;
-      const cards = JSON.parse(p.data).nodes;
-      return Object.values(cards).some((card) => card.portal === id);
+      if (p.trash || p.id === id || typeof p.data !== "string" || !p.data.includes('"portal"')) return false;
+      try {
+        const cards = JSON.parse(p.data).nodes;
+        return Object.values(cards).some((card) => card?.portal === id);
+      } catch {
+        return false;
+      }
     });
   }
   function reconnectCopies(ids, copies) {

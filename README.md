@@ -2,7 +2,11 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.10.1
+## Estado atual · v0.11.0
+
+### Estabilidade e recuperação
+
+O editor verifica a Tree antes de trocar o projeto de abertura e valida versões antes de restaurá-las. Se uma versão estiver danificada, use **↓** no histórico para guardar o original. O backup inválido indica qual Tree ou versão precisa de revisão e a restauração para antes de criar cópias. Uma Tree com JSON ilegível deixa de bloquear as referências de Links de outras Trees.
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
@@ -62,22 +66,29 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · proposta para a v0.11
+## Próximos passos · v0.12 aguardando aprovação
 
-1. **Apresentações** — começar com uma sequência ordenada de frames em uma Tree. Permitir avançar e voltar com as setas, apresentar em tela cheia e sair com Esc. Ao sair, restaurar a posição e o zoom anteriores. Durante a apresentação, as setas devem trocar de frame sem deslocar o quadro ao mesmo tempo.
-2. **Componentes reutilizáveis** — permitir salvar uma seleção com nome e miniatura e inserir cópias em outras Trees. Cada cópia deve receber novos identificadores e preservar as conexões internas. Antes de implementar, definir como tratar Links e referências a elementos fora da seleção.
-
-Essas funções ainda estão em planejamento. Uma boa primeira entrega é apresentar dois frames existentes, avançar, voltar e sair sem alterar o conteúdo da Tree. Depois, acrescentar transições de câmera e testar a sequência após fechar e reabrir o projeto.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima prioridade é medir o desempenho, limitar a renderização à área visível e evitar reprocessar imagens ao salvar alterações de texto. As metas ainda precisam de medições. Aguarde aprovação explícita antes de iniciar cada atualização.
 
 ### Planos futuros
 
-- **Preparação para a v1.0** — medir a fluidez de Trees grandes com imagens e traços, testar a recuperação após falhas e conferir a importação de arquivos antigos.
-- **Uso offline** — incluir as fontes localmente e validar a experiência sem internet. O launcher instalável fica para uma etapa posterior. O foco atual é o editor web.
+| Versão proposta | Foco |
+| --- | --- |
+| 0.13 | Alinhamento, guias, distribuição e transformações |
+| 0.14 | Tipografia parcial, estilos e preferências por ferramenta |
+| 0.15 | Rotas, linhas livres e curvas vetoriais |
+| 0.16 | Cartas, marca-texto, notas adesivas, formas e ícones |
+| 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
+| 0.18 | Minimapa, visão global, mapas mentais e foco por ramo |
+| 0.19 | Apresentações com frames e opções de importação e exportação |
+| 0.20 | Arquitetura, anexos e formato .palmtree |
+| 1.0 | Uso offline, launcher e preparação para abertura do código |
 
 ## Histórico de versões
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.11.0 | Validação antes de abrir e restaurar, diagnóstico de backups e isolamento de registros danificados em Links. |
 | 0.10.1 | Laser com traço Gel e cor independente. |
 | 0.10 | Borracha universal, Laser, Links, atalhos editáveis, PDF, PNG em blocos e melhorias de desenho, texto e colagem. |
 | 0.9 | Edição e duplicação corrigidas, controles contextuais, atalhos, inserção no cursor, caminho de Links e cópias de recuperação. |
@@ -135,7 +146,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.10
+## Desenvolvimento · v0.11
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
