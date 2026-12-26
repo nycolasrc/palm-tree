@@ -1514,3 +1514,14 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
   #toolbar .tb-group { border-right: none; }
   #toolbar { row-gap: 3px; padding-block: 3px; }
 }
+
+.node[data-vertical] { display:flex; flex-direction:column; }
+.node[data-vertical] > * { flex-shrink:0; }
+.node[data-vertical] .node-body { display:flex; flex-direction:column; flex:1 0 auto; }
+.node[data-vertical="middle"] .node-body { justify-content:center; }
+.node[data-vertical="bottom"] .node-body { justify-content:flex-end; }
+.alignment-options {
+  position:fixed; inset:auto; margin:0; padding:5px; background:var(--panel);
+  border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 20px #0005;
+}
+.alignment-options:popover-open { display:flex; }

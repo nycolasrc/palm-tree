@@ -437,6 +437,7 @@ function renderNode(id) {
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
   textEl.textContent = n.text ?? '';
+  if (!n.figure) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
   for (const field of [titleEl, textEl].filter(Boolean)) {
     let editing = false;
@@ -1590,6 +1591,82 @@ function syncTextControls(n = defaultText) {
   cpSetSwatch('font-color', fontColor);
 }
 
+// Alignment belongs to each node body, independently of its title.
+const alignmentBox = document.getElementById('node-alignment');
+const alignmentAxes = [
+  {key:'textAlign', label:'Alinhamento horizontal', initial:'center', choices:[
+    ['left','Esquerda','M3 4H17M3 8H12M3 12H17M3 16H10'],
+    ['center','Centro','M3 4H17M6 8H14M3 12H17M6 16H14'],
+    ['right','Direita','M3 4H17M8 8H17M3 12H17M10 16H17']
+  ]},
+  {key:'verticalAlign', label:'Alinhamento vertical', initial:'top', choices:[
+    ['top','Topo','M3 3H17M6 7H14M6 10H14M6 13H14'],
+    ['middle','Meio','M2 10H4M16 10H18M7 7H13M7 10H13M7 13H13'],
+    ['bottom','Base','M3 17H17M6 7H14M6 10H14M6 13H14']
+  ]}
+];
+function alignNodeBody(el,n) {
+  el.dataset.vertical = n.verticalAlign || 'top';
+  el.querySelector('.node-text').style.textAlign = n.textAlign || 'center';
+}
+function alignedNodes() {
+  return [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && !n.figure && n.type!=='junction');
+}
+for (const axis of alignmentAxes) {
+  const trigger = document.createElement('button');
+  const menu = document.createElement('div');
+  axis.trigger = trigger;
+  axis.menu = menu;
+  trigger.className = 'tb-btn';
+  trigger.id = 'align-'+axis.key;
+  trigger.dataset.tip = axis.label;
+  trigger.setAttribute('aria-label',axis.label);
+  menu.className = 'alignment-options';
+  menu.popover = 'auto';
+  trigger.popoverTargetElement = menu;
+  menu.addEventListener('beforetoggle',e=>{
+    if (e.newState!=='open') return;
+    const r = trigger.getBoundingClientRect();
+    menu.style.top = r.bottom+5+'px';
+    menu.style.left = Math.max(4,Math.min(innerWidth-114,r.left-38))+'px';
+  });
+  for (const [value,label,path] of axis.choices) {
+    const option = document.createElement('button');
+    option.className = 'tb-btn';
+    option.title = label;
+    option.setAttribute('aria-label',label);
+    option.value = value;
+    option.innerHTML = '<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+    option.onclick = ()=>{
+      menu.hidePopover();
+      const targets = alignedNodes().filter(n=>(n[axis.key] || axis.initial)!==value);
+      if (!targets.length) return;
+      saveUndo();
+      for (const n of targets) {
+        n[axis.key] = value;
+        alignNodeBody(document.getElementById(n.id),n);
+      }
+      syncAlignment();
+      scheduleDraft();
+    };
+    menu.append(option);
+  }
+  alignmentBox.append(trigger,menu);
+}
+function syncAlignment() {
+  const targets = alignedNodes();
+  for (const axis of alignmentAxes) {
+    const values = new Set(targets.map(n=>n[axis.key] || axis.initial));
+    for (const option of axis.menu.children) {
+      const active = values.size===1 && values.has(option.value);
+      option.classList.toggle('active',active);
+      option.setAttribute('aria-pressed',String(active));
+      if (active || (values.size!==1 && option.value===axis.initial))
+        axis.trigger.innerHTML = option.innerHTML;
+    }
+  }
+}
+
 function applyTextProperty(key, value) {
   const ids = [...selectedNodeIds].filter(id => nodes[id]?.type !== 'junction');
   if (!ids.length) return;
@@ -2047,12 +2124,13 @@ function exportPNG() {
         const computedColor = bodyTextEl ? getComputedStyle(bodyTextEl).color : fc;
         ctx.fillStyle = computedColor;
         ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
-        ctx.textAlign = 'center';
+        ctx.textAlign = n.textAlign || 'center';
         ctx.textBaseline = 'middle';
-        const bodyY = ny + headerH + (nh - headerH) / 2;
-        // Simple text with wrapping
-        const maxW = (nw - 20 * scale);
-        wrapText(ctx, n.text, nx + nw/2, bodyY, maxW, fs * 1.5);
+        const maxW = bodyTextEl.offsetWidth * scale;
+        const left = nx + (bodyTextEl.offsetLeft + el.clientLeft) * scale;
+        const x = left + (ctx.textAlign==='left' ? 0 : ctx.textAlign==='right' ? maxW : maxW/2);
+        const y = ny + (bodyTextEl.offsetTop + el.clientTop + bodyTextEl.offsetHeight/2) * scale;
+        wrapText(ctx, n.text, x, y, maxW, fs * 1.5);
       }
     });
 
@@ -3362,6 +3440,7 @@ function updateStatus() {
   if (format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
     // A wrapped toolbar must not displace the board under the pointer.
     const top = canvasWrap.getBoundingClientRect().top;
+    alignmentBox.hidden = !plain;
     format.hidden = !cards.length;
     nodeGroup.hidden = !appearance;
     for (const key of ['node-header-color','node-bar-color','toggle-title'])
@@ -3373,6 +3452,7 @@ function updateStatus() {
       applyTransform();
     }
   }
+  if (plain) syncAlignment();
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;

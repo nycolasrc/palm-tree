@@ -357,3 +357,38 @@ test('botão do meio move só a câmera sobre objetos, alças e ferramentas',asy
   await expect(page.locator('.bg-image-el')).toBeVisible()
   await pan('.bg-image-el')
 })
+
+test('alinhamento do corpo do nó é contextual e persiste nos dois eixos',async({page})=>{
+  const controls=page.locator('#node-alignment')
+  await expect(controls).toBeHidden()
+  await page.fill('#n1 .node-text','Exemplo')
+  const grip=(await page.locator('#n1 .resize-se').boundingBox())!
+  await page.mouse.move(grip.x+4,grip.y+4)
+  await page.mouse.down()
+  await page.mouse.move(grip.x+100,grip.y+150)
+  await page.mouse.up()
+  const field=page.locator('#n1 .node-text')
+  const y=async()=> (await field.boundingBox())!.y
+  const top=await y()
+  for (const value of ['left','center','right']) {
+    await page.click('#align-textAlign')
+    await controls.locator('button[value='+value+']').click()
+    await expect(field).toHaveCSS('text-align',value)
+  }
+  await page.click('#align-verticalAlign')
+  await controls.locator('button[value=middle]').click()
+  const middle=await y()
+  expect(middle).toBeGreaterThan(top+30)
+  await page.click('#align-verticalAlign')
+  await controls.locator('button[value=bottom]').click()
+  expect(await y()).toBeGreaterThan(middle+30)
+  await page.waitForFunction("JSON.parse(draftState).nodes.n1.verticalAlign==='bottom'")
+  await page.reload()
+  await page.click('#lib-close')
+  await expect(field).toHaveCSS('text-align','right')
+  await expect(page.locator('#n1 .node-body')).toHaveCSS('justify-content','flex-end')
+  await page.click('#figure-button')
+  await page.click('#figure-menu [data-figure=rect]')
+  await page.mouse.click(120,210)
+  await expect(controls).toBeHidden()
+})
