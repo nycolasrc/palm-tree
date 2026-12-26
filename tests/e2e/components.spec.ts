@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test'
+
+test('modelo persiste e remapeia conexões ao soltar',async({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/')
+  await page.click('#lib-close')
+  await page.evaluate(()=>window.eval('const second=createNode(520,200);addWire("n1","right",second,"left");clearSelection();selectNode("n1");selectNode(second)'))
+  await page.click('#parts-open')
+  await page.fill('#parts input','Dupla')
+  await page.click('#parts form button')
+  await expect(page.locator('#parts article')).toContainText('Dupla')
+  await page.reload()
+  await page.click('#lib-close')
+  await page.click('#parts-open')
+  const btn=page.locator('#parts article button').first()
+  const count=await page.locator('.node').count()
+  await btn.dragTo(page.locator('#canvas-wrap'),{targetPosition:{x:720,y:310}})
+  await expect(page.locator('.node')).toHaveCount(count+2)
+  expect(await page.evaluate(()=>window.eval('wires.some(w=>selectedNodeIds.has(w.from)&&selectedNodeIds.has(w.to)&&w.from!=="n1"&&w.to!=="n2")'))).toBe(true)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.node')).toHaveCount(count)
+})

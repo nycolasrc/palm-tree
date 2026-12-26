@@ -649,12 +649,13 @@ function copySelected() {
   clipboard = { nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
-function pasteClipboard(duplicate = false, distance=30) {
+function pasteClipboard(duplicate = false, distance=30, placement=null) {
   if (!clipboard) return;
   saveUndo();
 
   let offsetX = distance, offsetY = distance;
-  if (!duplicate && clipboard.images?.length && boardPointer) {
+  if (placement) { offsetX=placement.x; offsetY=placement.y; }
+  else if (!duplicate && clipboard.images?.length && boardPointer) {
     const r = canvasWrap.getBoundingClientRect();
     const point = screenToWorld(boardPointer.x-r.left,boardPointer.y-r.top);
     const images = clipboard.images;

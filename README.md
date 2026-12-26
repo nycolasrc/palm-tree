@@ -2,7 +2,13 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.16.6
+## Estado atual · v0.17.0 · Componentes
+
+Selecione os objetos e clique no ícone de quadrados com **+** ao lado da régua. Dê um nome ao modelo e salve. Em qualquer Tree deste navegador, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
+
+Cada inserção na camada ativa cria IDs novos e mantém grupos, frames e fios internos. Fios para itens fora da seleção ficam de fora. Links mantêm o destino original. Os modelos ficam em IndexedDB (palm-components) e não entram no backup das Trees. Para preservar o conteúdo, mantenha uma cópia numa Tree antes de limpar os dados do navegador.
+
+### Barra flutuante
 
 Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles aparecem numa barra flutuante abaixo da principal. A barra abre com animação e mantém o quadro no lugar. Para mudar a posição, abra **Mais opções (•••) → Barra flutuante** e escolha **Esquerda**, **Centro** (padrão) ou **Direita**. A preferência vale também para lápis e laser e fica salva neste navegador.
 
@@ -131,9 +137,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17 aguardando aprovação
+## Próximos passos · v0.17.1 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui componentes reutilizáveis, tabelas, checklists, Kanban e modelos. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta é a edição de tabelas. Checklists e demais ferramentas de produtividade seguem no roteiro. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -149,6 +155,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.0 | Biblioteca local de modelos com miniaturas, arraste e cópias independentes. |
 | 0.16.6 | Frente lisa e verso com losangos nas cartas. |
 | 0.16.5 | Frente pontilhada e verso com losangos nas cartas. |
 | 0.16.4 | Giro 3D das cartas com perspectiva e iluminação nas duas faces. |

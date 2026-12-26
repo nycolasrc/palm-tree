@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14, 0.15 e 0.16 foram entregues. A v0.17 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14, 0.15 e 0.16 foram entregues. A v0.17 começou com os modelos locais. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -64,9 +64,10 @@ Na revisão 0.16.6, a frente fica lisa e os losangos continuam exclusivos do ver
 
 ## v0.17 · Produtividade
 
-Aguardando aprovação.
+Entregue na v0.17.0 (84) — modelos locais com nome, miniatura, exclusão e inserção por clique ou arraste entre Trees. IDs novos, fios internos remapeados, Links preservados e fios externos descartados. O teste components.spec.ts verifica persistência, arraste, conexões e desfazer. Ainda falta integrar os modelos ao backup.
 
-- Biblioteca local de componentes com nome, miniatura e inserção por arraste em outras Trees (84). Gerar novos IDs, manter fios internos e decidir como tratar Links e referências externas antes de implementar. Incluir modelos reutilizáveis.
+Próxima etapa proposta para v0.17.1, sujeita a aprovação.
+
 - Tabelas com edição de linhas e colunas, mesclagem, cores por célula, alinhamento, redimensionamento, colagem do Excel e exportação CSV (86).
 - Checklists em nós e notas com progresso automático (87), blocos de código, fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
 
