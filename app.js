@@ -84,7 +84,8 @@ const drawCtx = drawCanvas.getContext('2d');
 function drawGrid() {
   const W = canvasWrap.clientWidth;
   const H = canvasWrap.clientHeight;
-  gridCanvas.width = W; gridCanvas.height = H;
+  if (gridCanvas.width !== W) gridCanvas.width = W;
+  if (gridCanvas.height !== H) gridCanvas.height = H;
   const ctx = gridCtx;
   ctx.clearRect(0, 0, W, H);
 
@@ -1426,19 +1427,57 @@ const panDirections = new Map([
   ['ArrowLeft', [1, 0]], ['ArrowRight', [-1, 0]],
   ['ArrowUp', [0, 1]], ['ArrowDown', [0, -1]]
 ]);
+const heldArrows = new Set();
+let panFrame, panTime, fastPan;
+function advancePan(seconds) {
+  let dx = 0, dy = 0;
+  for (const key of heldArrows) {
+    const [x, y] = panDirections.get(key);
+    dx += x;
+    dy += y;
+  }
+  const length = Math.hypot(dx, dy);
+  if (!length || seconds <= 0) return;
+  const distance = (fastPan ? 1080 : 360) * seconds / length;
+  viewX += dx * distance;
+  viewY += dy * distance;
+  applyTransform();
+}
+function animatePan(now) {
+  if (now > panTime) {
+    advancePan(Math.min(now - panTime, 50) / 1000);
+    panTime = now;
+  }
+  panFrame = requestAnimationFrame(animatePan);
+}
+function stopKeyboardPan() {
+  cancelAnimationFrame(panFrame);
+  heldArrows.clear();
+  scheduleDraft();
+}
+document.addEventListener('keyup', e => {
+  fastPan = e.shiftKey;
+  if (heldArrows.delete(e.key) && !heldArrows.size) stopKeyboardPan();
+}, true);
+for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
+  window.addEventListener(type, () => {
+    if (heldArrows.size) stopKeyboardPan();
+  }, true);
+}
 document.addEventListener('keydown', e => {
   if (e.target.isContentEditable || e.target.matches('input,textarea,select') || finder.open) return;
-  const direction = panDirections.get(e.key);
-  if (direction) {
+  fastPan = e.shiftKey;
+  if (panDirections.has(e.key)) {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || cropImageId ||
         isDragging || isResizing || pencilIsDrawing || document.querySelector(':popover-open')) return;
     e.preventDefault();
-    // Pan the viewport in screen pixels, independently of the zoom level.
-    const step = e.shiftKey ? 120 : 40;
-    viewX += direction[0] * step;
-    viewY += direction[1] * step;
-    applyTransform();
-    scheduleDraft();
+    if (e.repeat || heldArrows.has(e.key)) return;
+    heldArrows.add(e.key);
+    if (heldArrows.size === 1) {
+      panTime = performance.now();
+      advancePan(1 / 60); // A short tap also moves the view.
+      panFrame = requestAnimationFrame(animatePan);
+    }
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

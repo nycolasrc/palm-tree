@@ -11,17 +11,34 @@ with sync_playwright() as pw:
     expect(p.locator('#draft-status')).to_have_attribute('data-state', 'ok')
     x, y, zoom = p.evaluate('currentView()')
     tree = p.evaluate('_snapshotNow()')
-    for key, dx, dy in [('Right', -40, 0), ('Left', 40, 0), ('Up', 0, 40),
-                        ('Down', 0, -40)]:
-        p.keyboard.press('Arrow' + key)
-        x, y = x + dx, y + dy
-        assert p.evaluate('currentView()') == [x, y, zoom]
+    for mode in ('dots', 'none'):
+        p.click('#grid-menu')
+        p.click('#grid-' + mode)
+        for key, axis, sign in [('Right', 0, -1), ('Left', 0, 1), ('Up', 1, 1), ('Down', 1, -1)]:
+            start = p.evaluate('currentView()')
+            p.keyboard.down('Arrow' + key)
+            p.wait_for_function('(args) => (currentView()[args.axis] - args.origin) * args.sign > 25',
+                                arg=dict(axis=axis, origin=start[axis], sign=sign))
+            p.keyboard.up('Arrow' + key)
+            end = p.evaluate('currentView()')
+            assert end[1-axis] == start[1-axis] and end[2] == zoom
+        p.click('#btn-grid-toggle')
+    p.keyboard.down('ArrowRight')
+    p.keyboard.down('ArrowDown')
+    p.wait_for_timeout(150)
+    p.keyboard.up('ArrowRight')
+    p.keyboard.up('ArrowDown')
+    stopped = p.evaluate('currentView()')
+    assert stopped[0] < end[0] and stopped[1] < end[1]
+    p.wait_for_timeout(100)
+    assert p.evaluate('currentView()') == stopped
     p.keyboard.press('Shift+ArrowRight')
-    assert p.evaluate('currentView()') == [x - 120, y, zoom]
+    assert p.evaluate('viewX') <= stopped[0] - 18
     assert p.evaluate('_snapshotNow()') == tree
+    stopped = p.evaluate('currentView()')
     p.locator('.node-text').first.press('ArrowLeft')
     p.press('#tree-name', 'ArrowRight')
-    assert p.evaluate('currentView()') == [x - 120, y, zoom]
+    assert p.evaluate('currentView()') == stopped
     p.fill('#tree-name', 'Plano')
     p.press('#tree-name', 'Enter')
     p.click('#grid-menu')
