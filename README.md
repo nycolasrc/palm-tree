@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — Cole uma imagem copiada ou captura de tela com **Ctrl + V** no quadro. A imagem aparece no centro da área visível. Para escolher a posição, use **Colar** no menu de contexto.
+**Mudança mais recente** — As formas geométricas são ativadas pelo menu da barra superior. O texto livre mantém o atalho **T**.
+
+Cole uma imagem copiada ou captura de tela com **Ctrl + V** no quadro. A imagem aparece no centro da área visível. Para escolher a posição, use **Colar** no menu de contexto.
 
 No clique direito em uma área vazia do quadro, as primeiras opções são **Adicionar Nó**, **Ponto de Junção** e **Criar portal**, nessa ordem.
 
@@ -129,9 +131,9 @@ Abra o menu com o quadrado e o círculo na barra superior. Escolha um elemento e
 
 | Ferramenta | Atalho |
 | --- | --- |
-| Retângulo ou quadrado | R |
-| Elipse ou círculo | O |
-| Losango | D |
+| Retângulo ou quadrado | Menu |
+| Elipse ou círculo | Menu |
+| Losango | Menu |
 | Triângulo e hexágono | Menu de formas |
 | Texto livre | T |
 

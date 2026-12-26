@@ -213,9 +213,9 @@ function updateJunctionArrow(id) {
 
 // Geometry shared by the menu, the editor and the PNG renderer.
 const figures = {
-  rect: ['Retângulo', 'M0 0H100V100H0Z', 'R'],
-  ellipse: ['Elipse', 'M0 50A50 50 0 1 0 100 50A50 50 0 1 0 0 50Z', 'O'],
-  diamond: ['Losango', 'M50 0L100 50 50 100 0 50Z', 'D'],
+  rect: ['Retângulo', 'M0 0H100V100H0Z', ''],
+  ellipse: ['Elipse', 'M0 50A50 50 0 1 0 100 50A50 50 0 1 0 0 50Z', ''],
+  diamond: ['Losango', 'M50 0L100 50 50 100 0 50Z', ''],
   triangle: ['Triângulo', 'M50 0L100 100H0Z', ''],
   hexagon: ['Hexágono', 'M25 0H75L100 50 75 100H25L0 50Z', ''],
   text: ['Texto livre', 'M10 20V5H90V20M50 5V95M30 95H70', 'T']
@@ -236,7 +236,7 @@ function armFigure(kind) {
 for (const [kind, [label, , shortcut]] of Object.entries(figures)) {
   const option = document.createElement('button');
   option.dataset.figure = kind;
-  option.innerHTML = figureSVG(kind) + label + '<kbd>' + shortcut + '</kbd>';
+  option.innerHTML = figureSVG(kind) + label + (shortcut ? '<kbd>' + shortcut + '</kbd>' : '');
   option.onclick = () => armFigure(kind);
   figureMenu.append(option);
 }
