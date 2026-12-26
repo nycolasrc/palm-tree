@@ -36,7 +36,7 @@
 @media(prefers-reduced-motion:no-preference){#sheet[open]{animation:parts-in .18s ease-out}#sheet button{transition:background .16s}}
 #context-row #cell-bar:not([hidden]){display:flex;align-items:center;gap:6px;padding:5px;width:min(680px,96vw);pointer-events:auto;color:#eee;font:12px Poppins,sans-serif}
 #context-row:has(> #cell-bar:not([hidden])){flex-flow:row nowrap;align-items:center;gap:6px}
-#context-row #cell-bar{order:1;flex:0 1 520px}
+#context-row #cell-bar{flex:0 1 520px}
 #context-row:has(> #cell-bar:not([hidden])) #context-bar{flex:none}
 @media(max-width:940px){
   #context-row #cell-bar:not([hidden]){flex:0 0 clamp(212px,42vw,360px);gap:3px}

@@ -153,7 +153,7 @@ test('barra flutuante e escrita coexistem sem sobreposição',async({page:p})=>{
     const [gap,right,offset]=await p.evaluate(()=>{
       const tools=document.querySelector('#context-bar')!.getBoundingClientRect()
       const bar=document.querySelector('#cell-bar')!.getBoundingClientRect()
-      return [bar.left-tools.right,bar.right,Math.abs(bar.top+bar.height/2-tools.top-tools.height/2)]
+      return [tools.left-bar.right,tools.right,Math.abs(bar.top+bar.height/2-tools.top-tools.height/2)]
     })
     expect(offset).toBeLessThan(1)
     expect(gap).toBeGreaterThanOrEqual(0)
