@@ -1837,3 +1837,5 @@ html.motion-off #context-row > * {animation:none!important;transition:none!impor
 #photo-editor button:hover {border-color:var(--accent)}
 #photo-editor #photo-apply {background:var(--accent);color:#101d18}
 #photo-editor form>div:last-child {justify-content:flex-end}
+.node[data-figure=card].card-turning {outline:none}
+.card-turning :is(.face-flip,.resize-handle,.port) {visibility:hidden}

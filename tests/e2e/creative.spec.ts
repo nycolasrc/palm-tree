@@ -129,3 +129,18 @@ test('carta guarda o enquadramento por face e mantém o botão externo',async({p
   await p.click('#n2 .face-flip')
   expect(await p.evaluate('nodes.n2.photoView')).toEqual(state)
 })
+
+test('giro 3D usa as duas faces, limpa a cópia e respeita movimento desativado',async({page:p})=>{
+  await place(p,'card',260,260)
+  await p.evaluate(`motionMode.value='on';motionMode.onchange();document.getElementById('flip-card').click()
+    document.querySelectorAll('#n2,.node[inert]').forEach(el=>el.getAnimations().forEach(a=>a.pause()))`)
+  const card=p.locator('#n2')
+  await expect(card).toHaveClass(/card-turning/)
+  await expect(p.locator('.node[inert]')).toHaveCount(1)
+  await p.locator('#n2,.node[inert]').evaluateAll(els=>els.forEach(el=>el.getAnimations().forEach(a=>a.play())))
+  await expect(p.locator('.node[inert]')).toHaveCount(0)
+  await expect(card).not.toHaveClass(/card-turning/)
+  await p.evaluate(`motionMode.value='off';motionMode.onchange();document.getElementById('flip-card').click()`)
+  expect(await p.evaluate('nodes.n2.flipped')).toBe(false)
+  await expect(card).not.toHaveClass(/card-turning/)
+})

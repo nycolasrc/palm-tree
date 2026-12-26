@@ -56,6 +56,8 @@ A revisão 0.16.2 reúne controles da seleção, lápis e laser numa barra flutu
 
 A revisão 0.16.3 adiciona losangos às duas faces e move o botão de virar para fora da carta. Cartas novas usam cinza e verde. As cores já salvas são preservadas. Cada face guarda um enquadramento independente, limitado à área da imagem para manter espaço para o texto. Miniaturas, PNG e PDF reproduzem o enquadramento da face visível.
 
+Na revisão 0.16.4, as cartas giram em 3D durante 520 ms. Com animações desativadas a troca é imediata. O histórico e a exportação registram a face de destino desde o clique, inclusive durante o giro.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.

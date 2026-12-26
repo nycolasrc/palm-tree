@@ -140,13 +140,50 @@ function decorateCreative(el,n){
   flip.onclick=e=>{e.stopPropagation();changeCreative(n,()=>flipCard(n),true)};
   el.append(flip);
 }
+// Commit the flip immediately. Only the outgoing face is temporary.
+const cardTurns=new WeakMap();
+function snapshotCard(el){
+  const face=el.cloneNode(true);
+  face.removeAttribute('id');
+  face.inert=true;
+  face.classList.remove('selected');
+  face.querySelectorAll('.face-flip,.resize-handle,.port').forEach(part=>part.remove());
+  const ink=el.querySelector('.face-ink');
+  if(ink)face.querySelector('.face-ink').getContext('2d').drawImage(ink,0,0);
+  return face;
+}
+function turnCard(el,face,direction){
+  const depth=Math.max(700,el.offsetWidth*2.6);
+  const pose=(degrees,lift,light)=>({
+    transform:'perspective('+depth+'px) translateZ('+lift+'px) rotateY('+degrees+'deg)',
+    filter:'brightness('+light+')',
+    backfaceVisibility:'hidden'
+  });
+  const edge=pose(direction*90,depth*.05,.68);
+  const timing={duration:520,fill:'both',easing:'cubic-bezier(.42,0,.58,1)'};
+  el.after(face);
+  el.classList.add('card-turning');
+  const outgoing=face.animate([pose(0,0,1),edge,pose(direction*180,0,1)],timing);
+  const incoming=el.animate([pose(-direction*180,0,1),pose(-direction*90,depth*.05,.68),pose(0,0,1)],timing);
+  function finish(){
+    if(cardTurns.get(el)!==finish)return;
+    cardTurns.delete(el);
+    outgoing.cancel();incoming.cancel();
+    face.remove();el.classList.remove('card-turning');
+  }
+  cardTurns.set(el,finish);
+  incoming.onfinish=incoming.oncancel=finish;
+}
 function changeCreative(n,change,animate=false){
   if(nodes[n.id]!==n)return;
-  stopCardInk();saveUndo();change();renderNode(n.id);renderWires();
+  const el=creativeEl(n.id);
+  cardTurns.get(el)?.();
+  stopCardInk();
+  const face=animate&&el&&!document.documentElement.classList.contains('motion-off')?snapshotCard(el):null;
+  saveUndo();change();renderNode(n.id);renderWires();
   if(selectedNodeIds.has(n.id))updateNodeColorPickers();
   updateStatus();scheduleDraft();
-  if(animate&&!document.documentElement.classList.contains('motion-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    creativeEl(n.id).animate([{transform:'perspective(700px) rotateY(-90deg)'},{transform:'perspective(700px) rotateY(0deg)'}],{duration:260,easing:'ease-out'});
+  if(face)turnCard(el,face,n.flipped?1:-1);
 }
 function exportCreative(ctx,n,img,w,h){
   if(n.figure==='sticky'){
