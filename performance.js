@@ -44,8 +44,7 @@ function paintInk(ctx,stroke,entry) {
   if(!entry.path) return;
   ctx.save();
   ctx.translate(viewX,viewY);
-  ctx.fillStyle=stroke.color;
-  ctx.fill(entry.path);
+  creativeInk(ctx,stroke,entry.path,viewScale);
   ctx.restore();
 }
 

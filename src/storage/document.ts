@@ -76,6 +76,21 @@ export function validateTree(state:unknown, figures:object) {
       check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
       n.showTitle = false;
     }
+    if(n.figure==='card'){
+      check(n.reverse==null || object(n.reverse))
+      for(const face of [n,n.reverse]){
+        if(!face)continue
+        check(typeof face.text==='string')
+        check(face.photo==null || (typeof face.photo==='string' && /^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i.test(face.photo)))
+        if(face.ink!=null){
+          records(face.ink)
+          for(const line of face.ink){
+            check(finite(line.weight) && line.weight>0 && typeof line.color==='string')
+            check(Array.isArray(line.points) && line.points.every(p=>Array.isArray(p)&&finite(p[0])&&finite(p[1])))
+          }
+        }
+      }
+    }
     register('nodeIdCounter', Number(id.slice(1)));
     for (const value of [n.title, n.text]) check(value == null || typeof value === 'string');
     for (const key of ['bar','headerColor','fontFamily','fontSize','fontColor']) {

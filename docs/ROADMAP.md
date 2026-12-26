@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14 e 0.15 foram entregues. A v0.16 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14, 0.15 e 0.16 foram entregues. A v0.17 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -43,14 +43,16 @@ Na revisão 0.15.1, links web e atalhos entre Trees ganharam destaque azul e it�
 
 ## v0.16 · Criação e estudo
 
-Aguardando aprovação.
+Entregue. Consulte o [guia de uso](../README.md#criação-e-estudo) e os [testes de criação](../tests/e2e/creative.spec.ts).
 
-- Cartas de tamanho livre para escrever e desenhar. Virar com animação para ocultar ou revelar o conteúdo (3). Definir o tratamento do verso nas exportações.
-- Marca-texto independente com transparência, cores, ponta redonda ou quadrada, reta com Shift e controle de sobreposição (81).
-- Notas adesivas com cores, texto ajustável, conexões, tamanho, sombra opcional e conversão em nó (82).
-- Ícones de licença aberta com pesquisa offline, cor, tamanho e espessura (88). Polígonos personalizados e recorte de imagem por forma (93, 95).
+- Cartas redimensionáveis com texto, desenho e imagem por face (3). A exportação visual mostra só a face atual. JSON e backup preservam ambas.
+- Marca-texto com cor, largura, opacidade, ponta redonda ou quadrada e reta com Shift (81). Traços distintos se sobrepõem. Um modo sem acúmulo fica para revisão futura.
+- Notas adesivas com sombra opcional, texto, cores, conexões e conversão em nó (82).
+- 24 ícones originais locais, busca por categoria e nome, cor e espessura (88). Novas formas, polígonos regulares de 3 a 24 lados e cinco máscaras reversíveis para imagens (93, 95).
 
 ## v0.17 · Produtividade
+
+Aguardando aprovação.
 
 - Biblioteca local de componentes com nome, miniatura e inserção por arraste em outras Trees (84). Gerar novos IDs, manter fios internos e decidir como tratar Links e referências externas antes de implementar. Incluir modelos reutilizáveis.
 - Tabelas com edição de linhas e colunas, mesclagem, cores por célula, alinhamento, redimensionamento, colagem do Excel e exportação CSV (86).

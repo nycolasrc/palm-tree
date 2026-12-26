@@ -109,6 +109,7 @@
     status.showModal();
     try {
       await document.fonts.ready;
+      await Promise.all([...document.querySelectorAll('.face-photo')].map(img=>img.decode()));
       const blob=await (format==='png'?png(area):pdf(area));
       if(!status.open)return;
       const link=document.createElement('a');

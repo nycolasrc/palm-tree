@@ -1698,3 +1698,61 @@ body.zen #precision-panel { display:none }
 .node:has([data-url], .portal-chip) .node-green-bar {
   background:var(--link-blue) !important;
 }
+
+/* Creation palette and contextual controls */
+#figure-menu:popover-open {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(366px,97vw);
+  max-height:calc(100dvh - 108px);overflow:auto;gap:2px;padding:7px
+}
+#figure-menu button {font-size:12px;gap:9px;min-height:34px;padding:7px 9px}
+#figure-menu button:nth-child(-n+4) {background:#4caf7d14;color:#97e7bd}
+#figure-menu button:nth-child(-n+4):hover {background:#4caf7d33}
+#figure-menu span {width:15px;text-align:center;font-size:15px}
+#icon-picker {
+  inset:auto;position:fixed;margin:0;padding:12px;width:min(302px,96vw);border:1px solid var(--border2);
+  background:var(--panel);border-radius:13px;color:var(--text);box-shadow:0 12px 32px #0005
+}
+#icon-picker :is(input,select),#icon-weight,#marker-options select,#marker-toggle {
+  border:1px solid var(--border);background:var(--bg3);border-radius:6px;color:var(--text);
+  padding:5px;font:12px var(--ui-font);height:28px
+}
+#icon-search {width:54%}
+#icon-category {width:42%}
+#icon-grid {display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px;max-height:50vh;overflow:auto}
+#icon-grid button {display:grid;place-items:center;aspect-ratio:1;cursor:pointer;border-radius:7px;border:0;background:var(--bg3);color:var(--text)}
+#icon-grid button:hover {color:#7cdba9;background:#25483d}
+#icon-grid svg {width:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+#creative-controls:not([data-mode=card]) .card-tools,#creative-controls:not([data-mode=sticky]) .sticky-tools,
+#creative-controls:not([data-mode=icon]) #icon-weight {display:none}
+.card-tools,.sticky-tools {display:flex;align-items:center;gap:2px}
+#creative-controls .tb-btn {font-size:18px}
+#creative-controls button:disabled {opacity:.35}
+.node[data-figure=sticky].paper-shadow {filter:drop-shadow(1px 6px 6px #0006)}
+.node[data-figure=sticky]::after {content:'';position:absolute;right:0;bottom:0;width:17%;height:17%;background:#0002;clip-path:polygon(0 0,100% 0,0 100%);pointer-events:none}
+.node[data-figure=speech] .node-body {top:-10%}
+.node[data-figure=card] .node-body,.node[data-figure=sticky] .node-body {padding:22px 0;width:86%}
+.face-photo {position:absolute;left:7%;top:7.5%;width:86%;height:43%;object-fit:contain;pointer-events:none}
+.node[data-figure=card].card-photo .node-body {align-self:end;padding:6px 0 25px;margin-top:calc(var(--face-h,160px) * .52)}
+.face-ink {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.inking .face-ink {pointer-events:auto;cursor:crosshair;outline:1px dashed var(--accent)}
+.face-flip {position:absolute;bottom:5px;right:12px;background:#131728c9;border:0;border-radius:8px;color:#e0e7f9;font:10px var(--ui-font);cursor:pointer;padding:2px 7px}
+.face-flip:hover {background:#385576}
+#marker-toggle {color:#ffdc45;cursor:pointer;min-width:32px}
+#pencil-subtoolbar.marking #marker-toggle {background:#685326}
+#marker-options {align-items:center;gap:10px;font-size:11px;color:var(--text)}
+#marker-options label {display:flex;gap:4px;align-items:center}
+#marker-options input {width:70px;accent-color:var(--accent)}
+#marker-color {width:26px;height:24px}
+#pencil-subtoolbar:not(.marking) #marker-options,
+#pencil-subtoolbar.marking :is(.pen-style-btn,#pencil-color,div:has(>#pencil-size)) {display:none!important}
+#pencil-subtoolbar.marking #marker-options {display:flex}
+#pencil-subtoolbar.visible {overflow-x:auto;scrollbar-width:none}
+#pencil-subtoolbar > * {flex-shrink:0}
+#creative-controls:not([data-mode=polygon]) #polygon-options {display:none}
+#ip-mask,#polygon-count {font:11px var(--ui-font);color:var(--text);background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:4px}
+#polygon-options {font-size:11px;color:var(--text2)}
+#polygon-count {width:48px}
+.node:is([data-figure=card],[data-figure=sticky]) .node-text {word-break:normal;overflow-wrap:anywhere}
+#figure-menu button:nth-child(n+5) {order:2}
+#figure-menu button:is([data-figure=rect],[data-figure=ellipse],[data-figure=diamond],[data-figure=triangle],[data-figure=hexagon],[data-figure=pentagon]) {order:1}
+#img-panel {max-height:calc(100dvh - 52px);overflow-y:auto}

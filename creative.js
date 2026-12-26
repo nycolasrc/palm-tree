@@ -1,0 +1,328 @@
+// Original local paths. Shapes use a 100-unit box, line icons a 24-unit box.
+const paperPath='M5 0H95Q100 0 100 5V95Q100 100 95 100H5Q0 100 0 95V5Q0 0 5 0Z';
+const creativeShapes={
+  card:['Carta',paperPath],sticky:['Nota adesiva','M0 0H100V83L83 100H0Z'],
+  star:['Estrela','M50 0L64 34 100 37 72 61 81 100 50 79 19 100 28 61 0 37 36 34Z'],
+  heart:['Coração','M50 100C-46 35 18 -32 50 17C82 -32 146 35 50 100Z'],
+  cloud:['Nuvem','M20 96C-6 96 -7 50 11 44C5 21 28 10 36 19C45 -11 85 -3 84 35C105 36 108 96 81 96Z'],
+  speech:['Balão de fala','M10 0H90Q100 0 100 10V68Q100 78 90 78H45L17 100 23 78H10Q0 78 0 68V10Q0 0 10 0Z'],
+  polygon:['Polígono',polygonPath(7)],
+  pentagon:['Pentágono','M50 0L100 38 81 100H19L0 38Z'],
+  octagon:['Octógono','M29 0H71L100 29V71L71 100H29L0 71V29Z'],
+  rightArrow:['Seta direita','M0 28H59V0L100 50 59 100V72H0Z'],
+  leftArrow:['Seta esquerda','M100 28H41V0L0 50 41 100V72H100Z'],
+  upArrow:['Seta acima','M28 100V41H0L50 0 100 41H72V100Z'],
+  downArrow:['Seta abaixo','M28 0V59H0L50 100 100 59H72V0Z'],
+  terminal:['Início / fim','M25 0H75C108 0 108 100 75 100H25C-8 100 -8 0 25 0Z'],
+  data:['Entrada / saída','M18 0H100L82 100H0Z'],
+  documentShape:['Documento','M0 0H100V86C70 48 30 125 0 86Z'],
+  database:['Banco de dados','M0 15C0 -5 100 -5 100 15V85C100 105 0 105 0 85ZM0 15C0 36 100 36 100 15']
+};
+const iconSet={
+  study:[
+    ['Livro','M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20'],
+    ['Lápis','M3 21L4 16 17 3 21 7 8 20ZM14 6L18 10'],
+    ['Diploma','M2 9L12 4 22 9 12 14ZM6 11V17Q12 22 18 17V11M22 9V16'],
+    ['Ideia','M9 18C9 15 5 14 5 9A7 7 0 1 1 19 9C19 14 15 15 15 18ZM10 22H14'],
+    ['Marcador','M6 3H18V21L12 16 6 21Z'],
+    ['Caderno','M5 3H20V21H5ZM3 7H7M3 12H7M3 17H7M11 8H16']
+  ],
+  work:[
+    ['Calendário','M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15H10M14 15H16'],
+    ['Relógio','M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 6V12L16 15'],
+    ['Pasta','M2 5H10L13 8H22V20H2Z'],
+    ['Gráfico','M3 3V21H22M8 17V12M13 17V5M18 17V9'],
+    ['Alvo','M21 12A9 9 0 1 1 12 3M17 12A5 5 0 1 1 12 7M12 12L21 3M17 3H21V7'],
+    ['Tarefas','M2 6L4 8 8 4M11 6H22M2 13L4 15 8 11M11 13H22M11 20H22']
+  ],
+  social:[
+    ['Pessoa','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21'],
+    ['Mensagem','M3 4H21V17H10L4 21V17H3ZM8 9H16M8 13H13'],
+    ['Email','M2 5H22V19H2ZM2 6L12 14 22 6'],
+    ['Casa','M2 11L12 3 22 11M5 9V21H10V14H14V21H19V9'],
+    ['Localização','M12 22C-10 -3 34 -3 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10'],
+    ['Sorriso','M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M8 10H9M15 10H16M8 15Q12 19 16 15']
+  ],
+  signs:[
+    ['Confirmar','M3 12L9 18 21 5'],['Cancelar','M5 5L19 19M19 5L5 19'],
+    ['Atenção','M12 3L22 21H2ZM12 9V14M12 17V17.3'],
+    ['Energia','M14 2L4 14H11L10 22 20 9H13Z'],
+    ['Bandeira','M5 22V3Q9 1 13 4T21 4V14Q17 16 13 14T5 13'],
+    ['Cadeado','M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10M12 14V17']
+  ]
+};
+const iconKinds=new Set();
+for(const [group,items] of Object.entries(iconSet))items.forEach(([name,path],i)=>{
+  const key='icon-'+group+i;
+  iconKinds.add(key);creativeShapes[key]=[name,path];
+});
+const creativeEl=id=>document.getElementById(id);
+function creativeDefaults(kind){
+  if(kind==='sticky')return {color:'#ffdf89',border:'transparent',fontColor:'#392e22',fontSize:17};
+  if(kind==='card')return {color:'#26334a',border:'#82aafa',fontSize:18};
+  if(iconKinds.has(kind))return {color:'#81dfb4',border:'transparent',...toolPrefs('icons')};
+  return {};
+}
+function creativeSize(kind){
+  if(kind==='card')return [244,168];
+  if(kind==='sticky')return [168,168];
+  if(iconKinds.has(kind))return [64,64];
+  return [160,100];
+}
+function creativeInk(ctx,s,path,zoom){
+  if(s.style!=='marker'){ctx.fillStyle=s.color;ctx.fill(path);return}
+  ctx.globalAlpha*=s.opacity??.36;
+  ctx.strokeStyle=s.color;ctx.lineWidth=s.size*zoom;
+  ctx.lineJoin='round';ctx.lineCap=s.square?'square':'round';
+  ctx.stroke(path);
+}
+const markerPrefs=()=>({size:22,color:'#ffdc45',opacity:.36,square:false,...toolPrefs('marker')});
+function markerStroke(pts){
+  const path=new Path2D();
+  path.moveTo(pts[0][0],pts[0][1]);
+  for(const [x,y] of pts.slice(1))path.lineTo(x,y);
+  if(pts.length===1)path.lineTo(pts[0][0]+.01,pts[0][1]);
+  return path;
+}
+
+// Only face content moves during a flip. Geometry, ports and identity stay fixed.
+const faceKeys=['text','textRuns','photo','ink','color','border',...typeKeys];
+function flipCard(n){
+  const other=n.reverse||{...defaultText,...creativeDefaults('card'),text:'',color:'#382f4b',border:'#c59af5'};
+  const front={};
+  for(const k of faceKeys){
+    if(n[k]!==undefined)front[k]=n[k];
+    delete n[k];
+    if(other[k]!==undefined)n[k]=other[k];
+  }
+  n.reverse=front;n.flipped=!n.flipped;
+}
+function drawCardInk(ctx,n,w,h){
+  for(const line of n.ink||[]){
+    ctx.strokeStyle=line.color;ctx.lineWidth=Math.max(1,Math.min(w,h)*line.weight);
+    ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
+    for(const [x,y] of line.points)ctx.lineTo(x*w,y*h);
+    ctx.stroke();
+  }
+}
+function paintCardCanvas(canvas,n){
+  const ratio=Math.min(3,1200/Math.max(n.w,n.h));
+  canvas.width=Math.max(1,Math.round(n.w*ratio));
+  canvas.height=Math.max(1,Math.round(n.h*ratio));
+  drawCardInk(canvas.getContext('2d'),n,canvas.width,canvas.height);
+}
+function decorateCreative(el,n){
+  const svg=el.firstElementChild;
+  if(n.figure==='polygon')svg.firstElementChild.setAttribute('d',creativePath(n));
+  if(iconKinds.has(n.figure)){
+    svg.style.fill='none';svg.style.stroke=n.color;svg.style.strokeWidth=n.iconWeight||2;
+    svg.style.strokeLinecap=svg.style.strokeLinejoin='round';
+  }
+  if(n.figure==='sticky')el.classList.toggle('paper-shadow',n.shadow!==false);
+  if(n.figure!=='card')return;
+  el.classList.toggle('card-photo',!!n.photo);
+  el.style.setProperty('--face-h',n.h+'px');
+  if(n.photo){
+    const img=new Image();img.src=n.photo;img.draggable=false;img.className='face-photo';el.append(img);
+  }
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1;
+  canvas.className='face-ink';el.append(canvas);
+  if(n.ink?.length)paintCardCanvas(canvas,n);
+  const flip=document.createElement('button');
+  flip.className='face-flip';flip.title='Virar carta';flip.textContent=n.flipped?'↻ Verso':'↻ Frente';
+  flip.onmousedown=e=>e.stopPropagation();
+  flip.ondblclick=e=>e.stopPropagation();
+  flip.onclick=e=>{e.stopPropagation();changeCreative(n,()=>flipCard(n),true)};
+  el.append(flip);
+}
+function changeCreative(n,change,animate=false){
+  if(nodes[n.id]!==n)return;
+  stopCardInk();saveUndo();change();renderNode(n.id);renderWires();
+  if(selectedNodeIds.has(n.id))updateNodeColorPickers();
+  updateStatus();scheduleDraft();
+  if(animate&&!document.documentElement.classList.contains('motion-off')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    creativeEl(n.id).animate([{transform:'perspective(700px) rotateY(-90deg)'},{transform:'perspective(700px) rotateY(0deg)'}],{duration:260,easing:'ease-out'});
+}
+function exportCreative(ctx,n,img,w,h){
+  if(n.figure==='sticky'){
+    ctx.fillStyle='#0002';ctx.fill(new Path2D('M'+w*.83+' '+h+'V'+h*.83+'H'+w+'Z'));
+  }
+  if(n.figure!=='card')return;
+  if(img?.naturalWidth){
+    const ratio=Math.min(.86*w/img.naturalWidth,.43*h/img.naturalHeight);
+    const iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
+    ctx.drawImage(img,(w-iw)/2,.29*h-ih/2,iw,ih);
+  }
+  ctx.save();drawCardInk(ctx,n,w,h);ctx.restore();
+}
+let drawingCard=null;
+function stopCardInk(){
+  if(!drawingCard)return;
+  const el=creativeEl(drawingCard.id);
+  el?.classList.remove('inking');
+  creativeEl('card-draw').classList.remove('active');
+  drawingCard=null;
+}
+function beginCardInk(n){
+  if(drawingCard)return stopCardInk();
+  drawingCard=n;
+  creativeEl('card-draw').classList.add('active');
+  const el=creativeEl(n.id),canvas=el.querySelector('.face-ink');
+  el.getAnimations().forEach(a=>a.finish());
+  el.classList.add('inking');
+  canvas.ondblclick=e=>e.stopPropagation();
+  canvas.onmousedown=e=>{
+    if(e.button!==0)return;
+    e.preventDefault();e.stopPropagation();
+    const inverse=el.querySelector('svg').getScreenCTM().inverse();
+    // Keep previous strokes on a backing canvas during this gesture.
+    paintCardCanvas(canvas,n);
+    const backing=document.createElement('canvas');
+    backing.width=canvas.width;backing.height=canvas.height;
+    backing.getContext('2d').drawImage(canvas,0,0);
+    const ctx=canvas.getContext('2d');
+    const line={color:pencilColor,weight:pencilSize/Math.max(1,Math.min(n.w,n.h)),points:[]};
+    function move(ev){
+      const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(inverse);
+      line.points.push([Math.max(0,Math.min(1,p.x/100)),Math.max(0,Math.min(1,p.y/100))]);
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(backing,0,0);
+      drawCardInk(ctx,{ink:[line]},canvas.width,canvas.height);
+    }
+    function end(ev){
+      if(ev.type==='mouseup'&&ev.button!==0)return;
+      window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',end);window.removeEventListener('blur',end);
+      if(n===drawingCard && ev.type==='mouseup'){
+        move(ev);saveUndo();(n.ink??=[]).push(line);syncCreative(n);scheduleDraft();
+      }else paintCardCanvas(canvas,n);
+    }
+    move(e);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);window.addEventListener('blur',end);
+  };
+}
+
+function syncCreative(n){
+  if(drawingCard && (drawingCard!==n||!creativeEl(n.id)?.classList.contains('inking')))stopCardInk();
+  const panel=creativeEl('creative-controls');
+  const icon=iconKinds.has(n?.figure);
+  const color=creativeEl('node-bg-color');
+  color.previousElementSibling.textContent=icon?'Cor':'Fundo';
+  color.title=icon?'Cor do ícone':'Cor de Fundo';
+  creativeEl('node-border-color').parentElement.hidden=icon;
+  const mode=n?.figure==='polygon'?'polygon':n?.figure==='card'?'card':n?.figure==='sticky'?'sticky':iconKinds.has(n?.figure)?'icon':'';
+  panel.hidden=!mode;panel.dataset.mode=mode;
+  if(!mode)return;
+  creativeEl('remove-photo').hidden=!n.photo;
+  creativeEl('card-undo').disabled=!n.ink?.length;
+  creativeEl('paper-shadow').classList.toggle('active',n.shadow!==false);
+  creativeEl('polygon-count').value=n.sides||7;
+  creativeEl('icon-weight').value=n.iconWeight||2;
+}
+function setupCreative(){
+  const el=creativeEl;
+  const menu=el('figure-menu');
+  const icons=el('icon-picker');
+  const grid=el('icon-grid');
+  const search=el('icon-search'),category=el('icon-category');
+  const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function list(){
+    grid.replaceChildren();
+    for(const kind of iconKinds){
+      const name=figures[kind][0];
+      if(!kind.startsWith('icon-'+category.value)||!plain(name).includes(plain(search.value)))continue;
+      const b=document.createElement('button');
+      b.title=name;b.setAttribute('aria-label',name);b.innerHTML=figureSVG(kind);
+      b.onclick=()=>{icons.hidePopover();armFigure(kind)};
+      grid.append(b);
+    }
+    if(!grid.children.length)grid.textContent='Nenhum ícone encontrado';
+  }
+  search.oninput=category.onchange=list;
+  el('open-icons').onclick=()=>{
+    const rect=figureButton.getBoundingClientRect();
+    menu.hidePopover();icons.style.top=rect.bottom+6+'px';
+    icons.style.left=Math.max(4,Math.min(rect.left,innerWidth-310))+'px';
+    list();icons.showPopover();search.focus();
+  };
+  const selected=()=>nodes[[...selectedNodeIds][0]];
+  el('flip-card').onclick=()=>{const n=selected();changeCreative(n,()=>flipCard(n),true)};
+  el('card-draw').onclick=()=>beginCardInk(selected());
+  el('card-undo').onclick=()=>{const n=selected();changeCreative(n,()=>n.ink.pop())};
+  el('remove-photo').onclick=()=>{const n=selected();changeCreative(n,()=>delete n.photo)};
+  el('add-photo').onclick=()=>el('face-file').click();
+  el('face-file').onchange=async e=>{
+    const n=selected(),side=n?.flipped,file=e.target.files[0];e.target.value='';
+    if(!file||n?.figure!=='card')return;
+    try{
+      const img=await createImageBitmap(file);
+      const ratio=Math.min(1,1440/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();
+      if(n.flipped===side)changeCreative(n,()=>n.photo=c.toDataURL('image/webp',.9));
+    }catch{alert('Não foi possível abrir a imagem da carta.')}
+  };
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')stopCardInk()});
+  el('paper-shadow').onclick=()=>{
+    const n=selected();changeCreative(n,()=>{n.shadow=n.shadow===false;rememberTool('sticky',{shadow:n.shadow})});
+  };
+  el('make-node').onclick=()=>{
+    const n=selected();changeCreative(n,()=>{
+      delete n.figure;delete n.shadow;const obj=el(n.id);
+      obj.removeAttribute('data-figure');obj.classList.remove('paper-shadow');obj.ondblclick=null;
+      n.border='#3a3a50';n.bar='#e3ae45';n.title='Nota';
+    });
+  };
+  el('icon-weight').onchange=e=>{
+    const n=selected(),iconWeight=+e.target.value;
+    changeCreative(n,()=>{n.iconWeight=iconWeight;rememberTool('icons',{iconWeight})});
+  };
+  el('polygon-count').onchange=e=>{
+    const n=selected(),sides=Math.max(3,Math.min(24,Math.round(+e.target.value)));
+    changeCreative(n,()=>{n.sides=sides;rememberTool('polygon',{sides})});
+  };
+  const mask=el('ip-mask');
+  for(const key of Object.keys(shapeMasks))mask.add(new Option(figures[key][0],key));
+  mask.onchange=()=>{
+    const targets=bgImages.filter(img=>selectedBgImageIds.has(img.id)&&!img.locked);
+    if(!targets.length)return;
+    saveUndo();
+    for(const img of targets){img.mask=mask.value;renderBgImage(img.id)}
+    mask.blur();scheduleDraft();
+  };
+  const settings=markerPrefs();
+  cpSetSwatch('marker-color',settings.color);
+  el('marker-color').addEventListener('cp-change',e=>rememberTool('marker',{color:e.detail}));
+  for(const k of ['size','opacity','square']){
+    const input=el('marker-'+k);
+    input.value=k==='square'?String(settings.square):settings[k];
+    input.oninput=()=>rememberTool('marker',{[k]:k==='square'?input.value==='true':+input.value});
+  }
+  el('marker-button').onclick=()=>{menu.hidePopover();clearSelection();setTool('pencil');setPencilSubTool('marker')};
+  el('marker-toggle').onclick=()=>setPencilSubTool(pencilSubTool==='marker'?'draw':'marker');
+}
+document.addEventListener('DOMContentLoaded',setupCreative);
+
+function polygonPath(count){
+  const sides=Math.min(24,Math.max(3,Math.round(count)||7));
+  return 'M'+Array.from({length:sides},(_,i)=>{
+    const angle=2*Math.PI*i/sides;
+    return [50+50*Math.sin(angle),50-50*Math.cos(angle)].join(' ');
+  }).join('L')+'Z';
+}
+function creativePath(n){
+  return n.figure==='polygon'?polygonPath(n.sides):figures[n.figure][1];
+}
+const shapeMasks={
+  ellipse:'ellipse(50% 50% at 50% 50%)',
+  diamond:'polygon(50% 0,100% 50%,50% 100%,0 50%)',
+  triangle:'polygon(50% 0,100% 100%,0 100%)',
+  hexagon:'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)',
+  star:'polygon(50% 0,64% 34%,100% 37%,72% 61%,81% 100%,50% 79%,19% 100%,28% 61%,0 37%,36% 34%)'
+};
+function clipCreativeImage(ctx,img,x,y,w,h){
+  if(!Object.hasOwn(shapeMasks,img.mask))return;
+  const path=new Path2D();
+  path.addPath(new Path2D(figures[img.mask][1]),new DOMMatrix().translate(x,y).scale(w/100,h/100));
+  ctx.clip(path);
+}

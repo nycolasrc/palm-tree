@@ -915,17 +915,29 @@ async function drawMiniature(canvas,state) {
       img.src=n.src;
       ctx.save();
       poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
-      try { await img.decode();ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
+      try { await img.decode();clipCreativeImage(ctx,n,n.x,n.y,n.w,n.h);ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
       ctx.restore();
     }
     for(const n of cards.filter(n=>n.layer===layer)) {
       ctx.save();poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
       if(n.figure!=='text') {
         const path=new Path2D();
-        if(n.figure) path.addPath(new Path2D(figures[n.figure][1]),new DOMMatrix().translate(n.x,n.y).scale(n.w/100,n.h/100));
+        const icon=iconKinds.has(n.figure),units=icon?24:100;
+        if(n.figure) path.addPath(new Path2D(creativePath(n)),new DOMMatrix().translate(n.x,n.y).scale(n.w/units,n.h/units));
         else path.roundRect(n.x,n.y,n.w,n.h,5);
-        ctx.fillStyle=n.color || '#30343d';ctx.fill(path);
-        ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);
+        if(icon){
+          ctx.lineWidth=n.iconWeight||2;ctx.strokeStyle=n.color;ctx.stroke(path);
+        }else{
+          ctx.fillStyle=n.color || '#30343d';ctx.fill(path);
+          ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);
+        }
+        if(n.figure==='card'){
+          const img=new Image();
+          if(n.photo){img.src=n.photo;try{await img.decode()}catch{}}
+          ctx.save();ctx.translate(n.x,n.y);
+          exportCreative(ctx,n,img,n.w,n.h);
+          ctx.restore();
+        }
         if (!n.figure) {
           const linked=n.portal || validLink(n.url) || ['title','text'].some(k=>runs(n,k).some(r=>validLink(r.style.url)));
           ctx.fillStyle=linked?getComputedStyle(document.documentElement).getPropertyValue('--link-blue'):n.bar || '#66c798';
@@ -935,7 +947,7 @@ async function drawMiniature(canvas,state) {
       ctx.fillStyle=n.fontColor || '#dee5ec';
       ctx.font=(n.italic?'italic ':'')+'bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
       ctx.textAlign='center';
-      ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h/2+4,n.w*.9);
+      ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h*(n.photo ? .72 : .5)+4,n.w*.9);
       ctx.restore();
     }
     for(const stroke of ink.filter(s=>s.layer===layer)) renderStroke(ctx,stroke,(x,y)=>({x,y}),1);

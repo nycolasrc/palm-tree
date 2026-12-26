@@ -2,7 +2,21 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.15.1
+## Estado atual · v0.16.0
+
+### Criação e estudo
+
+Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial ou arraste para definir a área. Segure Shift para manter largura e altura iguais.
+
+- **Carta** — Dê dois cliques para escrever. Use **↻ Frente** ou **↻ Verso** no canto para virar a carta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles superiores permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
+- **Nota adesiva** — Dê dois cliques para editar o texto. Mude as cores, ligue ou desligue a sombra e use o painel de precisão para girar. **Converter em nó** mantém texto e conexões.
+- **Marca-texto** — Abra pelo menu Formas ou pela ponta larga na barra do lápis. Ajuste a cor, a largura, a opacidade e a ponta redonda ou quadrada. Segure Shift durante o arraste para traçar em linha reta. Os controles são independentes do lápis. Passadas separadas acumulam transparência.
+- **Ícones** — Há 24 desenhos vetoriais originais em quatro categorias, incluídos no próprio editor. Busque por nome, inclusive sem acentos. Ajuste a cor, o tamanho e a espessura. A busca funciona sem rede depois de carregar o editor.
+- **Formas e imagens** — Use estrelas, corações, nuvens, balões, setas, figuras de fluxograma e polígonos. Selecione **Polígono** para escolher de 3 a 24 lados. Selecione uma imagem no quadro e use **Recorte por forma** para aplicar uma máscara reversível. **Sem máscara** restaura o contorno.
+
+**Exportações e limites** — PNG e PDF mostram só a face visível de cada carta. O JSON e o backup incluem os dois lados. Imagens inseridas nas cartas são estáticas e redimensionadas para até 1440 px no maior lado. Elas ficam embutidas na Tree e podem aumentar o tamanho do histórico. As preferências ficam no navegador.
+
+### Links
 
 Links web e atalhos para outras Trees aparecem em azul e itálico, com cursor de mão. A barra do nó acompanha o azul enquanto houver um link e volta à cor anterior ao remover o último. Use Ctrl+clique para abrir um link web ou clique no atalho para visitar outra Tree.
 
@@ -112,15 +126,14 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.16 aguardando aprovação
+## Próximos passos · v0.17 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta inclui cartas animadas, marca-texto, notas adesivas, ícones e novas formas. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui componentes reutilizáveis, tabelas, checklists, Kanban e modelos. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.16 | Cartas, marca-texto, notas adesivas, formas e ícones |
 | 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
 | 0.18 | Minimapa, visão global, mapas mentais e foco por ramo |
 | 0.19 | Apresentações com frames e opções de importação e exportação |
@@ -131,6 +144,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.16.0 | Cartas com duas faces, marca-texto, notas adesivas, 24 ícones locais, formas, polígonos ajustáveis e máscaras de imagem. |
 | 0.15.1 | Destaque dos links e da barra do nó. Novos elementos deixam de herdar URLs. |
 | 0.15.0 | Linhas livres, caneta Bézier, desvio de obstáculos, pontos e segmentos editáveis, cor e espessura por linha. |
 | 0.14.0 | Formatação parcial, estilos e paletas, memória por ferramenta, recuperação ao recarregar, ponto com o lápis e cancelamento com Esc. |
@@ -194,7 +208,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.15
+## Desenvolvimento · v0.16
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -207,6 +221,7 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 
 5. Com o servidor ligado, rode `PALM_URL=http://127.0.0.1:8000 npm run test:perf` para medir o desempenho em um perfil temporário.
 
+- `creative.js` reúne os ícones e formas, as faces das cartas, as notas, o marca-texto e as máscaras de imagem.
 - `vectors.js` calcula caminhos vetoriais e gerencia a caneta, as alças de edição e os estilos de linha.
 - `typography.js` gerencia trechos, estilos, preferências e desenho de texto formatado nas exportações.
 - `precision.js` integra o painel e os gestos ao editor. `src/core/precision.ts` calcula giros, limites, alinhamento, distribuição e encaixes.
@@ -272,7 +287,7 @@ Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você 
 
 Abra o painel de camadas na barra inferior, ao lado da busca. Os botões têm dicas ao passar o mouse. Selecione elementos com Shift + clique ou arraste uma área no quadro.
 
-- **Camadas**. Clique em + para criar uma camada ou no círculo para ativar uma existente. A camada ativa recebe nós, formas, textos, junções, imagens e traços livres. Edite o nome diretamente na lista. Use o número para selecionar os itens, o olho para ocultar, as setas para reordenar e ↳ para mover a seleção. A camada mais alta aparece na frente. Só é possível excluir camadas vazias e uma camada precisa permanecer visível.
+- **Camadas**. Clique em + para criar uma camada ou no círculo para ativar uma existente. A camada ativa recebe nós, formas, cartas, notas, ícones, textos, junções, imagens e traços livres. Edite o nome diretamente na lista. Use o número para selecionar os itens, o olho para ocultar, as setas para reordenar e ↳ para mover a seleção. A camada mais alta aparece na frente. Só é possível excluir camadas vazias e uma camada precisa permanecer visível.
 - **Grupos**. Use Ctrl/Cmd + G para agrupar. Um contorno lilás tracejado identifica o conjunto. Arraste um membro para mover o grupo ou um dos quatro cantos lilás para mudar a escala com as proporções preservadas. Ctrl/Cmd + Shift + G desfaz o grupo.
 - **Edição individual**. Dê dois cliques em um membro do grupo. Edite o texto, ajuste a imagem ou escolha cor e espessura do traço. Esc ou um clique no espaço vazio encerra a seleção individual.
 - **Frames**. Use o ícone de moldura com + para enquadrar a seleção. Renomeie a moldura no painel e arraste pelo título no quadro. Use + na linha do frame para incluir novos itens, a mira para centralizar e × para dissolver a moldura mantendo o conteúdo. O tamanho acompanha os elementos visíveis.

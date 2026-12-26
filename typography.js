@@ -414,7 +414,7 @@ document.addEventListener('DOMContentLoaded',installTypography);
 // Measure runs off the transformed board so camera zoom and rotation are
 // applied only once by the PNG/PDF renderer. Group graphemes on the same line.
 function exportRich(ctx,el,n,key,x,y,scale){
-  if(!(n[key+'Runs']||n.underline||n.strike||n.highlight||n.script||n.lineHeight||n.letterSpacing||n.url))return false;
+  if(!(n.photo||n[key+'Runs']||n.underline||n.strike||n.highlight||n.script||n.lineHeight||n.letterSpacing||n.url))return false;
   const field=el.querySelector('.node-'+key);
   if(!field)return false;
   const clone=field.cloneNode(true),base=getComputedStyle(field);
