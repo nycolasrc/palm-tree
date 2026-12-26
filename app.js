@@ -1823,7 +1823,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
       if (nodes[id].type === 'junction') return;
       const el = document.getElementById(id);
       if (!el) return;
-      el.querySelectorAll('.node-title, .node-text').forEach(t => t.style.fontFamily = f);
+      el.querySelectorAll('.node-title, .node-text').forEach(t => t.style.fontFamily = f ?? nodes[id].fontFamily ?? defaultText.fontFamily);
     });
   }
 
@@ -1851,6 +1851,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
     });
 
     opt.addEventListener('mouseleave', () => {
+      if (!previewActive) return;
       previewActive = false;
       applyPreview(null);
     });
