@@ -21,7 +21,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 
 Arraste para desenhar formas pequenas ou estreitas mesmo com zoom. O encaixe é suave perto da grade. Pressione ou solte Shift durante o arraste para alternar as proporções, mesmo com o mouse parado. Um clique simples mantém o tamanho padrão.
 
-Selecione um ou mais nós para alinhar o texto do corpo na horizontal (esquerda, centro, direita) e na vertical (topo, meio, base). Use os dois ícones ao lado da cor do texto. Aumente a altura do nó para ver o espaço acima ou abaixo do texto. O título mantém sua posição.
+Selecione nós ou textos livres para alinhar o texto na horizontal (esquerda, centro, direita) e na vertical (topo, meio, base). Use os dois ícones ao lado da cor do texto. No texto livre automático, as linhas menores se alinham em relação à mais longa. Arraste para criar uma caixa maior ou redimensione a existente para ver o alinhamento vertical. O título mantém sua posição.
 
 Segure o botão do meio do mouse e arraste em qualquer ponto do quadro para navegar. A seleção e a ferramenta ativa são mantidas, inclusive sobre objetos e alças.
 

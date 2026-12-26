@@ -339,10 +339,10 @@ canvasWrap.addEventListener('mousedown', event => {
     const end = dragging ? point(e) : start;
     const minimum = 4 / viewScale;
     let w = dragging ? Math.max(text ? 40 : minimum, Math.abs(align(end.x)-anchor.x)) : 160;
-    let h = text ? 36 : dragging ? Math.max(minimum, Math.abs(align(end.y)-anchor.y)) : 100;
+    let h = dragging ? Math.max(text ? 36 : minimum, Math.abs(align(end.y)-anchor.y)) : (text ? 36 : 100);
     if (proportional && !text && dragging) w = h = Math.max(w,h);
     const x = anchor.x - (end.x < start.x ? w : 0);
-    const y = anchor.y - (end.y < start.y && !text ? h : 0);
+    const y = anchor.y - (end.y < start.y && (!text || h > 36) ? h : 0);
     box = { x, y, w, h };
     Object.assign(preview.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'});
   }
@@ -402,7 +402,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale) {
   ctx.font = style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = n.figure === 'text' ? 'left' : 'center';
+  ctx.textAlign = n.figure === 'text' ? horizontalAlignment(n) : 'center';
   const lines = [];
   for (const paragraph of n.text.split('\n')) {
     let line = '';
@@ -416,8 +416,11 @@ function exportFigure(ctx, n, el, x, y, width, height, scale) {
     lines.push(line);
   }
   const lineHeight = parseFloat(style.lineHeight);
-  const cx = n.figure === 'text' ? 6 : width / scale / 2;
-  const cy = height / scale * (n.figure === 'triangle' ? .65 : .5);
+  const cx = ctx.textAlign==='left' ? 6 : ctx.textAlign==='right' ? width/scale-6 : width/scale/2;
+  const textHeight=lines.length*lineHeight;
+  let cy = height / scale * (n.figure === 'triangle' ? .65 : .5);
+  if (n.figure==='text' && verticalAlignment(n)==='top') cy=textHeight/2;
+  if (n.figure==='text' && verticalAlignment(n)==='bottom') cy=height/scale-textHeight/2;
   lines.forEach((line, i) => ctx.fillText(line, cx, cy + (i - (lines.length-1)/2) * lineHeight));
   ctx.restore();
 }
@@ -476,7 +479,7 @@ function renderNode(id) {
   const textEl = el.querySelector('.node-text');
   textEl.textContent = n.text ?? '';
   if (n.figure==='text' && n.autoWidth) fitFreeText(el,n);
-  if (!n.figure) alignNodeBody(el,n);
+  if (canAlign(n)) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
   for (const field of [titleEl, textEl].filter(Boolean)) {
     let editing = false;
@@ -1585,7 +1588,7 @@ function resumeText() {
   selection.addRange(range);
 }
 document.addEventListener('mousedown', e => {
-  if (!e.target.closest('.tb-format,#cp-popup')) {
+  if (!e.target.closest('.tb-format,#cp-popup,#node-alignment')) {
     textRange = null;
     return;
   }
@@ -1593,7 +1596,7 @@ document.addEventListener('mousedown', e => {
   if (!field.matches('.node[data-figure="text"] .node-text')) return;
   if (e.target.closest('#font-size,#cp-hex-input')) rememberTextRange(field);
   else if (e.target.closest('#font-color,#cp-popup')) e.preventDefault();
-  else if (e.target.closest('#font-picker,#btn-bold,#size-toggle,#size-options')) e.preventDefault();
+  else if (e.target.closest('#font-picker,#btn-bold,#size-toggle,#size-options,#node-alignment')) e.preventDefault();
 },true);
 const sizeInput = document.getElementById('font-size');
 sizeInput.addEventListener('keydown', e=>{
@@ -1635,23 +1638,32 @@ function syncTextControls(n = defaultText) {
 // Alignment belongs to each node body, independently of its title.
 const alignmentBox = document.getElementById('node-alignment');
 const alignmentAxes = [
-  {key:'textAlign', label:'Alinhamento horizontal', initial:'center', choices:[
+  {key:'textAlign', read:horizontalAlignment, label:'Alinhamento horizontal', initial:'center', choices:[
     ['left','Esquerda','M3 4H17M3 8H12M3 12H17M3 16H10'],
     ['center','Centro','M3 4H17M6 8H14M3 12H17M6 16H14'],
     ['right','Direita','M3 4H17M8 8H17M3 12H17M10 16H17']
   ]},
-  {key:'verticalAlign', label:'Alinhamento vertical', initial:'top', choices:[
+  {key:'verticalAlign', read:verticalAlignment, label:'Alinhamento vertical', initial:'top', choices:[
     ['top','Topo','M3 3H17M6 7H14M6 10H14M6 13H14'],
     ['middle','Meio','M2 10H4M16 10H18M7 7H13M7 10H13M7 13H13'],
     ['bottom','Base','M3 17H17M6 7H14M6 10H14M6 13H14']
   ]}
 ];
+function canAlign(n) {
+  return n && n.type!=='junction' && (!n.figure || n.figure==='text');
+}
+function horizontalAlignment(n) {
+  return n.textAlign || (n.figure==='text' ? 'left' : 'center');
+}
+function verticalAlignment(n) {
+  return n.verticalAlign || (n.figure==='text' ? 'middle' : 'top');
+}
 function alignNodeBody(el,n) {
-  el.dataset.vertical = n.verticalAlign || 'top';
-  el.querySelector('.node-text').style.textAlign = n.textAlign || 'center';
+  el.dataset.vertical = verticalAlignment(n);
+  el.querySelector('.node-text').style.textAlign = horizontalAlignment(n);
 }
 function alignedNodes() {
-  return [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && !n.figure && n.type!=='junction');
+  return [...selectedNodeIds].map(id=>nodes[id]).filter(canAlign);
 }
 for (const axis of alignmentAxes) {
   const trigger = document.createElement('button');
@@ -1680,7 +1692,7 @@ for (const axis of alignmentAxes) {
     option.innerHTML = '<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
     option.onclick = ()=>{
       menu.hidePopover();
-      const targets = alignedNodes().filter(n=>(n[axis.key] || axis.initial)!==value);
+      const targets = alignedNodes().filter(n=>axis.read(n)!==value);
       if (!targets.length) return;
       saveUndo();
       for (const n of targets) {
@@ -1697,7 +1709,7 @@ for (const axis of alignmentAxes) {
 function syncAlignment() {
   const targets = alignedNodes();
   for (const axis of alignmentAxes) {
-    const values = new Set(targets.map(n=>n[axis.key] || axis.initial));
+    const values = new Set(targets.map(n=>axis.read(n)));
     for (const option of axis.menu.children) {
       const active = values.size===1 && values.has(option.value);
       option.classList.toggle('active',active);
@@ -3520,13 +3532,14 @@ function updateStatus() {
   const cards = [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type !== 'junction');
   const nodeGroup = document.querySelector('.tb-node');
   const format = document.querySelector('.tb-format');
+  const alignable = cards.some(canAlign);
   const plain = cards.some(n=>!n.figure);
   const appearance = cards.some(n=>n.figure !== 'text');
   const title = document.getElementById('toggle-title').parentElement;
-  if (format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
+  if (alignmentBox.hidden !== !alignable || format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
     // A wrapped toolbar must not displace the board under the pointer.
     const top = canvasWrap.getBoundingClientRect().top;
-    alignmentBox.hidden = !plain;
+    alignmentBox.hidden = !alignable;
     format.hidden = !cards.length;
     nodeGroup.hidden = !appearance;
     for (const key of ['node-header-color','node-bar-color','toggle-title'])
@@ -3538,7 +3551,7 @@ function updateStatus() {
       applyTransform();
     }
   }
-  if (plain) syncAlignment();
+  if (alignable) syncAlignment();
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
