@@ -97,7 +97,7 @@ const Sheets=(()=>{
     if(!current())return false;
     const n=live?.n||nodes[[...selectedNodeIds][0]];
     if(record)saveUndo();
-    const cells=live?[live.v]:n.sheet.rows.flat();
+    const cells=live?.box?selectedRows().flat():live?[live.v]:n.sheet.rows.flat();
     if(live&&patch.transform){
       live.field.value=formula.value=live.v.text=patch.transform(live.v.text);
     }
@@ -115,6 +115,7 @@ const Sheets=(()=>{
   let live=null;
   function finish(){
     if(!live)return;
+    live.overlay?.remove();
     live.field.remove();
     live=null;
     bar.hidden=true;
@@ -127,6 +128,58 @@ const Sheets=(()=>{
     let total=0;
     for(let i=0;i<axis.length;i++)if((total+=axis[i])>pos)return i;
     return axis.length-1;
+  }
+  function selectedRows(){
+    const {n,box}=live;
+    const [i,j,k,l]=box;
+    return n.sheet.rows.slice(i,k+1).map(row=>row.slice(j,l+1));
+  }
+  function selectRange(i,j){
+    const {a,b,n,el}=live,t=n.sheet;
+    let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
+    // Include merged cells in full, even when the drag crosses just one edge.
+    let expand=true;
+    while(expand){
+      expand=false;
+      for(const span of t.spans){
+        if(!overlaps(span,box))continue;
+        const next=box.map((x,k)=>k<2?Math.min(x,span[k]):Math.max(x,span[k]));
+        if(next.some((x,k)=>x!==box[k])){box=next;expand=true}
+      }
+    }
+    const [y,x,endY,endX]=box;
+    live.box=box;
+    const overlay=live.overlay??=document.createElement('div');
+    overlay.className='sheet-range';
+    if(!overlay.isConnected)el.append(overlay);
+    Object.assign(overlay.style,{
+      left:100*sum(t.w.slice(0,x))/sum(t.w)+'%',top:100*sum(t.h.slice(0,y))/sum(t.h)+'%',
+      width:100*sum(t.w.slice(x,endX+1))/sum(t.w)+'%',height:100*sum(t.h.slice(y,endY+1))/sum(t.h)+'%'
+    });
+    bar.querySelector('b').textContent=ref(y,x)+':'+ref(endY,endX);
+  }
+  function bindRange(surface,canvas,el,n){
+    let start;
+    const point=e=>{
+      const t=n.sheet;
+      const x=e.offsetX+(surface===canvas?0:surface.offsetLeft+surface.clientLeft);
+      const y=e.offsetY+(surface===canvas?0:surface.offsetTop+surface.clientTop);
+      return [locate(t.h,y*sum(t.h)/canvas.clientHeight),locate(t.w,x*sum(t.w)/canvas.clientWidth)];
+    };
+    surface.onpointerdown=e=>{
+      if(e.button!==0||currentTool!=='select'||e.shiftKey||e.altKey)return;
+      start=point(e);
+      surface.setPointerCapture(e.pointerId);
+    };
+    surface.onpointermove=e=>{
+      if(!start||!(e.buttons&1))return;
+      const [i,j]=point(e);
+      if(!live?.box&&i===start[0]&&j===start[1])return;
+      if(!live||live.n!==n)edit(el,n,canvas,...start);
+      selectRange(i,j);
+      live.field.focus({preventScroll:true});
+    };
+    surface.onlostpointercapture=()=>{start=null};
   }
   function edit(el,n,canvas,i,j){
     finish();
@@ -149,6 +202,12 @@ const Sheets=(()=>{
       fontWeight:t.header&&a===0?'600':'400'
     });
     el.append(field);sync();
+    bindRange(field,canvas,el,n);
+    field.oncopy=e=>{
+      if(!live?.box)return;
+      e.preventDefault();
+      e.clipboardData.setData('text/plain',selectedRows().map(row=>row.map(v=>v.text).join('\t')).join('\n'));
+    };
     field.oninput=update;
     field.onkeydown=keys;
     field.onpaste=pasteGrid;
@@ -191,6 +250,12 @@ const Sheets=(()=>{
       format({[key]:!current()[key]});return;
     }
     const step=e.shiftKey?-1:1;
+    if(live.box&&['Delete','Backspace'].includes(e.key)){
+      e.preventDefault();saveUndo();
+      for(const v of selectedRows().flat())v.text='';
+      live.field.value=formula.value='';
+      redraw(live.canvas,live.n);scheduleDraft();return;
+    }
     if(e.key==='Escape'){
       e.preventDefault();
       if(live.changed){formula.value=live.original;update({target:formula})}
@@ -221,8 +286,9 @@ const Sheets=(()=>{
     n.sheet=t;renderNode(n.id);syncFrames();renderWires();scheduleDraft();
   }
   function advanced(){
-    const {n,a,b}=live;
+    const {n,a,b,box}=live;
     finish();open(n,a,b);
+    if(box){[r,c,endR,endC]=box;highlight()}
   }
   formula.oninput=update;
   formula.onkeydown=keys;
@@ -233,9 +299,21 @@ const Sheets=(()=>{
   function mount(el,n){
     for(const item of el.querySelectorAll('.node-body,.node-header,.node-green-bar'))item.style.display='none';
     const canvas=document.createElement('canvas');
-    canvas.className='sheet-preview';canvas.title='Clique para digitar · Arraste para mover · Duplo clique para formatar';
+    canvas.className='sheet-preview';canvas.title='Clique para digitar · Arraste para selecionar · Duplo clique para formatar';
     let down;
-    canvas.onmousedown=e=>{down=[e.clientX,e.clientY]};
+    bindRange(canvas,canvas,el,n);
+    canvas.onmousedown=e=>{
+      down=null;
+      if(e.button!==0||currentTool!=='select'||e.shiftKey||e.altKey)return;
+      e.stopPropagation();e.preventDefault();
+      clearSelection();selectNode(n.id);
+      down=[e.clientX,e.clientY];
+    };
+    const grip=document.createElement('div');
+    grip.className='sheet-grip';
+    grip.title='Arraste para mover a tabela';
+    grip.textContent='⠿';
+    el.append(grip);
     canvas.onclick=e=>{
       if(!down||currentTool!=='select'||e.shiftKey||e.altKey||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
       const t=n.sheet;

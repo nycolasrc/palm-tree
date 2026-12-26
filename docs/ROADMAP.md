@@ -80,6 +80,8 @@ Edição direta em 0.17.2 — clique simples no quadro, barra superior sincroniz
 
 Correção de tabelas — estilo por célula ou tabela selecionada. O ResizeObserver redesenha a grade no tamanho real e o texto usa escala uniforme. O teste B2 verifica cores na exportação e proporção após redimensionar.
 
+Seleção de intervalos no quadro por arraste, com cópia tabulada, formatação e limpeza de valores. A alça superior move a tabela.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
