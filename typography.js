@@ -9,10 +9,20 @@ try { typeStore=JSON.parse(localStorage.getItem('palm.styles.14'))||{}; } catch 
 for(const prefs of Object.values(typeStore)){
   if(prefs && typeof prefs==='object' && typeof prefs.url==='string')delete prefs.url;
 }
-function toolPrefs(kind){return typeStore[kind]||{}}
+// Reusable palettes and interface settings stay available across Trees.
+const sharedPrefs=new Set(['ui','favorites','palettes','pencil','laser']);
+let treeStyles=null,treeStyleKey='';
+function useTreeStyles(id){
+  treeStyleKey='palm.treeStyles.'+id;
+  treeStyles={};
+  try { treeStyles=JSON.parse(localStorage.getItem(treeStyleKey))||{}; } catch {}
+}
+function styleStore(kind){return treeStyles&&!sharedPrefs.has(kind)?treeStyles:typeStore}
+function toolPrefs(kind){return styleStore(kind)[kind]||{}}
 function rememberTool(kind,patch){
-  typeStore[kind]={...toolPrefs(kind),...patch};
-  try { localStorage.setItem('palm.styles.14',JSON.stringify(typeStore)); } catch {}
+  const store=styleStore(kind);
+  store[kind]={...toolPrefs(kind),...patch};
+  try { localStorage.setItem(store===typeStore?'palm.styles.14':treeStyleKey,JSON.stringify(store)); } catch {}
 }
 function wireStyle(w){return {direction:w.direction,route:w.route,dashed:w.dashed,width:w.width,color:w.color}}
 function fieldOf(el){return el?.closest?.('.node-text,.node-title')}

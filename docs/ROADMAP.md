@@ -72,6 +72,8 @@ Entregue na v0.17.1 (86) — testes em tests/e2e/tables.spec.ts cobrem históric
 
 Entregue na v0.17.2 (87) — tabela na barra superior e tarefas em nós e notas com contador, progresso e reordenação dentro da lista. Testes em tests/e2e/tasks.spec.ts.
 
+Correção 0.17.2 — filtro de modelos por Tree, padrões independentes para objetos e acesso aos modelos antigos por Todos os modelos. Cobertura em components.spec.ts.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).

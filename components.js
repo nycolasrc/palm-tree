@@ -2,7 +2,9 @@
   const panel=document.querySelector('#parts'), list=panel.querySelector('section');
   const form=panel.querySelector('form'), name=form.querySelector('input'), status=panel.querySelector('output');
   const mime='application/x-palm-component';
-  let dragging=null;
+  let dragging=null,request=0;
+  const scope=panel.querySelector('select');
+  scope.onchange=()=>{status.textContent='';refresh().catch(failure)};
   // A separate store keeps large image selections out of the editor's draft.
   async function storage(action,key){
     const db=await new Promise((resolve,reject)=>{
@@ -33,7 +35,10 @@
     }finally{clipboard=previous}
   }
   async function refresh(){
-    const items=await storage('getAll');
+    const token=++request,treeId=activeProject?.id;
+    const all=await storage('getAll');
+    if(token!==request||treeId!==activeProject?.id||!panel.matches(':popover-open'))return;
+    const items=scope.value==='all'?all:all.filter(item=>treeId&&item.treeId===treeId);
     list.replaceChildren();
     if(!items.length)status.textContent='Selecione itens no quadro e salve seu primeiro modelo.';
     for(const part of items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))){
@@ -61,7 +66,7 @@
     }
   }
   panel.ontoggle=e=>{
-    if(e.newState==='open'){status.textContent='';refresh().catch(failure)}
+    if(e.newState==='open'){scope.value='tree';name.value='';status.textContent='';refresh().catch(failure)}
     else list.replaceChildren();
   };
   panel.onkeydown=e=>e.stopPropagation();
@@ -83,7 +88,8 @@
     for(const wire of data.wires)if(wire.free)anchors(wire).forEach(include);
     if(!Number.isFinite(left+top+right+bottom))return;
     try{
-      await storage('put',{name:label,id:crypto.randomUUID(),data,layers:structuredClone(layers),x:(left+right)/2,y:(top+bottom)/2});
+      if(!activeProject)return failure();
+      await storage('put',{treeId:activeProject.id,name:label,id:crypto.randomUUID(),data,layers:structuredClone(layers),x:(left+right)/2,y:(top+bottom)/2});
       name.value='';
       status.textContent='Modelo salvo neste navegador.';
       await refresh();

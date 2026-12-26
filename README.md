@@ -14,7 +14,7 @@ Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas, 
 
 ### Componentes
 
-Selecione os objetos e clique no ícone de quadrados com **+** ao lado da régua. Dê um nome ao modelo e salve. Em qualquer Tree deste navegador, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
+Selecione os objetos e clique no ícone de quadrados com **+** ao lado da régua. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
 
 Cada inserção na camada ativa cria IDs novos e mantém grupos, frames e fios internos. Fios para itens fora da seleção ficam de fora. Links mantêm o destino original. Os modelos ficam em IndexedDB (palm-components) e não entram no backup das Trees. Para preservar o conteúdo, mantenha uma cópia numa Tree antes de limpar os dados do navegador.
 
@@ -165,6 +165,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2 · correção | Novas Trees começam com nó e grade padrão. Modelos e estilos automáticos dos objetos ficam separados por Tree. Lápis, laser, favoritos, paletas e interface continuam compartilhados. |
 | 0.17.2 | Checklists em nós e notas, progresso, arraste e tabela na barra superior. |
 | 0.17.1 | Tabelas editáveis, mesclagem, estilos, dimensões, colagem do Excel e CSV. |
 | 0.17.0 | Biblioteca local de modelos com miniaturas, arraste e cópias independentes. |

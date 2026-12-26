@@ -1,7 +1,8 @@
 #parts{position:fixed;inset:auto auto 58px 12px;margin:0;width:min(300px,92vw);max-height:68vh;padding:14px;border:1px solid #434451;border-radius:16px;background:#22232c;color:#eee;font:13px/1.5 Poppins,sans-serif;box-shadow:0 12px 36px #0005}
 #parts header,#parts form,#parts article{display:flex;gap:6px;align-items:center;margin-bottom:9px}
 #parts header{justify-content:space-between;font-weight:600}
-#parts :is(input,button){font:inherit;border:1px solid #424450;border-radius:8px;padding:6px 9px;background:#30313d;color:inherit;min-width:0}
+#parts select{display:block;margin-bottom:8px}
+#parts :is(input,button,select){font:inherit;border:1px solid #424450;border-radius:8px;padding:6px 9px;background:#30313d;color:inherit;min-width:0}
 #parts input,#parts article button:first-child{flex:1}
 #parts button{cursor:pointer;overflow-wrap:anywhere}
 #parts button:hover,#parts form button{background:#39795f}

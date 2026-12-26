@@ -19,10 +19,11 @@ const tags = ['','#6bd5a2','#79aefb','#da96fc','#f2c069','#ff898c'];
 const categories = {recent:'Minhas Trees',star:'Favoritos',trash:'Lixeira'};
 const message = text => libraryStatus.textContent = text;
 
+const initialGrid=gridPrefs();
 function makeTree(name,data=initialTree,folder='') {
   const now = Date.now();
   return {id:newID(), name:cleanName(name), data, folder, created:now, updated:now,
-    revision:1, view:null, grid:gridPrefs(), history:[], tag:'', star:false, trash:false};
+    revision:1, view:null, grid:{...initialGrid}, history:[], tag:'', star:false, trash:false};
 }
 function transact(mode,action) {
   return PalmCore.transact(draftDB,mode,action);
@@ -96,6 +97,7 @@ function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   clearSelection();
   syncTextControls();
   loadState(state);
+  useTreeStyles(project.id);
   editorHistory.reset();
   updatePencilHistoryBtns();
   if (project.grid && Number.isFinite(project.grid.gridSize) && project.grid.gridSize >= 10 && project.grid.gridSize <= 80) {

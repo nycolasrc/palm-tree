@@ -3769,7 +3769,7 @@ function init() {
   const cx = canvasWrap.clientWidth / 2;
   const cy = canvasWrap.clientHeight / 2;
   const w = screenToWorld(cx, cy);
-  createNode(w.x - 70, w.y - 20, 'Nó 1', '');
+  createNode(w.x - 70, w.y - 20, 'Nó 1', '', undefined, undefined, undefined, false, true);
   clearSelection();
   editorHistory.reset();
 }
