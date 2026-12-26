@@ -147,7 +147,7 @@ function createNode(x, y, title = null, text = '', color = '#282832', border = '
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, ...defaultText, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, ...(skipUndo?{}:toolPrefs('node')), w: 140, h: null, showTitle, type: 'node' };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, ...defaultText, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -344,7 +344,7 @@ canvasWrap.addEventListener('mousedown', event => {
   const preview = document.createElement('div');
   preview.className = 'figure-preview';
   preview.innerHTML = figureSVG(kind === 'text' ? 'rect' : kind);
-  if(kind==='polygon')preview.querySelector('path').setAttribute('d',polygonPath(toolPrefs(kind).sides));
+  if(kind==='polygon')preview.querySelector('path').setAttribute('d',polygonPath());
   transformRoot.append(preview);
   const text = kind === 'text';
   const align = text ? snap : shapeSnap;
@@ -389,7 +389,7 @@ canvasWrap.addEventListener('mousedown', event => {
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
       color:'#243f38', border:'#67cea0', bar:'#4caf7d', ...defaultText,
-      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind), ...toolPrefs(kind) };
+      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind) };
     if (text) newTexts.add(nodes[id]);
     if (text && !dragging) nodes[id].autoWidth = true;
     renderNode(id);
@@ -1033,7 +1033,7 @@ function addWire(from, fromSide, to, toSide) {
   const exists = wires.find(w => w.from === from && w.to === to && w.fromSide === fromSide && w.toSide === toSide);
   if (exists) return;
   saveUndo();
-  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide, ...toolPrefs('wire') });
+  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide });
   scheduleDraft();
   renderWires();
 }
@@ -1844,7 +1844,6 @@ for (const axis of alignmentAxes) {
       saveUndo();
       for (const n of targets) {
         n[axis.key] = value;
-        rememberTool(n.figure||"node",{[axis.key]:value});
         alignNodeBody(document.getElementById(n.id),n);
       }
       syncAlignment();
@@ -1958,11 +1957,9 @@ function updateNodeColorPickers() {
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
       if (pid === 'node-bg-color') nodes[id].color = color;
-      if(iconKinds.has(nodes[id].figure) && pid==='node-bg-color')rememberTool('icons',{color});
       if (pid === 'node-border-color') nodes[id].border = color;
       if (pid === 'node-bar-color') nodes[id].bar = color;
       if (pid === 'node-header-color') nodes[id].headerColor = color;
-      if(!iconKinds.has(nodes[id].figure))rememberTool(nodes[id].figure||'node',{[{'node-header-color':'headerColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar'}[pid]]:color});
       renderNode(id);
     });
   });
@@ -4533,8 +4530,8 @@ function addBranch() {
       y = snap(box.y+box.h+32+gridSize/2);
   }
   saveUndo();
-  const id = createNode(x,y,null,'',parent.color,parent.border,parent.bar,parent.showTitle,true);
-  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end',...toolPrefs('wire')});
+  const id = createNode(x,y,null,'',undefined,undefined,undefined,false,true);
+  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end'});
   clearSelection();
   selectNode(id);
   renderWires();

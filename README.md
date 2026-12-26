@@ -60,7 +60,7 @@ Selecione uma palavra no título ou corpo de um nó, numa forma ou num texto liv
 - **Ctrl+B**, **Ctrl+I**, **Ctrl+U** e **Ctrl+Shift+X** alternam negrito, itálico, sublinhado e tachado. **Ctrl+Shift+7** e **Ctrl+Shift+8** inserem números ou marcadores como texto. Use **Ctrl+clique** para abrir um endereço HTTP ou HTTPS. Edite as combinações em **Mais opções → Atalhos de teclado**.
 - **Ctrl+Shift+C** copia o estilo. Selecione o destino e pressione **Ctrl+Shift+V** para manter o conteúdo e aplicar o estilo. Funciona também entre conexões. Para objetos de texto, outra opção é clicar em **Pincel de estilo** e depois no destino. Esc cancela. **Limpar cópia** libera Ctrl+Shift+V para a colagem do navegador.
 - **Ctrl+C** e **Ctrl+V** preservam trechos formatados na mesma aba quando o navegador mantém o formato de transferência do Palm Tree. Ative **Colar só texto** para ignorar a formatação de origem.
-- **+ Estilo** e **+ Paleta** guardam combinações nomeadas neste navegador. Cada tipo de forma, texto livre e nó tem preferências próprias. O lápis lembra ponta, cor e tamanho. O laser lembra a cor. Conexões lembram direção, trajeto e tracejado. Os favoritos e as preferências locais ficam fora do backup da biblioteca.
+- **+ Estilo** e **+ Paleta** guardam combinações nomeadas neste navegador. Novos nós, textos, formas e conexões usam os valores padrão. Copie e cole o estilo ou duplique um objeto para reutilizar a aparência. O lápis lembra ponta, cor e tamanho. O laser lembra a cor. Conexões lembram direção, trajeto e tracejado. Os favoritos e as preferências locais ficam fora do backup da biblioteca.
 
 A Tree mantém texto simples e acrescenta intervalos opcionais de formatação. Arquivos antigos continuam abrindo. PNG e PDF mostram os estilos em imagem, sem links interativos. Listas usam prefixos editáveis e não renumeram automaticamente.
 
@@ -165,7 +165,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2 · correção | Novas Trees começam com nó e grade padrão. Modelos e estilos automáticos dos objetos ficam separados por Tree. Lápis, laser, favoritos, paletas e interface continuam compartilhados. |
+| 0.17.2 · correção | Novas Trees começam com nó e grade padrão. Os modelos ficam separados por Tree. A edição de um objeto não altera o estilo dos próximos, inclusive nós filhos. Lápis, laser, favoritos, paletas e interface continuam compartilhados. |
 | 0.17.2 | Checklists em nós e notas, progresso, arraste e tabela na barra superior. |
 | 0.17.1 | Tabelas editáveis, mesclagem, estilos, dimensões, colagem do Excel e CSV. |
 | 0.17.0 | Biblioteca local de modelos com miniaturas, arraste e cópias independentes. |

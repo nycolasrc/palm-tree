@@ -968,7 +968,7 @@ test('menu e cópia de estilo mantêm o conteúdo e preferências independentes'
   await expect(target).toHaveCSS('text-decoration-line','none')
   await page.click('#text-button')
   await page.mouse.click(250,350)
-  await expect(page.locator('#n3 .node-text')).toHaveCSS('text-decoration-line','underline')
+  await expect(page.locator('#n3 .node-text')).toHaveCSS('text-decoration-line','none')
   await page.keyboard.press('Escape')
   await expect(page.locator('#n3')).toHaveCount(0)
 })

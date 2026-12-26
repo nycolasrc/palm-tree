@@ -97,7 +97,6 @@ function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   clearSelection();
   syncTextControls();
   loadState(state);
-  useTreeStyles(project.id);
   editorHistory.reset();
   updatePencilHistoryBtns();
   if (project.grid && Number.isFinite(project.grid.gridSize) && project.grid.gridSize >= 10 && project.grid.gridSize <= 80) {

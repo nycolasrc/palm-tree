@@ -60,7 +60,7 @@ const creativeEl=id=>document.getElementById(id);
 function creativeDefaults(kind){
   if(kind==='sticky')return {color:'#ffdf89',border:'transparent',fontColor:'#392e22',fontSize:17};
   if(kind==='card')return {color:'#252530',border:'#4caf7d',fontSize:18};
-  if(iconKinds.has(kind))return {color:'#81dfb4',border:'transparent',...toolPrefs('icons')};
+  if(iconKinds.has(kind))return {color:'#81dfb4',border:'transparent'};
   return {};
 }
 function creativeSize(kind){
@@ -327,7 +327,7 @@ function setupCreative(){
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape')stopCardInk()});
   el('paper-shadow').onclick=()=>{
-    const n=selected();changeCreative(n,()=>{n.shadow=n.shadow===false;rememberTool('sticky',{shadow:n.shadow})});
+    const n=selected();changeCreative(n,()=>{n.shadow=n.shadow===false;});
   };
   el('make-node').onclick=()=>{
     const n=selected();changeCreative(n,()=>{
@@ -338,11 +338,11 @@ function setupCreative(){
   };
   el('icon-weight').onchange=e=>{
     const n=selected(),iconWeight=+e.target.value;
-    changeCreative(n,()=>{n.iconWeight=iconWeight;rememberTool('icons',{iconWeight})});
+    changeCreative(n,()=>{n.iconWeight=iconWeight;});
   };
   el('polygon-count').onchange=e=>{
     const n=selected(),sides=Math.max(3,Math.min(24,Math.round(+e.target.value)));
-    changeCreative(n,()=>{n.sides=sides;rememberTool('polygon',{sides})});
+    changeCreative(n,()=>{n.sides=sides;});
   };
   const mask=el('ip-mask');
   for(const key of Object.keys(shapeMasks))mask.add(new Option(figures[key][0],key));

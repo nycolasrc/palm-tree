@@ -9,20 +9,13 @@ try { typeStore=JSON.parse(localStorage.getItem('palm.styles.14'))||{}; } catch 
 for(const prefs of Object.values(typeStore)){
   if(prefs && typeof prefs==='object' && typeof prefs.url==='string')delete prefs.url;
 }
-// Reusable palettes and interface settings stay available across Trees.
-const sharedPrefs=new Set(['ui','favorites','palettes','pencil','laser']);
-let treeStyles=null,treeStyleKey='';
-function useTreeStyles(id){
-  treeStyleKey='palm.treeStyles.'+id;
-  treeStyles={};
-  try { treeStyles=JSON.parse(localStorage.getItem(treeStyleKey))||{}; } catch {}
-}
-function styleStore(kind){return treeStyles&&!sharedPrefs.has(kind)?treeStyles:typeStore}
-function toolPrefs(kind){return styleStore(kind)[kind]||{}}
+// Only explicit tool settings and named presets are reusable.
+const preferenceKeys=new Set(['ui','favorites','palettes','pencil','laser','marker']);
+function toolPrefs(kind){return preferenceKeys.has(kind)?typeStore[kind]||{}:{}}
 function rememberTool(kind,patch){
-  const store=styleStore(kind);
-  store[kind]={...toolPrefs(kind),...patch};
-  try { localStorage.setItem(store===typeStore?'palm.styles.14':treeStyleKey,JSON.stringify(store)); } catch {}
+  if(!preferenceKeys.has(kind))return;
+  typeStore[kind]={...toolPrefs(kind),...patch};
+  try { localStorage.setItem('palm.styles.14',JSON.stringify(typeStore)); } catch {}
 }
 function wireStyle(w){return {direction:w.direction,route:w.route,dashed:w.dashed,width:w.width,color:w.color}}
 function fieldOf(el){return el?.closest?.('.node-text,.node-title')}
@@ -167,8 +160,6 @@ function changeRich(patch,clear=false){
         if(clear)delete n[key+'Runs'];
         else for(const r of runs(n,key))for(const k in patch)delete r.style[k];
       }
-      const {url,...appearance}=patch;
-      rememberTool(n.figure||'node',appearance);
     }
     refreshType(n);
   }

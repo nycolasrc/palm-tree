@@ -56,7 +56,6 @@ function vectorPath(w){
   return d;
 }
 function rememberVectorStyle(targets,patch){
-  for(const type of new Set(targets.map(w=>w.free?'vector':'wire')))rememberTool(type,patch);
 }
 function syncVectorStyle(targets){
   const w=targets[0];
@@ -168,7 +167,7 @@ function cancelVector(){
   if(repaint)renderWires();
 }
 function makeVector(points,route,handles){
-  const v={...toolPrefs('vector'),layer:activeLayer,route,free:[points[0],points.at(-1)]};
+  const v={layer:activeLayer,route,free:[points[0],points.at(-1)]};
   if(points.length>2)v.via=points.slice(1,-1);
   if(handles)v.handles=handles;
   return v;

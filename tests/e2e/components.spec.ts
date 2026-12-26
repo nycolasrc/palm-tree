@@ -26,7 +26,7 @@ test('nova Tree começa com modelos e estilos independentes',async({page})=>{
   await page.goto('/')
   await page.click('#lib-close')
   await page.click('#n1 .node-text')
-  await page.evaluate("rememberTool('node',{color:'#ff0000'})")
+  await page.evaluate("document.getElementById('node-bg-color').dispatchEvent(new CustomEvent('cp-change',{detail:'#ff0000'}))")
   await page.click('#parts-open')
   await page.fill('#parts input','Anterior')
   await page.click('#parts form button')
