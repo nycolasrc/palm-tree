@@ -51,6 +51,7 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 | Z | Alternar o modo Zen. Esc também sai desse modo. |
 | 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
 | F | Enquadrar a Tree inteira. |
+| ← ↑ ↓ → | Navegar pelo quadro. Segure a seta para continuar ou use Shift para acelerar. |
 
 ## Formas e texto livre · v0.4
 

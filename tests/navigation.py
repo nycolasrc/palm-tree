@@ -9,6 +9,19 @@ with sync_playwright() as pw:
     p.route('https://**/*', lambda r: r.abort())
     p.goto('http://127.0.0.1:3000')
     expect(p.locator('#draft-status')).to_have_attribute('data-state', 'ok')
+    x, y, zoom = p.evaluate('currentView()')
+    tree = p.evaluate('_snapshotNow()')
+    for key, dx, dy in [('Right', -40, 0), ('Left', 40, 0), ('Up', 0, 40),
+                        ('Down', 0, -40)]:
+        p.keyboard.press('Arrow' + key)
+        x, y = x + dx, y + dy
+        assert p.evaluate('currentView()') == [x, y, zoom]
+    p.keyboard.press('Shift+ArrowRight')
+    assert p.evaluate('currentView()') == [x - 120, y, zoom]
+    assert p.evaluate('_snapshotNow()') == tree
+    p.locator('.node-text').first.press('ArrowLeft')
+    p.press('#tree-name', 'ArrowRight')
+    assert p.evaluate('currentView()') == [x - 120, y, zoom]
     p.fill('#tree-name', 'Plano')
     p.press('#tree-name', 'Enter')
     p.click('#grid-menu')

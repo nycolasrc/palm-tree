@@ -1422,8 +1422,25 @@ document.getElementById('ctx-clear').onclick = () => {
 // ═══════════════════════════════════════════════
 //  KEYBOARD
 // ═══════════════════════════════════════════════
+const panDirections = new Map([
+  ['ArrowLeft', [1, 0]], ['ArrowRight', [-1, 0]],
+  ['ArrowUp', [0, 1]], ['ArrowDown', [0, -1]]
+]);
 document.addEventListener('keydown', e => {
   if (e.target.isContentEditable || e.target.matches('input,textarea,select') || finder.open) return;
+  const direction = panDirections.get(e.key);
+  if (direction) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || cropImageId ||
+        isDragging || isResizing || pencilIsDrawing || document.querySelector(':popover-open')) return;
+    e.preventDefault();
+    // Pan the viewport in screen pixels, independently of the zoom level.
+    const step = e.shiftKey ? 120 : 40;
+    viewX += direction[0] * step;
+    viewY += direction[1] * step;
+    applyTransform();
+    scheduleDraft();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     document.getElementById('find-node').click();
