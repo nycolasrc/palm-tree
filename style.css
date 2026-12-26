@@ -1585,3 +1585,9 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 }
 #size-options button:hover { background:var(--bg3); }
 #size-options button[aria-pressed=true] { color:var(--accent2); background:var(--bg3); }
+
+#toolbar #wire-tools { gap:2px; flex-wrap:wrap; }
+#wire-tools svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+#wire-tools #wire-all { width:auto; padding:0 6px; gap:5px; font-size:12px; }
+#wire-tools [data-property="route"][value=""], #wire-tools [data-property="dashed"] { margin-left:5px; }
+#wire-tools [aria-pressed="mixed"] { color:var(--accent2); box-shadow:inset 0 -2px var(--accent2); }

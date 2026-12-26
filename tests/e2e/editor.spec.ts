@@ -821,3 +821,31 @@ test('linha ortogonal liga os pontos inferiores da imagem e do nó',async ({page
   await page.click('#lib-close')
   expect(await points()).toHaveLength(4)
 })
+
+test('formatação em lote preserva rótulos e desfaz em uma etapa',async ({page})=>{
+  await page.evaluate(`{
+    for (let i=0;i<3;i++) {
+      const id=createNode(500,i*150,'Teste','')
+      addWire('n1','right',id,'left')
+      wires[i].label='Fio '+i
+    }
+    renderWires()
+  }`)
+  const tools=page.locator('#wire-tools')
+  const clickWire=(i:number,shiftKey=false)=>page.locator('.wire').nth(i).dispatchEvent('mousedown',{button:0,shiftKey})
+  await clickWire(0)
+  await clickWire(1,true)
+  await expect(page.locator('#wire-count')).toHaveText('2')
+  await tools.locator('[value=orthogonal]').click()
+  await expect(page.locator('.wire.selected')).toHaveCount(2)
+  expect(await page.evaluate("wires.map(w=>w.route||'')")).toEqual(['orthogonal','orthogonal',''])
+  await clickWire(0,true)
+  await expect(page.locator('#wire-count')).toHaveText('1')
+  await page.click('#wire-all')
+  await expect(page.locator('#wire-count')).toHaveText('3')
+  await tools.locator('[data-property=dashed]').click()
+  await expect(page.locator('.wire[stroke-dasharray]')).toHaveCount(3)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.wire[stroke-dasharray]')).toHaveCount(0)
+  expect(await page.evaluate('wires.map(w=>w.label)')).toEqual(['Fio 0','Fio 1','Fio 2'])
+})

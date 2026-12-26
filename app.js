@@ -893,8 +893,9 @@ function renderWires() {
     const selectWire = (e) => {
       e.stopPropagation();
       if (!e.shiftKey) clearSelection();
-      selectedWireIds.add(w.id);
-      path.classList.add('selected');
+      if (e.shiftKey && selectedWireIds.has(w.id)) selectedWireIds.delete(w.id);
+      else selectedWireIds.add(w.id);
+      path.classList.toggle('selected',selectedWireIds.has(w.id));
       updateStatus();
     };
 
@@ -3610,6 +3611,20 @@ document.addEventListener('paste', e => {
     pasteClipboard();
   }
 });
+const wireTools=document.getElementById('wire-tools');
+function selectedConnections() {
+  return wires.filter(w=>selectedWireIds.has(w.id) && visibleWire(w));
+}
+function syncWireTools() {
+  const targets=selectedConnections();
+  document.getElementById('wire-count').textContent=targets.length;
+  for (const button of wireTools.querySelectorAll('[data-property]')) {
+    const key=button.dataset.property;
+    const matches=targets.filter(w=>String(w[key] || '')===button.value).length;
+    button.classList.toggle('active',matches===targets.length && matches>0);
+    button.setAttribute('aria-pressed',matches===0?'false':matches===targets.length?'true':'mixed');
+  }
+}
 function updateStatus() {
   const cards = [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type !== 'junction');
   const nodeGroup = document.querySelector('.tb-node');
@@ -3618,9 +3633,11 @@ function updateStatus() {
   const plain = cards.some(n=>!n.figure);
   const appearance = cards.some(n=>n.figure !== 'text');
   const title = document.getElementById('toggle-title').parentElement;
-  if (alignmentBox.hidden !== !alignable || format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
+  const showWires=selectedWireIds.size>0 && wires.some(w=>selectedWireIds.has(w.id) && visibleWire(w));
+  if (wireTools.hidden !== !showWires || alignmentBox.hidden !== !alignable || format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
     // A wrapped toolbar must not displace the board under the pointer.
     const top = canvasWrap.getBoundingClientRect().top;
+    wireTools.hidden = !showWires;
     alignmentBox.hidden = !alignable;
     format.hidden = !cards.length;
     nodeGroup.hidden = !appearance;
@@ -3633,12 +3650,13 @@ function updateStatus() {
       applyTransform();
     }
   }
+  if (showWires) syncWireTools();
   if (alignable) syncAlignment();
   syncItalic();
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
-  document.getElementById('st-sel').textContent = selection().length;
+  document.getElementById('st-sel').textContent = selection().length + selectedWireIds.size;
 }
 
 // ═══════════════════════════════════════════════
@@ -4217,7 +4235,32 @@ linkOptions.forEach(([key,value,title,d], i) => {
     previewLink();
   };
   linkTools.append(button);
+
+  // Apply only the chosen property, preserving individual captions and other styles.
+  const quick=button.cloneNode(true);
+  quick.className='tb-btn';
+  quick.dataset.property=key;
+  quick.dataset.tip=title;
+  quick.value=value;
+  quick.setAttribute('aria-label',title+' nas conexões selecionadas');
+  quick.onclick=()=>{
+    const targets=selectedConnections();
+    const next=key==='dashed' ? !targets.every(w=>w.dashed) : value;
+    if (!targets.some(w=>(w[key] || '')!==(next || ''))) return;
+    saveUndo();
+    for (const w of targets) w[key]=next;
+    renderWires();
+    syncWireTools();
+    scheduleDraft();
+  };
+  wireTools.append(quick);
 });
+document.getElementById('wire-all').onclick=()=>{
+  clearSelection();
+  for (const w of wires) if (visibleWire(w)) selectedWireIds.add(w.id);
+  renderWires();
+  updateStatus();
+};
 caption.oninput = previewLink;
 linkDialog.onkeydown = e => {
   e.stopPropagation();
@@ -4246,6 +4289,7 @@ linkDialog.addEventListener('beforetoggle', e => {
   }
   linkPreview = null;
   renderWires();
+  updateStatus();
 });
 
 function editLink(w, x = ctxMenuPos.x, y = ctxMenuPos.y) {
