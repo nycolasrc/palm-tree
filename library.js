@@ -1,0 +1,606 @@
+// Each project is a separate record in the existing IndexedDB store.
+// "latest" is kept intact as a recovery copy from the single-session editor.
+const libEl = id => document.getElementById(id);
+const library = libEl('library');
+const detail = libEl('lib-detail');
+const detailBody = detail.querySelector('form > div');
+const libraryStatus = libEl('lib-status');
+const initialTree = savedState;
+const defaultView = currentView();
+const historyLimit = 10;
+let activeProject = null, projects = [], folders = [], scope = 'recent';
+let pendingSave = null, busy = false, ready = false;
+const newID = () => crypto.randomUUID();
+const projectKey = id => 'tree:'+id;
+const gridPrefs = () => ({mode:pattern.value,gridSize,snapEnabled});
+const cleanName = name => String(name || '').trim().slice(0,100).replace(/[<>:"/\\|?*]/g,'-') || 'Sem título';
+const dateText = time => new Date(time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const tags = ['','#6bd5a2','#79aefb','#da96fc','#f2c069','#ff898c'];
+const categories = {recent:'Minhas Trees',star:'Favoritos',trash:'Lixeira'};
+const message = text => libraryStatus.textContent = text;
+
+function makeTree(name,data=initialTree,folder='') {
+  const now = Date.now();
+  return {id:newID(), name:cleanName(name), data, folder, created:now, updated:now,
+    revision:1, view:null, grid:gridPrefs(), history:[], tag:'', star:false, trash:false};
+}
+function transact(mode,action) {
+  return new Promise((resolve,reject) => {
+    const tx = draftDB.transaction('session',mode);
+    let result, reason;
+    const fail = err => { reason = err; tx.abort(); };
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(reason || tx.error || new Error('Falha no armazenamento'));
+    try { action(tx.objectStore('session'),value => result=value,fail); }
+    catch (err) { fail(err); }
+  });
+}
+function readKey(key) {
+  return transact('readonly',(store,done) => {
+    const request = store.get(key);
+    request.onsuccess = () => done(request.result);
+  });
+}
+async function refresh() {
+  const rows = await transact('readonly',(store,done) => {
+    const req = store.getAll(IDBKeyRange.bound('tree:','tree:~'));
+    req.onsuccess = () => done(req.result);
+  });
+  projects = rows;
+  folders = await readKey('folders') || [];
+  drawLibrary();
+}
+// Check revisions and commit atomically, including tab conflicts and deletion.
+function commitProject(project,expected,activate=false,remove=false) {
+  return transact('readwrite',(store,done,fail) => {
+    const key = projectKey(project.id);
+    const req = store.get(key);
+    req.onsuccess = () => {
+      if ((req.result?.revision || 0) !== expected) {
+        fail(new Error('Outra aba alterou esta Tree. Baixe o JSON antes de recarregar.'));
+        return;
+      }
+      if (remove) store.delete(key);
+      else store.put(project,key);
+      if (activate) store.put(project.id,'current');
+      done(project);
+    };
+  });
+}
+function snapshotOf(project) {
+  const {name,data,grid,view,updated} = project;
+  return {name,data,grid,view,updated};
+}
+function remember(project,force=false) {
+  const last = project.history[0];
+  if (!force && last && (last.data===project.data || Date.now()-last.captured < 300000)) return project.history;
+  return [{...snapshotOf(project),captured:Date.now()},...project.history].slice(0,historyLimit);
+}
+function baseline(project) {
+  activeProject = project;
+  draftState = project.data;
+  draftView = project.view;
+  draftName = project.name;
+  draftStatus('Salvo neste navegador','ok');
+}
+function activateTree(project) {
+  const state = validateTree(JSON.parse(project.data));
+  exitCropMode();
+  setTool('select');
+  hideCtxMenu();
+  clearSelection();
+  loadState(state);
+  undoStack = []; redoStack = []; _pendingUndo = null;
+  updatePencilHistoryBtns();
+  if (project.grid) {
+    ({gridSize,snapEnabled} = project.grid);
+    pattern.value = project.grid.mode;
+    gridField.value = gridSize;
+    snapButton.classList.toggle('active',snapEnabled);
+    syncGridMenu();
+  }
+  if (project.view) {
+    [viewX,viewY,viewScale] = project.view;
+    applyTransform();
+  } else fitView();
+  treeName = project.name;
+  displayName();
+  savedState = _snapshotNow();
+  baseline(project);
+  draftState = savedState;
+  draftView = currentView();
+}
+function writeDraft(flush=false) {
+  clearTimeout(draftTimer);
+  clearTimeout(draftDeadline);
+  draftDeadline = null;
+  if (!draftDB || !activeProject || !ready || (library.open && flush!==true)) return;
+  if (pendingSave) return pendingSave.then(ok => ok && writeDraft(flush));
+  const data = _snapshotNow(), view = currentView(), grid = gridPrefs();
+  const old = activeProject;
+  if (draftState === data && draftName === treeName && view.every((v,i)=>v===draftView[i]) &&
+      JSON.stringify(grid) === JSON.stringify(old.grid)) {
+    draftStatus('Salvo neste navegador','ok');
+    return true;
+  }
+  const changed = draftState !== data;
+  const next = {...old,data,view,grid,name:treeName,updated:Date.now(),revision:old.revision+1,
+    history:changed ? remember(old) : old.history};
+  writing = true;
+  draftStatus('Salvando…');
+  pendingSave = commitProject(next,old.revision).then(() => {
+    baseline(next);
+    return true;
+  }).catch(err => {
+    draftStatus(err.message.includes('Outra aba') ? err.message : 'Falha ao salvar · Baixe o JSON','error');
+    return false;
+  }).finally(() => { writing=false; pendingSave=null; });
+  return pendingSave;
+}
+async function openProject(project) {
+  await transact('readwrite',(store,done,fail)=>{
+    const req=store.get(projectKey(project.id));
+    req.onsuccess=()=>{
+      if (!req.result || req.result.trash || req.result.revision!==project.revision) return fail(new Error('Tree alterada em outra aba. Atualize a biblioteca.'));
+      store.put(project.id,'current');
+    };
+  });
+  activateTree(project);
+  library.close();
+}
+async function importProject(state,name) {
+  if (!library.open) {
+    library.showModal();
+    if (!await writeDraft(true)) {
+      library.close();
+      throw new Error('Não foi possível salvar a Tree atual.');
+    }
+  }
+  library.inert=true;
+  try {
+    const project = makeTree(name.replace(/\.json$/i,''),JSON.stringify(state),folderHere());
+    await commitProject(project,0,true);
+    activateTree(project);
+    library.close();
+  } finally { library.inert=false; }
+}
+async function startLibrary() {
+  library.showModal();
+  message('Abrindo biblioteca…');
+  library.inert = true;
+  try {
+    draftDB = await new Promise((resolve,reject) => {
+      const req=indexedDB.open('palm-tree',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('session');
+      req.onerror=req.onblocked=reject;
+      req.onsuccess=()=>resolve(req.result);
+    });
+    await transact('readwrite',store=>{
+      const check=store.get('library-v1');
+      check.onsuccess=()=>{
+        if (check.result) return;
+        const old=store.get('latest');
+        old.onsuccess=()=>{
+          const entry=old.result;
+          let data=initialTree;
+          try {
+            if (entry) data=JSON.stringify(validateTree(JSON.parse(entry.data)));
+          } catch { return store.transaction.abort(); }
+          const first=makeTree(entry?.name || 'Minha primeira Tree',data);
+          first.view=entry?.view || defaultView;
+          store.add(first,projectKey(first.id));
+          store.put(first.id,'current');
+          store.put(true,'library-v1');
+        };
+      };
+    });
+    await refresh();
+    const id=await readKey('current');
+    const current=projects.find(p=>p.id===id && !p.trash) || projects.find(p=>!p.trash);
+    if (current) activateTree(current);
+    ready=true;
+    message('');
+    drawLibrary();
+  } catch (err) {
+    console.error(err);
+    draftDB=null;
+    library.close();
+    draftStatus('Biblioteca indisponível · Baixe o JSON','error');
+  } finally { library.inert=false; }
+}
+async function runLibrary(action) {
+  if (busy || !ready) return;
+  busy=true;
+  message('');
+  try { await action(); }
+  catch(err) {
+    console.error(err);
+    message(err.message || 'Não foi possível concluir.');
+    if (!library.open) alert(err.message);
+  } finally { busy=false; }
+}
+libEl('library-open').onclick=()=>{
+  if (!draftDB) return alert('Armazenamento local indisponível. Salve uma cópia JSON.');
+  return runLibrary(async()=>{
+  document.activeElement.blur();
+  if (cropImageId) exitCropMode();
+  setTool('select');
+  const save=writeDraft(true);
+  library.showModal();
+  library.inert=true;
+  try {
+    if (!await save) { library.close(); throw new Error(draftIndicator.title); }
+    scope='recent';
+    libEl('lib-search').value='';
+    await refresh();
+  } finally { library.inert=false; }
+  });
+};
+function resumeEditor() {
+  if (busy || !ready || !activeProject) return;
+  const project=projects.find(p=>p.id===activeProject.id && !p.trash);
+  if (project?.revision===activeProject.revision) library.close();
+  else if (project) runLibrary(()=>openProject(project));
+  else message('Escolha uma Tree ou crie uma nova.');
+}
+library.oncancel=e=>{e.preventDefault();resumeEditor();};
+libEl('lib-close').onclick=resumeEditor;
+for (const dialog of [library,detail]) {
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.addEventListener('paste',e=>e.stopPropagation());
+}
+for (const event of ['input','change','click','pointerup','keyup','wheel','paste','drop']) {
+  document.addEventListener(event,scheduleDraft,{capture:true,passive:true});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden) writeDraft();});
+window.addEventListener('pagehide',writeDraft);
+
+function element(parent,tag,text,cls) {
+  const node=document.createElement(tag);
+  if (text!=null) node.textContent=text;
+  if (cls) node.className=cls;
+  parent.append(node);
+  return node;
+}
+function button(parent,text,title,action) {
+  const node=element(parent,'button',text);
+  node.type='button';
+  node.title=title;
+  node.setAttribute('aria-label',title);
+  node.onclick=()=>runLibrary(action);
+  return node;
+}
+function showDetail(title) {
+  detail.querySelector('strong').textContent=title;
+  detailBody.replaceChildren();
+  detail.querySelector('form').onsubmit=e=>e.preventDefault();
+  if (!detail.open) detail.showModal();
+}
+detail.querySelector('header button').onclick=()=>detail.close();
+function field(label,value) {
+  const input=element(detailBody,'input');
+  input.value=value;
+  input.maxLength=100;
+  input.required=true;
+  input.placeholder=label;
+  input.setAttribute('aria-label',label);
+  input.focus();
+  input.select();
+  return input;
+}
+function submit(label,action) {
+  const b=element(detailBody,'button',label,'lib-primary');
+  b.type='submit';
+  detail.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    if (busy) return;
+    detail.close();
+    runLibrary(action);
+  };
+}
+function folderHere() { return scope.startsWith('dir:') ? scope.slice(4) : ''; }
+function folderPicker(value) {
+  const picker=element(detailBody,'select');
+  picker.setAttribute('aria-label','Pasta');
+  for (const path of ['',...folders]) element(picker,'option',path || 'Sem pasta').value=path;
+  picker.value=value;
+  return picker;
+}
+function changeScope(next) {
+  scope=next;
+  libEl('lib-search').value='';
+  drawLibrary();
+}
+async function patchProject(p,changes) {
+  const next={...p,...changes,revision:p.revision+1};
+  await commitProject(next,p.revision);
+  if (p.id===activeProject?.id) {
+    if (next.trash) activeProject=null;
+    else {
+      activeProject=next;
+      treeName=draftName=next.name;
+      displayName();
+    }
+  }
+  if (!activeProject && !next.trash) activateTree(next);
+  await refresh();
+  return next;
+}
+function projectForm(p,duplicate=false) {
+  showDetail(!p?'Nova Tree':duplicate?'Duplicar Tree':'Editar Tree');
+  const input=field('Nome da Tree',!p?'Nova Tree':p.name+(duplicate?' (cópia)':''));
+  const folder=folderPicker(p?.folder || folderHere());
+  let tag=p?.tag || '';
+  const palette=element(detailBody,'div',null,'lib-tags');
+  for (const [i,name] of ['Sem etiqueta','Verde','Azul','Lilás','Amarelo','Coral'].entries()) {
+    const b=button(palette,i?'':'×',name,()=>{
+      tag=tags[i];
+      for(const item of palette.children) item.setAttribute('aria-pressed',String(item===b));
+    });
+    b.style.backgroundColor=tags[i];
+    b.setAttribute('aria-pressed',String(tags[i]===tag));
+  }
+  submit(!p?'Criar e abrir':duplicate?'Duplicar':'Salvar',async()=>{
+    const name=cleanName(input.value);
+    if (p && !duplicate) return patchProject(p,{name,folder:folder.value,tag});
+    const next=makeTree(name,p?.data || initialTree,folder.value);
+    next.tag=tag;
+    next.view=p?.view || defaultView;
+    if (p) next.grid=p.grid;
+    await commitProject(next,0,!p);
+    if (p) { scope='recent'; libEl('lib-search').value=''; await refresh(); }
+    else { activateTree(next); library.close(); }
+  });
+}
+libEl('lib-new').onclick=()=>projectForm(null);
+libEl('lib-folder').onclick=()=>{
+  showDetail('Nova pasta');
+  const input=field('Nome da pasta','');
+  const parent=folderPicker(folderHere());
+  submit('Criar pasta',async()=>{
+    const path=[parent.value,cleanName(input.value)].filter(Boolean).join('/');
+    await transact('readwrite',store=>{
+      const req=store.get('folders');
+      req.onsuccess=()=>store.put([...new Set([...(req.result || []),path])].sort(),'folders');
+    });
+    await refresh();
+    changeScope('dir:'+path);
+  });
+};
+function download(name,content) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+  a.download=name+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+function historyPanel(p) {
+  showDetail('Versões · '+p.name);
+  button(detailBody,'＋ Guardar versão agora','Guardar versão agora',async()=>{
+    const next=await patchProject(p,{history:remember(p,true)});
+    historyPanel(next);
+  });
+  if (!p.history.length) element(detailBody,'small','Ainda não há versões anteriores.');
+  for(const version of p.history) {
+    const row=element(detailBody,'div',null,'version-row');
+    element(row,'span',dateText(version.captured || version.updated));
+    button(row,'↓','Baixar versão',()=>download(version.name,version.data));
+    button(row,'Restaurar','Restaurar versão',async()=>{
+      if (!confirm('Restaurar esta versão? A atual ficará no histórico.')) return;
+      detail.close();
+      const next=await patchProject(p,{...snapshotOf(version),updated:Date.now(),history:remember(p,true)});
+      await openProject(next);
+    });
+  }
+}
+function actions(p) {
+  showDetail(p.name);
+  element(detailBody,'small','Criada em '+dateText(p.created)+' · '+Math.ceil(new Blob([p.data]).size/1024)+' KB');
+  const option=(text,action)=>button(detailBody,text,text,()=>{detail.close();return action();});
+  if (p.trash) {
+    option('Restaurar Tree',()=>patchProject(p,{trash:false}));
+    option('Excluir definitivamente',()=>purge([p]));
+  } else {
+    option('Renomear, mover ou etiquetar',()=>projectForm(p));
+    option('Duplicar',()=>projectForm(p,true));
+    option('Histórico de versões',()=>historyPanel(p));
+    option('Mover para a lixeira',()=>patchProject(p,{trash:true}));
+  }
+  option('Exportar JSON',()=>download(p.name,p.data));
+}
+async function purge(items) {
+  if (!items.length || !confirm('Excluir definitivamente '+items.length+' Tree(s) e seus históricos?')) return;
+  await transact('readwrite',store=>{
+    for (const p of items) {
+      const req=store.get(projectKey(p.id));
+      req.onsuccess=()=>{
+        if (req.result?.trash && req.result.revision===p.revision) store.delete(projectKey(p.id));
+      };
+    }
+  });
+  await refresh();
+}
+libEl('lib-empty').onclick=()=>runLibrary(()=>purge(projects.filter(p=>p.trash)));
+
+function dropFolder(btn,path) {
+  btn.ondragover=e=>{e.preventDefault();btn.classList.add('over');};
+  btn.ondragleave=()=>btn.classList.remove('over');
+  btn.ondrop=e=>{
+    e.preventDefault();
+    btn.classList.remove('over');
+    const id=e.dataTransfer.getData('application/x-palm-tree');
+    const p=projects.find(item=>item.id===id);
+    if(p && !p.trash) runLibrary(()=>patchProject(p,{folder:path}));
+  };
+}
+function drawLibrary() {
+  const nav=libEl('lib-nav'), dirs=libEl('lib-folders'), items=libEl('lib-items');
+  previewObserver.disconnect();
+  nav.replaceChildren();dirs.replaceChildren();items.replaceChildren();
+  const inFolder=!!folderHere();
+  const trash=scope==='trash' && !inFolder;
+  libEl('lib-close').disabled=!activeProject;
+  libEl('lib-empty').hidden=!trash;
+  const links=[
+    ['recent','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','Minhas Trees'],
+    ['star','M12 2l3 6.6 7 .9-5.2 5 .9 7L12 18l-5.7 3.5.9-7L2 9.5l7-.9z','Favoritos'],
+    ['trash','M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7','Lixeira']
+  ];
+  for (const [key,icon,label] of links) {
+    const b=button(nav,label,label,()=>changeScope(key));
+    b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon+'"/></svg>');
+    b.classList.toggle('current',scope===key);
+    if(key==='recent') dropFolder(b,'');
+  }
+  for(const path of folders) {
+    const parts=path.split('/');
+    const b=button(dirs,'▱  '+parts.at(-1),path,()=>changeScope('dir:'+path));
+    b.style.paddingLeft=10+Math.min(6,parts.length-1)*12+'px';
+    b.classList.toggle('current',path===folderHere());
+    dropFolder(b,path);
+  }
+  const query=normalizeSearch(libEl('lib-search').value.trim());
+  const sort=libEl('lib-sort').value;
+  const rows=projects.filter(p=>{
+    if (!!p.trash!==trash || (scope==='star'&&!p.star) || (inFolder && p.folder!==folderHere())) return false;
+    if (!query) return true;
+    const data=JSON.parse(p.data);
+    return normalizeSearch([p.name,p.folder,...Object.values(data.nodes).flatMap(n=>[n.title,n.text,n.frameName]),
+      ...data.wires.map(w=>w.label)].join(' ')).includes(query);
+  }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='size'?b.data.length-a.data.length:b.updated-a.updated);
+  libEl('lib-title').textContent=(inFolder?folderHere():categories[scope])+' · '+rows.length;
+  if (!rows.length) element(items,'p',query?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
+  for(const p of rows) {
+    const card=element(items,'article');
+    card.draggable=!trash;
+    card.ondragstart=e=>e.dataTransfer.setData('application/x-palm-tree',p.id);
+    const open=()=>trash?actions(p):openProject(p);
+    const preview=button(card,'','Abrir '+p.name,open);
+    preview.className='lib-preview';
+    const canvas=element(preview,'canvas');
+    canvas.dataset.id=p.id;
+    previewObserver.observe(canvas);
+    const info=element(card,'div',null,'lib-info');
+    const title=button(info,p.name,p.name,open);
+    title.className='lib-name';
+    if(p.tag) title.style.borderLeft='4px solid '+p.tag;
+    element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
+    if (!trash) {
+      const fav=button(info,p.star?'★':'☆',p.star?'Remover dos favoritos':'Favoritar',()=>patchProject(p,{star:!p.star}));
+      fav.className='lib-star';
+      fav.classList.toggle('on',p.star);
+    }
+    button(info,'•••','Opções de '+p.name,()=>actions(p)).className='lib-more';
+    if(p.id===activeProject?.id) element(preview,'span','Atual');
+  }
+}
+libEl('lib-search').oninput=drawLibrary;
+libEl('lib-sort').onchange=drawLibrary;
+libEl('lib-layout').onclick=()=>{
+  const list=libEl('lib-items').classList.toggle('list');
+  libEl('lib-layout').textContent=list?'▦':'☰';
+};
+
+// Render only visible cards, without storing another copy of image data.
+const previewObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const canvas=entry.target;
+    previewObserver.unobserve(canvas);
+    const p=projects.find(row=>row.id===canvas.dataset.id);
+    if (p) drawMiniature(canvas,JSON.parse(p.data));
+  }
+});
+async function drawMiniature(canvas,state) {
+  canvas.width=500;canvas.height=270;
+  const ctx=canvas.getContext('2d');
+  const visible=new Set((state.layers || defaultLayers()).filter(l=>!l.hidden).map(l=>l.id));
+  const cards=Object.values(state.nodes).filter(n=>visible.has(n.layer)).map(n=>({...n,
+    w:(n.w || 140)*(n.factor || 1),h:(n.h || 56)*(n.factor || 1)}));
+  const pictures=state.bgImages.filter(n=>visible.has(n.layer));
+  const ink=state.pencilDrawings.filter(n=>visible.has(n.layer));
+  let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
+  function bounds(a,b,c,d) {
+    x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,c);bottom=Math.max(bottom,d);
+  }
+  for(const n of [...cards,...pictures]) bounds(n.x,n.y,n.x+n.w,n.y+n.h);
+  for(const stroke of ink) {
+    const b=strokeBBox(stroke);
+    bounds(b.minX,b.minY,b.maxX,b.maxY);
+  }
+  if (!Number.isFinite(x)) return;
+  const zoom=Math.min(2,432/(right-x),214/(bottom-y));
+  ctx.translate(250-(right+x)*zoom/2,135-(bottom+y)*zoom/2);
+  ctx.scale(zoom,zoom);
+  const byId=new Map(cards.map(n=>[n.id,n]));
+  ctx.strokeStyle='#8798b0';
+  ctx.lineWidth=2/zoom;
+  for(const w of state.wires) {
+    const a=byId.get(w.from),b=byId.get(w.to);
+    if(!a || !b) continue;
+    ctx.beginPath();ctx.moveTo(a.x+a.w/2,a.y+a.h/2);ctx.lineTo(b.x+b.w/2,b.y+b.h/2);ctx.stroke();
+  }
+  for(const layer of visible) {
+    for(const n of pictures.filter(n=>n.layer===layer)) {
+      const img=new Image();
+      img.src=n.src;
+      try { await img.decode();ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
+    }
+    for(const n of cards.filter(n=>n.layer===layer)) {
+      if(n.figure!=='text') {
+        const path=new Path2D();
+        if(n.figure) path.addPath(new Path2D(figures[n.figure][1]),new DOMMatrix().translate(n.x,n.y).scale(n.w/100,n.h/100));
+        else path.roundRect(n.x,n.y,n.w,n.h,5);
+        ctx.fillStyle=n.color || '#30343d';ctx.fill(path);
+        ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);
+        if (!n.figure) {ctx.fillStyle=n.bar || '#66c798';ctx.fillRect(n.x,n.y,n.w,3);}
+      }
+      ctx.fillStyle=n.fontColor || '#dee5ec';
+      ctx.font='bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h/2+4,n.w*.9);
+    }
+    for(const stroke of ink.filter(s=>s.layer===layer)) renderStroke(ctx,stroke,(x,y)=>({x,y}),1);
+  }
+}
+libEl('lib-import').onclick=loadJSON;
+libEl('lib-backup').onclick=()=>runLibrary(async()=>{
+  await refresh();
+  download('Palm-Tree-'+new Date().toISOString().slice(0,10),JSON.stringify({format:'palm-library-1',folders,projects}));
+  message('Backup gerado com '+projects.length+' Tree(s), incluindo a lixeira.');
+});
+libEl('lib-restore').onclick=()=>libEl('lib-file').click();
+function checkedSnapshot(item) {
+  const state=validateTree(JSON.parse(item.data));
+  const view=item.view,grid=item.grid;
+  if(view!=null && (!Array.isArray(view) || view.length!==3 || !view.every(Number.isFinite) || view[2]<=0)) throw new Error('Zoom inválido');
+  if(!grid || !['dots','lines','squares','none'].includes(grid.mode) || !Number.isFinite(grid.gridSize) ||
+    grid.gridSize<10 || grid.gridSize>80 || typeof grid.snapEnabled!=='boolean') throw new Error('Grade inválida');
+  return {data:JSON.stringify(state),name:cleanName(item.name),view,grid,updated:Number(item.updated)||Date.now()};
+}
+libEl('lib-file').onchange=e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file) return;
+  runLibrary(async()=>{
+    const backup=JSON.parse(await file.text());
+    if(backup.format!=='palm-library-1' || !Array.isArray(backup.projects) || !Array.isArray(backup.folders) ||
+      !backup.folders.every(path=>typeof path==='string')) throw new Error('Backup inválido. Para uma Tree individual, use Importar JSON.');
+    const copies=backup.projects.map(row=>{
+      const snap=checkedSnapshot(row);
+      return {...makeTree(snap.name),...snap,folder:backup.folders.includes(row.folder)?row.folder:'',
+        created:Number(row.created)||Date.now(),star:!!row.star,trash:!!row.trash,tag:tags.includes(row.tag)?row.tag:'',
+        history:row.history.slice(0,historyLimit).map(checkedSnapshot)};
+    });
+    if(!confirm('Adicionar '+copies.length+' Tree(s) como cópias, mantendo os projetos atuais?')) return;
+    await transact('readwrite',store=>{
+      const req=store.get('folders');
+      req.onsuccess=()=>store.put([...new Set([...(req.result||[]),...backup.folders])].sort(),'folders');
+      for(const p of copies) store.add(p,projectKey(p.id));
+    });
+    scope='recent';libEl('lib-search').value='';
+    await refresh();
+    message('Backup restaurado. '+copies.length+' cópia(s) adicionada(s).');
+  });
+};
+startLibrary();

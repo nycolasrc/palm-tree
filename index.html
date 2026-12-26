@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=motion2">
+<link rel="stylesheet" href="style.css?v=library1">
 </head>
 <body>
 
@@ -33,6 +33,9 @@
 
 <!-- ═══ TOOLBAR ═══ -->
 <div id="toolbar">
+  <button id="library-open" class="tb-btn" data-tip="Biblioteca de Trees" aria-label="Biblioteca de Trees">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4v16M7 4v16M11 4v16M15 5l4-1 3 15-4 1zM3 8h4M3 17h4"/></svg>
+  </button>
   <div class="tb-group">
     <button class="tb-btn active" id="tool-select" data-tip="Selecionar (V)">
       <svg viewBox="0 0 16 16" fill="none"><path d="M3 2l10 6-5 1-2 5L3 2z" fill="currentColor"/></svg>
@@ -390,7 +393,36 @@
   <div class="ctx-item" id="ctx-clear" style="color:var(--danger)"><svg viewBox="0 0 16 16" fill="none"><path d="M2 2l12 12M2 14L14 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Limpar Tudo</div>
 </div>
 
+<dialog id="library" aria-label="Biblioteca de Trees">
+  <aside>
+    <div class="lib-brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"><path d="M11 28q7-7 5-17M3 14Q8 3 16 11Q23 2 29 13M6 21q1-10 10-10 10 0 10 10M16 11q-1-8-8-7M16 11q1-8 8-7M5 28h16"/></svg>Palm Tree</div>
+    <button id="lib-new">＋ Nova Tree</button>
+    <nav id="lib-nav"></nav>
+    <div class="lib-section">PASTAS<button id="lib-folder" title="Nova pasta" aria-label="Nova pasta">＋</button></div>
+    <div id="lib-folders"></div>
+    <footer>
+      <button id="lib-import">↑ Importar JSON</button>
+      <button id="lib-backup">↓ Baixar backup</button>
+      <button id="lib-restore">↺ Restaurar backup</button>
+      <input hidden type="file" id="lib-file" accept=".json,application/json">
+      <small>Salvo neste navegador. Faça backup antes de limpar os dados.</small>
+    </footer>
+  </aside>
+  <section>
+    <header><input type="search" id="lib-search" placeholder="Buscar por nome ou conteúdo" aria-label="Buscar Trees">
+    <button id="lib-close" title="Voltar ao editor" aria-label="Voltar ao editor">×</button></header>
+    <div class="lib-tools"><h1 id="lib-title"></h1>
+      <button id="lib-empty" hidden>Esvaziar</button>
+      <select id="lib-sort" aria-label="Ordenar Trees"><option value="date">Mais recentes</option><option value="name">Nome</option><option value="size">Maior tamanho</option></select>
+      <button id="lib-layout" title="Alternar lista e grade" aria-label="Alternar lista e grade">☰</button>
+    </div>
+    <div id="lib-status" role="status"></div>
+    <div id="lib-items"></div>
+  </section>
+</dialog>
+<dialog id="lib-detail"><form method="dialog"><header><strong></strong><button type="button" aria-label="Fechar">×</button></header><div></div></form></dialog>
 <script src="organize.js"></script>
-<script src="app.js?v=motion2"></script>
+<script src="app.js?v=library1"></script>
+<script src="library.js?v=1"></script>
 </body>
 </html>

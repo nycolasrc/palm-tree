@@ -12,17 +12,17 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
 - - **Sem Limites de Uso** — Nada de assinaturas, limites ou funções premium.
 
-## O que funciona hoje
+## Biblioteca local de Trees · v0.7
 
-O editor roda no navegador. Você pode conectar ideias, desenhar à mão livre, adicionar imagens e exportar em PNG. O Palm Tree salva a última Tree automaticamente no IndexedDB do navegador, incluindo posição e zoom. Aguarde **Salvo neste navegador** antes de sair. Ao voltar ao mesmo endereço no mesmo perfil, o editor recupera a sessão. A versão atual usa o Google Fonts para carregar as fontes quando há conexão.
+O editor abre na biblioteca. Escolha uma miniatura para retomar o trabalho ou clique em **Nova Tree**. Para voltar à biblioteca, use o primeiro botão da barra superior. A primeira abertura incorpora a sessão anterior sem apagar o registro antigo.
 
-**Guarde uma cópia em JSON** antes de abrir outra Tree, limpar os dados do site ou trocar de navegador. Há apenas uma sessão por endereço e perfil. A cópia local pode desaparecer ao encerrar a navegação privada. Se outra aba salvar primeiro ou o armazenamento falhar, baixe o JSON da aba atual para preservar suas edições.
+- O salvamento automático guarda cada Tree no IndexedDB com posição da câmera, zoom e grade. Aguarde **Salvo neste navegador** antes de fechar. Se outra aba tiver alterado a mesma Tree ou faltar espaço, baixe o JSON para proteger suas edições.
+- Pesquise nomes e conteúdo, alterne entre grade e lista e ordene por data, nome ou tamanho. A estrela marca favoritos. Use + para criar pastas e subpastas. Arraste uma Tree até uma pasta ou escolha o destino no menu •••.
+- O menu ••• também permite renomear, etiquetar, duplicar, exportar, consultar versões e mover para a lixeira. Na lixeira, restaure itens ou exclua definitivamente.
+- O histórico mantém até dez versões anteriores por Tree. Quando o conteúdo muda, o editor guarda o estado anterior no máximo uma vez a cada cinco minutos. Use **Guardar versão agora** antes de uma alteração importante. Restaurar uma versão guarda o estado atual no histórico.
+- **Importar JSON** cria uma Tree separada. **Baixar backup** exporta a biblioteca inteira com pastas, versões e lixeira. **Restaurar backup** adiciona cópias com novos identificadores. Os projetos existentes são preservados.
 
-## Prioridades de desenvolvimento
-
-1. **Agora** — melhorar as ferramentas e a experiência de criação no editor web.
-2. **Armazenamento local** — desenvolver uma biblioteca de Trees com busca, miniaturas e histórico de versões.
-3. **Aplicativo instalável** — em uma etapa posterior, incluir um launcher e os recursos necessários para trabalhar totalmente offline.
+A biblioteca pertence ao endereço e perfil do navegador. Limpar os dados do site ou encerrar uma sessão privada pode apagar os projetos locais. Guarde backups fora do navegador. A versão web ainda usa Google Fonts quando há conexão.
 
 ## Executar
 
@@ -35,6 +35,8 @@ Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retom�
 - `index.html` contém a interface e o ícone.
 - `style.css` controla a aparência.
 - `app.js` contém o editor, os eventos e a importação e exportação.
+- `library.js` gerencia o IndexedDB, a biblioteca e os backups.
+- `organize.js` gerencia camadas, grupos e frames.
 - `tracos.js` calcula os contornos dos traços à mão livre.
 
 Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e recarregue o JSON e confira a exportação em PNG.
