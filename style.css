@@ -187,7 +187,6 @@
     cursor: default;
   }
 
-  #canvas-wrap.panning { cursor: grabbing; }
   #canvas-wrap.connecting { cursor: crosshair; }
 
   /* Grid */
@@ -1076,6 +1075,7 @@ body.zen #zen svg { transform: rotate(45deg); }
 #figure-menu kbd { margin-left: auto; color: var(--text2); }
 #figure-menu svg { width: 15px; height: 15px; fill: none; stroke: #87dcb0; stroke-width: 1.5; overflow: visible; }
 #canvas-wrap.placing, #canvas-wrap.placing * { cursor: crosshair !important; }
+#canvas-wrap.panning, #canvas-wrap.panning * { cursor: grabbing !important; }
 .figure-preview { position: absolute; pointer-events: none; z-index: 2147483647; fill: #67cea022; stroke: #67cea0; }
 .node[data-figure] {
   min-width: 40px;

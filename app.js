@@ -10,7 +10,7 @@ let selectedNodeIds = new Set();
 let selectedWireIds = new Set();
 
 let viewX = 0, viewY = 0, viewScale = 1;
-let isPanning = false, panStartX = 0, panStartY = 0;
+let isPanning = false, panButtonMask = 0, panStartX = 0, panStartY = 0;
 let isSelecting = false, selStartX = 0, selStartY = 0;
 let isDragging = false, dragNodes = {}, dragStartX = 0, dragStartY = 0;
 let _nodeDragMoved = false;
@@ -957,18 +957,47 @@ function onPortMouseDown(e) {
 // ═══════════════════════════════════════════════
 //  CANVAS EVENTS
 // ═══════════════════════════════════════════════
-canvasWrap.addEventListener('mousedown', e => {
-  if (currentTool === 'pencil') return; // handled by capture listener
+function startPan(e) {
+  e.preventDefault();
+  isPanning = true;
+  panButtonMask = e.button === 1 ? 4 : 1;
+  panStartX = e.clientX - viewX;
+  panStartY = e.clientY - viewY;
+  canvasWrap.classList.add('panning');
+}
+function stopPan() {
+  isPanning = false;
+  canvasWrap.classList.remove('panning');
+}
 
-  // Middle mouse or alt+click = pan from anywhere (including over images)
-  if (e.button === 1 || (e.button === 0 && currentTool === 'pan') || (e.button === 0 && e.altKey)) {
-    e.preventDefault();
-    isPanning = true;
-    panStartX = e.clientX - viewX;
-    panStartY = e.clientY - viewY;
-    canvasWrap.classList.add('panning');
-    return;
-  }
+// Reserve the middle button before crop, drawing and object handlers run.
+window.addEventListener('mousedown', e => {
+  if (e.button !== 1 || !canvasWrap.contains(e.target)) return;
+  e.stopImmediatePropagation();
+  startPan(e);
+}, true);
+canvasWrap.addEventListener('auxclick', e => {
+  if (e.button === 1) e.preventDefault();
+}, true);
+window.addEventListener('blur', stopPan);
+window.addEventListener('mousemove', e => {
+  if (!isPanning) return;
+  if (!(e.buttons & panButtonMask)) return stopPan();
+  e.stopImmediatePropagation();
+  viewX = e.clientX - panStartX;
+  viewY = e.clientY - panStartY;
+  applyTransform();
+}, true);
+window.addEventListener('mouseup', e => {
+  if (!isPanning || (e.buttons & panButtonMask)) return;
+  e.stopImmediatePropagation();
+  stopPan();
+  scheduleDraft();
+}, true);
+
+canvasWrap.addEventListener('mousedown', e => {
+  if (currentTool === 'pencil') return;
+  if (e.button === 0 && (currentTool === 'pan' || e.altKey)) return startPan(e);
 
   if (e.target === canvasWrap || e.target === gridCanvas || e.target === transformRoot || e.target === svgLayer) {
     hideCtxMenu();
@@ -1000,13 +1029,6 @@ document.addEventListener('mousemove', e => {
       if (hovered) canvasWrap.style.cursor = 'grab';
       else if (canvasWrap.style.cursor === 'grab') canvasWrap.style.cursor = 'default';
     }
-  }
-
-  if (isPanning) {
-    viewX = e.clientX - panStartX;
-    viewY = e.clientY - panStartY;
-    applyTransform();
-    return;
   }
 
   if (isResizing) {
@@ -1175,7 +1197,6 @@ document.addEventListener('mousemove', e => {
 });
 
 document.addEventListener('mouseup', e => {
-  if (isPanning) { isPanning = false; canvasWrap.classList.remove('panning'); }
 
   if (isResizing) {
     isResizing = false;
@@ -2292,15 +2313,6 @@ const ERASER_WORLD_RADIUS = 18; // legacy — use eraserWorldRadius instead
 // ─── Event hooks (capture phase) ───
 canvasWrap.addEventListener('mousedown', e => {
   if (currentTool !== 'pencil') return;
-  // Middle mouse = pan (mesmo com lápis/borracha ativo)
-  if (e.button === 1) {
-    e.preventDefault();
-    isPanning = true;
-    panStartX = e.clientX - viewX;
-    panStartY = e.clientY - viewY;
-    canvasWrap.classList.add('panning');
-    return;
-  }
   if (e.button !== 0) return;
   e.stopPropagation(); e.preventDefault();
   if (pencilSubTool === 'erase') {
@@ -2312,13 +2324,6 @@ canvasWrap.addEventListener('mousedown', e => {
 
 document.addEventListener('mousemove', e => {
   if (currentTool !== 'pencil') return;
-
-  if (isPanning) {
-    viewX = e.clientX - panStartX;
-    viewY = e.clientY - panStartY;
-    applyTransform();
-    return;
-  }
 
   const r = canvasWrap.getBoundingClientRect();
   const wx = (e.clientX - r.left - viewX) / viewScale;
@@ -2348,11 +2353,6 @@ document.addEventListener('mousemove', e => {
 
 document.addEventListener('mouseup', e => {
   if (currentTool !== 'pencil') return;
-  if (e.button === 1 && isPanning) {
-    isPanning = false;
-    canvasWrap.classList.remove('panning');
-    return;
-  }
   if (pencilSubTool === 'erase') {
     eraserIsActive = false;
   } else {

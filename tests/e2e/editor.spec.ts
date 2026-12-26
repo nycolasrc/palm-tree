@@ -323,3 +323,37 @@ test('clique com oscilação e arraste mantêm a origem das formas em janela est
   await page.keyboard.up('Shift')
   expect(await page.locator('.node[data-figure=ellipse]').boundingBox()).toEqual(preview)
 })
+
+test('botão do meio move só a câmera sobre objetos, alças e ferramentas',async({page})=>{
+  async function pan(selector:string) {
+    const box=(await page.locator(selector).first().boundingBox())!
+    const x=box.x+box.width/2, y=box.y+box.height/2
+    const state='[_snapshotNow(),[...selectedNodeIds],[...selectedBgImageIds],currentTool,placing]'
+    const before=await page.evaluate(state)
+    const [vx,vy]=await page.evaluate('[viewX,viewY]') as number[]
+    await page.mouse.move(x,y)
+    await page.mouse.down({button:'middle'})
+    await page.mouse.move(x+31,y+17,{steps:4})
+    await page.mouse.up({button:'middle'})
+    await page.mouse.move(x,y)
+    expect(await page.evaluate('[viewX,viewY,isPanning]')).toEqual([vx+31,vy+17,false])
+    expect(await page.evaluate(state)).toEqual(before)
+  }
+  await pan('#n1 .node-text')
+  await page.click('#figure-button')
+  await page.click('#figure-menu [data-figure=rect]')
+  await page.mouse.click(230,200)
+  await pan('#n2')
+  await pan('#n2 .resize-se')
+  await page.click('#tool-pencil')
+  await pan('#n2')
+  await page.keyboard.press('e')
+  await pan('#n2')
+  await page.click('#tool-select')
+  await page.setInputFiles('#image-file-input',{
+    name:'imagem.svg',mimeType:'image/svg+xml',
+    buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100"/></svg>')
+  })
+  await expect(page.locator('.bg-image-el')).toBeVisible()
+  await pan('.bg-image-el')
+})
