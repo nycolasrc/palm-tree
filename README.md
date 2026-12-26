@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — O texto livre ganhou um botão **T** ao lado de **Formas** na barra superior.
+**Mudança mais recente** — A barra superior começa com Biblioteca e Portais. Em seguida vêm seleção e movimento, criação, edição, formatação de texto, aparência do nó, grade e interface, zoom e arquivos. Passe o cursor sobre os ícones para ver suas funções.
+
+O texto livre ganhou um botão **T** ao lado de **Formas** na barra superior.
 
 Removemos os seis atalhos de cor da barra superior. Para alterar a cor da barra de um nó, selecione o nó e use **Nó → Barra**.
 
