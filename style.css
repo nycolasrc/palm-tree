@@ -1334,7 +1334,7 @@ html:not(.motion-off) :is(#library,#lib-detail)[open] {animation:panel-enter .28
 #lib-detail form>div>button.lib-primary {background:#79dbaa;text-align:center}
 
 #library .lib-section {gap:4px;padding-left:8px}
-#library #lib-folder {color:#96e5bb;background:#375e493d;font-size:12px;letter-spacing:normal;padding:7px 9px;white-space:nowrap}
+#library #lib-folder {color:#96e5bb;background:#375e493d;font-size:20px;letter-spacing:normal;padding:0;width:30px;height:30px;line-height:30px;white-space:nowrap}
 #library #lib-folder:hover {background:#376c56}
 .folder-row {display:flex;align-items:center;min-width:0;margin-top:3px}
 #library #lib-folders .folder-row button:first-child {flex:1;min-width:0;padding-right:4px}
