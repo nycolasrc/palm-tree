@@ -1,12 +1,31 @@
 # Palm Tree
 
-Editor de mapas mentais baseado em `mindmap-fixed45 (contagotas).html`.
+O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
+
+## Visão do projeto
+
+Queremos construir uma ferramenta de código aberto que dê a quem cria a liberdade de combinar desenho livre e organização visual. A ambição é superar referências como Excalidraw e Canvas na facilidade de criar, guardar e retomar trabalhos sem depender da nuvem.
+
+- **Liberdade criativa** — misturar textos, desenhos, imagens e conexões em uma área que cresce com a ideia.
+- **Controle dos arquivos** — criar, salvar, copiar e reabrir Trees no próprio computador, mesmo sem internet ou conta.
+- **Acesso rápido** — encontrar uma Tree pela miniatura ou pelo nome e continuar de onde parou.
+- **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
+
+## O que funciona hoje
+
+O editor roda no navegador. Você pode conectar ideias, desenhar à mão livre, adicionar imagens e exportar em PNG. Para continuar editando depois, **salve a Tree em JSON antes de fechar a aba**. A versão atual usa o Google Fonts para carregar as fontes quando há conexão.
+
+## Prioridades de desenvolvimento
+
+1. **Agora** — melhorar as ferramentas e a experiência de criação no editor web.
+2. **Armazenamento local** — desenvolver uma biblioteca de Trees com busca e miniaturas, salvamento automático e recuperação de trabalhos.
+3. **Aplicativo instalável** — em uma etapa posterior, incluir um launcher e os recursos necessários para trabalhar totalmente offline.
 
 ## Executar
 
-Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra http://127.0.0.1:8000 no Chrome ou Edge. Encerre o servidor com Ctrl+C. O navegador busca as fontes no Google Fonts quando há conexão.
+Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra http://127.0.0.1:8000 no Chrome ou Edge. Encerre o servidor com Ctrl+C.
 
-Use **Salvar JSON** para baixar o mapa editável e **Carregar JSON** para retomá-lo. Guarde os mapas separadamente do código. A exportação em PNG gera uma imagem.
+Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
 ## Desenvolvimento
 
@@ -16,7 +35,3 @@ Use **Salvar JSON** para baixar o mapa editável e **Carregar JSON** para retom�
 - `tracos.js` calcula os contornos dos traços à mão livre.
 
 Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e recarregue o JSON e confira a exportação em PNG.
-
-## Futuro launcher
-
-O ponto de entrada é `index.html`. Para uma versão desktop, empacote os quatro arquivos juntos, verifique o suporte a EyeDropper e aos diálogos de arquivo e avalie incluir as fontes localmente. Mantenha os mapas do usuário fora da pasta de instalação para preservá-los nas atualizações.
