@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — Na v0.9, a barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
+**Mudança mais recente** — Um clique insere a forma no ponto inicial mesmo com uma pequena oscilação do mouse. A prévia aparece ao arrastar e mantém a posição quando a barra de formatação ocupa mais uma linha.
+
+Na v0.9, a barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
 
 - **Criar** — Pressione **N** no quadro ou escolha **Adicionar Nó** com o botão direito. O editor procura espaço livre perto do cursor, considerando os nós e formas visíveis. Fora do quadro, usa o centro como referência. O botão **T** insere texto livre.
 - **Editar** — As quebras de linha permanecem ao salvar e ao exportar em PNG. Ao sair do campo, cada sessão de edição pode ser desfeita separadamente. **Ctrl+D** e **Ctrl+C / Ctrl+V** preservam o destino dos portais, as cores e os fios internos da seleção.

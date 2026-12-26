@@ -293,20 +293,25 @@ canvasWrap.addEventListener('mousedown', event => {
   preview.className = 'figure-preview';
   preview.innerHTML = figureSVG(kind === 'text' ? 'rect' : kind);
   transformRoot.append(preview);
-  let box;
+  let box, dragging = false;
   function move(e) {
-    const end = point(e);
+    // A click has no direction. Once dragging, keep the gesture even on return.
+    if (!dragging && Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY) >= 5) {
+      dragging = true;
+      preview.hidden = false;
+    }
+    const end = dragging ? point(e) : start;
     let dx = snap(end.x) - snap(start.x), dy = snap(end.y) - snap(start.y);
     if (e.shiftKey && kind !== 'text') {
       const side = Math.max(Math.abs(dx), Math.abs(dy));
-      dx = Math.sign(dx || 1) * side;
-      dy = Math.sign(dy || 1) * side;
+      dx = end.x < start.x ? -side : side;
+      dy = end.y < start.y ? -side : side;
     }
-    const click = Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 5;
+    const click = !dragging;
     const w = click ? 160 : Math.max(40, Math.abs(dx));
     const h = kind === 'text' ? 36 : click ? 100 : Math.max(40, Math.abs(dy));
-    const x = snap(start.x) - (dx < 0 ? w : 0);
-    const y = snap(start.y) - (dy < 0 && kind !== 'text' ? h : 0);
+    const x = snap(start.x) - (end.x < start.x ? w : 0);
+    const y = snap(start.y) - (end.y < start.y && kind !== 'text' ? h : 0);
     box = { x, y, w, h };
     Object.assign(preview.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'});
   }
@@ -333,7 +338,7 @@ canvasWrap.addEventListener('mousedown', event => {
     if (kind === 'text') editFigure(document.getElementById(id));
     scheduleDraft();
   }
-  move(event);
+  preview.hidden = true;
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', finish);
   window.addEventListener('blur', cancel);
@@ -3350,11 +3355,24 @@ document.addEventListener('paste', e => {
 function updateStatus() {
   const cards = [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type !== 'junction');
   const nodeGroup = document.querySelector('.tb-node');
-  document.querySelector('.tb-format').hidden = !cards.length;
-  nodeGroup.hidden = !cards.some(n=>n.figure !== 'text');
+  const format = document.querySelector('.tb-format');
   const plain = cards.some(n=>!n.figure);
-  for (const key of ['node-header-color','node-bar-color','toggle-title'])
-    document.getElementById(key).parentElement.hidden = !plain;
+  const appearance = cards.some(n=>n.figure !== 'text');
+  const title = document.getElementById('toggle-title').parentElement;
+  if (format.hidden !== !cards.length || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
+    // A wrapped toolbar must not displace the board under the pointer.
+    const top = canvasWrap.getBoundingClientRect().top;
+    format.hidden = !cards.length;
+    nodeGroup.hidden = !appearance;
+    for (const key of ['node-header-color','node-bar-color','toggle-title'])
+      document.getElementById(key).parentElement.hidden = !plain;
+    const shift = top - canvasWrap.getBoundingClientRect().top;
+    if (shift) {
+      viewY += shift;
+      resizeDrawCanvas();
+      applyTransform();
+    }
+  }
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
