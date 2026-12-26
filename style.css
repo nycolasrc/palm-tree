@@ -1088,3 +1088,20 @@ body.zen #zen svg { transform: rotate(45deg); }
 .node[data-figure] .node-text { white-space: pre-wrap; word-break: break-all; user-select: text; }
 .node[data-figure] .node-text[contenteditable=false] { cursor: move; user-select: none; }
 .node[data-figure] .node-text:empty::before { content: attr(data-ph); }
+
+#link-editor {
+  margin:auto; width:min(320px,95vw); padding:20px; border-radius:14px;
+  background:var(--bg2); color:var(--text); border:1px solid var(--border);
+  box-shadow:0 16px 60px #0007; font:14px Montserrat,sans-serif;
+}
+#link-editor::backdrop {background:#09091177}
+#link-editor form {display:grid;gap:16px}
+#link-editor :is(select,input:not([type=checkbox]),button) {
+  padding:9px; background:var(--bg3); color:inherit; border:1px solid var(--border);
+  border-radius:7px; font:inherit;
+}
+#link-editor :is(select,input:not([type=checkbox])) {display:block;width:100%;margin-top:6px}
+#link-editor footer {display:flex;justify-content:flex-end;gap:8px}
+#link-editor button {cursor:pointer}
+#link-editor button:last-child {background:var(--accent);color:#101a16;font-weight:bold}
+#link-editor input {accent-color:var(--accent)}

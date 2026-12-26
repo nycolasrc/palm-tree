@@ -579,7 +579,7 @@ function pasteClipboard() {
   // Paste wires between pasted nodes
   clipboard.wires.forEach(w => {
     const from = idMap[w.from], to = idMap[w.to];
-    if (from && to) wires.push({ id: wireIdCounter++, from, fromSide: w.fromSide, to, toSide: w.toSide });
+    if (from && to) wires.push({ ...w, id: wireIdCounter++, from, fromSide: w.fromSide, to, toSide: w.toSide });
   });
 
   // Paste strokes
@@ -778,7 +778,9 @@ function renderWires() {
     path.setAttribute('class', 'wire' + (selectedWireIds.has(w.id) ? ' selected' : ''));
     path.id = 'w' + w.id;
     const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    hitPath.setAttribute('d', cubicPath(p1.x, p1.y, p2.x, p2.y, w.fromSide, w.toSide));
+    if (w.route === 'line') path.setAttribute('d', 'M'+p1.x+','+p1.y+' L'+p2.x+','+p2.y);
+    if (w.dashed) path.setAttribute('stroke-dasharray','7 5');
+    hitPath.setAttribute('d', path.getAttribute('d'));
     hitPath.setAttribute('fill', 'none');
     hitPath.setAttribute('stroke', 'transparent');
     hitPath.setAttribute('stroke-width', '12');
@@ -795,13 +797,9 @@ function renderWires() {
 
     hitPath.addEventListener('mousedown', e => { if (e.button !== 0) return; selectWire(e); });
     path.addEventListener('mousedown', e => { if (e.button !== 0) return; selectWire(e); });
-    path.addEventListener('dblclick', e => {
-      e.stopPropagation();
-      // delete wire on dblclick
-      saveUndo();
-      wires = wires.filter(x => x.id !== w.id);
-      renderWires(); updateStatus();
-    });
+    const edit = e => { e.stopPropagation(); editLink(w); };
+    path.addEventListener('dblclick', edit);
+    hitPath.addEventListener('dblclick', edit);
     hitPath.addEventListener('contextmenu', e => {
       e.preventDefault();
       e.stopPropagation();
@@ -824,14 +822,9 @@ function renderWires() {
       updateStatus();
       showCtxMenuForWire(e.clientX, e.clientY);
     });
-    hitPath.addEventListener('dblclick', e => {
-      e.stopPropagation();
-      saveUndo();
-      wires = wires.filter(x => x.id !== w.id);
-      renderWires(); updateStatus();
-    });
     wiresGroup.appendChild(path);
     wiresGroup.appendChild(hitPath);
+    decorateLink(w, path);
   });
   document.getElementById('st-wires').textContent = wires.length;
 }
@@ -967,8 +960,8 @@ function tryInsertNodeIntoWire(nodeId) {
   // Insert: from → node → to, using best sides
   const s1 = bestSide(fromId, nodeId);
   const s2 = bestSide(nodeId, toId);
-  wires.push({ id: wireIdCounter++, from: fromId, fromSide: s1.fromSide, to: nodeId,   toSide: s1.toSide });
-  wires.push({ id: wireIdCounter++, from: nodeId, fromSide: s2.fromSide, to: toId,     toSide: s2.toSide });
+  wires.push({ ...hit, id: wireIdCounter++, from: fromId, fromSide: s1.fromSide, to: nodeId,   toSide: s1.toSide });
+  wires.push({ ...hit, label: "", id: wireIdCounter++, from: nodeId, fromSide: s2.fromSide, to: toId,     toSide: s2.toSide });
 
   renderWires();
 }
@@ -1368,12 +1361,10 @@ canvasWrap.addEventListener('contextmenu', e => {
 // ═══════════════════════════════════════════════
 function showCtxMenu(x, y) {
   ctxMenuWireId = null;
-  ctxMenu.style.display = 'block';
-  ctxMenu.style.left = x + 'px'; ctxMenu.style.top = y + 'px';
+  positionMenu(x,y);
 }
 function showCtxMenuForWire(x, y) {
-  ctxMenu.style.display = 'block';
-  ctxMenu.style.left = x + 'px'; ctxMenu.style.top = y + 'px';
+  positionMenu(x,y);
 }
 function hideCtxMenu() { ctxMenu.style.display = 'none'; ctxMenuWireId = null; }
 document.addEventListener('mousedown', e => { if (!ctxMenu.contains(e.target)) hideCtxMenu(); });
@@ -1466,6 +1457,7 @@ for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
 }
 document.addEventListener('keydown', e => {
   if (e.target.isContentEditable || e.target.matches('input,textarea,select') || finder.open) return;
+  if (e.altKey && e.key === 'Enter' && selectedNodeIds.size === 1) { e.preventDefault(); if (!e.repeat) addBranch(); return; }
   fastPan = e.shiftKey;
   if (panDirections.has(e.key)) {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || cropImageId ||
@@ -1960,6 +1952,7 @@ function validateTree(state) {
   }
   for (const wire of wires) {
     check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
+    check(wire.label == null || (typeof wire.label === 'string' && wire.label.length <= 40));
     register('wireIdCounter', wire.id);
   }
   for (const img of state.bgImages) {
@@ -2075,24 +2068,18 @@ function exportPNG() {
     const p1 = getPortPos(w.from, w.fromSide);
     const p2 = getPortPos(w.to, w.toSide);
     if (!p1 || !p2) return;
-    const x1 = (p1.x - minX + pad) * scale;
-    const y1 = (p1.y - minY + pad) * scale;
-    const x2 = (p2.x - minX + pad) * scale;
-    const y2 = (p2.y - minY + pad) * scale;
-
-    const dist = Math.max(40, Math.hypot(x2-x1, y2-y1) * 0.45);
-    let cx1=x1,cy1=y1,cx2=x2,cy2=y2;
-    if (w.fromSide==='right') cx1=x1+dist; else if (w.fromSide==='left') cx1=x1-dist;
-    else if (w.fromSide==='bottom') cy1=y1+dist; else if (w.fromSide==='top') cy1=y1-dist;
-    if (w.toSide==='left') cx2=x2-dist; else if (w.toSide==='right') cx2=x2+dist;
-    else if (w.toSide==='top') cy2=y2-dist; else if (w.toSide==='bottom') cy2=y2+dist;
-
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
+    const path = document.getElementById('w' + w.id);
+    if (!path) return;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
     ctx.strokeStyle = '#c8c8d8';
-    ctx.lineWidth = 1.5 * scale;
-    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    if (w.dashed) ctx.setLineDash([7,5]);
+    ctx.stroke(new Path2D(path.getAttribute('d')));
+    ctx.setLineDash([]);
+    decorateLink(w, path, ctx);
+    ctx.restore();
   });
 
   // Draw nodes using DOM rendering via html approach
@@ -4090,3 +4077,114 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', writeDraft);
 restoreDraft();
+
+// v0.5 — conexões e ramificações
+const linkDialog = document.getElementById('link-editor');
+linkDialog.onkeydown = e => e.stopPropagation();
+linkDialog.querySelector('button').onclick = () => linkDialog.close();
+
+function editLink(w) {
+  hideCtxMenu();
+  if (!w) return;
+  const form = linkDialog.querySelector('form');
+  const f = form.elements;
+  f.caption.value = w.label || '';
+  f.direction.value = w.direction || '';
+  f.route.value = w.route || '';
+  f.dashed.checked = !!w.dashed;
+  form.onsubmit = e => {
+    e.preventDefault();
+    saveUndo();
+    Object.assign(w, {label:f.caption.value.trim(), direction:f.direction.value,
+      route:f.route.value, dashed:f.dashed.checked});
+    linkDialog.close();
+    renderWires();
+    scheduleDraft();
+  };
+  linkDialog.showModal();
+  f.caption.select();
+}
+
+// Use the same path geometry for SVG and PNG, including curved links.
+function decorateLink(w, path, ctx) {
+  if (!w.direction && !w.label) return;
+  const length = path.getTotalLength();
+  if (!length) return;
+  const point = d => path.getPointAtLength(d);
+  function svg(tag, attrs) {
+    const el = document.createElementNS(path.namespaceURI, tag);
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+    el.style.pointerEvents = 'none';
+    wiresGroup.appendChild(el);
+    return el;
+  }
+  function arrow(end, near) {
+    const p = point(end), q = point(near);
+    const angle = Math.atan2(p.y-q.y,p.x-q.x);
+    const d = 'M0 0 L-11 -5 L-11 5 Z';
+    if (ctx) {
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#c8c8d8';
+      ctx.fill(new Path2D(d));
+      ctx.restore();
+    } else svg('path',{d,fill:'var(--wire)',transform:'translate('+p.x+' '+p.y+') rotate('+angle*180/Math.PI+')'});
+  }
+  const step = Math.min(8,length/2);
+  if (['both','start'].includes(w.direction)) arrow(0,step);
+  if (['both','end'].includes(w.direction)) arrow(length,length-step);
+  if (!w.label) return;
+  const {x,y} = point(length/2);
+  if (ctx) {
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#1c1c22';
+    ctx.lineWidth = 6;
+    ctx.strokeText(w.label,x,y);
+    ctx.fillStyle = '#d4d4e0';
+    ctx.fillText(w.label,x,y);
+  } else {
+    svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',
+      'font-size':13,'font-family':'sans-serif','font-weight':'bold',
+      fill:'var(--text)',stroke:'var(--bg)','stroke-width':6,'paint-order':'stroke'}).textContent = w.label;
+  }
+}
+
+function positionMenu(x,y) {
+  document.getElementById('ctx-child').style.display =
+    ctxMenuWireId === null && selectedNodeIds.size === 1 ? 'flex' : 'none';
+  document.getElementById('ctx-link').style.display = ctxMenuWireId !== null ? 'flex' : 'none';
+  ctxMenu.style.display = 'block';
+  ctxMenu.style.left = Math.max(0,Math.min(x,innerWidth-ctxMenu.offsetWidth-6))+'px';
+  ctxMenu.style.top = Math.max(0,Math.min(y,innerHeight-ctxMenu.offsetHeight-6))+'px';
+}
+document.getElementById('ctx-link').onclick = () => editLink(wires.find(w => w.id === ctxMenuWireId));
+document.getElementById('ctx-child').onclick = addBranch;
+
+function addBranch() {
+  hideCtxMenu();
+  const parent = nodes[[...selectedNodeIds][0]];
+  if (!parent) return;
+  const boxes = Object.values(nodes).map(n => {
+    const el = document.getElementById(n.id);
+    return {x:n.x,y:n.y,w:el.offsetWidth,h:el.offsetHeight};
+  });
+  const x = snap(parent.x + document.getElementById(parent.id).offsetWidth + 160);
+  let y = snap(parent.y);
+  for (const box of boxes.sort((a,b) => a.y-b.y)) {
+    if (x < box.x+box.w+24 && x+164 > box.x && y < box.y+box.h+24 && y+104 > box.y)
+      y = snap(box.y+box.h+32+gridSize/2);
+  }
+  saveUndo();
+  const id = createNode(x,y,null,'',parent.color,parent.border,parent.bar,parent.showTitle,true);
+  wires.push({id:wireIdCounter++,from:parent.id,fromSide:'right',to:id,toSide:'left',direction:'end'});
+  clearSelection();
+  selectNode(id);
+  renderWires();
+  viewX = Math.min(viewX,canvasWrap.clientWidth-40-(x+140)*viewScale);
+  viewY = Math.min(viewY,canvasWrap.clientHeight-90-(y+80)*viewScale);
+  applyTransform();
+  scheduleDraft();
+}

@@ -66,3 +66,9 @@ Abra o menu com o quadrado e o círculo na barra superior. Escolha um elemento e
 | Texto livre | T |
 
 Para editar, dê dois cliques no elemento. Use Esc para terminar a edição. Arraste o elemento para movê-lo ou use os cantos para redimensionar. O texto livre aceita várias linhas e fica sem fundo ou moldura. Selecione uma forma para ajustar o fundo e a borda na barra superior.
+
+## Nós inteligentes e conexões avançadas · v0.5
+
+Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito e escolha **Nó conectado**. O novo nó herda as cores de fundo, borda e barra e recebe uma seta a partir da origem. O editor procura espaço à direita, abaixo dos nós que já ocupam a região. A seleção passa para o novo nó. Repita o atalho para criar uma sequência ou selecione novamente a origem para criar outra ramificação.
+
+Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, alternar entre curva e reta e ativar o tracejado. Use **Aplicar** para confirmar ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
