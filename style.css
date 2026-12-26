@@ -1337,7 +1337,7 @@ html:not(.motion-off) :is(#library,#lib-detail)[open] {animation:panel-enter .28
 #library #lib-folder {color:#96e5bb;background:#375e493d;font-size:20px;letter-spacing:normal;padding:0;width:30px;height:30px;line-height:30px;white-space:nowrap}
 #library #lib-folder:hover {background:#376c56}
 .folder-row {display:flex;align-items:center;min-width:0;margin-top:3px}
-#library #lib-folders .folder-row button:first-child {flex:1;min-width:0;padding-right:4px}
+#library #lib-folders .folder-row .folder-name {flex:1;min-width:0;padding:9px 4px}
 #library #lib-folders .folder-row button:last-child {width:30px;padding:9px 0;text-align:center;color:#a9afc1}
 .folder-row svg {width:16px;height:16px;margin-right:7px;stroke:currentColor;fill:none;stroke-width:1.7;vertical-align:middle}
 #lib-detail .folder-path {overflow-wrap:anywhere;line-height:1.6}
@@ -1392,3 +1392,9 @@ html:not(.motion-off) #lib-files[open] div {animation:panel-enter .22s var(--pan
   #library #lib-density {display:none}
   #library .folder-hint {padding:5px 0;margin:0}
 }
+
+#library #lib-folders .folder-toggle,.folder-spacer {flex:0 0 24px;width:24px}
+#library #lib-folders .folder-toggle {padding:8px 0;text-align:center}
+.folder-toggle svg {margin:0;width:14px;height:14px}
+.folder-toggle[aria-expanded=true] svg {transform:rotate(90deg)}
+html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}

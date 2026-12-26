@@ -392,6 +392,10 @@ function createFolder(base='') {
       };
     });
     await refresh();
+    for(const ancestor of collapsedFolders) {
+      if(path.startsWith(ancestor+'/')) collapsedFolders.delete(ancestor);
+    }
+    saveLayout();
     changeScope('dir:'+path);
     libEl('lib-folders').querySelector('.current')?.scrollIntoView({block:'nearest'});
   });
@@ -409,6 +413,10 @@ function confirmFolderRemoval(path) {
   button(detailBody,'Cancelar','Cancelar',()=>detail.close()).focus();
   submit('Excluir pasta',async()=>{
     const moved=await removeFolder(path,parent);
+    for(const old of collapsedFolders) {
+      if(old===path || old.startsWith(path+'/')) collapsedFolders.delete(old);
+    }
+    saveLayout();
     const current=moved.find(p=>p.id===activeProject?.id);
     if (current && activeProject.revision===current.revision-1) activeProject=current;
     await refresh();
@@ -540,14 +548,38 @@ function drawLibrary() {
     if(key==='recent') dropFolder(b,'');
   }
   if (!folders.length) element(dirs,'p','Crie uma pasta e arraste suas Trees para cá.','folder-hint');
-  for(const path of folders) {
+  const parentOf=path=>path.slice(0,Math.max(0,path.lastIndexOf('/')));
+  const parents=new Set(folders.map(parentOf));
+  const branches=new Map();
+  for(const path of [...folders].sort()) {
     const parts=path.split('/');
-    const row=element(dirs,'div',null,'folder-row');
+    const container=branches.get(parentOf(path)) || dirs;
+    const row=element(container,'div',null,'folder-row');
+    row.style.paddingLeft=Math.min(6,parts.length-1)*12+'px';
+    if(parents.has(path)) {
+      const children=element(container,'div',null,'folder-children');
+      branches.set(path,children);
+      const toggle=button(row,'','',()=>{
+        if(collapsedFolders.has(path)) collapsedFolders.delete(path);
+        else collapsedFolders.add(path);
+        syncBranch();
+        saveLayout();
+      });
+      toggle.className='folder-toggle';
+      toggle.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>';
+      function syncBranch() {
+        children.hidden=collapsedFolders.has(path);
+        toggle.setAttribute('aria-expanded',String(!children.hidden));
+        toggle.title=(children.hidden?'Expandir':'Recolher')+' subpastas de '+path;
+        toggle.setAttribute('aria-label',toggle.title);
+      }
+      syncBranch();
+    } else element(row,'span',null,'folder-spacer');
     const b=button(row,'',path,()=>changeScope('dir:'+path));
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>';
     b.append(parts.at(-1));
     button(row,'•••','Opções da pasta '+path,()=>folderActions(path));
-    b.style.paddingLeft=10+Math.min(6,parts.length-1)*12+'px';
+    b.className='folder-name';
     b.classList.toggle('current',path===folderHere());
     dropFolder(b,path);
   }
@@ -605,11 +637,13 @@ const sideToggle=libEl('lib-side-toggle');
 const sizeControl=libEl('lib-size');
 const layoutButton=libEl('lib-layout');
 const sortControl=libEl('lib-sort');
+const collapsedFolders=new Set();
 const preferences={width:240,folded:false,list:false};
 try {
   const saved=JSON.parse(localStorage.getItem('palm-library-layout'));
   if(saved) {
     if(Number.isFinite(saved.width)) preferences.width=saved.width;
+    if(Array.isArray(saved.collapsed)) for(const path of saved.collapsed) collapsedFolders.add(path);
     preferences.folded=!!saved.folded;
     preferences.list=!!saved.list;
     if(Number.isFinite(saved.size)) sizeControl.value=saved.size;
@@ -618,7 +652,7 @@ try {
 } catch { /* Browser storage is optional for display settings. */ }
 
 function saveLayout() {
-  try {localStorage.setItem('palm-library-layout',JSON.stringify({...preferences,size:+sizeControl.value,sort:sortControl.value}));} catch {}
+  try {localStorage.setItem('palm-library-layout',JSON.stringify({...preferences,collapsed:[...collapsedFolders],size:+sizeControl.value,sort:sortControl.value}));} catch {}
 }
 function updateWidth() {
   const max=Math.max(200,Math.min(440,Math.floor(library.clientWidth*.4)));
