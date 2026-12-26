@@ -539,6 +539,7 @@ function drawLibrary() {
     b.classList.toggle('current',scope===key);
     if(key==='recent') dropFolder(b,'');
   }
+  if (!folders.length) element(dirs,'p','Crie uma pasta e arraste suas Trees para cá.','folder-hint');
   for(const path of folders) {
     const parts=path.split('/');
     const row=element(dirs,'div',null,'folder-row');
@@ -586,12 +587,92 @@ function drawLibrary() {
   }
 }
 libEl('lib-search').oninput=drawLibrary;
-libEl('lib-sort').onchange=drawLibrary;
-libEl('lib-layout').onclick=()=>{
-  const list=libEl('lib-items').classList.toggle('list');
-  libEl('lib-layout').textContent=list?'▦':'☰';
-};
+const fileMenu=libEl('lib-files');
+library.addEventListener('click',e=>{
+  if(!fileMenu.contains(e.target) || e.target.closest('button')) fileMenu.open=false;
+});
+library.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && fileMenu.open) {
+    e.preventDefault();
+    fileMenu.open=false;
+    fileMenu.querySelector('summary').focus();
+  }
+});
+library.addEventListener('close',()=>{ fileMenu.open=false; });
 
+const divider=libEl('lib-divider');
+const sideToggle=libEl('lib-side-toggle');
+const sizeControl=libEl('lib-size');
+const layoutButton=libEl('lib-layout');
+const sortControl=libEl('lib-sort');
+const preferences={width:240,folded:false,list:false};
+try {
+  const saved=JSON.parse(localStorage.getItem('palm-library-layout'));
+  if(saved) {
+    if(Number.isFinite(saved.width)) preferences.width=saved.width;
+    preferences.folded=!!saved.folded;
+    preferences.list=!!saved.list;
+    if(Number.isFinite(saved.size)) sizeControl.value=saved.size;
+    if(['date','size','name'].includes(saved.sort)) sortControl.value=saved.sort;
+  }
+} catch { /* Browser storage is optional for display settings. */ }
+
+function saveLayout() {
+  try {localStorage.setItem('palm-library-layout',JSON.stringify({...preferences,size:+sizeControl.value,sort:sortControl.value}));} catch {}
+}
+function updateWidth() {
+  const max=Math.max(200,Math.min(440,Math.floor(library.clientWidth*.4)));
+  const width=Math.max(200,Math.min(max,preferences.width));
+  library.style.setProperty('--side',width+'px');
+  divider.setAttribute('aria-valuemin',200);
+  divider.setAttribute('aria-valuemax',max);
+  divider.setAttribute('aria-valuenow',width);
+}
+function applyLayout() {
+  library.classList.toggle('folded',preferences.folded);
+  sideToggle.setAttribute('aria-expanded',String(!preferences.folded));
+  libEl('lib-items').classList.toggle('list',preferences.list);
+  layoutButton.textContent=preferences.list?'▦':'☰';
+  layoutButton.title=preferences.list?'Mostrar grade':'Mostrar lista';
+  library.style.setProperty('--card',sizeControl.value+'px');
+  updateWidth();
+}
+new ResizeObserver(updateWidth).observe(library);
+sideToggle.onclick=()=>{
+  preferences.folded=!preferences.folded;
+  applyLayout();
+  saveLayout();
+};
+layoutButton.onclick=()=>{
+  preferences.list=!preferences.list;
+  applyLayout();
+  saveLayout();
+};
+sizeControl.oninput=()=>library.style.setProperty('--card',sizeControl.value+'px');
+sizeControl.onchange=saveLayout;
+sortControl.onchange=()=>{saveLayout();drawLibrary();};
+function resizeFolders(width) {
+  const max=+divider.getAttribute('aria-valuemax');
+  preferences.width=Math.max(200,Math.min(max,Math.round(width)));
+  updateWidth();
+}
+divider.onpointerdown=e=>{
+  if(e.button!==0) return;
+  divider.setPointerCapture(e.pointerId);
+  divider.classList.add('dragging');
+};
+divider.onpointermove=e=>{
+  if(divider.hasPointerCapture(e.pointerId)) resizeFolders(e.clientX-library.getBoundingClientRect().left);
+};
+divider.onlostpointercapture=()=>{divider.classList.remove('dragging');saveLayout();};
+divider.ondblclick=()=>{resizeFolders(240);saveLayout();};
+divider.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  resizeFolders(+divider.getAttribute('aria-valuenow')+(e.key==='ArrowRight'?10:-10));
+  saveLayout();
+};
+applyLayout();
 // Render only visible cards, without storing another copy of image data.
 const previewObserver=new IntersectionObserver(entries=>{
   for(const entry of entries) {

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=folders2">
+<link rel="stylesheet" href="style.css?v=space3">
 </head>
 <body>
 
@@ -394,23 +394,32 @@
 </div>
 
 <dialog id="library" aria-label="Biblioteca de Trees">
-  <aside>
+  <aside id="lib-side">
     <div class="lib-brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"><path d="M11 28q7-7 5-17M3 14Q8 3 16 11Q23 2 29 13M6 21q1-10 10-10 10 0 10 10M16 11q-1-8-8-7M16 11q1-8 8-7M5 28h16"/></svg>Palm Tree</div>
-    <button id="lib-new">＋ Nova Tree</button>
-    <nav id="lib-nav"></nav>
+
     <div class="lib-section">PASTAS<button id="lib-folder" title="Nova pasta" aria-label="Nova pasta">＋ Nova pasta</button></div>
     <div id="lib-folders"></div>
-    <footer>
-      <button id="lib-import">↑ Importar JSON</button>
-      <button id="lib-backup">↓ Baixar backup</button>
-      <button id="lib-restore">↺ Restaurar backup</button>
-      <input hidden type="file" id="lib-file" accept=".json,application/json">
-      <small>Salvo neste navegador. Faça backup antes de limpar os dados.</small>
-    </footer>
   </aside>
+  <div id="lib-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Largura das pastas" title="Arraste para ajustar · Dois cliques para redefinir"></div>
   <section>
-    <header><input type="search" id="lib-search" placeholder="Buscar por nome ou conteúdo" aria-label="Buscar Trees">
-    <button id="lib-close" title="Voltar ao editor" aria-label="Voltar ao editor">×</button></header>
+    <header>
+      <button id="lib-side-toggle" aria-controls="lib-side" title="Mostrar ou ocultar pastas" aria-label="Mostrar ou ocultar pastas">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></svg>
+      </button>
+      <input type="search" id="lib-search" placeholder="Buscar por nome ou conteúdo" aria-label="Buscar Trees">
+      <button id="lib-new">＋ Nova Tree</button>
+      <details id="lib-files">
+        <summary aria-label="Arquivos e backups" title="Arquivos e backups">Arquivos ▾</summary>
+        <div>
+          <button id="lib-import">↑ Importar JSON</button>
+          <button id="lib-backup">↓ Baixar backup</button>
+          <button id="lib-restore">↺ Restaurar backup</button>
+        </div>
+      </details>
+      <input hidden type="file" id="lib-file" accept=".json,application/json">
+      <button id="lib-close" title="Voltar ao editor" aria-label="Voltar ao editor">×</button>
+    </header>
+    <nav id="lib-nav" aria-label="Filtros da biblioteca"></nav>
     <div class="lib-tools"><h1 id="lib-title"></h1>
       <button id="lib-empty" hidden>Esvaziar</button>
       <select id="lib-sort" aria-label="Ordenar Trees"><option value="date">Mais recentes</option><option value="name">Nome</option><option value="size">Maior tamanho</option></select>
@@ -418,11 +427,15 @@
     </div>
     <div id="lib-status" role="status"></div>
     <div id="lib-items"></div>
+    <footer>
+      <small>Salvo neste navegador. Faça backup antes de limpar os dados.</small>
+      <label id="lib-density">Miniaturas <input id="lib-size" type="range" min="150" max="350" step="10" value="220" aria-label="Tamanho das miniaturas"></label>
+    </footer>
   </section>
 </dialog>
 <dialog id="lib-detail"><form method="dialog"><header><strong></strong><button type="button" aria-label="Fechar">×</button></header><div></div></form></dialog>
 <script src="organize.js"></script>
 <script src="app.js?v=library1"></script>
-<script src="library.js?v=2"></script>
+<script src="library.js?v=3"></script>
 </body>
 </html>
