@@ -930,6 +930,7 @@ function renderWires() {
     if (linkPreview?.id === w.id) w = linkPreview;
     if(vectorDrag?.draft?.id===w.id)w=vectorDrag.draft;
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    if(widthPreview && selectedWireIds.has(w.id))w={...w,width:widthPreview};
     path.setAttribute('d',vectorPath(w));
     if(w.color)path.style.stroke=w.color;
     if(w.free)path.style.cursor='move';
@@ -2069,7 +2070,7 @@ function treeBounds() {
     if(!visibleWire(w))continue;
     const path=document.getElementById('w'+w.id);
     if(!path)continue;
-    const b=path.getBBox(), pad=(w.width||1.5)/2;
+    const b=path.getBBox(), pad=w.direction?Math.max(8,(w.width||1.5)*1.25):(w.width||1.5)/2;
     include(b.x-pad,b.y-pad,b.width+pad*2,b.height+pad*2);
     if(w.label){const p=path.getPointAtLength(path.getTotalLength()/2);include(p.x-w.label.length*7,p.y-12,w.label.length*14,24)}
   }
@@ -2288,7 +2289,7 @@ function renderExportTile(canvas,minX,minY,scale) {
       ctx.scale(scale, scale);
       ctx.strokeStyle = w.color || '#c8c8d8';
       ctx.lineWidth = w.width || 1.5;
-      if (w.dashed) ctx.setLineDash([7,5]);
+      ctx.setLineDash(path.shaftPattern || (w.dashed?[7,5]:[]));
       ctx.stroke(new Path2D(path.getAttribute('d')));
       ctx.setLineDash([]);
       decorateLink(w, path, ctx);
@@ -4451,23 +4452,20 @@ function decorateLink(w, path, ctx) {
     path.parentNode.appendChild(el);
     return el;
   }
-  function arrow(end, near) {
-    const p = point(end), q = point(near);
-    const angle = Math.atan2(p.y-q.y,p.x-q.x);
-    const size=Math.max(11,(w.width||1.5)*1.8);
-    const d = 'M0 0 L-'+size+' -'+size/2+' L-'+size+' '+size/2+' Z';
-    if (ctx) {
-      ctx.save();
-      ctx.translate(p.x,p.y);
-      ctx.rotate(angle);
-      ctx.fillStyle = w.color || '#c8c8d8';
-      ctx.fill(new Path2D(d));
-      ctx.restore();
-    } else svg('path',{d,fill:w.color||'var(--wire)',transform:'translate('+p.x+' '+p.y+') rotate('+angle*180/Math.PI+')'});
+  if(w.direction){
+    const layout=arrowLayout(w,path,length);
+    if(!ctx){
+      path.shaftPattern=layout.pattern;
+      path.style.strokeDasharray=layout.pattern.join(' ');
+      path.style.strokeLinejoin='round';
+    }
+    for(const {d} of layout.heads){
+      if(ctx){
+        ctx.fillStyle=w.color||'#c8c8d8';
+        ctx.fill(new Path2D(d));
+      }else svg('path',{d,fill:w.color||'var(--wire)',class:'arrow-head'});
+    }
   }
-  const step = Math.min(8,length/2);
-  if (['both','start'].includes(w.direction)) arrow(0,step);
-  if (['both','end'].includes(w.direction)) arrow(length,length-step);
   if (!w.label) return;
   const {x,y} = point(length/2);
   if (ctx) {

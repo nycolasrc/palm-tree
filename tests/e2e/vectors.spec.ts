@@ -23,7 +23,8 @@ test('linha sem nós permite inserir pontos, estilizar, duplicar e exportar',asy
   await tool(page,'line')
   await drag(page,150,260,470,380)
   await grip(page,'insert',0,85)
-  await page.selectOption('#wire-width','6')
+  await page.click('#wire-width')
+  await page.click('#width-menu [value="6"]')
   await page.click('#wire-color')
   await page.fill('#cp-hex-input','#FF6600')
   await page.press('#cp-hex-input','Enter')
@@ -98,4 +99,39 @@ test('recusa pontos inválidos e mantém as conexões anteriores compatíveis',a
     tree.wires=[{id:4,free:[{x:0,y:0},{x:1,y:1}],layer:'base',handles:[{out:{x:'a',y:3}}]}]
     try{validateTree(tree);return false}catch{return true}
   })()`)).toBe(true)
+})
+
+test('prévia em lote restaura larguras individuais e confirma em um passo',async({page})=>{
+  await page.evaluate(`{
+    wires=[1,6].map((width,i)=>({width,id:i+1,route:'line',layer:'base',direction:'both',free:[{x:-160,y:i*90},{x:210,y:45+i*90}]}))
+    wireIdCounter=3;selectedWireIds=new Set([1,2]);renderWires();updateStatus()
+  }`)
+  await page.click('#wire-width')
+  const option=page.locator('#width-menu [value="16"]')
+  await option.hover()
+  for(const path of await page.locator('.wire').all())await expect(path).toHaveCSS('stroke-width','16px')
+  expect(await page.evaluate('wires.map(w=>w.width)')).toEqual([1,6])
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#w1')).toHaveCSS('stroke-width','1px')
+  await expect(page.locator('#w2')).toHaveCSS('stroke-width','6px')
+  await page.click('#wire-width')
+  await option.click()
+  expect(await page.evaluate('wires.map(w=>w.width)')).toEqual([16,16])
+  await expect(page.locator('.arrow-head')).toHaveCount(4)
+  expect(await page.evaluate('document.querySelector("#w1").shaftPattern[1]')).toBeGreaterThan(16)
+  await page.keyboard.press('Control+z')
+  expect(await page.evaluate('wires.map(w=>w.width)')).toEqual([1,6])
+})
+
+test('seta grossa termina na primeira borda visível sem alterar a porta',async({page})=>{
+  const result=await page.evaluate(`(()=>{
+    const from=createNode(-230,40),to=createNode(90,70)
+    addWire(from,'right',to,'right')
+    Object.assign(wires[0],{route:'line',direction:'end',width:16})
+    renderWires()
+    const box=itemRect(nodes[to]), arrow=document.querySelector('.arrow-head').getBBox()
+    return [arrow.x+arrow.width-box.x,wires[0].toSide]
+  })()`) as [number,string]
+  expect(Math.abs(result[0])).toBeLessThan(1)
+  expect(result[1]).toBe('right')
 })

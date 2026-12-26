@@ -50,6 +50,8 @@ Entregue. Consulte o [guia de uso](../README.md#criação-e-estudo) e os [testes
 - Notas adesivas com sombra opcional, texto, cores, conexões e conversão em nó (82).
 - 24 ícones originais locais, busca por categoria e nome, cor e espessura (88). Novas formas, polígonos regulares de 3 a 24 lados e cinco máscaras reversíveis para imagens (93, 95).
 
+A revisão 0.16.1 acrescenta prévia temporária de espessura nas linhas selecionadas. A ponta da seta usa o ângulo de chegada e a borda visível do objeto, aproximada pela sua caixa de seleção. O mesmo cálculo vale para o quadro e as exportações.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.

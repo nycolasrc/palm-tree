@@ -62,7 +62,9 @@ function syncVectorStyle(targets){
   const w=targets[0];
   if(!w)return;
   cpSetSwatch('wire-color',w.color||'#c8c8d8');
-  vectorEl('wire-width').value=w.width||1.5;
+  const mixed=targets.some(t=>(t.width||1.5)!==(w.width||1.5));
+  vectorEl('wire-width').textContent=mixed?'Várias':(w.width||1.5)+' px';
+  for(const b of vectorEl('width-menu').children)b.setAttribute('aria-pressed',!mixed && +b.value===(w.width||1.5));
   vectorEl('reset-path').hidden=!targets.some(t=>t.via?.length||t.handles);
 }
 function vectorSvg(tag,attrs){
@@ -225,20 +227,13 @@ document.addEventListener('DOMContentLoaded',()=>{
     menu.style.top=r.bottom+5+'px';
   };
   document.body.append(vectorEl('vector-hint'));
-  const width=vectorEl('wire-width');
-  for(const n of [1,1.5,2,3,4,6,8,12,16])width.add(new Option(n+' px',n));
-  for(const key of ['color','width']){
-    const input=vectorEl('wire-'+key);
-    input.addEventListener(key==='color'?'cp-change':'change',e=>{
-      const targets=selectedConnections(),value=key==='color'?e.detail:+input.value;
-      if(!targets.length || targets.every(w=>w[key]===value))return;
-      // The shared color picker already records one undo entry per gesture.
-      if(key==='width')saveUndo();
-      for(const w of targets)w[key]=value;
-      rememberVectorStyle(targets,{[key]:value});renderWires();scheduleDraft();
-      if(key==='width')input.blur();
-    });
-  }
+  installWidthMenu();
+  vectorEl('wire-color').addEventListener('cp-change',e=>{
+    const targets=selectedConnections();
+    if(!targets.length)return;
+    for(const w of targets)w.color=e.detail;
+    rememberVectorStyle(targets,{color:e.detail});renderWires();scheduleDraft();
+  });
   vectorEl('reset-path').onclick=()=>{
     saveUndo();
     for(const w of selectedConnections()){delete w.via;delete w.handles}
@@ -295,3 +290,106 @@ document.addEventListener('DOMContentLoaded',()=>{
   },true);
   window.addEventListener('blur',()=>{if(vectorDrag)setTool('select')});
 });
+
+// Keep hover state outside the Tree and its undo history.
+let widthPreview=null;
+function installWidthMenu(){
+  const trigger=vectorEl('wire-width'),menu=vectorEl('width-menu');
+  function preview(value){
+    if(widthPreview===value)return;
+    widthPreview=value;
+    renderWires();
+  }
+  menu.onbeforetoggle=e=>{
+    if(e.newState==='closed'){preview(null);return}
+    const rect=trigger.getBoundingClientRect();
+    menu.style.left=Math.max(6,Math.min(rect.left,innerWidth-160))+'px';
+    menu.style.top=rect.bottom+5+'px';
+  };
+  menu.onmouseleave=()=>preview(null);
+  menu.onfocusout=e=>{if(!menu.contains(e.relatedTarget))preview(null)};
+  for(const size of [1,1.5,2,3,4,6,8,12,16]){
+    const option=document.createElement('button');
+    option.value=size;option.textContent=size+' px';
+    option.style.setProperty('--sample',size+'px');
+    option.onmouseenter=option.onfocus=()=>preview(size);
+    option.onmouseleave=()=>preview(null);
+    option.onclick=()=>{
+      const targets=selectedConnections();
+      widthPreview=null;
+      menu.hidePopover();
+      if(targets.some(w=>(w.width||1.5)!==size)){
+        saveUndo();
+        for(const w of targets)w.width=size;
+        rememberVectorStyle(targets,{width:size});
+        scheduleDraft();
+      }
+      renderWires();syncWireTools();
+    };
+    menu.append(option);
+  }
+  window.addEventListener('blur',()=>{if(menu.matches(':popover-open'))menu.hidePopover()});
+}
+
+// The path remains intact for picking, labels and anchors. Only the painted
+// stroke is shortened. A single dash pattern is shared by SVG and Canvas.
+function arrowLayout(w,path,length){
+  const width=w.width||1.5;
+  const heads=[];
+  function head(start){
+    const at=d=>path.getPointAtLength(start?d:length-d);
+    const node=!w.free && wireEndpoint(start?w.from:w.to);
+    const budget=length*(w.direction==='both' ? .48 : .9);
+    let offset=0,normal;
+    if(node){
+      const r=localRect(node);
+      const local=d=>{
+        const p=at(d);
+        return PalmCore.turn({x:p.x-r.x-r.w/2,y:p.y-r.y-r.h/2},node,true);
+      };
+      const inside=p=>Math.abs(p.x)<r.w/2 && Math.abs(p.y)<r.h/2;
+      // A straight line or a manually bent curve can enter the node before
+      // its assigned port. Find the visible edge without moving the port.
+      let hi=Math.min(1,budget),lo=0;
+      if(inside(local(hi))){
+        while(hi<budget && inside(local(hi))){lo=hi;hi=Math.min(budget,hi*2)}
+        if(!inside(local(hi))){
+          for(let i=0;i<12;i++){
+            const mid=(lo+hi)/2;
+            if(inside(local(mid)))lo=mid;else hi=mid;
+          }
+          offset=hi;
+        }
+      }
+      const edge=local(offset);
+      const horizontal=Math.abs(edge.x)-r.w/2>Math.abs(edge.y)-r.h/2;
+      normal=PalmCore.turn({x:horizontal?Math.sign(edge.x):0,y:horizontal?0:Math.sign(edge.y)},node);
+    }
+    const tip=at(offset);
+    const size=Math.min(Math.max(11,width*2.35),budget-offset);
+    const trim=size*.83;
+    const base=at(offset+trim);
+    let dx=base.x-tip.x,dy=base.y-tip.y;
+    if(normal){
+      const lift=Math.max(0,size*.48-(dx*normal.x+dy*normal.y));
+      dx+=normal.x*lift;dy+=normal.y*lift;
+    }
+    const distance=Math.hypot(dx,dy)||1;
+    const ux=dx/distance,uy=dy/distance;
+    const half=Math.max(width*1.12,size*.5);
+    const x=tip.x+ux*size,y=tip.y+uy*size;
+    heads.push({d:'M'+vecXY(tip)+' L'+(x-uy*half)+','+(y+ux*half)+' L'+(x+uy*half)+','+(y-ux*half)+' Z'});
+    return offset+trim;
+  }
+  const first=['both','start'].includes(w.direction)?head(true):0;
+  const last=['both','end'].includes(w.direction)?head(false):0;
+  const span=length-first-last;
+  const pattern=[0,first];
+  if(w.dashed){
+    const count=Math.max(1,Math.min(10000,Math.round((span+5)/12)));
+    const dash=(span-(count-1)*5)/count;
+    for(let i=1;i<count;i++)pattern.push(dash,5);
+    pattern.push(dash,last+1);
+  }else pattern.push(span,last+1);
+  return {heads,pattern};
+}

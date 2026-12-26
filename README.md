@@ -2,7 +2,7 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.16.0
+## Estado atual · v0.16.1
 
 ### Criação e estudo
 
@@ -21,6 +21,8 @@ Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial 
 Links web e atalhos para outras Trees aparecem em azul e itálico, com cursor de mão. A barra do nó acompanha o azul enquanto houver um link e volta à cor anterior ao remover o último. Use Ctrl+clique para abrir um link web ou clique no atalho para visitar outra Tree.
 
 ### Conexões e vetores
+
+Abra a espessura na barra de conexões e passe o mouse sobre cada opção para ver o resultado no quadro. Clique para aplicar. Sair da opção ou pressionar Esc restaura a largura de cada linha. A prévia também funciona em lote. As setas reservam espaço na extremidade do traço e acompanham o ângulo de chegada.
 
 Abra **Linhas e caneta vetorial** ao lado de Formas. Para criar uma linha independente, escolha reta, ortogonal ou curva e arraste entre duas posições no quadro. Para conectar elementos, continue arrastando de um ponto de conexão até outro.
 
@@ -144,6 +146,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.16.1 | Prévia de espessura e correção das pontas de seta no quadro, PNG e PDF. |
 | 0.16.0 | Cartas com duas faces, marca-texto, notas adesivas, 24 ícones locais, formas, polígonos ajustáveis e máscaras de imagem. |
 | 0.15.1 | Destaque dos links e da barra do nó. Novos elementos deixam de herdar URLs. |
 | 0.15.0 | Linhas livres, caneta Bézier, desvio de obstáculos, pontos e segmentos editáveis, cor e espessura por linha. |
