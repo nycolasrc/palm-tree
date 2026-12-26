@@ -14,12 +14,13 @@ function selection() {
     ...bgImages.filter(img => selectedBgImageIds.has(img.id)),
     ...[...selectedStrokeIds].map(i => pencilDrawings[i])].filter(visibleNode);
 }
-function itemRect(n) {
+function itemRect(n) { return PalmCore.rotatedRect(localRect(n),n.angle); }
+function localRect(n) {
   if (n.points) {
     const b = strokeBBox(n);
     return {x:b.minX,y:b.minY,w:b.maxX-b.minX,h:b.maxY-b.minY};
   }
-  if (n.src) return n;
+  if (n.src) return {x:n.x,y:n.y,w:n.w,h:n.h};
   const el = document.getElementById(n.id);
   return {x:n.x,y:n.y,w:(el?.offsetWidth || n.w || 140)*(n.factor || 1),
     h:(el?.offsetHeight || n.h || 40)*(n.factor || 1)};
@@ -35,8 +36,7 @@ const sizeWatcher = new ResizeObserver(() => syncFrames());
 
 function styleLayer(n,el) {
   el.style.zIndex = depth(n)+9998;
-  el.style.scale = n.factor || 1;
-  el.style.transformOrigin = '0 0';
+  poseElement(el,n);
   el.style.visibility = visibleNode(n) ? '' : 'hidden';
   sizeWatcher.observe(el);
   viewportWatcher.observe(el);
@@ -237,6 +237,7 @@ function updateOrganization() {
   }
 }
 layerToggle.onclick = () => {
+  if(panel.hidden) openPrecision(false);
   panel.hidden = !panel.hidden;
   layerToggle.setAttribute('aria-expanded',String(!panel.hidden));
   updateOrganization();
@@ -341,7 +342,7 @@ function drawGroups() {
 }
 
 // One immutable origin per gesture avoids drift and preserves pressure samples.
-function transformMembers(event,members,box=null,corner='') {
+function transformMembers(event,members,box=null,corner='',duplicateMove=null) {
   const original = members.filter(n => !n.locked).map(n => [n,{...n}]);
   const sx = corner.includes('e') ? 1 : -1;
   const sy = corner.includes('s') ? 1 : -1;
@@ -350,9 +351,10 @@ function transformMembers(event,members,box=null,corner='') {
   const ay = box ? box.y+9+(sy<0?h:0) : 0;
   let moved = false;
   function move(e) {
-    const dx = (e.clientX-event.clientX)/viewScale, dy = (e.clientY-event.clientY)/viewScale;
+    let dx = (e.clientX-event.clientX)/viewScale, dy = (e.clientY-event.clientY)/viewScale;
     if (!moved && Math.hypot(dx,dy)*viewScale < 2) return;
-    if (!moved) capturePendingUndo();
+    if (!moved && !duplicateMove) capturePendingUndo();
+    if (!box) [dx,dy]=smartMove(members,dx,dy,e);
     moved = true;
     let ratio = 1;
     if (box) {
@@ -379,21 +381,24 @@ function transformMembers(event,members,box=null,corner='') {
       } else {
         const el = document.getElementById(n.id);
         if (box) n.factor = (src.factor || 1)*ratio;
-        Object.assign(el.style,{left:n.x+'px',top:n.y+'px',scale:n.factor || 1});
+        Object.assign(el.style,{left:n.x+'px',top:n.y+'px'});
+        poseElement(el,n);
       }
     }
     redrawAllStrokes();
     renderWires();
+    if(box) resizeHint(e,extent(members),members);
   }
   function finish() {
     window.removeEventListener('mousemove',move);
     window.removeEventListener('mouseup',finish);
     window.removeEventListener('blur',finish);
-    if (moved) { commitPendingUndo(); scheduleDraft(); }
+    if (moved) { if(!duplicateMove) commitPendingUndo(); scheduleDraft(); }
   }
   window.addEventListener('mousemove',move);
   window.addEventListener('mouseup',finish);
   window.addEventListener('blur',finish);
+  if (duplicateMove) move(duplicateMove);
 }
 
 function hitItem(e) {
@@ -413,7 +418,7 @@ function hitItem(e) {
 const board = document.getElementById('canvas-wrap');
 board.addEventListener('mousedown',e => {
   if (currentTool !== 'select' || placing || cropImageId || e.button || e.altKey ||
-      e.target.closest('.portal-chip,.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
+      e.target.closest('.precision-line,.portal-chip,.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
   const n = hitItem(e);
   if (!n || n.locked) return;
   const additive = e.shiftKey || e.ctrlKey || e.metaKey;

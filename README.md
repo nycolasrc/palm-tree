@@ -2,7 +2,18 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.12.0
+## Estado atual · v0.13.0
+
+### Precisão e guias
+
+Abra **Precisão e guias** pelo ícone de régua na barra inferior, ao lado de Camadas. O painel pode ficar aberto enquanto você muda a seleção. Passe o mouse sobre um ícone para ver seu nome.
+
+- **Mover e duplicar** — arraste um objeto para ver as guias de centro, borda e espaçamento. Mantenha Ctrl ou Cmd durante o movimento para ignorar os encaixes. Para duplicar, comece o arraste com Alt sobre o objeto ou a seleção. Os fios internos acompanham a cópia. Sobre o fundo, Alt continua movendo a câmera.
+- **Alinhar** — selecione dois ou mais objetos para alinhar bordas ou centros. Com três ou mais, distribua os espaços na horizontal ou na vertical. Um grupo inteiro conta como uma unidade. Dê dois cliques em um membro para ajustá-lo individualmente. As imagens bloqueadas ficam protegidas.
+- **Dimensionar** — com um item selecionado, digite a largura (L) ou a altura (A) em pixels do quadro e confirme com Enter. As medidas são locais, antes do giro. Durante o redimensionamento, o sinal de igualdade indica uma dimensão coincidente. Para padronizar objetos individuais, use **Igualar tamanho ao primeiro**. A primeira seleção na ordem interna serve de referência. Os limites mínimos do conteúdo e a espessura dos traços podem restringir as dimensões.
+- **Girar e espelhar** — digite um ângulo ou use os botões de giro de 90° e espelhamento. Em uma seleção múltipla ou traço, o ângulo é relativo. Os fios acompanham as portas. O JSON, as miniaturas e as exportações em PNG e PDF preservam as transformações.
+- **Medir** — clique em **Medir** e arraste no quadro para ver a distância e as diferenças horizontal e vertical. Solte para encerrar ou use Esc para cancelar.
+- **Guias personalizadas** — adicione uma linha vertical ou horizontal e arraste-a com o painel aberto. Dê dois cliques na linha para removê-la ou use **Limpar** para remover todas. As guias pertencem à Tree, são salvas no JSON e não aparecem no PNG ou PDF. O controle **Guias inteligentes** afeta apenas as referências automáticas.
 
 ### Desempenho
 
@@ -74,15 +85,14 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.13 aguardando aprovação
+## Próximos passos · v0.14 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima prioridade é precisão. Começar por alinhamento e distribuição de seleções, depois guias, dimensões e transformações. Validar grupos, conexões e imagens bloqueadas. Aguarde aprovação explícita antes de iniciar cada atualização.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta é aplicar formatação a trechos do texto, copiar e colar estilos e memorizar configurações independentes por ferramenta. Antes de alterar o formato dos textos, verificar como manter arquivos antigos, seleção, desfazer e exportações. Aguarde aprovação explícita antes de iniciar cada atualização.
 
 ### Planos futuros
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.13 | Alinhamento, guias, distribuição e transformações |
 | 0.14 | Tipografia parcial, estilos e preferências por ferramenta |
 | 0.15 | Rotas, linhas livres e curvas vetoriais |
 | 0.16 | Cartas, marca-texto, notas adesivas, formas e ícones |
@@ -96,6 +106,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.13.0 | Painel de precisão, guias, régua, dimensões, rotação, espelhamento, alinhamento, distribuição e Alt com arraste. |
 | 0.12.0 | Monitor opcional, renderização por área visível, cache de traços, reutilização de imagens no salvamento e teste de desempenho. |
 | 0.11.0 | Validação antes de abrir e restaurar, diagnóstico de backups e isolamento de registros danificados em Links. |
 | 0.10.1 | Laser com traço Gel e cor independente. |
@@ -155,7 +166,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.12
+## Desenvolvimento · v0.13
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -168,6 +179,7 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 
 5. Com o servidor ligado, rode `PALM_URL=http://127.0.0.1:8000 npm run test:perf` para medir o desempenho em um perfil temporário.
 
+- `precision.js` integra o painel e os gestos ao editor. `src/core/precision.ts` calcula giros, limites, alinhamento, distribuição e encaixes.
 - `performance.js` contém o monitor, a detecção da área visível e o cache de contornos.
 - `src/storage/assets.ts` separa e reconstitui as imagens da Tree e do histórico.
 - `src/core` calcula coordenadas, conexões, vínculos entre Trees e histórico de edição.

@@ -397,6 +397,10 @@ var PalmCore = (function(exports) {
     check(object(state));
     const finite = (v) => typeof v === "number" && Number.isFinite(v);
     const validPosition = (item) => object(item) && finite(item.x) && finite(item.y);
+    if (state.guides != null) {
+      records(state.guides);
+      for (const g of state.guides) check((g.axis === "x" || g.axis === "y") && finite(g.position));
+    }
     const { nodes, wires } = state;
     check(object(nodes));
     records(wires);
@@ -429,6 +433,8 @@ var PalmCore = (function(exports) {
     for (const image of state.bgImages) check(image.points == null);
     for (const stroke of state.pencilDrawings) check(stroke.src == null);
     for (const n of [...cards, ...state.bgImages, ...state.pencilDrawings]) {
+      check(n.angle == null || finite(n.angle) && Math.abs(n.angle) <= 3600);
+      for (const k of ["flipX", "flipY"]) check(n[k] == null || typeof n[k] === "boolean");
       n.layer ??= firstVisible.id;
       check(available.some((l) => l.id === n.layer));
       check(n.factor == null || finite(n.factor) && n.factor > 0 && n.factor <= 100);
@@ -508,6 +514,77 @@ var PalmCore = (function(exports) {
       }
     }
   }
+  function turn(p, pose, inverse = false) {
+    const rad = (pose.angle || 0) * Math.PI / 180 * (inverse ? -1 : 1);
+    const c = Math.cos(rad), s = Math.sin(rad);
+    const h = pose.flipX ? -1 : 1, v = pose.flipY ? -1 : 1;
+    const x = inverse ? p.x : p.x * h, y = inverse ? p.y : p.y * v;
+    return { x: (x * c - y * s) * (inverse ? h : 1), y: (x * s + y * c) * (inverse ? v : 1) };
+  }
+  function rotatedRect(r, angle = 0) {
+    if (!angle) return r;
+    const rad = angle * Math.PI / 180, c = Math.abs(Math.cos(rad)), s = Math.abs(Math.sin(rad));
+    const w = c * r.w + s * r.h, h = s * r.w + c * r.h;
+    return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
+  }
+  function unionRects(boxes) {
+    let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const r of boxes) {
+      x = Math.min(x, r.x);
+      y = Math.min(y, r.y);
+      right = Math.max(right, r.x + r.w);
+      bottom = Math.max(bottom, r.y + r.h);
+    }
+    return { x, y, w: right - x, h: bottom - y };
+  }
+  function layoutOffsets(boxes, axis, edge) {
+    const dim = axis === "x" ? "w" : "h";
+    const bounds = unionRects(boxes);
+    if (edge !== "space") return boxes.map((r) => bounds[axis] - r[axis] + edge * (bounds[dim] - r[dim]));
+    const offsets = boxes.map(() => 0);
+    const sorted = boxes.map((r, i) => ({ r, i })).sort((a, b) => a.r[axis] - b.r[axis]);
+    const gap = (bounds[dim] - boxes.reduce((sum, r) => sum + r[dim], 0)) / (boxes.length - 1);
+    let next = bounds[axis];
+    for (const { r, i } of sorted) {
+      offsets[i] = next - r[axis];
+      next += r[dim] + gap;
+    }
+    return offsets;
+  }
+  function guideMatch(box, others, axis, custom, limit) {
+    const dim = axis === "x" ? "w" : "h", cross = axis === "x" ? "y" : "x", span = axis === "x" ? "h" : "w";
+    const start = box[axis], size = box[dim], end = start + size;
+    let best;
+    function offer(delta, line, gap) {
+      if (Math.abs(delta) <= limit && (!best || Math.abs(delta) < Math.abs(best.delta))) best = { delta, line, gap };
+    }
+    function align(line) {
+      offer(line - start, line);
+      offer(line - end, line);
+      offer(line - start - size / 2, line);
+    }
+    for (const pos of custom) align(pos);
+    const row = [];
+    for (const r of others) {
+      align(r[axis]);
+      align(r[axis] + r[dim] / 2);
+      align(r[axis] + r[dim]);
+      if (r[cross] <= box[cross] + box[span] && r[cross] + r[span] >= box[cross]) row.push(r);
+    }
+    row.sort((a, b) => a[axis] - b[axis]);
+    for (let i = 1; i < row.length; i++) {
+      const a = row[i - 1], b = row[i], left = a[axis] + a[dim], right = b[axis], gap = right - left;
+      if (gap < 0) continue;
+      if (gap >= size) {
+        const space = (gap - size) / 2;
+        offer(left + space - start, left + space, space);
+      }
+      const after = right + b[dim] + gap, before = a[axis] - gap;
+      offer(after - start, after, gap);
+      offer(before - end, before, gap);
+    }
+    return best;
+  }
   exports.EditorHistory = EditorHistory;
   exports.assetKey = assetKey;
   exports.beautifyStroke = beautifyStroke;
@@ -515,8 +592,10 @@ var PalmCore = (function(exports) {
   exports.commitProject = commitProject;
   exports.cubicPath = cubicPath;
   exports.distPtSeg = distPtSeg;
+  exports.guideMatch = guideMatch;
   exports.historyLimit = historyLimit;
   exports.incomingTrees = incomingTrees;
+  exports.layoutOffsets = layoutOffsets;
   exports.normPts = normPts;
   exports.packDraft = packDraft;
   exports.parentOf = parentOf;
@@ -527,12 +606,15 @@ var PalmCore = (function(exports) {
   exports.reconnectCopies = reconnectCopies;
   exports.remember = remember;
   exports.retainBank = retainBank;
+  exports.rotatedRect = rotatedRect;
   exports.serializeTree = serializeTree;
   exports.snapToGrid = snapToGrid;
   exports.snapshotOf = snapshotOf;
   exports.strokeBBox = strokeBBox;
   exports.strokeHitsPoint = strokeHitsPoint;
   exports.transact = transact;
+  exports.turn = turn;
+  exports.unionRects = unionRects;
   exports.unpackProject = unpackProject;
   exports.unproject = unproject;
   exports.validateTree = validateTree;

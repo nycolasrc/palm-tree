@@ -844,7 +844,10 @@ async function drawMiniature(canvas,state) {
   function bounds(a,b,c,d) {
     x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,c);bottom=Math.max(bottom,d);
   }
-  for(const n of [...cards,...pictures]) bounds(n.x,n.y,n.x+n.w,n.y+n.h);
+  for(const n of [...cards,...pictures]) {
+    const r=PalmCore.rotatedRect(n,n.angle);
+    bounds(r.x,r.y,r.x+r.w,r.y+r.h);
+  }
   for(const stroke of ink) {
     const b=strokeBBox(stroke);
     bounds(b.minX,b.minY,b.maxX,b.maxY);
@@ -865,9 +868,13 @@ async function drawMiniature(canvas,state) {
     for(const n of pictures.filter(n=>n.layer===layer)) {
       const img=new Image();
       img.src=n.src;
+      ctx.save();
+      poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
       try { await img.decode();ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
+      ctx.restore();
     }
     for(const n of cards.filter(n=>n.layer===layer)) {
+      ctx.save();poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
       if(n.figure!=='text') {
         const path=new Path2D();
         if(n.figure) path.addPath(new Path2D(figures[n.figure][1]),new DOMMatrix().translate(n.x,n.y).scale(n.w/100,n.h/100));
@@ -880,6 +887,7 @@ async function drawMiniature(canvas,state) {
       ctx.font=(n.italic?'italic ':'')+'bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
       ctx.textAlign='center';
       ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h/2+4,n.w*.9);
+      ctx.restore();
     }
     for(const stroke of ink.filter(s=>s.layer===layer)) renderStroke(ctx,stroke,(x,y)=>({x,y}),1);
   }

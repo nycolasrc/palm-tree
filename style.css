@@ -1605,3 +1605,37 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #perf-panel button { background:transparent; border:0; color:inherit; font-size:18px; cursor:pointer; pointer-events:auto }
 #perf-panel small { display:block; margin-top:6px; line-height:1.3; opacity:.75 }
 #perf-toggle { accent-color:var(--accent) }
+
+#precision-panel {
+ position:fixed; left:12px; bottom:66px; z-index:150; width:min(278px,94vw); padding:12px;
+ border:1px solid var(--border2); background:var(--panel); color:var(--text); border-radius:14px;
+ box-shadow:0 10px 35px #0005; max-height:70vh; overflow:auto; font:12px Poppins,sans-serif;
+}
+#precision-panel:not([hidden]) { animation:portalIn .18s ease-out }
+#precision-panel header,.prec-tools { display:flex; align-items:center; justify-content:space-between; gap:5px }
+#precision-panel small { display:block; color:var(--text2); margin:5px 0; line-height:1.45 }
+#precision-panel button,#precision-panel input { border:0; border-radius:6px; background:var(--bg3); color:inherit; font:inherit; min-width:0; padding:6px }
+#precision-panel button { cursor:pointer; height:31px; display:grid; place-items:center }
+#precision-panel header button { width:28px; font-size:17px; line-height:1 }
+#precision-panel button:disabled { opacity:.33; cursor:default }
+#precision-panel button:enabled:hover,#precision-panel button[aria-pressed=true],#precision-open[aria-expanded=true] { color:var(--accent); background:var(--border) }
+.prec-actions,.prec-fields { display:grid;grid-template-columns:repeat(6,1fr); gap:5px; margin:10px 0 }
+.prec-actions svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-linejoin:round; stroke-width:1.45 }
+.prec-fields { grid-template-columns:repeat(3,1fr) }
+#precision-panel label { display:flex; gap:5px; align-items:center; min-width:0 }
+.prec-fields input { width:100%; appearance:textfield }
+.prec-fields input::-webkit-inner-spin-button { appearance:none }
+#smart-guides { accent-color:var(--accent) }
+.prec-tools { margin:10px 0 }
+.prec-tools button { flex:1 }
+#precision-overlay,#guide-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:65 }
+.precision-line,.measure-segment { position:absolute; background:#e575ed; pointer-events:none }
+.precision-line.x { top:0; width:1px; height:100% }
+.precision-line.y { left:0; height:1px; width:100% }
+#guide-layer .precision-line { background:#52bffc }
+#guide-layer.editable .precision-line::after { content:''; position:absolute; inset:-4px; cursor:ew-resize; pointer-events:auto }
+#guide-layer.editable .y::after { cursor:ns-resize }
+.measure-segment { transform-origin:left; height:2px }
+#measure-label { position:fixed; pointer-events:none; z-index:1000; color:white; background:#403065; padding:5px 10px; font:12px Poppins,sans-serif; border-radius:6px }
+#canvas-wrap.measuring,#canvas-wrap.measuring * { cursor:crosshair!important }
+body.zen #precision-panel { display:none }

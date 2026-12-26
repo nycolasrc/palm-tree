@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11 e 0.12 foram entregues. A v0.13 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12 e 0.13 foram entregues. A v0.14 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -17,6 +17,8 @@ A ordem considera risco de perda de dados, dependências entre ferramentas e imp
 Metas propostas para o equipamento de referência — 60 FPS ao navegar e desenhar, resposta das ferramentas abaixo de 50 ms, latência do traço abaixo de 30 ms, abertura de Tree pequena em menos de 1 s e média em menos de 3 s. Procurar eliminar pausas perceptíveis ao salvar. A [comparação inicial](DESEMPENHO.md) cobre navegação, renderização e salvamento. Ainda falta medir a latência de entrada das ferramentas e do desenho em dispositivos reais.
 
 ## v0.13 · Precisão e manipulação
+
+Entregue. Consulte o [guia de uso](../README.md#precisão-e-guias) e os [testes de interação](../tests/e2e/precision.spec.ts).
 
 - Guias temporárias para centros, bordas, tamanhos iguais e espaçamento uniforme. Permitir suspender o encaixe por tecla modificadora. Incluir régua e guias personalizadas (63, 91, 92).
 - Alinhar à esquerda, centro, direita, topo, meio e base. Distribuir nos dois eixos e igualar dimensões (64).

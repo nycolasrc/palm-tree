@@ -12,6 +12,10 @@ export function validateTree(state:unknown, figures:object) {
   check(object(state))
   const finite = (v:unknown): v is number => typeof v === 'number' && Number.isFinite(v)
   const validPosition = (item:unknown) => object(item) && finite(item.x) && finite(item.y)
+  if (state.guides != null) {
+    records(state.guides)
+    for(const g of state.guides) check((g.axis==='x'||g.axis==='y') && finite(g.position))
+  }
   const {nodes,wires} = state
   check(object(nodes))
   records(wires)
@@ -45,6 +49,8 @@ export function validateTree(state:unknown, figures:object) {
   for (const image of state.bgImages) check(image.points == null);
   for (const stroke of state.pencilDrawings) check(stroke.src == null);
   for (const n of [...cards, ...state.bgImages, ...state.pencilDrawings]) {
+    check(n.angle==null || (finite(n.angle) && Math.abs(n.angle)<=3600))
+    for(const k of ['flipX','flipY']) check(n[k]==null || typeof n[k]==='boolean')
     n.layer ??= firstVisible.id;
     check(available.some(l => l.id === n.layer));
     check(n.factor == null || (finite(n.factor) && n.factor > 0 && n.factor <= 100));
