@@ -74,6 +74,8 @@ Entregue na v0.17.2 (87) — tabela na barra superior e tarefas em nós e notas 
 
 Correção 0.17.2 — filtro de modelos por Tree, objetos novos com estilo padrão sem herança automática, inclusive dentro da mesma Tree e acesso aos modelos antigos por Todos os modelos. Cobertura em components.spec.ts.
 
+Revisão da tabela em 0.17.2 — cabeçalho opcional, eixos fixos, arraste, cópia tabulada e navegação pelo teclado. Tabelas anteriores sem o campo header mantêm a primeira linha comum.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).

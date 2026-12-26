@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css">
+<link rel="stylesheet" href="tables.css?v=grid2">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -578,21 +578,23 @@
 <script src="vectors.js?v=0172c"></script>
 <script src="creative.js?v=0172c"></script>
 <dialog id="sheet">
-<header><strong>Tabela</strong><button data-op="csv">↓ CSV</button></header>
-<nav>
-<button data-op="row">+ Linha</button><button data-op="delrow">− Linha</button>
-<button data-op="col">+ Coluna</button><button data-op="delcol">− Coluna</button>
-<button data-op="merge">Mesclar</button><button data-op="split">Separar</button>
-<label>Fundo <input type="color"></label>
+<header><strong>Tabela</strong><small id="grid-size"></small><button data-op="csv" title="Baixar valores">↓ CSV</button></header>
+<nav aria-label="Ferramentas da tabela">
+<button data-op="header" aria-pressed="false">Cabeçalho</button>
+<label title="Cor de fundo"><input aria-label="Cor de fundo" type="color"></label>
 <select aria-label="Alinhamento"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select>
-<label>Largura <input type="number" min="48" max="480"></label>
-<label>Altura <input type="number" min="28" max="240"></label>
+<button data-op="merge">Mesclar</button><button data-op="split">Separar</button>
 </nav>
-<p>Use Shift + clique para selecionar um intervalo. Cole dados do Excel com Ctrl + V.</p>
+<nav aria-label="Estrutura da tabela">
+<div><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
+<div><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
+<label title="Largura da coluna">↔ <input aria-label="Largura da coluna" type="number" min="48" max="480"></label>
+<label title="Altura da linha">↕ <input aria-label="Altura da linha" type="number" min="28" max="240"></label>
+</nav>
 <section></section>
-<footer><output role="status"></output><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
+<p><b id="grid-ref"></b><output role="status"></output></p><footer><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
 </dialog>
-<script src="tables.js"></script>
+<script src="tables.js?v=grid2"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=0172c"></script>
 <script src="library.js?v=0172c"></script>
