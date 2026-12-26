@@ -7,11 +7,10 @@ const detailBody = detail.querySelector('form > div');
 const libraryStatus = libEl('lib-status');
 const initialTree = savedState;
 const defaultView = currentView();
-const historyLimit = 10;
+const { historyLimit, projectKey, snapshotOf, remember, parentOf } = PalmCore;
 let activeProject = null, projects = [], folders = [], scope = 'recent';
 let pendingSave = null, busy = false, ready = false;
 const newID = () => crypto.randomUUID();
-const projectKey = id => 'tree:'+id;
 const gridPrefs = () => ({mode:pattern.value,gridSize,snapEnabled});
 const cleanName = name => String(name || '').trim().slice(0,100).replace(/[<>:"/\\|?*]/g,'-') || 'Sem título';
 const dateText = time => new Date(time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -25,15 +24,7 @@ function makeTree(name,data=initialTree,folder='') {
     revision:1, view:null, grid:gridPrefs(), history:[], tag:'', star:false, trash:false};
 }
 function transact(mode,action) {
-  return new Promise((resolve,reject) => {
-    const tx = draftDB.transaction('session',mode);
-    let result, reason;
-    const fail = err => { reason = err; tx.abort(); };
-    tx.oncomplete = () => resolve(result);
-    tx.onabort = () => reject(reason || tx.error || new Error('Falha no armazenamento'));
-    try { action(tx.objectStore('session'),value => result=value,fail); }
-    catch (err) { fail(err); }
-  });
+  return PalmCore.transact(draftDB,mode,action);
 }
 function readKey(key) {
   return transact('readonly',(store,done) => {
@@ -50,37 +41,8 @@ async function refresh() {
   folders = await readKey('folders') || [];
   drawLibrary();
 }
-// Check revisions and commit atomically, including tab conflicts and deletion.
 function commitProject(project,expected,activate=false,remove=false) {
-  return transact('readwrite',(store,done,fail) => {
-    if (project.folder && !remove) {
-      const dirs=store.get('folders');
-      dirs.onsuccess=()=>{
-        if (!dirs.result?.includes(project.folder)) fail(new Error('A pasta foi removida em outra aba. Reabra a biblioteca.'));
-      };
-    }
-    const key = projectKey(project.id);
-    const req = store.get(key);
-    req.onsuccess = () => {
-      if ((req.result?.revision || 0) !== expected) {
-        fail(new Error('Outra aba alterou esta Tree. Baixe o JSON antes de recarregar.'));
-        return;
-      }
-      if (remove) store.delete(key);
-      else store.put(project,key);
-      if (activate) store.put(project.id,'current');
-      done(project);
-    };
-  });
-}
-function snapshotOf(project) {
-  const {name,data,grid,view,updated} = project;
-  return {name,data,grid,view,updated};
-}
-function remember(project,force=false) {
-  const last = project.history[0];
-  if (!force && last && (last.data===project.data || Date.now()-last.captured < 300000)) return project.history;
-  return [{...snapshotOf(project),captured:Date.now()},...project.history].slice(0,historyLimit);
+  return PalmCore.commitProject(draftDB,project,expected,activate,remove);
 }
 function baseline(project) {
   activeProject = project;
@@ -96,7 +58,7 @@ function activateTree(project) {
   hideCtxMenu();
   clearSelection();
   loadState(state);
-  undoStack = []; redoStack = []; _pendingUndo = null;
+  editorHistory.reset();
   updatePencilHistoryBtns();
   if (project.grid) {
     ({gridSize,snapEnabled} = project.grid);
@@ -407,12 +369,12 @@ function folderActions(path) {
   button(detailBody,'Excluir pasta','Excluir pasta',()=>confirmFolderRemoval(path)).className='folder-danger';
 }
 function confirmFolderRemoval(path) {
-  const parent=path.split('/').slice(0,-1).join('/');
+  const parent=parentOf(path);
   showDetail('Excluir pasta?');
   element(detailBody,'p','Excluir “'+path+'”? As Trees e subpastas serão movidas para “'+(parent || 'Minhas Trees')+'”. Nenhuma Tree será apagada.','folder-path');
   button(detailBody,'Cancelar','Cancelar',()=>detail.close()).focus();
   submit('Excluir pasta',async()=>{
-    const moved=await removeFolder(path,parent);
+    const moved=await removeFolder(path);
     for(const old of collapsedFolders) {
       if(old===path || old.startsWith(path+'/')) collapsedFolders.delete(old);
     }
@@ -426,25 +388,14 @@ function confirmFolderRemoval(path) {
   detailBody.querySelector('[type=submit]').className='folder-danger';
 }
 // Promote each child subtree intact, reserving unique names before moving records.
-function removeFolder(path,parent) {
+function removeFolder(path) {
   return transact('readwrite',(store,done,fail)=>{
     const req=store.get('folders');
     req.onsuccess=()=>{
       const list=req.result || [];
       if (!list.includes(path)) return fail(new Error('Esta pasta já foi excluída.'));
-      const prefix=path+'/';
-      const kept=new Set(list.filter(f=>f!==path && !f.startsWith(prefix)));
-      const mapping=new Map([[path,parent]]);
-      for (const old of list.filter(f=>f.startsWith(prefix)).sort()) {
-        const parts=old.split('/');
-        const name=parts.pop();
-        const target=[mapping.get(parts.join('/')),name].filter(Boolean).join('/');
-        let unique=target;
-        for(let n=2;kept.has(unique);n++) unique=target+' ('+n+')';
-        kept.add(unique);
-        mapping.set(old,unique);
-      }
-      store.put([...kept].sort(),'folders');
+      const {folders:remaining,mapping}=PalmCore.promoteFolders(list,path);
+      store.put(remaining,'folders');
       const moved=[];
       const cursor=store.openCursor(IDBKeyRange.bound('tree:','tree:~'));
       cursor.onsuccess=()=>{
@@ -548,7 +499,6 @@ function drawLibrary() {
     if(key==='recent') dropFolder(b,'');
   }
   if (!folders.length) element(dirs,'p','Crie uma pasta e arraste suas Trees para cá.','folder-hint');
-  const parentOf=path=>path.slice(0,Math.max(0,path.lastIndexOf('/')));
   const parents=new Set(folders.map(parentOf));
   const branches=new Map();
   for(const path of [...folders].sort()) {

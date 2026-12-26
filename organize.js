@@ -460,8 +460,7 @@ function showInkEditor(stroke,e) {
   };
   editor.onbeforetoggle = event => {
     if (event.newState === 'closed' && _snapshotNow() !== before) {
-      undoStack.push(before);
-      redoStack = [];
+      editorHistory.record(before);
       scheduleDraft();
     }
   };

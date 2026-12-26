@@ -40,7 +40,7 @@ let strokeDragOrigins = [];  // [{idx, points snapshot}]
 let isStrokeLasso = false;
 let strokeLassoStart = { x: 0, y: 0 };
 
-let undoStack = [], redoStack = [];
+const editorHistory = new PalmCore.EditorHistory();
 let fontFamily = "'Poppins', sans-serif";
 let fontSize = 12;
 let fontColor = '#d4d4e0';
@@ -122,12 +122,11 @@ function applyTransform() {
 }
 
 function screenToWorld(sx, sy) {
-  return { x: (sx - viewX) / viewScale, y: (sy - viewY) / viewScale };
+  return PalmCore.unproject(sx, sy, currentView());
 }
 
 function snap(v) {
-  if (!snapEnabled) return v;
-  return Math.round(v / gridSize) * gridSize;
+  return PalmCore.snapToGrid(v, gridSize, snapEnabled);
 }
 
 // ═══════════════════════════════════════════════
@@ -756,50 +755,10 @@ function getPortPos(nodeId, side) {
   const el = document.getElementById(nodeId);
   if (!el || !n) return { x: 0, y: 0 };
 
-  // Junction: ports connect to the exact center of each edge
-  if (n.type === 'junction') {
-    const {w,h} = itemRect(n);
-    switch (side) {
-      case 'top':    return { x: n.x + w/2, y: n.y };
-      case 'bottom': return { x: n.x + w/2, y: n.y + h };
-      case 'left':   return { x: n.x,       y: n.y + h/2 };
-      case 'right':  return { x: n.x + w,   y: n.y + h/2 };
-    }
-  }
-
-  const {w,h} = itemRect(n);
-  switch (side) {
-    case 'top':    return { x: n.x + w/2, y: n.y };
-    case 'bottom': return { x: n.x + w/2, y: n.y + h };
-    case 'left':   return { x: n.x,       y: n.y + h/2 };
-    case 'right':  return { x: n.x + w,   y: n.y + h/2 };
-  }
+  return PalmCore.port(itemRect(n), side);
 }
 
-function cubicPath(x1, y1, x2, y2, s1, s2) {
-  const horiz = (s1 === 'right' || s1 === 'left') && (s2 === 'left' || s2 === 'right');
-  const vert  = (s1 === 'top'   || s1 === 'bottom') && (s2 === 'top' || s2 === 'bottom');
-
-  // Straight line when axis-aligned
-  if (horiz && Math.abs(y1 - y2) < 1) return `M${x1},${y1} L${x2},${y2}`;
-  if (vert  && Math.abs(x1 - x2) < 1) return `M${x1},${y1} L${x2},${y2}`;
-
-  const dist = Math.max(40, Math.hypot(x2 - x1, y2 - y1) * 0.45);
-  let cx1 = x1, cy1 = y1, cx2 = x2, cy2 = y2;
-
-  if (s1 === 'right')  cx1 = x1 + dist;
-  else if (s1 === 'left')   cx1 = x1 - dist;
-  else if (s1 === 'bottom') cy1 = y1 + dist;
-  else if (s1 === 'top')    cy1 = y1 - dist;
-
-  if (s2 === 'left')   cx2 = x2 - dist;
-  else if (s2 === 'right')  cx2 = x2 + dist;
-  else if (s2 === 'top')    cy2 = y2 - dist;
-  else if (s2 === 'bottom') cy2 = y2 + dist;
-
-  return `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`;
-}
-
+const { cubicPath } = PalmCore;
 let linkPreview = null;
 function renderWires() {
   syncFrames();
@@ -874,22 +833,7 @@ function bestSide(fromId, toId) {
   const b = nodes[toId];
   if (!a || !b) return { fromSide: 'right', toSide: 'left' };
 
-  const {w:aw,h:ah} = itemRect(a);
-  const {w:bw,h:bh} = itemRect(b);
-
-  const aCx = a.x + aw / 2, aCy = a.y + ah / 2;
-  const bCx = b.x + bw / 2, bCy = b.y + bh / 2;
-  const dx = bCx - aCx, dy = bCy - aCy;
-
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx >= 0
-      ? { fromSide: 'right', toSide: 'left' }
-      : { fromSide: 'left',  toSide: 'right' };
-  } else {
-    return dy >= 0
-      ? { fromSide: 'bottom', toSide: 'top' }
-      : { fromSide: 'top',    toSide: 'bottom' };
-  }
+  return PalmCore.chooseSides(itemRect(a), itemRect(b));
 }
 
 // ─── Recalc all wire ports for a moved node ───
@@ -1811,43 +1755,15 @@ function _snapshotNow() {
     pencilDrawings
   });
 }
-function saveUndo() {
-  const snap = _snapshotNow();
-  // Don't push if identical to top of stack
-  if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snap) return;
-  undoStack.push(snap);
-  if (undoStack.length > 50) undoStack.shift();
-  redoStack = [];
-}
-
-// For drag/resize: capture snapshot at mousedown, commit only if state actually changed
-let _pendingUndo = null;
-function capturePendingUndo() {
-  _pendingUndo = _snapshotNow();
-}
-function commitPendingUndo() {
-  if (_pendingUndo === null) return;
-  const current = _snapshotNow();
-  // Only push if state actually changed since mousedown
-  if (_pendingUndo !== current) {
-    undoStack.push(_pendingUndo);
-    if (undoStack.length > 50) undoStack.shift();
-    redoStack = [];
-  }
-  _pendingUndo = null;
-}
-function discardPendingUndo() {
-  _pendingUndo = null;
-}
+function saveUndo() { editorHistory.record(_snapshotNow()); }
+function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
+function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
+function discardPendingUndo() { editorHistory.cancel(); }
 function undo() {
-  if (!undoStack.length) return;
-  redoStack.push(_snapshotNow());
-  loadState(JSON.parse(undoStack.pop()));
+  if (editorHistory.canUndo) loadState(JSON.parse(editorHistory.undo(_snapshotNow())));
 }
 function redo() {
-  if (!redoStack.length) return;
-  undoStack.push(_snapshotNow());
-  loadState(JSON.parse(redoStack.pop()));
+  if (editorHistory.canRedo) loadState(JSON.parse(editorHistory.redo(_snapshotNow())));
 }
 function loadState(state) {
   clearSelection();
@@ -1909,80 +1825,7 @@ function saveJSON() {
 }
 
 function validateTree(state) {
-  function check(ok) {
-    if (!ok) throw new Error('Tree inválida');
-  }
-  const finite = Number.isFinite;
-  const validPosition = item => finite(item.x) && finite(item.y);
-  const { nodes, wires } = state;
-  check(nodes && typeof nodes === 'object' && !Array.isArray(nodes) && Array.isArray(wires));
-  if (state.layers != null) {
-    check(Array.isArray(state.layers) && state.layers.length > 0);
-    const ids = new Set();
-    for (const l of state.layers) {
-      check(l && typeof l.id === 'string' && l.id && !ids.has(l.id));
-      check(typeof l.name === 'string' && l.name.length <= 48 && typeof l.hidden === 'boolean');
-      ids.add(l.id);
-    }
-    check(state.layers.some(l => l.id === state.activeLayer && !l.hidden));
-    for (const n of Object.values(nodes)) check(ids.has(n.layer));
-  } else {
-    state.activeLayer = 'base';
-    for (const n of Object.values(nodes)) n.layer = 'base';
-  }
-  state.bgImages ??= [];
-  state.pencilDrawings ??= [];
-  check(Array.isArray(state.bgImages) && Array.isArray(state.pencilDrawings));
-  const available = state.layers || defaultLayers();
-  for (const n of Object.values(nodes)) check(n.points == null && n.src == null);
-  for (const image of state.bgImages) check(image.points == null);
-  for (const stroke of state.pencilDrawings) check(stroke.src == null);
-  for (const n of [...Object.values(nodes), ...state.bgImages, ...state.pencilDrawings]) {
-    n.layer ??= available.find(l => !l.hidden).id;
-    check(available.some(l => l.id === n.layer));
-    check(n.factor == null || (finite(n.factor) && n.factor > 0 && n.factor <= 100));
-    for (const prop of ['group','frame','frameName']) check(n[prop] == null || (typeof n[prop] === 'string' && n[prop].length <= 48));
-  }
-  const seen = new Set();
-  function register(key, id) {
-    check(Number.isSafeInteger(id) && id >= 0 && id < Number.MAX_SAFE_INTEGER);
-    check(!seen.has(key + id));
-    seen.add(key + id);
-    state[key] = Math.max(Number.isSafeInteger(state[key]) ? state[key] : 1, id + 1);
-  }
-  for (const key of ['nodeIdCounter', 'wireIdCounter', 'bgImageCounter']) {
-    if (!Number.isSafeInteger(state[key]) || state[key] < 1) state[key] = 1;
-  }
-  for (const [id, n] of Object.entries(nodes)) {
-    check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
-    if (n.figure != null) {
-      check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
-      n.showTitle = false;
-    }
-    register('nodeIdCounter', Number(id.slice(1)));
-    for (const value of [n.title, n.text]) check(value == null || typeof value === 'string');
-    for (const key of ['bar','headerColor','fontFamily','fontSize','fontColor']) {
-      check(n[key] == null || !/["<>;]/.test(String(n[key])));
-    }
-    for (const value of [n.w, n.h]) check(value == null || (finite(value) && value > 0));
-  }
-  for (const wire of wires) {
-    check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
-    check(wire.label == null || (typeof wire.label === 'string' && wire.label.length <= 40));
-    register('wireIdCounter', wire.id);
-  }
-  for (const img of state.bgImages) {
-    check(/^img\d+$/.test(img.id) && validPosition(img));
-    register('bgImageCounter', Number(img.id.slice(3)));
-    check([img.w, img.h].every(v => finite(v) && v > 0));
-    check(typeof img.src === 'string' && /^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(img.src));
-  }
-  for (const stroke of state.pencilDrawings) {
-    check(Array.isArray(stroke.points) && stroke.points.length > 0);
-    check(stroke.size == null || (finite(stroke.size) && stroke.size > 0));
-    for (const p of stroke.points) check(Array.isArray(p) ? finite(p[0]) && finite(p[1]) : validPosition(p));
-  }
-  return state;
+  return PalmCore.validateTree(state, figures);
 }
 
 function loadJSON() { document.getElementById('file-input').click(); }
@@ -2230,124 +2073,12 @@ function resizeDrawCanvas() {
 }
 
 function worldToScreen(wx, wy) {
-  return { x: wx * viewScale + viewX, y: wy * viewScale + viewY };
+  return PalmCore.project(wx, wy, currentView());
 }
 
-// ─── Distance from point to segment ───
-function distPtSeg(px, py, x1, y1, x2, y2) {
-  const A = x2-x1, B = y2-y1, lenSq = A*A+B*B;
-  if (lenSq === 0) return Math.hypot(px-x1, py-y1);
-  const t = Math.max(0, Math.min(1, ((px-x1)*A+(py-y1)*B)/lenSq));
-  return Math.hypot(px-(x1+t*A), py-(y1+t*B));
-}
-
-// ─── Smart beautify: soft curves, minimal snapping ───
-function beautifyStroke(pts) {
-  if (pts.length < 2) return pts;
-  const first = pts[0], last = pts[pts.length-1];
-  const totalDist = Math.hypot(last.x-first.x, last.y-first.y);
-
-  // 1. Straight line? (max deviation < threshold)
-  let maxDev = 0;
-  for (const p of pts) maxDev = Math.max(maxDev, distPtSeg(p.x, p.y, first.x, first.y, last.x, last.y));
-  if (maxDev < Math.max(8, totalDist * 0.06) && totalDist > 8) {
-    // Snap to nearest 45° only (horizontal, vertical, diagonal) — soft snap
-    const angle = Math.atan2(last.y-first.y, last.x-first.x);
-    const snapped = Math.round(angle / (Math.PI/4)) * (Math.PI/4);
-    const angleDiff = Math.abs(((angle - snapped) + Math.PI) % (Math.PI*2) - Math.PI);
-    const useAngle = angleDiff < 0.2 ? snapped : angle; // only snap if very close to 45° multiple
-    return [first, { x: first.x + Math.cos(useAngle)*totalDist, y: first.y + Math.sin(useAngle)*totalDist }];
-  }
-
-  // 2. Closed shape? (start ≈ end)
-  const isClosed = Math.hypot(first.x-last.x, first.y-last.y) < Math.max(20, totalDist*0.2);
-  if (isClosed && pts.length > 10) {
-    // Circle detection
-    const circle = tryCircle(pts);
-    if (circle) return circle;
-    // Rectangle detection
-    const rect = tryRect(pts);
-    if (rect) return rect;
-  }
-
-  // 3. General curve: just smooth it (no aggressive angle snapping)
-  return smoothStroke(pts);
-}
-
-// Smooth via moving-average (keeps the natural feel)
-function smoothStroke(pts) {
-  if (pts.length <= 4) return pts;
-  const out = [pts[0]];
-  const W = 3; // window half-size
-  for (let i = 1; i < pts.length-1; i++) {
-    let sx = 0, sy = 0, cnt = 0;
-    for (let j = Math.max(0,i-W); j <= Math.min(pts.length-1,i+W); j++) {
-      sx += pts[j].x; sy += pts[j].y; cnt++;
-    }
-    out.push({ x: sx/cnt, y: sy/cnt });
-  }
-  out.push(pts[pts.length-1]);
-  return out;
-}
-
-function tryCircle(pts) {
-  let cx=0, cy=0;
-  for (const p of pts) { cx+=p.x; cy+=p.y; }
-  cx/=pts.length; cy/=pts.length;
-  const radii = pts.map(p => Math.hypot(p.x-cx, p.y-cy));
-  const avgR = radii.reduce((a,b)=>a+b,0)/radii.length;
-  const std = Math.sqrt(radii.reduce((a,b)=>a+(b-avgR)**2,0)/radii.length);
-  if (std/avgR < 0.15 && avgR > 10) {
-    const N = 80;
-    return Array.from({length:N+1},(_,i)=>({ x:cx+Math.cos(i/N*Math.PI*2)*avgR, y:cy+Math.sin(i/N*Math.PI*2)*avgR }));
-  }
-  return null;
-}
-
-function tryRect(pts) {
-  let mnX=Infinity,mnY=Infinity,mxX=-Infinity,mxY=-Infinity;
-  for (const p of pts) { mnX=Math.min(mnX,p.x);mnY=Math.min(mnY,p.y);mxX=Math.max(mxX,p.x);mxY=Math.max(mxY,p.y); }
-  const bw=mxX-mnX, bh=mxY-mnY, th=Math.max(bw,bh)*0.15;
-  let inside = pts.filter(p => Math.min(p.x-mnX,mxX-p.x,p.y-mnY,mxY-p.y) > th).length;
-  if (inside/pts.length < 0.12) {
-    return [{x:mnX,y:mnY},{x:mxX,y:mnY},{x:mxX,y:mxY},{x:mnX,y:mxY},{x:mnX,y:mnY}];
-  }
-  return null;
-}
-
-// ─── Normalize stroke points to {x,y} regardless of format ───
-function normPts(stroke) {
-  const raw = stroke.points;
-  if (!raw) return [];
-  return raw.map(p => Array.isArray(p) ? { x: p[0], y: p[1] } : p);
-}
-
-// ─── Stroke bounding box ───
-function strokeBBox(stroke) {
-  const pts = normPts(stroke);
-  if (!pts || pts.length === 0) return null;
-  let minX = pts[0].x, maxX = pts[0].x, minY = pts[0].y, maxY = pts[0].y;
-  for (const p of pts) {
-    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
-  }
-  const pad = (stroke.size || 2) * 2;
-  return { minX: minX-pad, minY: minY-pad, maxX: maxX+pad, maxY: maxY+pad };
-}
-
-// ─── Hit test point inside stroke ───
+const { normPts, distPtSeg, strokeBBox } = PalmCore;
 function strokeHitsPoint(stroke, wx, wy) {
-  if (!visibleNode(stroke)) return false;
-  const bb = strokeBBox(stroke);
-  if (!bb) return false;
-  const thresh = Math.max((stroke.size || 4) * 2, 8);
-  if (wx < bb.minX-thresh || wx > bb.maxX+thresh || wy < bb.minY-thresh || wy > bb.maxY+thresh) return false;
-  const pts = normPts(stroke);
-  for (let i = 0; i < pts.length - 1; i++) {
-    if (distPtSeg(wx, wy, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y) < thresh) return true;
-  }
-  if (pts.length === 1) return Math.hypot(wx - pts[0].x, wy - pts[0].y) < thresh;
-  return false;
+  return visibleNode(stroke) && PalmCore.strokeHitsPoint(stroke, wx, wy);
 }
 
 // ─── Draw selection highlight over selected strokes ───
@@ -2504,8 +2235,8 @@ function pencilRedo() {
 }
 function updatePencilHistoryBtns() {
   scheduleOrganization();
-  document.getElementById('pencil-undo-stroke').style.opacity = undoStack.length > 0 ? '1' : '0.35';
-  document.getElementById('pencil-redo-stroke').style.opacity = redoStack.length > 0 ? '1' : '0.35';
+  document.getElementById('pencil-undo-stroke').style.opacity = editorHistory.canUndo ? '1' : '0.35';
+  document.getElementById('pencil-redo-stroke').style.opacity = editorHistory.canRedo ? '1' : '0.35';
 }
 
 // ─── Eraser hit-test: does the eraser path touch a stroke? ───
@@ -3598,7 +3329,7 @@ function init() {
   const w = screenToWorld(cx, cy);
   createNode(w.x - 70, w.y - 20, 'Nó 1', '');
   clearSelection();
-  undoStack = []; redoStack = [];
+  editorHistory.reset();
 }
 
 window.addEventListener('resize', () => { drawGrid(); resizeDrawCanvas(); });

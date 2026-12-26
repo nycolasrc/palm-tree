@@ -1,0 +1,99 @@
+type Fields = Record<string,unknown>
+function object(value:unknown): value is Fields {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+function check(ok:unknown): asserts ok {
+  if (!ok) throw new Error('Tree inválida')
+}
+function records(value:unknown): asserts value is Fields[] {
+  check(Array.isArray(value) && value.every(object))
+}
+export function validateTree(state:unknown, figures:object) {
+  check(object(state))
+  const finite = (v:unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+  const validPosition = (item:unknown) => object(item) && finite(item.x) && finite(item.y)
+  const {nodes,wires} = state
+  check(object(nodes))
+  records(wires)
+  const cards = Object.values(nodes)
+  records(cards)
+  const layers = state.layers ?? [{id:'base',name:'Camada 1',hidden:false}]
+  records(layers)
+
+  if (state.layers != null) {
+    check(Array.isArray(state.layers) && layers.length > 0);
+    const ids = new Set();
+    for (const l of layers) {
+      check(l && typeof l.id === 'string' && l.id && !ids.has(l.id));
+      check(typeof l.name === 'string' && l.name.length <= 48 && typeof l.hidden === 'boolean');
+      ids.add(l.id);
+    }
+    check(layers.some(l => l.id === state.activeLayer && !l.hidden));
+    for (const n of cards) check(ids.has(n.layer));
+  } else {
+    state.activeLayer = 'base';
+    for (const n of cards) n.layer = 'base';
+  }
+  state.bgImages ??= [];
+  state.pencilDrawings ??= [];
+  records(state.bgImages)
+  records(state.pencilDrawings)
+  const available = layers
+  const firstVisible = layers.find(l=>!l.hidden)
+  check(firstVisible)
+  for (const n of cards) check(n.points == null && n.src == null);
+  for (const image of state.bgImages) check(image.points == null);
+  for (const stroke of state.pencilDrawings) check(stroke.src == null);
+  for (const n of [...cards, ...state.bgImages, ...state.pencilDrawings]) {
+    n.layer ??= firstVisible.id;
+    check(available.some(l => l.id === n.layer));
+    check(n.factor == null || (finite(n.factor) && n.factor > 0 && n.factor <= 100));
+    for (const prop of ['group','frame','frameName']) check(n[prop] == null || (typeof n[prop] === 'string' && n[prop].length <= 48));
+  }
+  const seen = new Set<string>()
+  const counter = (key:string) => {
+    const value=state[key]
+    return typeof value==='number' && Number.isSafeInteger(value) && value>0 ? value : 1
+  }
+  const register = (key:string,id:unknown) => {
+    check(typeof id==='number' && Number.isSafeInteger(id) && id>=0 && id<Number.MAX_SAFE_INTEGER)
+    check(!seen.has(key+id))
+    seen.add(key+id)
+    state[key]=Math.max(counter(key),id+1)
+  }
+  for (const key of ['nodeIdCounter','wireIdCounter','bgImageCounter']) state[key]=counter(key)
+  for (const [id, n] of Object.entries(nodes)) {
+    check(object(n))
+    check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+    if (n.figure != null) {
+      check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
+      n.showTitle = false;
+    }
+    register('nodeIdCounter', Number(id.slice(1)));
+    for (const value of [n.title, n.text]) check(value == null || typeof value === 'string');
+    for (const key of ['bar','headerColor','fontFamily','fontSize','fontColor']) {
+      check(n[key] == null || !/["<>;]/.test(String(n[key])));
+    }
+    for (const value of [n.w, n.h]) check(value == null || (finite(value) && value > 0));
+  }
+  for (const wire of wires) {
+    check(typeof wire.from==='string' && typeof wire.to==='string')
+    check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
+    check(wire.label == null || (typeof wire.label === 'string' && wire.label.length <= 40));
+    register('wireIdCounter', wire.id);
+  }
+  for (const img of state.bgImages) {
+    check(typeof img.id==='string')
+    check(/^img\d+$/.test(img.id) && validPosition(img));
+    register('bgImageCounter', Number(img.id.slice(3)));
+    check([img.w, img.h].every(v => finite(v) && v > 0));
+    check(typeof img.src === 'string' && /^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(img.src));
+  }
+  for (const stroke of state.pencilDrawings) {
+    check(Array.isArray(stroke.points) && stroke.points.length > 0);
+    check(stroke.size == null || (finite(stroke.size) && stroke.size > 0));
+    for (const p of stroke.points) check(Array.isArray(p) ? finite(p[0]) && finite(p[1]) : validPosition(p));
+  }
+  return state;
+}
+

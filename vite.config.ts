@@ -1,0 +1,22 @@
+import { copyFile } from 'node:fs/promises'
+import { defineConfig } from 'vite'
+
+// Preserve classic script order while the DOM adapters are migrated.
+const assets = ['index.html','app.js','library.js','organize.js','tracos.js','style.css']
+export default defineConfig({
+  publicDir: false,
+  build: {
+    target: 'es2022',
+    lib: {entry:'src/index.ts', name:'PalmCore', formats:['iife'], fileName:()=> 'core.js'},
+    minify: false
+  },
+  plugins: [{
+    name: 'palm-static',
+    apply: 'build',
+    buildStart() { for (const file of assets) this.addWatchFile(file) },
+    async writeBundle() {
+      await Promise.all(assets.map(file=>copyFile(file,'dist/'+file)))
+      await copyFile('dist/core.js','core.js')
+    }
+  }]
+})

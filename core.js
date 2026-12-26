@@ -1,0 +1,393 @@
+var PalmCore = (function(exports) {
+  "use strict";
+  function project(x, y, [dx, dy, zoom]) {
+    return { x: x * zoom + dx, y: y * zoom + dy };
+  }
+  function unproject(x, y, [dx, dy, zoom]) {
+    return { x: (x - dx) / zoom, y: (y - dy) / zoom };
+  }
+  function snapToGrid(value, size, enabled) {
+    return enabled ? Math.round(value / size) * size : value;
+  }
+  class EditorHistory {
+    constructor(limit = 50) {
+      this.limit = limit;
+    }
+    limit;
+    past = [];
+    future = [];
+    pending = null;
+    get canUndo() {
+      return this.past.length > 0;
+    }
+    get canRedo() {
+      return this.future.length > 0;
+    }
+    record(before) {
+      this.future.length = 0;
+      if (this.past.at(-1) === before) return;
+      this.past.push(before);
+      if (this.past.length > this.limit) this.past.shift();
+    }
+    begin(before) {
+      this.pending = before;
+    }
+    cancel() {
+      this.pending = null;
+    }
+    commit(current) {
+      if (this.pending !== null && this.pending !== current) this.record(this.pending);
+      this.cancel();
+    }
+    undo(current) {
+      this.cancel();
+      const previous = this.past.pop();
+      if (previous !== void 0) this.future.push(current);
+      return previous;
+    }
+    redo(current) {
+      this.cancel();
+      const next = this.future.pop();
+      if (next !== void 0) this.past.push(current);
+      return next;
+    }
+    reset() {
+      this.cancel();
+      this.past.length = this.future.length = 0;
+    }
+  }
+  function port({ x, y, w, h }, side) {
+    switch (side) {
+      case "top":
+        return { x: x + w / 2, y };
+      case "bottom":
+        return { x: x + w / 2, y: y + h };
+      case "left":
+        return { x, y: y + h / 2 };
+      case "right":
+        return { x: x + w, y: y + h / 2 };
+    }
+  }
+  function cubicPath(x1, y1, x2, y2, s1, s2) {
+    const horiz = (s1 === "right" || s1 === "left") && (s2 === "left" || s2 === "right");
+    const vert = (s1 === "top" || s1 === "bottom") && (s2 === "top" || s2 === "bottom");
+    if (horiz && Math.abs(y1 - y2) < 1) return `M${x1},${y1} L${x2},${y2}`;
+    if (vert && Math.abs(x1 - x2) < 1) return `M${x1},${y1} L${x2},${y2}`;
+    const dist = Math.max(40, Math.hypot(x2 - x1, y2 - y1) * 0.45);
+    let cx1 = x1, cy1 = y1, cx2 = x2, cy2 = y2;
+    if (s1 === "right") cx1 = x1 + dist;
+    else if (s1 === "left") cx1 = x1 - dist;
+    else if (s1 === "bottom") cy1 = y1 + dist;
+    else if (s1 === "top") cy1 = y1 - dist;
+    if (s2 === "left") cx2 = x2 - dist;
+    else if (s2 === "right") cx2 = x2 + dist;
+    else if (s2 === "top") cy2 = y2 - dist;
+    else if (s2 === "bottom") cy2 = y2 + dist;
+    return `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`;
+  }
+  function chooseSides(a, b) {
+    const { w: aw, h: ah } = a;
+    const { w: bw, h: bh } = b;
+    const aCx = a.x + aw / 2, aCy = a.y + ah / 2;
+    const bCx = b.x + bw / 2, bCy = b.y + bh / 2;
+    const dx = bCx - aCx, dy = bCy - aCy;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return dx >= 0 ? { fromSide: "right", toSide: "left" } : { fromSide: "left", toSide: "right" };
+    } else {
+      return dy >= 0 ? { fromSide: "bottom", toSide: "top" } : { fromSide: "top", toSide: "bottom" };
+    }
+  }
+  function distPtSeg(px, py, x1, y1, x2, y2) {
+    const A = x2 - x1, B = y2 - y1, lenSq = A * A + B * B;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * A + (py - y1) * B) / lenSq));
+    return Math.hypot(px - (x1 + t * A), py - (y1 + t * B));
+  }
+  function beautifyStroke(pts) {
+    if (pts.length < 2) return pts;
+    const first = pts[0], last = pts[pts.length - 1];
+    const totalDist = Math.hypot(last.x - first.x, last.y - first.y);
+    let maxDev = 0;
+    for (const p of pts) maxDev = Math.max(maxDev, distPtSeg(p.x, p.y, first.x, first.y, last.x, last.y));
+    if (maxDev < Math.max(8, totalDist * 0.06) && totalDist > 8) {
+      const angle = Math.atan2(last.y - first.y, last.x - first.x);
+      const snapped = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+      const angleDiff = Math.abs((angle - snapped + Math.PI) % (Math.PI * 2) - Math.PI);
+      const useAngle = angleDiff < 0.2 ? snapped : angle;
+      return [first, { x: first.x + Math.cos(useAngle) * totalDist, y: first.y + Math.sin(useAngle) * totalDist }];
+    }
+    const isClosed = Math.hypot(first.x - last.x, first.y - last.y) < Math.max(20, totalDist * 0.2);
+    if (isClosed && pts.length > 10) {
+      const circle = tryCircle(pts);
+      if (circle) return circle;
+      const rect = tryRect(pts);
+      if (rect) return rect;
+    }
+    return smoothStroke(pts);
+  }
+  function smoothStroke(pts) {
+    if (pts.length <= 4) return pts;
+    const out = [pts[0]];
+    const W = 3;
+    for (let i = 1; i < pts.length - 1; i++) {
+      let sx = 0, sy = 0, cnt = 0;
+      for (let j = Math.max(0, i - W); j <= Math.min(pts.length - 1, i + W); j++) {
+        sx += pts[j].x;
+        sy += pts[j].y;
+        cnt++;
+      }
+      out.push({ x: sx / cnt, y: sy / cnt });
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  function tryCircle(pts) {
+    let cx = 0, cy = 0;
+    for (const p of pts) {
+      cx += p.x;
+      cy += p.y;
+    }
+    cx /= pts.length;
+    cy /= pts.length;
+    const radii = pts.map((p) => Math.hypot(p.x - cx, p.y - cy));
+    const avgR = radii.reduce((a, b) => a + b, 0) / radii.length;
+    const std = Math.sqrt(radii.reduce((a, b) => a + (b - avgR) ** 2, 0) / radii.length);
+    if (std / avgR < 0.15 && avgR > 10) {
+      const N = 80;
+      return Array.from({ length: N + 1 }, (_, i) => ({ x: cx + Math.cos(i / N * Math.PI * 2) * avgR, y: cy + Math.sin(i / N * Math.PI * 2) * avgR }));
+    }
+    return null;
+  }
+  function tryRect(pts) {
+    let mnX = Infinity, mnY = Infinity, mxX = -Infinity, mxY = -Infinity;
+    for (const p of pts) {
+      mnX = Math.min(mnX, p.x);
+      mnY = Math.min(mnY, p.y);
+      mxX = Math.max(mxX, p.x);
+      mxY = Math.max(mxY, p.y);
+    }
+    const bw = mxX - mnX, bh = mxY - mnY, th = Math.max(bw, bh) * 0.15;
+    let inside = pts.filter((p) => Math.min(p.x - mnX, mxX - p.x, p.y - mnY, mxY - p.y) > th).length;
+    if (inside / pts.length < 0.12) {
+      return [{ x: mnX, y: mnY }, { x: mxX, y: mnY }, { x: mxX, y: mxY }, { x: mnX, y: mxY }, { x: mnX, y: mnY }];
+    }
+    return null;
+  }
+  function normPts(stroke) {
+    const raw = stroke.points;
+    if (!raw) return [];
+    return raw.map((p) => Array.isArray(p) ? { x: p[0], y: p[1] } : p);
+  }
+  function strokeBBox(stroke) {
+    const pts = normPts(stroke);
+    if (!pts || pts.length === 0) return null;
+    let minX = pts[0].x, maxX = pts[0].x, minY = pts[0].y, maxY = pts[0].y;
+    for (const p of pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const pad = (stroke.size || 2) * 2;
+    return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+  }
+  function strokeHitsPoint(stroke, wx, wy) {
+    const bb = strokeBBox(stroke);
+    if (!bb) return false;
+    const thresh = Math.max((stroke.size || 4) * 2, 8);
+    if (wx < bb.minX - thresh || wx > bb.maxX + thresh || wy < bb.minY - thresh || wy > bb.maxY + thresh) return false;
+    const pts = normPts(stroke);
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (distPtSeg(wx, wy, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y) < thresh) return true;
+    }
+    if (pts.length === 1) return Math.hypot(wx - pts[0].x, wy - pts[0].y) < thresh;
+    return false;
+  }
+  function parentOf(path) {
+    return path.slice(0, Math.max(0, path.lastIndexOf("/")));
+  }
+  function promoteFolders(paths, path) {
+    const prefix = path + "/";
+    const kept = new Set(paths.filter((f) => f !== path && !f.startsWith(prefix)));
+    const mapping = /* @__PURE__ */ new Map([[path, parentOf(path)]]);
+    for (const old of paths.filter((f) => f.startsWith(prefix)).sort()) {
+      const target = [mapping.get(parentOf(old)), old.split("/").at(-1)].filter(Boolean).join("/");
+      let unique = target;
+      for (let n = 2; kept.has(unique); n++) unique = target + " (" + n + ")";
+      kept.add(unique);
+      mapping.set(old, unique);
+    }
+    return { folders: [...kept].sort(), mapping };
+  }
+  const historyLimit = 10;
+  function snapshotOf({ name, data, grid, view, updated }) {
+    return { name, data, grid, view, updated };
+  }
+  function remember(project2, force = false, now = Date.now()) {
+    const last = project2.history[0];
+    if (!force && last && (last.data === project2.data || last.captured !== void 0 && now - last.captured < 3e5)) return project2.history;
+    return [{ ...snapshotOf(project2), captured: now }, ...project2.history].slice(0, historyLimit);
+  }
+  function transact(db, mode, action) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("session", mode);
+      let result;
+      let reason;
+      const fail = (error) => {
+        reason = error;
+        tx.abort();
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(reason || tx.error || new Error("Falha no armazenamento"));
+      try {
+        action(tx.objectStore("session"), (value) => {
+          result = value;
+        }, fail);
+      } catch (error) {
+        fail(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
+  }
+  const projectKey = (id) => "tree:" + id;
+  function commitProject(db, project2, expected, activate = false, remove = false) {
+    return transact(db, "readwrite", (store, done, fail) => {
+      if (project2.folder && !remove) {
+        const dirs = store.get("folders");
+        dirs.onsuccess = () => {
+          if (!dirs.result?.includes(project2.folder)) fail(new Error("A pasta foi removida em outra aba. Reabra a biblioteca."));
+        };
+      }
+      const key = projectKey(project2.id);
+      const req = store.get(key);
+      req.onsuccess = () => {
+        if ((req.result?.revision ?? 0) !== expected) {
+          fail(new Error("Outra aba alterou esta Tree. Baixe o JSON antes de recarregar."));
+          return;
+        }
+        if (remove) store.delete(key);
+        else store.put(project2, key);
+        if (activate) store.put(project2.id, "current");
+        done(project2);
+      };
+    });
+  }
+  function object(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+  function check(ok) {
+    if (!ok) throw new Error("Tree inválida");
+  }
+  function records(value) {
+    check(Array.isArray(value) && value.every(object));
+  }
+  function validateTree(state, figures) {
+    check(object(state));
+    const finite = (v) => typeof v === "number" && Number.isFinite(v);
+    const validPosition = (item) => object(item) && finite(item.x) && finite(item.y);
+    const { nodes, wires } = state;
+    check(object(nodes));
+    records(wires);
+    const cards = Object.values(nodes);
+    records(cards);
+    const layers = state.layers ?? [{ id: "base", name: "Camada 1", hidden: false }];
+    records(layers);
+    if (state.layers != null) {
+      check(Array.isArray(state.layers) && layers.length > 0);
+      const ids = /* @__PURE__ */ new Set();
+      for (const l of layers) {
+        check(l && typeof l.id === "string" && l.id && !ids.has(l.id));
+        check(typeof l.name === "string" && l.name.length <= 48 && typeof l.hidden === "boolean");
+        ids.add(l.id);
+      }
+      check(layers.some((l) => l.id === state.activeLayer && !l.hidden));
+      for (const n of cards) check(ids.has(n.layer));
+    } else {
+      state.activeLayer = "base";
+      for (const n of cards) n.layer = "base";
+    }
+    state.bgImages ??= [];
+    state.pencilDrawings ??= [];
+    records(state.bgImages);
+    records(state.pencilDrawings);
+    const available = layers;
+    const firstVisible = layers.find((l) => !l.hidden);
+    check(firstVisible);
+    for (const n of cards) check(n.points == null && n.src == null);
+    for (const image of state.bgImages) check(image.points == null);
+    for (const stroke of state.pencilDrawings) check(stroke.src == null);
+    for (const n of [...cards, ...state.bgImages, ...state.pencilDrawings]) {
+      n.layer ??= firstVisible.id;
+      check(available.some((l) => l.id === n.layer));
+      check(n.factor == null || finite(n.factor) && n.factor > 0 && n.factor <= 100);
+      for (const prop of ["group", "frame", "frameName"]) check(n[prop] == null || typeof n[prop] === "string" && n[prop].length <= 48);
+    }
+    const seen = /* @__PURE__ */ new Set();
+    const counter = (key) => {
+      const value = state[key];
+      return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 1;
+    };
+    const register = (key, id) => {
+      check(typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && id < Number.MAX_SAFE_INTEGER);
+      check(!seen.has(key + id));
+      seen.add(key + id);
+      state[key] = Math.max(counter(key), id + 1);
+    };
+    for (const key of ["nodeIdCounter", "wireIdCounter", "bgImageCounter"]) state[key] = counter(key);
+    for (const [id, n] of Object.entries(nodes)) {
+      check(object(n));
+      check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+      if (n.figure != null) {
+        check(typeof n.figure === "string" && Object.hasOwn(figures, n.figure) && typeof n.text === "string");
+        n.showTitle = false;
+      }
+      register("nodeIdCounter", Number(id.slice(1)));
+      for (const value of [n.title, n.text]) check(value == null || typeof value === "string");
+      for (const key of ["bar", "headerColor", "fontFamily", "fontSize", "fontColor"]) {
+        check(n[key] == null || !/["<>;]/.test(String(n[key])));
+      }
+      for (const value of [n.w, n.h]) check(value == null || finite(value) && value > 0);
+    }
+    for (const wire of wires) {
+      check(typeof wire.from === "string" && typeof wire.to === "string");
+      check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
+      check(wire.label == null || typeof wire.label === "string" && wire.label.length <= 40);
+      register("wireIdCounter", wire.id);
+    }
+    for (const img of state.bgImages) {
+      check(typeof img.id === "string");
+      check(/^img\d+$/.test(img.id) && validPosition(img));
+      register("bgImageCounter", Number(img.id.slice(3)));
+      check([img.w, img.h].every((v) => finite(v) && v > 0));
+      check(typeof img.src === "string" && /^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(img.src));
+    }
+    for (const stroke of state.pencilDrawings) {
+      check(Array.isArray(stroke.points) && stroke.points.length > 0);
+      check(stroke.size == null || finite(stroke.size) && stroke.size > 0);
+      for (const p of stroke.points) check(Array.isArray(p) ? finite(p[0]) && finite(p[1]) : validPosition(p));
+    }
+    return state;
+  }
+  exports.EditorHistory = EditorHistory;
+  exports.beautifyStroke = beautifyStroke;
+  exports.chooseSides = chooseSides;
+  exports.commitProject = commitProject;
+  exports.cubicPath = cubicPath;
+  exports.distPtSeg = distPtSeg;
+  exports.historyLimit = historyLimit;
+  exports.normPts = normPts;
+  exports.parentOf = parentOf;
+  exports.port = port;
+  exports.project = project;
+  exports.projectKey = projectKey;
+  exports.promoteFolders = promoteFolders;
+  exports.remember = remember;
+  exports.snapToGrid = snapToGrid;
+  exports.snapshotOf = snapshotOf;
+  exports.strokeBBox = strokeBBox;
+  exports.strokeHitsPoint = strokeHitsPoint;
+  exports.transact = transact;
+  exports.unproject = unproject;
+  exports.validateTree = validateTree;
+  Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+  return exports;
+})({});

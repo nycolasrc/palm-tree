@@ -31,7 +31,21 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento
+## Desenvolvimento · v0.7.5
+
+O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
+
+Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 ou superior.
+
+1. Rode `npm ci` para instalar as dependências.
+2. Rode `npm run build` para conferir os tipos, gerar `core.js` com Vite e montar o site estático em `dist/`. Publique o `core.js` da raiz junto com as fontes. Edite apenas as fontes.
+3. Durante a edição, `npm run dev` recompila a cada alteração. Mantenha o servidor Python em outro terminal e recarregue a página.
+4. Rode `npm test` para os testes unitários com Vitest. Após o build, rode `npm run test:e2e` para testar o site compilado com Playwright. Se necessário, instale o navegador com `npx playwright install chromium` ou configure `CHROMIUM_PATH`.
+
+- `src/core` calcula coordenadas, conexões e histórico de edição.
+- `src/storage` valida Trees, mantém versões e executa transações do IndexedDB.
+- `src/organization` trata a hierarquia de pastas.
+- `src/tools` calcula a geometria e a seleção dos traços.
 
 - `index.html` contém a interface e o ícone.
 - `style.css` controla a aparência.

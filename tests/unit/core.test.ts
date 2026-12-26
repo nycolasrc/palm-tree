@@ -1,0 +1,67 @@
+import { test, expect } from 'vitest'
+import { EditorHistory, project, unproject, port, cubicPath, strokeHitsPoint,
+  promoteFolders, validateTree, remember, type Project, type View } from '../../src'
+
+test('zoom e deslocamento preservam o ponto original', () => {
+  const view: View = [-100,300,1.25]
+  const p = project(24,-8,view)
+  expect(unproject(p.x,p.y,view)).toEqual({x:24,y:-8})
+})
+
+test('conexão alinhada sai do centro da lateral em linha reta', () => {
+  const p = port({x:2,y:5,w:80,h:30},'right')
+  expect(cubicPath(p.x,p.y,100,20,'right','left')).toBe('M82,20 L100,20')
+})
+
+test('seleção de desenho aceita os dois formatos de ponto', () => {
+  const stroke = {points:[[0,0] as [number,number],{x:30,y:30}]}
+  expect(strokeHitsPoint(stroke,15,15)).toBe(true)
+  expect(strokeHitsPoint(stroke,0,30)).toBe(false)
+})
+
+test('gesto sem mudança mantém o refazer e nova edição o descarta', () => {
+  const h = new EditorHistory()
+  h.begin('a')
+  h.commit('b')
+  expect(h.undo('b')).toBe('a')
+  h.begin('a')
+  h.commit('a')
+  expect(h.redo('a')).toBe('b')
+  h.undo('b')
+  h.record('a')
+  expect(h.canRedo).toBe(false)
+  h.reset()
+  expect(h.canUndo).toBe(false)
+})
+
+test('excluir pasta preserva subpastas homônimas', () => {
+  const result = promoteFolders(['A','B','A/B','A/B/C'],'A')
+  expect(result.mapping.get('A/B/C')).toBe('B (2)/C')
+  expect(result.folders).toContain('B')
+})
+
+const legacy = () => ({nodes:{n7:{id:'n7',x:0,y:1}},wires:[]})
+test('Tree antiga recebe camada e próximo ID seguro', () => {
+  expect(validateTree(legacy(),{})).toMatchObject({
+    activeLayer:'base',nodes:{n7:{layer:'base'}},nodeIdCounter:8
+  })
+})
+
+test('conexões órfãs e IDs repetidos são rejeitados', () => {
+  const wire = {from:'n7',to:'n7',id:1}
+  for (const wires of [[{...wire,to:'n8'}],[wire,wire]]) {
+    expect(()=>validateTree({...legacy(),wires},{})).toThrow('Tree inválida')
+  }
+})
+
+test('versões automáticas respeitam intervalo e limite', () => {
+  const p: Project = {name:'A',data:'0',id:'a',folder:'',revision:1,history:[],
+    created:0,updated:0,star:false,trash:false,tag:'',view:null,
+    grid:{mode:'dots',gridSize:20,snapEnabled:false}}
+  p.history = remember(p,false,0)
+  p.data = '1'
+  expect(remember(p,false,299999)).toHaveLength(1)
+  expect(remember(p,false,300000)).toHaveLength(2)
+  for (let i=0;i<15;i++) p.history = remember(p,true)
+  expect(p.history).toHaveLength(10)
+})
