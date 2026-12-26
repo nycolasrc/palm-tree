@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — Arraste para desenhar formas pequenas ou estreitas mesmo com zoom. O encaixe é suave perto da grade. Pressione ou solte Shift durante o arraste para alternar as proporções, mesmo com o mouse parado. Um clique simples mantém o tamanho padrão.
+**Mudança mais recente** — Escolha **Transparente** no seletor de cor para deixar sem cor o fundo, a borda, o cabeçalho, a barra ou o texto de um nó, o preenchimento e contorno de uma forma ou a tinta do lápis. O quadriculado indica transparência. Para voltar a exibir o conteúdo, selecione outra cor. O editor de traços também oferece essa opção. Na biblioteca, a opção transparente remove a etiqueta.
+
+Arraste para desenhar formas pequenas ou estreitas mesmo com zoom. O encaixe é suave perto da grade. Pressione ou solte Shift durante o arraste para alternar as proporções, mesmo com o mouse parado. Um clique simples mantém o tamanho padrão.
 
 Selecione um ou mais nós para alinhar o texto do corpo na horizontal (esquerda, centro, direita) e na vertical (topo, meio, base). Use os dois ícones ao lado da cor do texto. Aumente a altura do nó para ver o espaço acima ou abaixo do texto. O título mantém sua posição.
 

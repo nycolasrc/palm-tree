@@ -409,7 +409,7 @@ function projectForm(p,duplicate=false) {
   const folder=folderPicker(p?.folder || folderHere());
   let tag=p?.tag || '';
   const palette=element(detailBody,'div',null,'lib-tags');
-  for (const [i,name] of ['Sem etiqueta','Verde','Azul','Lilás','Amarelo','Coral'].entries()) {
+  for (const [i,name] of ['Transparente (sem etiqueta)','Verde','Azul','Lilás','Amarelo','Coral'].entries()) {
     const b=button(palette,i?'':'×',name,()=>{
       tag=tags[i];
       for(const item of palette.children) item.setAttribute('aria-pressed',String(item===b));

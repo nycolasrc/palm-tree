@@ -449,11 +449,22 @@ document.addEventListener('keydown',e => {
 function showInkEditor(stroke,e) {
   const editor = document.getElementById('ink-edit');
   const [color,size] = editor.querySelectorAll('input');
-  color.value = stroke.color;
+  const clear = editor.querySelector('.transparent-option');
+  color.value = stroke.color === 'transparent' ? '#e8e8f0' : stroke.color;
+  clear.setAttribute('aria-pressed',String(stroke.color === 'transparent'));
   size.value = stroke.size;
   const before = _snapshotNow();
-  editor.oninput = () => {
-    stroke.color = color.value;
+  clear.onclick = () => {
+    const madeClear = stroke.color !== 'transparent';
+    stroke.color = madeClear ? 'transparent' : color.value;
+    clear.setAttribute('aria-pressed',String(madeClear));
+    redrawAllStrokes();
+  };
+  editor.oninput = event => {
+    if (event.target === color) {
+      stroke.color = color.value;
+      clear.setAttribute('aria-pressed','false');
+    }
     stroke.size = +size.value;
     redrawAllStrokes();
     syncFrames();

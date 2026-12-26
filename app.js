@@ -134,11 +134,15 @@ function snap(v) {
 // ═══════════════════════════════════════════════
 //  NODES
 // ═══════════════════════════════════════════════
+// A hidden label should not make the next object invisible.
+function visibleFontColor() {
+  return fontColor === 'transparent' ? defaultText.fontColor : fontColor;
+}
 function createNode(x, y, title = null, text = '', color = '#282832', border = '#3a3a50', bar = '#4caf7d', showTitle = false, skipUndo = false) {
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, fontFamily, fontSize, fontColor, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, fontFamily, fontSize, fontColor:visibleFontColor(), title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -343,7 +347,7 @@ canvasWrap.addEventListener('mousedown', event => {
     clearSelection();
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
-      color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor,
+      color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor:visibleFontColor(),
       fontSize: kind === 'text' ? 20 : 14, bold:fontBold };
     renderNode(id);
     selectNode(id);
@@ -3760,22 +3764,38 @@ savedState = _snapshotNow();
     return { h, s, v };
   }
 
+  const transparent = document.getElementById('cp-transparent');
+  let recorded = false;
+  function showColor(color) {
+    const clear = color === 'transparent';
+    transparent.setAttribute('aria-pressed',String(clear));
+    hexInput.value = clear ? '' : color;
+    hexInput.placeholder = clear ? 'Sem cor' : '#000000';
+    preview.dataset.value = color;
+    preview.style.background = color;
+  }
+  transparent.onclick = () => {
+    applyColor('transparent');
+    closePicker();
+  };
+
   function setHex(hex) {
     const hsv = hexToHsv(hex);
     if (!hsv) return;
     hue = hsv.h; sat = hsv.s; val = hsv.v;
     drawGradient();
     drawHueThumb();
-    const full = hsvToHex(hue, sat, val).toUpperCase();
-    hexInput.value = full;
-    preview.style.background = full;
+    showColor(hsvToHex(hue, sat, val).toUpperCase());
   }
 
-  function applyColor() {
-    const color = hsvToHex(hue, sat, val).toUpperCase();
-    hexInput.value = color;
-    preview.style.background = color;
+  function applyColor(color = hsvToHex(hue, sat, val).toUpperCase()) {
+    showColor(color);
     if (currentTarget) {
+      if (currentTarget.dataset.value === color) return;
+      if (currentTarget.id !== 'pencil-color' && !recorded) {
+        saveUndo();
+        recorded = true;
+      }
       currentTarget.style.background = color;
       currentTarget.dataset.value = color;
       currentTarget.dispatchEvent(new CustomEvent('cp-change', { detail: color, bubbles: true }));
@@ -3785,10 +3805,8 @@ savedState = _snapshotNow();
   function closePicker() {
     if (!popup.classList.contains('cp-visible')) return;
     // Save current color to recents on close
-    if (currentTarget) {
-      const finalColor = hsvToHex(hue, sat, val).toUpperCase();
-      addRecent(finalColor);
-    }
+    if (currentTarget && currentTarget.dataset.value !== 'transparent')
+      addRecent(currentTarget.dataset.value);
     popup.classList.remove('cp-visible');
     currentTarget = null;
   }
@@ -3863,9 +3881,12 @@ savedState = _snapshotNow();
 
   // Open picker on swatch click
   function openPicker(swatchEl) {
+    closePicker();
+    recorded = false;
     currentTarget = swatchEl;
     const color = swatchEl.dataset.value || '#ffffff';
-    setHex(color);
+    if (color === 'transparent') showColor(color);
+    else setHex(color);
     renderRecents();
     popup.classList.add('cp-visible');
     positionPopup(swatchEl);
