@@ -1,0 +1,197 @@
+// Expressions are parsed into lazy functions. No user input is executed as JS.
+const GridMath=(()=>{
+  const fail=(code='#ERRO!')=>{throw new Error(code)};
+  const finite=x=>Number.isFinite(x)?x:fail('#NÚM!');
+  const numeric=/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)%?$/;
+  function literal(x){
+    if(typeof x!=='string'||!numeric.test(x.trim()))return x;
+    const s=x.trim();
+    return finite(Number(s.replace(',','.').replace('%',''))/(s.endsWith('%')?100:1));
+  }
+  const num=x=>x==null||x===''?0:typeof x==='boolean'?+x:typeof literal(x)==='number'?literal(x):fail('#VALOR!');
+  const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000+25569;
+  const text=x=>typeof x==='boolean'?(x?'VERDADEIRO':'FALSO'):typeof x==='number'?String(+x.toPrecision(15)).replace('.',','):String(x??'');
+  const priority=new Map([['=',1],['<>',1],['<',1],['>',1],['<=',1],['>=',1],['&',2],['+',3],['-',3],['*',4],['/',4],['^',5]]);
+  function binary(op,a,b){
+    if(Array.isArray(a)||Array.isArray(b))fail('#VALOR!');
+    if(op==='&'){
+      const value=text(a)+text(b);
+      return value.length<=32767?value:fail('#VALOR!');
+    }
+    if(priority.get(op)===1){
+      const norm=x=>typeof x==='string'?x.toUpperCase():x??0;
+      a=norm(a);b=norm(b);
+      return {'=':a===b,'<>':a!==b,'<':a<b,'>':a>b,'<=':a<=b,'>=':a>=b}[op];
+    }
+    a=num(a);b=num(b);
+    switch(op){
+      case '+':return finite(a+b);
+      case '-':return finite(a-b);
+      case '*':return finite(a*b);
+      case '/':return b===0?fail('#DIV/0!'):finite(a/b);
+      case '^':return finite(a**b);
+    }
+    fail();
+  }
+  function call(name,args){
+    const arg=i=>args[i]();
+    const count=(min,max=min)=>{if(args.length<min||args.length>max)fail('#VALOR!')};
+    if(name==='SE'){count(2,3);return arg(0)?arg(1):args.length===3?arg(2):false}
+    if(name==='SEERRO'){
+      count(2);
+      try{return arg(0)}catch(e){if(e.message==='#CIRC!'||e.message==='#LIMITE!')throw e;return arg(1)}
+    }
+    if(name==='HOJE'){count(0);return day(new Date())}
+    if(name==='ARRED'){
+      count(2);
+      const x=num(arg(0)),digits=Math.trunc(num(arg(1)));
+      if(Math.abs(digits)>100)fail('#NÚM!');
+      const scale=10**digits;
+      return finite(Math.sign(x)*Math.round((Math.abs(x)+Number.EPSILON)*scale)/scale);
+    }
+    if(name==='CONT.SE'||name==='SOMASE'){
+      count(2,name==='SOMASE'?3:2);
+      const values=[arg(0)].flat(),criteria=arg(1);
+      const [,op,raw]=/^(<>|>=|<=|>|<|=)?(.*)$/s.exec(text(criteria));
+      const expected=literal(raw),amounts=args[2]?[arg(2)].flat():values;
+      if(values.length!==amounts.length)fail('#VALOR!');
+      return finite(values.reduce((total,x,i)=>{
+        if(!binary(op||'=',x??'',expected))return total;
+        return total+(name==='CONT.SE'?1:typeof amounts[i]==='number'?amounts[i]:0);
+      },0));
+    }
+    count(1,255);
+    const values=args.flatMap(fn=>fn()),nums=values.filter(x=>typeof x==='number');
+    const total=()=>finite(nums.reduce((x,y)=>x+y,0));
+    switch(name){
+      case 'SOMA':return total();
+      case 'MEDIA':return nums.length?total()/nums.length:fail('#DIV/0!');
+      case 'MAXIMO':return nums.length?Math.max(...nums):0;
+      case 'MINIMO':return nums.length?Math.min(...nums):0;
+      case 'CONT.NUM':return nums.length;
+      case 'CONT.VALORES':return values.filter(v=>v!==null).length;
+      default:fail('#NOME?');
+    }
+  }
+  const address=/^\$?([A-Z]{1,2})\$?([1-9]\d*)$/;
+  function parse(source,read){
+    if(source.length>4096)fail('#LIMITE!');
+    const tokens=source.slice(1).match(/"(?:[^"]|"")*"|#REF!|(?:\d+(?:[.,]\d*)?|[.,]\d+)|[$\p{L}][.$\p{L}\d]*|<>|<=|>=|\S/gu)||[];
+    if(tokens.length>512)fail('#LIMITE!');
+    let pos=0;
+    const eat=t=>tokens[pos]===t&&++pos;
+    const require=t=>eat(t)||fail();
+    function coord(t){
+      const m=address.exec(t?.toUpperCase()||'');
+      if(!m)fail();
+      return [+m[2]-1,[...m[1]].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1];
+    }
+    function primary(){
+      const t=tokens[pos++];
+      if(!t)fail();
+      if(t==='('){const result=expression();require(')');return result}
+      if(t==='+'||t==='-'){const next=primary();return ()=>num(next())*(t==='-'?-1:1)}
+      if(t.startsWith('"')&&t.length>1)return ()=>t.slice(1,-1).replaceAll('""','"');
+      if(numeric.test(t))return ()=>literal(t);
+      if(t==='#REF!')return ()=>fail('#REF!');
+      const name=t.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'');
+      if(name==='VERDADEIRO'||name==='FALSO')return ()=>name==='VERDADEIRO';
+      if(address.test(name)){
+        const [i,j]=coord(name);
+        if(!eat(':'))return ()=>read(i,j);
+        const [k,l]=coord(tokens[pos++]);
+        return ()=>{
+          if(Math.max(i,j,k,l)>=50)fail('#REF!');
+          const result=[];
+          for(let r=Math.min(i,k);r<=Math.max(i,k);r++)
+            for(let c=Math.min(j,l);c<=Math.max(j,l);c++)result.push(read(r,c));
+          return result;
+        };
+      }
+      if(!eat('('))fail('#NOME?');
+      const args=[];
+      if(!eat(')')){
+        do{args.push(expression())}while(eat(';'));
+        require(')');
+      }
+      return ()=>call(name,args);
+    }
+    function expression(min=1){
+      let left=primary();
+      while(eat('%')){const prev=left;left=()=>num(prev())/100}
+      while(priority.get(tokens[pos])>=min){
+        const op=tokens[pos++],prev=left,right=expression(priority.get(op)+1);
+        left=()=>binary(op,prev(),right());
+      }
+      return left;
+    }
+    const result=expression();
+    if(pos!==tokens.length)fail();
+    return result();
+  }
+  function calculate(rows){
+    const cache=new Map(),active=new Set();
+    let budget=250000;
+    function read(i,j){
+      if(--budget<0||active.size>200)fail('#LIMITE!');
+      const v=rows[i]?.[j];
+      if(!v)fail('#REF!');
+      if(active.has(v))fail('#CIRC!');
+      if(cache.has(v)){
+        const value=cache.get(v);
+        if(value instanceof Error)throw value;
+        return value;
+      }
+      active.add(v);
+      try{
+        const value=v.calc&&v.text.startsWith('=')?parse(v.text,read):v.text===''?null:literal(v.text);
+        if(Array.isArray(value))fail('#VALOR!');
+        cache.set(v,value);
+        return value;
+      }catch(e){cache.set(v,e);throw e}
+      finally{active.delete(v)}
+    }
+    return rows.map((row,i)=>row.map((v,j)=>{
+      if(!v.calc||!v.text.startsWith('='))return v.text;
+      try{
+        const value=read(i,j);
+        if(/^=\s*hoje\s*\(\s*\)\s*$/i.test(v.text))return new Date().toLocaleDateString('pt-BR');
+        return text(value??0);
+      }catch(e){return e.message.startsWith('#')?e.message:'#LIMITE!'}
+    }));
+  }
+  function set(v,value){
+    v.text=value;
+    if(value.startsWith('='))v.calc=true;else delete v.calc;
+  }
+  // Structural edits move absolute and relative addresses alike. Skip quoted text.
+  function shift(rows,isRow,at,remove){
+    const idx=isRow?1:0;
+    const pattern=/"(?:[^"]|"")*"|\$?[A-Z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[A-Z]{1,2}\$?[1-9]\d*)?/gi;
+    function decode(value){
+      const [,col,letters,row,index]=/^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(value.toUpperCase());
+      return [[...letters].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1,+index-1,col,row];
+    }
+    function encode([x,y,col,row]){
+      let name='';
+      for(let n=x+1;n>0;n=Math.floor((n-1)/26))name=String.fromCharCode(65+(n-1)%26)+name;
+      return col+name+row+(y+1);
+    }
+    for(const line of rows)for(const v of line){
+      if(!v.calc||v.text.length>4096)continue;
+      v.text=v.text.replace(pattern,token=>{
+        if(token.startsWith('"'))return token;
+        const points=token.split(/\s*:\s*/).map(decode);
+        const positions=points.map(p=>p[idx]);
+        if(remove&&positions.every(x=>x===at))return '#REF!';
+        for(const p of points){
+          if(remove){
+            if(p[idx]>at||p[idx]===at&&Math.min(...positions)<at)p[idx]--;
+          }else if(p[idx]>=at)p[idx]++;
+        }
+        return points.map(encode).join(':');
+      });
+    }
+  }
+  return {calculate,set,shift};
+})();

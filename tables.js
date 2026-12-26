@@ -45,6 +45,7 @@ const Sheets=(()=>{
   function paint(ctx,t,x,y,w,h,scale=1){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
+    const results=GridMath.calculate(t.rows);
     ctx.textBaseline='middle';
     each(t,(v,i,j,k,l)=>{
       const x=sum(t.w.slice(0,j))*sx,y=sum(t.h.slice(0,i))*sy;
@@ -52,17 +53,18 @@ const Sheets=(()=>{
       const p=appearance(t,v,i);
       ctx.fillStyle=p.color;ctx.fillRect(x,y,w,h);
       ctx.strokeStyle=hex(v.border)?v.border:'#777e923e';ctx.strokeRect(x,y,w,h);
-      if(!v.text)return;
+      const result=results[i][j];
+      if(!result)return;
       ctx.save();ctx.beginPath();ctx.rect(x+2,y+1,Math.max(0,w-4),Math.max(0,h-2));ctx.clip();
       const size=p.fontSize*(p.script ? .75 : 1);
       ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+size+'px '+p.fontFamily;
       ctx.letterSpacing=p.letterSpacing+'px';
-      const length=ctx.measureText(v.text).width;
+      const length=ctx.measureText(result).width;
       const left=x+(v.align==='left'?7:v.align==='right'?w-7-length:(w-length)/2);
       const pad=Math.min(h/2,size*.6+3);
       const mid=y+(p.verticalAlign==='top'?pad:p.verticalAlign==='bottom'?h-pad:h/2)+(p.script==='sub'?size*.3:p.script==='super'?-size*.3:0);
       if(p.highlight){ctx.fillStyle=p.highlight;ctx.fillRect(left,mid-size*.6,length,size*1.2)}
-      ctx.fillStyle=p.fontColor;ctx.textAlign='left';ctx.fillText(v.text,left,mid);
+      ctx.fillStyle=p.fontColor;ctx.textAlign='left';ctx.fillText(result,left,mid);
       if(p.underline)ctx.fillRect(left,mid+size*.48,length,1);
       if(p.strike)ctx.fillRect(left,mid,length,1);
       ctx.restore();
@@ -218,7 +220,7 @@ const Sheets=(()=>{
     const v=t.rows[a][b],field=document.createElement('input');
     const w=sum(t.w),h=sum(t.h);
     const address=ref(a,b);
-    live={field,n,el,canvas,a,b,v,original:v.text,changed:false};
+    live={field,n,el,canvas,a,b,v,original:v.text,wasFormula:v.calc,changed:false};
     bar.hidden=false;
     bar.querySelector('b').textContent=address;
     formula.value=field.value=v.text;
@@ -250,7 +252,7 @@ const Sheets=(()=>{
     if(!live)return;
     const {n,v,field,canvas}=live;
     if(!live.changed){saveUndo();live.changed=true}
-    v.text=e.target.value;
+    GridMath.set(v,e.target.value);
     (e.target===field?formula:field).value=v.text;
     redraw(canvas,n);
     scheduleDraft();
@@ -283,13 +285,17 @@ const Sheets=(()=>{
     const step=e.shiftKey?-1:1;
     if(live.box&&['Delete','Backspace'].includes(e.key)){
       e.preventDefault();saveUndo();
-      for(const v of selectedRows().flat())v.text='';
+      for(const v of selectedRows().flat())GridMath.set(v,'');
       live.field.value=formula.value='';
       redraw(live.canvas,live.n);scheduleDraft();return;
     }
     if(e.key==='Escape'){
       e.preventDefault();
-      if(live.changed){formula.value=live.original;update({target:formula})}
+      if(live.changed){
+        live.v.text=live.original;
+        if(live.wasFormula)live.v.calc=true;else delete live.v.calc;
+        redraw(live.canvas,live.n);scheduleDraft();
+      }
       finish();return;
     }
     if(e.key==='Enter'||e.key==='Tab'){
@@ -377,8 +383,8 @@ const Sheets=(()=>{
   dialog.addEventListener('input',showSample);
   const entry=dialog.querySelector('#sheet-entry input');
   entry.oninput=()=>{
-    s.rows[r][c].text=entry.value;
-    area.querySelector('.anchor').value=entry.value;
+    GridMath.set(s.rows[r][c],entry.value);
+    refreshResults();
   };
   function open(n,i=0,j=0){
     target=n;
@@ -401,6 +407,13 @@ const Sheets=(()=>{
       el.classList.toggle('anchor',+el.dataset.i===r&&+el.dataset.j===c);
     }
   }
+  function refreshResults(){
+    const values=GridMath.calculate(s.rows);
+    for(const field of area.querySelectorAll('input')){
+      const i=+field.dataset.i,j=+field.dataset.j;
+      if(field!==document.activeElement)field.value=values[i][j];
+    }
+  }
   function draw(){
     area.replaceChildren();
     area.style.gridTemplateColumns="34px "+s.w.map(v=>v+'px').join(' ');
@@ -421,8 +434,12 @@ const Sheets=(()=>{
       el.setAttribute('aria-label','Linha '+(i+1)+' coluna '+(j+1));
       el.style.gridArea=[i+2,j+2,k+2,l+2].join('/');
       decorate(el,appearance(s,v,i));
-      el.value=v.text;el.oninput=()=>entry.value=v.text=el.value;
-      el.onfocus=()=>{r=endR=i;c=endC=j;highlight()};
+      el.oninput=()=>{
+        GridMath.set(v,el.value);
+        entry.value=el.value;refreshResults();
+      };
+      el.onblur=()=>{if(el.isConnected)el.value=GridMath.calculate(s.rows)[i]?.[j]??""};
+      el.onfocus=()=>{if(el.value!==v.text)el.value=v.text;r=endR=i;c=endC=j;highlight()};
       el.onmouseenter=e=>{
         if(e.buttons===1&&area.contains(document.activeElement)){
           endR=i;endC=j;highlight();
@@ -434,7 +451,7 @@ const Sheets=(()=>{
       };
       area.append(el);
     });
-    highlight();showSample();
+    highlight();refreshResults();showSample();
   }
   function style(key,value){
     const box=range();
@@ -459,6 +476,7 @@ const Sheets=(()=>{
     if(s.spans.some(a=>a[index]<=at&&a[index+2]>=at&&(remove||a[index]<at)))
       return msg.textContent='Separe as células afetadas primeiro.';
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
+    GridMath.shift(s.rows,row,at,remove);
     axis.splice(at,+remove,...remove?[]:[row?36:120]);
     if(row)s.rows.splice(at,+remove,...remove?[]:[s.w.map(cell)]);
     else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[cell()]);
@@ -466,7 +484,7 @@ const Sheets=(()=>{
     draw();
   }
   function csv(){
-    const data=s.rows.map(row=>row.map(({text})=>{
+    const data=GridMath.calculate(s.rows).map(row=>row.map(text=>{
       const safe=/^\s*[=+@-]/.test(text)&&!/^[-+]\d+([.,]\d+)?$/.test(text)?"'"+text:text;
       return '"'+safe.replaceAll('"','""')+'"';
     }).join(',')).join('\r\n');
@@ -522,7 +540,7 @@ const Sheets=(()=>{
     if(s.spans.some(a=>overlaps(a,[r,c,h-1,w-1])))return 'Separe as células antes de colar.';
     while(s.w.length<w){s.w.push(120);s.rows.forEach(row=>row.push(cell()))}
     while(s.h.length<h){s.h.push(36);s.rows.push(s.w.map(cell))}
-    rows.forEach((row,i)=>row.forEach((text,j)=>s.rows[r+i][c+j].text=text));
+    rows.forEach((row,i)=>row.forEach((text,j)=>GridMath.set(s.rows[r+i][c+j],text)));
   }
   dialog.onclick=e=>{
     const op=e.target.dataset.op;
