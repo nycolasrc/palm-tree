@@ -1,4 +1,4 @@
-import { copyFile } from 'node:fs/promises'
+import { copyFile, cp } from 'node:fs/promises'
 import { defineConfig } from 'vite'
 
 // Preserve classic script order while the DOM adapters are migrated.
@@ -15,6 +15,7 @@ export default defineConfig({
     apply: 'build',
     buildStart() { for (const file of assets) this.addWatchFile(file) },
     async writeBundle() {
+      await cp('fonts', 'dist/fonts', { recursive: true })
       await Promise.all(assets.map(file=>copyFile(file,'dist/'+file)))
       await copyFile('dist/core.js','core.js')
     }
