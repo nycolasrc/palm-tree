@@ -12,6 +12,14 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
 - - **Sem Limites de Uso** — Nada de assinaturas, limites ou funções premium.
 
+## Portais entre Trees · v0.8
+
+- Use **Portais entre Trees** ao lado da palmeira para criar um nó com destino. Para aproveitar um nó comum existente, clique nele com o botão direito e escolha **Vincular a Tree**.
+- Pesquise o nome ou a pasta e escolha um destino. Também é possível digitar um nome e criar a Tree na pasta atual. O texto do nó continua editável.
+- Clique na faixa roxa para salvar e abrir o destino. A seta de retorno percorre até 50 passos da sessão. Abrir um projeto pela biblioteca inicia outro percurso. A seção **Apontam para esta Tree** permite visitar as origens.
+- Use **Editar portal** no menu de contexto para trocar ou remover o vínculo. Renomear e mover a Tree preserva o destino. Se ele for para a lixeira, restaure a Tree ou clique em **Reconectar** para escolher outra.
+- Um JSON individual guarda apenas a referência local. Para transportar as Trees interconectadas, use o backup da biblioteca. A restauração recria os vínculos entre as cópias, inclusive nas versões anteriores.
+
 ## Biblioteca local de Trees · v0.7
 
 O editor abre na biblioteca. Escolha uma miniatura para retomar o trabalho ou clique em **Nova Tree**. Para voltar à biblioteca, use o ícone de palmeira na barra superior. A primeira abertura incorpora a sessão anterior sem apagar o registro antigo.
@@ -31,7 +39,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.7.5
+## Desenvolvimento · v0.8
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 

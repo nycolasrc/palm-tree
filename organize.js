@@ -412,7 +412,7 @@ function hitItem(e) {
 const board = document.getElementById('canvas-wrap');
 board.addEventListener('mousedown',e => {
   if (currentTool !== 'select' || placing || cropImageId || e.button || e.altKey ||
-      e.target.closest('.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
+      e.target.closest('.portal-chip,.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
   const n = hitItem(e);
   if (!n || n.locked) return;
   const additive = e.shiftKey || e.ctrlKey || e.metaKey;

@@ -1,3 +1,4 @@
+import { reconnectCopies, incomingTrees } from "../../src/core/portals"
 import { test, expect } from 'vitest'
 import { EditorHistory, project, unproject, port, cubicPath, strokeHitsPoint,
   promoteFolders, validateTree, remember, type Project, type View } from '../../src'
@@ -64,4 +65,26 @@ test('versões automáticas respeitam intervalo e limite', () => {
   expect(remember(p,false,300000)).toHaveLength(2)
   for (let i=0;i<15;i++) p.history = remember(p,true)
   expect(p.history).toHaveLength(10)
+})
+
+test('rejeita destino de portal malformado',()=>{
+  const doc=legacy()
+  Object.assign(doc.nodes.n7,{portal:['id']})
+  expect(()=>validateTree(doc,{})).toThrow('Tree inválida')
+})
+
+test('restaura ciclos e versões sem apontar para os projetos originais',()=>{
+  function copy(id:string,portal:string): Project {
+    const data=JSON.stringify({nodes:{n1:{portal},n2:{portal}}})
+    const snapshot={name:id,data,updated:1,view:null,
+      grid:{mode:'dots' as const,gridSize:20,snapEnabled:false}}
+    return {...snapshot,id,history:[snapshot],revision:1,folder:'',created:1,trash:false,tag:'',star:false}
+  }
+  const copies=[copy('c','b'),copy('d','a')]
+  reconnectCopies(['a','b'],copies)
+  expect(incomingTrees(copies,'c')).toEqual([copies[1]])
+  expect(incomingTrees(copies,'d')).toEqual([copies[0]])
+  expect(JSON.parse(copies[0].history[0].data).nodes.n2.portal).toBe('d')
+  copies[0].trash=true
+  expect(incomingTrees(copies,'d')).toEqual([])
 })

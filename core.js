@@ -336,6 +336,7 @@ var PalmCore = (function(exports) {
     for (const [id, n] of Object.entries(nodes)) {
       check(object(n));
       check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+      if (n.portal != null) check(typeof n.portal === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(n.portal) && !n.figure && n.type !== "junction");
       if (n.figure != null) {
         check(typeof n.figure === "string" && Object.hasOwn(figures, n.figure) && typeof n.text === "string");
         n.showTitle = false;
@@ -367,6 +368,28 @@ var PalmCore = (function(exports) {
     }
     return state;
   }
+  function incomingTrees(projects, id) {
+    return projects.filter((p) => {
+      if (p.trash || p.id === id || !p.data.includes('"portal"')) return false;
+      const cards = JSON.parse(p.data).nodes;
+      return Object.values(cards).some((card) => card.portal === id);
+    });
+  }
+  function reconnectCopies(ids, copies) {
+    const map = new Map(ids.map((id, i) => [id, copies[i].id]));
+    if (map.size !== copies.length || ids.some((id) => typeof id !== "string" || !id))
+      throw new Error("Identificadores inválidos no backup");
+    for (const p of copies) {
+      for (const version of [p, ...p.history]) {
+        if (!version.data.includes('"portal"')) continue;
+        const state = JSON.parse(version.data);
+        for (const card of Object.values(state.nodes)) {
+          if (card.portal) card.portal = map.get(card.portal) ?? card.portal;
+        }
+        version.data = JSON.stringify(state);
+      }
+    }
+  }
   exports.EditorHistory = EditorHistory;
   exports.beautifyStroke = beautifyStroke;
   exports.chooseSides = chooseSides;
@@ -374,12 +397,14 @@ var PalmCore = (function(exports) {
   exports.cubicPath = cubicPath;
   exports.distPtSeg = distPtSeg;
   exports.historyLimit = historyLimit;
+  exports.incomingTrees = incomingTrees;
   exports.normPts = normPts;
   exports.parentOf = parentOf;
   exports.port = port;
   exports.project = project;
   exports.projectKey = projectKey;
   exports.promoteFolders = promoteFolders;
+  exports.reconnectCopies = reconnectCopies;
   exports.remember = remember;
   exports.snapToGrid = snapToGrid;
   exports.snapshotOf = snapshotOf;

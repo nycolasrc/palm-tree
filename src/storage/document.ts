@@ -65,6 +65,7 @@ export function validateTree(state:unknown, figures:object) {
   for (const [id, n] of Object.entries(nodes)) {
     check(object(n))
     check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+    if (n.portal != null) check(typeof n.portal === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(n.portal) && !n.figure && n.type !== 'junction')
     if (n.figure != null) {
       check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
       n.showTitle = false;

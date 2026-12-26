@@ -32,12 +32,16 @@ function readKey(key) {
     request.onsuccess = () => done(request.result);
   });
 }
-async function refresh() {
+async function readProjects() {
   const rows = await transact('readonly',(store,done) => {
     const req = store.getAll(IDBKeyRange.bound('tree:','tree:~'));
     req.onsuccess = () => done(req.result);
   });
   projects = rows;
+}
+async function refresh() {
+  await readProjects();
+  syncPortals();
   folders = await readKey('folders') || [];
   drawLibrary();
 }
@@ -52,6 +56,8 @@ function baseline(project) {
   draftStatus('Salvo neste navegador','ok');
 }
 function activateTree(project) {
+  portalTrail.length=0;
+  syncBack();
   const state = validateTree(JSON.parse(project.data));
   exitCropMode();
   setTool('select');
@@ -748,6 +754,7 @@ libEl('lib-file').onchange=e=>{
         created:Number(row.created)||Date.now(),star:!!row.star,trash:!!row.trash,tag:tags.includes(row.tag)?row.tag:'',
         history:row.history.slice(0,historyLimit).map(checkedSnapshot)};
     });
+    PalmCore.reconnectCopies(backup.projects.map(p=>p.id),copies);
     if(!confirm('Adicionar '+copies.length+' Tree(s) como cópias, mantendo os projetos atuais?')) return;
     await transact('readwrite',store=>{
       const req=store.get('folders');
@@ -758,5 +765,156 @@ libEl('lib-file').onchange=e=>{
     await refresh();
     message('Backup restaurado. '+copies.length+' cópia(s) adicionada(s).');
   });
+};
+
+// Portals use project IDs. Names and availability come from the local library.
+const portalTrail = [];
+const portalDialog = libEl('portals');
+const portalSearch = libEl('portal-search');
+const portalList = libEl('portal-list');
+const portalBack = libEl('portal-back');
+const portalTarget = id => projects.find(p=>p.id===id && !p.trash);
+function syncBack() {
+  portalBack.hidden = !portalTrail.length;
+  portalBack.dataset.tip = 'Voltar · '+(portalTarget(portalTrail.at(-1))?.name || 'Tree anterior');
+}
+function labelPortal(chip,id) {
+  const target = portalTarget(id);
+  chip.classList.toggle('missing',!target);
+  chip.textContent = target ? '↗  '+target.name : '⚠  Reconectar';
+  chip.title = target ? 'Abrir '+[target.folder,target.name].filter(Boolean).join(' / ') : 'Destino indisponível · escolher outra Tree';
+}
+function mountPortal(el,n) {
+  const chip = document.createElement('button');
+  chip.className = 'portal-chip';
+  chip.onmousedown = e=>e.stopPropagation();
+  chip.onclick = e=>{
+    e.stopPropagation();
+    travel(n.portal,false,n);
+  };
+  labelPortal(chip,n.portal);
+  el.querySelector('.node-body').before(chip);
+}
+function syncPortals() {
+  syncBack();
+  for (const chip of document.querySelectorAll('.node .portal-chip')) {
+    const n = nodes[chip.closest('.node').id];
+    if (n?.portal) labelPortal(chip,n.portal);
+  }
+}
+function travel(id,back=false,card=null) {
+  return runLibrary(async()=>{
+    document.activeElement.blur();
+    if (!portalDialog.open) portalDialog.showModal();
+    let repair=false;
+    portalDialog.inert=true;
+    try {
+      if (!await writeDraft(true)) throw new Error(draftIndicator.title);
+      const target = await readKey(projectKey(id));
+      if (!target || target.trash || target.id===activeProject.id) {
+        if (back) portalTrail.pop();
+        await readProjects();
+        syncPortals();
+        portalDialog.close();
+        if (card) { repair=true; return; }
+        throw new Error('Destino indisponível. Confira a lixeira da biblioteca.');
+      }
+      const trail = back ? portalTrail.slice(0,-1) : [...portalTrail,activeProject.id].slice(-50);
+      await readProjects();
+      await openProject(target);
+      portalTrail.push(...trail);
+      syncBack();
+    } finally {
+      portalDialog.inert=false;
+      portalDialog.close();
+      if (repair) showDestinations(card);
+    }
+  });
+}
+function showDestinations(card,point) {
+  const inbound = PalmCore.incomingTrees(projects,activeProject.id);
+  const available = projects.filter(p=>!p.trash && p.id!==activeProject.id)
+    .sort((a,b)=>b.updated-a.updated);
+  libEl('portal-title').textContent = card?.portal ? 'Editar portal' : 'Portais entre Trees';
+  portalSearch.value='';
+  function link(target) {
+    saveUndo();
+    if (!card) {
+      const id = createNode(point.x-92,point.y-38,null,'',undefined,undefined,'#9684eb',false,true);
+      card=nodes[id];
+      card.w=184;
+      clearSelection();
+      selectNode(id);
+    }
+    if (target) card.portal=target.id;
+    else delete card.portal;
+    renderNode(card.id);
+    renderWires();
+    scheduleDraft();
+    portalDialog.close();
+  }
+  function row(label,action,cls='') {
+    const btn=element(portalList,'button',label,cls);
+    btn.title=label;
+    btn.onclick=action;
+  }
+  function draw() {
+    portalList.replaceChildren();
+    const name=portalSearch.value.trim();
+    const matches=p=>(p.name+' '+p.folder).toLowerCase().includes(name.toLowerCase());
+    const label=p=>p.name+(p.folder?'   ·   '+p.folder:'');
+    if (card?.portal) {
+      row('×  Desvincular · '+(portalTarget(card.portal)?.name || 'Destino indisponível'),()=>link(null),'unlink');
+    }
+    const sources=inbound.filter(matches);
+    if (sources.length) {
+      element(portalList,'small','Apontam para esta Tree');
+      for (const p of sources) row('←  '+label(p),()=>travel(p.id),'incoming');
+    }
+    element(portalList,'small',card?.portal?'Trocar destino':'Criar portal para');
+    row(name?'＋  Criar “'+name+'” e vincular':'＋  Nova Tree',()=>{
+      if (!name) {
+        portalSearch.placeholder='Digite o nome da nova Tree';
+        portalSearch.focus();
+        return;
+      }
+      runLibrary(async()=>{
+        const p=makeTree(name,initialTree,activeProject.folder);
+        portalDialog.inert=true;
+        try {
+          await commitProject(p,0);
+          projects.push(p);
+          link(p);
+        } finally { portalDialog.inert=false; }
+      });
+    },'create');
+    for (const p of available.filter(matches)) {
+      row((p.id===card?.portal?'✓  ':'↗  ')+label(p),()=>link(p),'destination');
+    }
+  }
+  portalSearch.oninput=draw;
+  portalSearch.placeholder='Buscar ou nomear uma nova Tree';
+  draw();
+  portalDialog.showModal();
+  portalSearch.focus();
+}
+function choosePortal(card,point) {
+  hideCtxMenu();
+  if (!activeProject) return alert('Abra uma Tree da biblioteca para usar portais.');
+  runLibrary(async()=>{
+    document.activeElement.blur();
+    await readProjects();
+    syncPortals();
+    showDestinations(card,point);
+  });
+}
+portalDialog.onkeydown=portalDialog.onpaste=e=>e.stopPropagation();
+portalDialog.oncancel=e=>{ if (busy) e.preventDefault(); };
+libEl('portal-close').onclick=()=>portalDialog.close();
+portalBack.onclick=()=>travel(portalTrail.at(-1),true);
+libEl('portal-open').onclick=()=>choosePortal(null,screenToWorld(canvasWrap.clientWidth/2,canvasWrap.clientHeight/2));
+libEl('ctx-portal').onclick=e=>{
+  const r=canvasWrap.getBoundingClientRect();
+  choosePortal(nodes[e.currentTarget.dataset.node],screenToWorld(ctxMenuPos.x-r.left,ctxMenuPos.y-r.top));
 };
 startLibrary();

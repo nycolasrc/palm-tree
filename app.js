@@ -426,6 +426,7 @@ function renderNode(id) {
 
   el.classList.toggle('selected', selectedNodeIds.has(id));
 
+  if (n.portal) mountPortal(el,n);
   // Bind title/text edit
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
@@ -490,7 +491,6 @@ function bindNodeEvents(el, id) {
   el.addEventListener('contextmenu', e => {
     e.preventDefault();
     if (!selectedNodeIds.has(id)) { clearSelection(); selectNode(id); }
-    showCtxMenu(e.clientX, e.clientY);
   });
 }
 
@@ -1284,15 +1284,15 @@ canvasWrap.addEventListener('wheel', e => {
 canvasWrap.addEventListener('contextmenu', e => {
   e.preventDefault();
   ctxMenuPos = { x: e.clientX, y: e.clientY };
-  showCtxMenu(e.clientX, e.clientY);
+  showCtxMenu(e.clientX, e.clientY, e.target.closest('.node'));
 });
 
 // ═══════════════════════════════════════════════
 //  CONTEXT MENU
 // ═══════════════════════════════════════════════
-function showCtxMenu(x, y) {
+function showCtxMenu(x, y, card) {
   ctxMenuWireId = null;
-  positionMenu(x,y);
+  positionMenu(x,y,card);
 }
 function showCtxMenuForWire(x, y) {
   positionMenu(x,y);
@@ -3905,7 +3905,12 @@ function decorateLink(w, path, ctx) {
   }
 }
 
-function positionMenu(x,y) {
+function positionMenu(x,y,card) {
+  const item = card && nodes[card.id];
+  const action = document.getElementById('ctx-portal');
+  action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';
+  action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';
+  action.textContent = item?.portal ? '↗ Editar portal' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar portal';
   document.getElementById('ctx-child').style.display =
     ctxMenuWireId === null && selectedNodeIds.size === 1 ? 'flex' : 'none';
   document.getElementById('ctx-link').style.display = ctxMenuWireId !== null ? 'flex' : 'none';
