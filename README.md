@@ -73,12 +73,13 @@ Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito
 
 Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, alternar entre curva e reta e ativar o tracejado. A barra flutuante mostra o resultado na hora. Passe o mouse sobre os ícones para ver as dicas. Clique em ✓, pressione Enter no campo ou clique fora para confirmar. Use × ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
 
-## Camadas, grupos e frames · v0.6
+## Camadas, grupos e frames · revisão v0.7
 
-Abra o painel pelo ícone de camadas na barra inferior, ao lado da busca.
+Abra o painel de camadas na barra inferior, ao lado da busca. Os botões têm dicas ao passar o mouse. Selecione elementos com Shift + clique ou arraste uma área no quadro.
 
-- **Camadas**. Clique em **＋ Nova** para criar uma camada ou no círculo para ativar uma existente. A camada ativa recebe os novos nós, formas, textos e junções. Edite o nome diretamente na lista. Use o número para selecionar os elementos, o olho para ocultar, as setas para reordenar e ↳ para mover a seleção até aquela camada. A camada mais alta aparece na frente. Só é possível excluir camadas vazias e uma camada precisa permanecer visível.
-- **Grupos**. Selecione elementos com Shift ou arraste uma área de seleção. Use **Agrupar** (Ctrl/Cmd + G) para mover o conjunto pela borda de qualquer membro. Use **Desagrupar** (Ctrl/Cmd + Shift + G) para separar os itens.
-- **Frames**. Escolha **＋ Frame** com um ou mais elementos selecionados. Renomeie a moldura no painel e arraste pelo título no quadro. Use + na linha do frame para incluir novos itens, a mira para centralizar e × para dissolver a moldura preservando o conteúdo. O tamanho acompanha os elementos visíveis.
+- **Camadas**. Clique em + para criar uma camada ou no círculo para ativar uma existente. A camada ativa recebe nós, formas, textos, junções, imagens e traços livres. Edite o nome diretamente na lista. Use o número para selecionar os itens, o olho para ocultar, as setas para reordenar e ↳ para mover a seleção. A camada mais alta aparece na frente. Só é possível excluir camadas vazias e uma camada precisa permanecer visível.
+- **Grupos**. Use Ctrl/Cmd + G para agrupar. Um contorno lilás tracejado identifica o conjunto. Arraste um membro para mover o grupo ou um dos quatro cantos lilás para mudar a escala com as proporções preservadas. Ctrl/Cmd + Shift + G desfaz o grupo.
+- **Edição individual**. Dê dois cliques em um membro do grupo. Edite o texto, ajuste a imagem ou escolha cor e espessura do traço. Esc ou um clique no espaço vazio encerra a seleção individual.
+- **Frames**. Use o ícone de moldura com + para enquadrar a seleção. Renomeie a moldura no painel e arraste pelo título no quadro. Use + na linha do frame para incluir novos itens, a mira para centralizar e × para dissolver a moldura mantendo o conteúdo. O tamanho acompanha os elementos visíveis.
 
-Cada elemento pode pertencer a uma camada, um grupo e um frame. Desenhos livres e imagens de fundo mantêm os controles independentes. O PNG inclui os frames e omite nós ocultos e suas conexões. O JSON preserva tudo. Trees anteriores abrem na Camada 1.
+Cada elemento pode pertencer a uma camada, um grupo e um frame. Conexões e rótulos acompanham os nós. Imagens bloqueadas ficam protegidas contra movimento e edição. Operações de seleção consideram os itens visíveis. O PNG omite conteúdo oculto e os contornos de seleção. O JSON mantém todas as camadas. Ao abrir uma Tree anterior, imagens e traços sem camada entram na primeira camada visível.

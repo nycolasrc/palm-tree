@@ -35,8 +35,7 @@ let eraserIsActive = false;
 
 // ─── STROKE SELECTION STATE ───
 let selectedStrokeIds = new Set();   // indices into pencilDrawings
-let isStrokeDragging = false;
-let strokeDragStartX = 0, strokeDragStartY = 0;
+
 let strokeDragOrigins = [];  // [{idx, points snapshot}]
 let isStrokeLasso = false;
 let strokeLassoStart = { x: 0, y: 0 };
@@ -454,7 +453,7 @@ function renderNode(id) {
 
 function bindNodeEvents(el, id) {
   el.addEventListener("mousedown", e => {
-    if (nodes[id].group && e.target.isContentEditable) {
+    if (e.target.isContentEditable && !selectedNodeIds.has(id)) {
       if (!e.shiftKey) clearSelection();
       selectNode(id);
     }
@@ -598,6 +597,8 @@ function pasteClipboard() {
     copy.points = copy.points.map(p =>
       Array.isArray(p) ? [p[0] + OFFSET, p[1] + OFFSET, p[2]] : { x: p.x + OFFSET, y: p.y + OFFSET }
     );
+    copy.layer = activeLayer;
+    copyMembership(s,copy,copies);
     pencilDrawings.push(copy);
   });
 
@@ -608,6 +609,8 @@ function pasteClipboard() {
     const newImgId = 'img' + (bgImageCounter++);
     const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
     bgImages.push({ ...JSON.parse(JSON.stringify(ci)), id: newImgId, x: ci.x + OFFSET, y: ci.y + OFFSET, zIndex: maxZ + 1, locked: false });
+    bgImages.at(-1).layer = activeLayer;
+    copyMembership(ci,bgImages.at(-1),copies);
     renderBgImage(newImgId);
     pastedImageIds.push(newImgId);
   });
@@ -678,6 +681,13 @@ function deleteSelected() {
 }
 
 function duplicateSelected() {
+  if (selection().some(n => n.group || n.src || n.points)) {
+    const old = clipboard;
+    copySelected();
+    pasteClipboard();
+    clipboard = old;
+    return;
+  }
   if (selectedNodeIds.size === 0) return;
   saveUndo();
   const newIds = [];
@@ -708,10 +718,8 @@ function duplicateSelected() {
 function selectNode(id) {
   const node = nodes[id];
   if (!visibleNode(node)) return;
-  if (node.group) {
-    for (const other of Object.values(nodes)) {
-      if (other.group === node.group && visibleNode(other)) markNode(other.id);
-    }
+  if (node.group && node !== isolated) {
+    markPeers(node.group);
   } else markNode(id);
   updateStatus();
   updateNodeColorPickers();
@@ -723,6 +731,8 @@ function markNode(id) {
 }
 
 function clearSelection() {
+  isolated = null;
+  if (selectedStrokeIds.size) { selectedStrokeIds.clear(); redrawAllStrokes(); }
   selectedNodeIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('selected');
@@ -748,7 +758,7 @@ function getPortPos(nodeId, side) {
 
   // Junction: ports connect to the exact center of each edge
   if (n.type === 'junction') {
-    const w = 140, h = 140/3;
+    const {w,h} = itemRect(n);
     switch (side) {
       case 'top':    return { x: n.x + w/2, y: n.y };
       case 'bottom': return { x: n.x + w/2, y: n.y + h };
@@ -757,7 +767,7 @@ function getPortPos(nodeId, side) {
     }
   }
 
-  const w = el.offsetWidth; const h = el.offsetHeight;
+  const {w,h} = itemRect(n);
   switch (side) {
     case 'top':    return { x: n.x + w/2, y: n.y };
     case 'bottom': return { x: n.x + w/2, y: n.y + h };
@@ -864,12 +874,8 @@ function bestSide(fromId, toId) {
   const b = nodes[toId];
   if (!a || !b) return { fromSide: 'right', toSide: 'left' };
 
-  const aEl = document.getElementById(fromId);
-  const bEl = document.getElementById(toId);
-  const aw = aEl ? aEl.offsetWidth  : (a.w || 140);
-  const ah = aEl ? aEl.offsetHeight : (a.h || 44);
-  const bw = bEl ? bEl.offsetWidth  : (b.w || 140);
-  const bh = bEl ? bEl.offsetHeight : (b.h || 44);
+  const {w:aw,h:ah} = itemRect(a);
+  const {w:bw,h:bh} = itemRect(b);
 
   const aCx = a.x + aw / 2, aCy = a.y + ah / 2;
   const bCx = b.x + bw / 2, bCy = b.y + bh / 2;
@@ -926,8 +932,8 @@ function pointNearSegment(px, py, x1, y1, x2, y2, thresh) {
 function nodeIntersectsWire(nodeId, wire) {
   const n = nodes[nodeId];
   const el = document.getElementById(nodeId);
-  if (!n || !el) return false;
-  const nw = el.offsetWidth, nh = el.offsetHeight;
+  if (!n || !el || !visibleWire(wire)) return false;
+  const {w:nw,h:nh} = itemRect(n);
   const ncx = n.x + nw/2, ncy = n.y + nh/2;
 
   const p1 = getPortPos(wire.from, wire.fromSide);
@@ -1030,43 +1036,13 @@ canvasWrap.addEventListener('mousedown', e => {
     hideCtxMenu();
     if (e.button === 0) {
       const r = canvasWrap.getBoundingClientRect();
-      const wx = (e.clientX - r.left - viewX) / viewScale;
-      const wy = (e.clientY - r.top  - viewY) / viewScale;
-
-      // Check if clicking on a stroke first
-      let hitStrokeIdx = -1;
-      for (const idx of selectedStrokeIds) {
-        if (strokeHitsPoint(pencilDrawings[idx], wx, wy)) { hitStrokeIdx = idx; break; }
-      }
-      if (hitStrokeIdx === -1) {
-        for (let i = pencilDrawings.length - 1; i >= 0; i--) {
-          if (strokeHitsPoint(pencilDrawings[i], wx, wy)) { hitStrokeIdx = i; break; }
-        }
-      }
-
-      if (hitStrokeIdx !== -1) {
-        if (!e.shiftKey && !selectedStrokeIds.has(hitStrokeIdx)) {
-          selectedStrokeIds.clear();
-          clearSelection();
-        }
-        selectedStrokeIds.add(hitStrokeIdx);
-        isStrokeDragging = true;
-        strokeDragStartX = wx; strokeDragStartY = wy;
-        selectedStrokeIds.forEach(idx => {
-          pencilDrawings[idx]._origPoints = pencilDrawings[idx].points.map(p => Array.isArray(p) ? [...p] : {...p});
-        });
-        capturePendingUndo();
-        redrawAllStrokes();
-      } else {
-        selectedStrokeIds.clear();
-        redrawAllStrokes();
-        clearSelection();
-        isSelecting = true;
-        selStartX = e.clientX - r.left; selStartY = e.clientY - r.top;
-        selRect.style.display = 'block';
-        selRect.style.left = selStartX + 'px'; selRect.style.top = selStartY + 'px';
-        selRect.style.width = '0'; selRect.style.height = '0';
-      }
+      // Mixed-item hit testing runs in the capture phase in organize.js.
+      clearSelection();
+      isSelecting = true;
+      selStartX = e.clientX - r.left; selStartY = e.clientY - r.top;
+      selRect.style.display = 'block';
+      selRect.style.left = selStartX + 'px'; selRect.style.top = selStartY + 'px';
+      selRect.style.width = '0'; selRect.style.height = '0';
     }
   }
 });
@@ -1079,7 +1055,7 @@ document.addEventListener('mousemove', e => {
     document.getElementById('st-pos').textContent = Math.round(w.x) + ', ' + Math.round(w.y);
 
     // Stroke hover cursor in select mode
-    if (currentTool === 'select' && !isStrokeDragging && !isDragging && !isResizing && !isPanning) {
+    if (currentTool === 'select' && !isDragging && !isResizing && !isPanning) {
       const wx = (e.clientX - r.left - viewX) / viewScale;
       const wy = (e.clientY - r.top  - viewY) / viewScale;
       const hovered = pencilDrawings.some(s => strokeHitsPoint(s, wx, wy));
@@ -1097,8 +1073,8 @@ document.addEventListener('mousemove', e => {
 
   if (isResizing) {
     _nodeResizeMoved = true;
-    const dx = (e.clientX - resizeStartX) / viewScale;
-    const dy = (e.clientY - resizeStartY) / viewScale;
+    const dx = (e.clientX - resizeStartX) / viewScale / (nodes[resizeNodeId].factor || 1);
+    const dy = (e.clientY - resizeStartY) / viewScale / (nodes[resizeNodeId].factor || 1);
     const MIN_W = nodes[resizeNodeId].figure ? 40 : 100, MIN_H = 40;
     let newX = resizeOrigX, newY = resizeOrigY;
     let newW = resizeOrigW, newH = resizeOrigH;
@@ -1127,6 +1103,8 @@ document.addEventListener('mousemove', e => {
 
     const n = nodes[resizeNodeId];
     const el = document.getElementById(resizeNodeId);
+    newX = resizeOrigX + (newX-resizeOrigX)*(n.factor || 1);
+    newY = resizeOrigY + (newY-resizeOrigY)*(n.factor || 1);
     n.x = newX; n.y = newY; n.w = newW; n.h = newH;
     if (el) {
       el.style.left   = newX + 'px';
@@ -1136,24 +1114,6 @@ document.addEventListener('mousemove', e => {
       else el.style.height = newH + 'px';
     }
     updateWires();
-    return;
-  }
-
-  if (isStrokeDragging) {
-    canvasWrap.style.cursor = 'grabbing';
-    const r2 = canvasWrap.getBoundingClientRect();
-    const wx2 = (e.clientX - r2.left - viewX) / viewScale;
-    const wy2 = (e.clientY - r2.top  - viewY) / viewScale;
-    const dx = wx2 - strokeDragStartX;
-    const dy = wy2 - strokeDragStartY;
-    selectedStrokeIds.forEach(idx => {
-      const stroke = pencilDrawings[idx];
-      if (!stroke._origPoints) return;
-      stroke.points = stroke._origPoints.map(p =>
-        Array.isArray(p) ? [p[0] + dx, p[1] + dy, p[2]] : { x: p.x + dx, y: p.y + dy }
-      );
-    });
-    redrawAllStrokes();
     return;
   }
 
@@ -1221,7 +1181,7 @@ document.addEventListener('mousemove', e => {
     Object.values(nodes).forEach(n => {
       if (!visibleNode(n)) return;
       const el = document.getElementById(n.id);
-      const nw = el ? el.offsetWidth : 140; const nh = el ? el.offsetHeight : 60;
+      const {w:nw,h:nh} = itemRect(n);
       if (n.x + nw > wx1 && n.x < wx2 && n.y + nh > wy1 && n.y < wy2) {
         selectNode(n.id);
       }
@@ -1244,7 +1204,7 @@ document.addEventListener('mousemove', e => {
     selectedBgImageIds.clear();
     selectedBgImageId = null;
     bgImages.forEach(img => {
-      if (img.locked) return;
+      if (img.locked || !visibleNode(img)) return;
       const el = document.getElementById(img.id);
       if (img.x + img.w > wx1 && img.x < wx2 && img.y + img.h > wy1 && img.y < wy2) {
         selectedBgImageIds.add(img.id);
@@ -1256,13 +1216,15 @@ document.addEventListener('mousemove', e => {
     // Select strokes whose bbox overlaps the lasso
     selectedStrokeIds.clear();
     pencilDrawings.forEach((stroke, idx) => {
+      if (!visibleNode(stroke)) return;
       const bb = strokeBBox(stroke);
       if (!bb) return;
       if (bb.maxX >= wx1 && bb.minX <= wx2 && bb.maxY >= wy1 && bb.minY <= wy2) selectedStrokeIds.add(idx);
     });
+    for (const group of new Set(selection().map(n => n.group).filter(Boolean))) markPeers(group);
     redrawAllStrokes();
     // If exactly one image selected via lasso, set active and show panel
-    if (selectedBgImageIds.size === 1) {
+    if (selectedBgImageIds.size === 1 && !selectedNodeIds.size && !selectedStrokeIds.size) {
       selectedBgImageId = [...selectedBgImageIds][0];
       const img = bgImages.find(i => i.id === selectedBgImageId);
       if (img && !img.locked) showImgPanel(selectedBgImageId);
@@ -1278,14 +1240,6 @@ document.addEventListener('mousemove', e => {
 
 document.addEventListener('mouseup', e => {
   if (isPanning) { isPanning = false; canvasWrap.classList.remove('panning'); }
-
-  if (isStrokeDragging) {
-    isStrokeDragging = false;
-    pencilDrawings.forEach(s => { delete s._origPoints; });
-    commitPendingUndo();
-    redrawAllStrokes();
-    canvasWrap.style.cursor = 'default';
-  }
 
   if (isResizing) {
     isResizing = false;
@@ -1329,7 +1283,7 @@ document.addEventListener('mouseup', e => {
       if (n.id === connectingFrom.nodeId) return;
       const el = document.getElementById(n.id);
       if (!el) return;
-      const nw = el.offsetWidth, nh = el.offsetHeight;
+      const {w:nw,h:nh} = itemRect(n);
       const cx = n.x + nw/2, cy = n.y + nh/2;
 
       // For each side, compute distance from drop point to the edge midpoint
@@ -1537,7 +1491,7 @@ document.addEventListener('keydown', e => {
   }
   // E key toggles eraser when pencil tool is active
   if (key === 'e' && currentTool === 'pencil') setPencilSubTool(pencilSubTool === 'erase' ? 'draw' : 'erase');
-  if (e.ctrlKey && key === 'a') { e.preventDefault(); Object.keys(nodes).forEach(id => selectNode(id)); }
+  if (e.ctrlKey && key === 'a') { e.preventDefault(); selectMembers(allItems()); }
   if (key === 'n' && !e.ctrlKey) {
     const cx = canvasWrap.clientWidth / 2; const cy = canvasWrap.clientHeight / 2;
     const w = screenToWorld(cx, cy);
@@ -1818,11 +1772,11 @@ function treeBounds() {
   for (const n of Object.values(nodes)) {
     if (!visibleNode(n)) continue;
     const el = document.getElementById(n.id);
-    include(n.x, n.y, el?.offsetWidth || 140, el?.offsetHeight || 60);
+    include(n.x, n.y, itemRect(n).w, itemRect(n).h);
   }
   for (const f of frameBoxes()) include(f.x,f.y,f.w,f.h);
-  for (const img of bgImages) include(img.x, img.y, img.w, img.h);
-  for (const stroke of pencilDrawings) {
+  for (const img of bgImages.filter(visibleNode)) include(img.x, img.y, img.w, img.h);
+  for (const stroke of pencilDrawings.filter(visibleNode)) {
     const r = stroke.size || 4;
     for (const point of stroke.points) {
       const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
@@ -1977,12 +1931,19 @@ function validateTree(state) {
     state.activeLayer = 'base';
     for (const n of Object.values(nodes)) n.layer = 'base';
   }
-  for (const n of Object.values(nodes)) {
-    for (const prop of ['group','frame','frameName']) check(n[prop] == null || (typeof n[prop] === 'string' && n[prop].length <= 48));
-  }
   state.bgImages ??= [];
   state.pencilDrawings ??= [];
   check(Array.isArray(state.bgImages) && Array.isArray(state.pencilDrawings));
+  const available = state.layers || defaultLayers();
+  for (const n of Object.values(nodes)) check(n.points == null && n.src == null);
+  for (const image of state.bgImages) check(image.points == null);
+  for (const stroke of state.pencilDrawings) check(stroke.src == null);
+  for (const n of [...Object.values(nodes), ...state.bgImages, ...state.pencilDrawings]) {
+    n.layer ??= available.find(l => !l.hidden).id;
+    check(available.some(l => l.id === n.layer));
+    check(n.factor == null || (finite(n.factor) && n.factor > 0 && n.factor <= 100));
+    for (const prop of ['group','frame','frameName']) check(n[prop] == null || (typeof n[prop] === 'string' && n[prop].length <= 48));
+  }
   const seen = new Set();
   function register(key, id) {
     check(Number.isSafeInteger(id) && id >= 0 && id < Number.MAX_SAFE_INTEGER);
@@ -2089,171 +2050,178 @@ function exportPNG() {
   const step = gridSize * scale;
   paintGrid(ctx, canvas.width, canvas.height, step, (ox % step + step) % step, (oy % step + step) % step);
 
-  // Draw background images (sorted by zIndex)
-  const sortedBgImgs = [...bgImages].sort((a, b) => a.zIndex - b.zIndex);
-  for (const img of sortedBgImgs) {
-    const tmpImg = document.getElementById(img.id)?.querySelector('img');
-    if (!tmpImg?.naturalWidth) return alert('Aguarde o carregamento das imagens antes de exportar.');
-    ctx.save();
-    const ix = (img.x - minX + pad) * scale;
-    const iy = (img.y - minY + pad) * scale;
-    const iw = img.w * scale;
-    const ih = img.h * scale;
-    ctx.globalAlpha = img.opacity / 100;
-    if (img.borderRadius > 0) {
-      const r = img.borderRadius * scale;
-      ctx.beginPath();
-      ctx.moveTo(ix + r, iy);
-      ctx.lineTo(ix + iw - r, iy);
-      ctx.arcTo(ix + iw, iy, ix + iw, iy + r, r);
-      ctx.lineTo(ix + iw, iy + ih - r);
-      ctx.arcTo(ix + iw, iy + ih, ix + iw - r, iy + ih, r);
-      ctx.lineTo(ix + r, iy + ih);
-      ctx.arcTo(ix, iy + ih, ix, iy + ih - r, r);
-      ctx.lineTo(ix, iy + r);
-      ctx.arcTo(ix, iy, ix + r, iy, r);
-      ctx.closePath();
-      ctx.clip();
+  const shownLayers = layers.filter(l => !l.hidden);
+  for (const layer of shownLayers) {
+    // Draw background images (sorted by zIndex)
+    const sortedBgImgs = bgImages.filter(n => n.layer === layer.id).sort((a, b) => a.zIndex - b.zIndex);
+    for (const img of sortedBgImgs) {
+      const tmpImg = document.getElementById(img.id)?.querySelector('img');
+      if (!tmpImg?.naturalWidth) return alert('Aguarde o carregamento das imagens antes de exportar.');
+      ctx.save();
+      const ix = (img.x - minX + pad) * scale;
+      const iy = (img.y - minY + pad) * scale;
+      const iw = img.w * scale;
+      const ih = img.h * scale;
+      ctx.globalAlpha = img.opacity / 100;
+      if (img.borderRadius > 0) {
+        const r = img.borderRadius * scale;
+        ctx.beginPath();
+        ctx.moveTo(ix + r, iy);
+        ctx.lineTo(ix + iw - r, iy);
+        ctx.arcTo(ix + iw, iy, ix + iw, iy + r, r);
+        ctx.lineTo(ix + iw, iy + ih - r);
+        ctx.arcTo(ix + iw, iy + ih, ix + iw - r, iy + ih, r);
+        ctx.lineTo(ix + r, iy + ih);
+        ctx.arcTo(ix, iy + ih, ix, iy + ih - r, r);
+        ctx.lineTo(ix, iy + r);
+        ctx.arcTo(ix, iy, ix + r, iy, r);
+        ctx.closePath();
+        ctx.clip();
+      }
+      ctx.drawImage(tmpImg, ix, iy, iw, ih);
+      ctx.restore();
     }
-    ctx.drawImage(tmpImg, ix, iy, iw, ih);
-    ctx.restore();
-  }
 
-  ctx.save();
-  ctx.translate(ox,oy);
-  ctx.scale(scale,scale);
-  for (const f of frameBoxes()) {
-    ctx.strokeStyle = '#579e86';
-    ctx.strokeRect(f.x,f.y,f.w,f.h);
-    ctx.fillStyle = '#8adbb7';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(f.name,f.x+14,f.y+22,f.w-28);
-  }
-  ctx.restore();
-  // Draw wires
-  wires.forEach(w => {
-    const p1 = getPortPos(w.from, w.fromSide);
-    const p2 = getPortPos(w.to, w.toSide);
-    if (!p1 || !p2) return;
-    const path = document.getElementById('w' + w.id);
-    if (!path) return;
     ctx.save();
-    ctx.translate(ox, oy);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = '#c8c8d8';
-    ctx.lineWidth = 1.5;
-    if (w.dashed) ctx.setLineDash([7,5]);
-    ctx.stroke(new Path2D(path.getAttribute('d')));
-    ctx.setLineDash([]);
-    decorateLink(w, path, ctx);
+    ctx.translate(ox,oy);
+    ctx.scale(scale,scale);
+    if (layer === shownLayers[0]) for (const f of frameBoxes()) {
+      ctx.strokeStyle = '#579e86';
+      ctx.strokeRect(f.x,f.y,f.w,f.h);
+      ctx.fillStyle = '#8adbb7';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(f.name,f.x+14,f.y+22,f.w-28);
+    }
     ctx.restore();
-  });
+    // Draw wires
+    wires.forEach(w => {
+      if (layer !== shownLayers[0]) return;
+      const p1 = getPortPos(w.from, w.fromSide);
+      const p2 = getPortPos(w.to, w.toSide);
+      if (!p1 || !p2) return;
+      const path = document.getElementById('w' + w.id);
+      if (!path) return;
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = '#c8c8d8';
+      ctx.lineWidth = 1.5;
+      if (w.dashed) ctx.setLineDash([7,5]);
+      ctx.stroke(new Path2D(path.getAttribute('d')));
+      ctx.setLineDash([]);
+      decorateLink(w, path, ctx);
+      ctx.restore();
+    });
 
-  // Draw nodes using DOM rendering via html approach
-  // We'll use a simpler approach: draw rectangles with text
-  ids.forEach(id => {
-    const n = nodes[id];
-    const el = document.getElementById(id);
-    if (!el) return;
-    const nw = el.offsetWidth * scale;
-    const nh = el.offsetHeight * scale;
-    const nx = (n.x - minX + pad) * scale;
-    const ny = (n.y - minY + pad) * scale;
-    const r = 5 * scale;
+    // Draw nodes using DOM rendering via html approach
+    // We'll use a simpler approach: draw rectangles with text
+    const exportScale = scale;
+    ids.forEach(id => {
+      const n = nodes[id];
+      if (n.layer !== layer.id) return;
+      const scale = exportScale * (n.factor || 1);
+      const el = document.getElementById(id);
+      if (!el) return;
+      const nw = el.offsetWidth * scale;
+      const nh = el.offsetHeight * scale;
+      const nx = (n.x - minX + pad) * exportScale;
+      const ny = (n.y - minY + pad) * exportScale;
+      const r = 5 * scale;
 
-    if (n.type === 'junction') {
-      ctx.fillStyle = '#2a2a33';
-      ctx.strokeStyle = '#3f3f55';
-      ctx.lineWidth = 1.5 * scale;
+      if (n.type === 'junction') {
+        ctx.fillStyle = '#2a2a33';
+        ctx.strokeStyle = '#3f3f55';
+        ctx.lineWidth = 1.5 * scale;
+        roundRect(ctx, nx, ny, nw, nh, r);
+        ctx.fill(); ctx.stroke();
+        // dot
+        ctx.fillStyle = '#555568';
+        ctx.beginPath(); ctx.arc(nx+nw/2, ny+nh/2, 5*scale, 0, Math.PI*2); ctx.fill();
+        return;
+      }
+
+      if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
+      // Node background
+      ctx.fillStyle = n.color || '#282832';
+      ctx.strokeStyle = n.border || '#3a3a50';
+      ctx.lineWidth = 1 * scale;
       roundRect(ctx, nx, ny, nw, nh, r);
       ctx.fill(); ctx.stroke();
-      // dot
-      ctx.fillStyle = '#555568';
-      ctx.beginPath(); ctx.arc(nx+nw/2, ny+nh/2, 5*scale, 0, Math.PI*2); ctx.fill();
-      return;
-    }
 
-    if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
-    // Node background
-    ctx.fillStyle = n.color || '#282832';
-    ctx.strokeStyle = n.border || '#3a3a50';
-    ctx.lineWidth = 1 * scale;
-    roundRect(ctx, nx, ny, nw, nh, r);
-    ctx.fill(); ctx.stroke();
+      // Header bar
+      const headerH = n.showTitle !== false ? 28 * scale : 3 * scale;
+      ctx.fillStyle = n.showTitle !== false ? (n.headerColor || '#2f2f3d') : (n.bar || '#4caf7d');
+      roundRectTop(ctx, nx, ny, nw, headerH, r);
+      ctx.fill();
 
-    // Header bar
-    const headerH = n.showTitle !== false ? 28 * scale : 3 * scale;
-    ctx.fillStyle = n.showTitle !== false ? (n.headerColor || '#2f2f3d') : (n.bar || '#4caf7d');
-    roundRectTop(ctx, nx, ny, nw, headerH, r);
-    ctx.fill();
+      // Green bar at bottom of header
+      if (n.showTitle !== false) {
+        ctx.fillStyle = n.bar || '#4caf7d';
+        ctx.fillRect(nx, ny + headerH - 2*scale, nw, 2*scale);
+      }
 
-    // Green bar at bottom of header
-    if (n.showTitle !== false) {
-      ctx.fillStyle = n.bar || '#4caf7d';
-      ctx.fillRect(nx, ny + headerH - 2*scale, nw, 2*scale);
-    }
+      // Title text
+      const fc = n.fontColor || fontColor;
+      const ff = (n.fontFamily || fontFamily).replace(/'/g, '').split(',')[0].trim();
+      const fs = (n.fontSize || fontSize) * scale;
+      if (n.showTitle !== false && n.title) {
+        ctx.fillStyle = fc;
+        ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.title, nx + nw/2, ny + headerH/2);
+      }
 
-    // Title text
-    const fc = n.fontColor || fontColor;
-    const ff = (n.fontFamily || fontFamily).replace(/'/g, '').split(',')[0].trim();
-    const fs = (n.fontSize || fontSize) * scale;
-    if (n.showTitle !== false && n.title) {
-      ctx.fillStyle = fc;
-      ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(n.title, nx + nw/2, ny + headerH/2);
-    }
-
-    // Body text
-    if (n.text) {
-      const bodyTextEl = el.querySelector('.node-text');
-      const computedColor = bodyTextEl ? getComputedStyle(bodyTextEl).color : fc;
-      ctx.fillStyle = computedColor;
-      ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const bodyY = ny + headerH + (nh - headerH) / 2;
-      // Simple text with wrapping
-      const maxW = (nw - 20 * scale);
-      wrapText(ctx, n.text, nx + nw/2, bodyY, maxW, fs * 1.5);
-    }
-  });
-
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
-    ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h-r);
-    ctx.arcTo(x+w, y+h, x+w-r, y+h, r); ctx.lineTo(x+r, y+h);
-    ctx.arcTo(x, y+h, x, y+h-r, r); ctx.lineTo(x, y+r);
-    ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
-  }
-  function roundRectTop(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
-    ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h);
-    ctx.lineTo(x, y+h); ctx.lineTo(x, y+r);
-    ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
-  }
-  function wrapText(ctx, text, cx, cy, maxW, lineH) {
-    const words = text.split(' ');
-    let line = '';
-    const lines = [];
-    words.forEach(word => {
-      const test = line + word + ' ';
-      if (ctx.measureText(test).width > maxW && line) {
-        lines.push(line.trim());
-        line = word + ' ';
-      } else { line = test; }
+      // Body text
+      if (n.text) {
+        const bodyTextEl = el.querySelector('.node-text');
+        const computedColor = bodyTextEl ? getComputedStyle(bodyTextEl).color : fc;
+        ctx.fillStyle = computedColor;
+        ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const bodyY = ny + headerH + (nh - headerH) / 2;
+        // Simple text with wrapping
+        const maxW = (nw - 20 * scale);
+        wrapText(ctx, n.text, nx + nw/2, bodyY, maxW, fs * 1.5);
+      }
     });
-    if (line.trim()) lines.push(line.trim());
-    const totalH = lines.length * lineH;
-    const startY = cy - totalH/2 + lineH/2;
-    lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
-  }
 
-  const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
-  for (const stroke of pencilDrawings) renderStroke(ctx, stroke, project, scale);
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+      ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h-r);
+      ctx.arcTo(x+w, y+h, x+w-r, y+h, r); ctx.lineTo(x+r, y+h);
+      ctx.arcTo(x, y+h, x, y+h-r, r); ctx.lineTo(x, y+r);
+      ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
+    }
+    function roundRectTop(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+      ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h);
+      ctx.lineTo(x, y+h); ctx.lineTo(x, y+r);
+      ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
+    }
+    function wrapText(ctx, text, cx, cy, maxW, lineH) {
+      const words = text.split(' ');
+      let line = '';
+      const lines = [];
+      words.forEach(word => {
+        const test = line + word + ' ';
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line.trim());
+          line = word + ' ';
+        } else { line = test; }
+      });
+      if (line.trim()) lines.push(line.trim());
+      const totalH = lines.length * lineH;
+      const startY = cy - totalH/2 + lineH/2;
+      lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
+    }
+
+    const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
+    for (const stroke of pencilDrawings) if (stroke.layer === layer.id) renderStroke(ctx, stroke, project, scale);
+  }
 
   // Download
   const a = document.createElement('a');
@@ -2382,9 +2350,11 @@ function strokeBBox(stroke) {
 
 // ─── Hit test point inside stroke ───
 function strokeHitsPoint(stroke, wx, wy) {
+  if (!visibleNode(stroke)) return false;
   const bb = strokeBBox(stroke);
   if (!bb) return false;
-  const thresh = Math.max(stroke.size * 2, 8);
+  const thresh = Math.max((stroke.size || 4) * 2, 8);
+  if (wx < bb.minX-thresh || wx > bb.maxX+thresh || wy < bb.minY-thresh || wy > bb.maxY+thresh) return false;
   const pts = normPts(stroke);
   for (let i = 0; i < pts.length - 1; i++) {
     if (distPtSeg(wx, wy, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y) < thresh) return true;
@@ -2477,7 +2447,7 @@ function redrawAllStrokes() {
   if (drawCanvas.height !== H) drawCanvas.height = H;
   drawCtx.clearRect(0, 0, W, H);
 
-  for (const stroke of pencilDrawings) renderStroke(drawCtx, stroke);
+  drawInkLayers(W,H);
   if (pencilIsDrawing && pencilCurrentStroke) renderStroke(drawCtx, pencilCurrentStroke);
   drawStrokeSelectionHighlight();
 }
@@ -2494,6 +2464,7 @@ function pencilStart(e) {
   pencilIsDrawing = true;
   _pfLastX = wx; _pfLastY = wy; _pfLastTime = performance.now();
   pencilCurrentStroke = {
+    layer:activeLayer,
     points: [[wx, wy, 0.5]],
     color: pencilColor,
     size: pencilSize,
@@ -2545,6 +2516,7 @@ function pencilRedo() {
   }
 }
 function updatePencilHistoryBtns() {
+  scheduleOrganization();
   document.getElementById('pencil-undo-stroke').style.opacity = undoStack.length > 0 ? '1' : '0.35';
   document.getElementById('pencil-redo-stroke').style.opacity = redoStack.length > 0 ? '1' : '0.35';
 }
@@ -2621,10 +2593,11 @@ document.addEventListener('mousemove', e => {
       const eraserPoint = [{ x: wx, y: wy }];
       const toRemove = new Set();
       pencilDrawings.forEach((stroke, idx) => {
-        if (strokeHitsEraser(stroke, eraserPoint, eraserWorldRadius)) toRemove.add(idx);
+        if (visibleNode(stroke) && strokeHitsEraser(stroke, eraserPoint, eraserWorldRadius)) toRemove.add(idx);
       });
       if (toRemove.size > 0) {
         saveUndo();
+        selectedStrokeIds.clear();
         pencilDrawings = pencilDrawings.filter((_, i) => !toRemove.has(i));
         updatePencilHistoryBtns();
       }
@@ -2706,8 +2679,9 @@ document.getElementById('pencil-undo-stroke').addEventListener('click', function
 document.getElementById('pencil-redo-stroke').addEventListener('click', function(e) { e.stopPropagation(); redo(); });
 document.getElementById('pencil-clear-all').addEventListener('click', function(e) {
   e.stopPropagation();
-  pencilRedoStack.push(...pencilDrawings.map(s => ({...s, _erased: true})));
-  pencilDrawings = [];
+  saveUndo();
+  selectedStrokeIds.clear();
+  pencilDrawings = pencilDrawings.filter(s => !visibleNode(s));
   redrawAllStrokes();
   updatePencilHistoryBtns();
 });
@@ -2790,7 +2764,7 @@ function addBgImage(src, x, y, w, h) {
       saveUndo();
       const id = 'img' + (bgImageCounter++);
       const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
-      bgImages.push({ id, src, x: x || 0, y: y || 0, w: iw, h: ih, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
+      bgImages.push({ layer:activeLayer, id, src, x: x || 0, y: y || 0, w: iw, h: ih, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
       renderBgImage(id);
       selectBgImage(id);
       scheduleDraft();
@@ -2801,7 +2775,7 @@ function addBgImage(src, x, y, w, h) {
     saveUndo();
     const id = 'img' + (bgImageCounter++);
     const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
-    bgImages.push({ id, src, x: x || 0, y: y || 0, w, h, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
+    bgImages.push({ layer:activeLayer, id, src, x: x || 0, y: y || 0, w, h, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
     renderBgImage(id);
     selectBgImage(id);
   }
@@ -2854,7 +2828,9 @@ function renderBgImage(id) {
   el.style.height = img.h + 'px';
   el.style.borderRadius = img.borderRadius + 'px';
   el.style.opacity = img.opacity / 100;
-  el.style.zIndex = img.zIndex;
+  el.style.zIndex = depth(img) + Math.min(9997,img.zIndex || 0);
+  el.style.visibility = visibleNode(img) ? '' : 'hidden';
+  scheduleOrganization();
   const imgEl = el.querySelector('img');
   if (imgEl.src !== img.src) imgEl.src = img.src;
   imgEl.style.borderRadius = img.borderRadius + 'px';
@@ -2964,6 +2940,7 @@ function bindBgImageEvents(el, id) {
 }
 
 function selectBgImage(id) {
+  scheduleOrganization();
   selectedBgImageId = id;
   selectedBgImageIds.clear();
   if (id) selectedBgImageIds.add(id);
@@ -3038,6 +3015,7 @@ document.addEventListener('mousemove', e => {
     const dx = (e.clientX - bgImgDragStartX) / viewScale;
     const dy = (e.clientY - bgImgDragStartY) / viewScale;
     // Move ALL selected images together
+    scheduleOrganization();
     const idsToMove = Object.keys(bgImgDragOrigins).length > 0
       ? Object.keys(bgImgDragOrigins)
       : [selectedBgImageId];
@@ -3121,6 +3099,7 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('mouseup', e => {
   if (bgImgDragging) {
     bgImgDragging = false;
+    scheduleOrganization();
     if (_imgDragMoved) commitPendingUndo(); else discardPendingUndo();
     _imgDragMoved = false;
   }
@@ -3241,6 +3220,7 @@ document.getElementById('ip-duplicate').onclick = () => {
     const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
     // Copy ALL attributes from original, override id/position/zIndex
     const newImg = { ...orig, id: newId, x: orig.x + 20, y: orig.y + 20, zIndex: maxZ + 1, locked: false };
+    delete newImg.group;
     bgImages.push(newImg);
     renderBgImage(newId);
     newIds.push(newId);
@@ -3600,7 +3580,7 @@ function updateStatus() {
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
-  document.getElementById('st-sel').textContent = selectedNodeIds.size;
+  document.getElementById('st-sel').textContent = selection().length;
 }
 
 // ═══════════════════════════════════════════════
@@ -3728,8 +3708,8 @@ function searchNodes() {
       selectNode(n.id);
       const el = document.getElementById(n.id);
       viewScale = Math.max(1, viewScale);
-      viewX = canvasWrap.clientWidth / 2 - (n.x + el.offsetWidth / 2) * viewScale;
-      viewY = canvasWrap.clientHeight / 2 - (n.y + el.offsetHeight / 2) * viewScale;
+      viewX = canvasWrap.clientWidth / 2 - (n.x + itemRect(n).w / 2) * viewScale;
+      viewY = canvasWrap.clientHeight / 2 - (n.y + itemRect(n).h / 2) * viewScale;
       applyTransform();
     };
     matches.append(item);
@@ -4293,11 +4273,8 @@ function addBranch() {
   hideCtxMenu();
   const parent = nodes[[...selectedNodeIds][0]];
   if (!parent) return;
-  const boxes = Object.values(nodes).map(n => {
-    const el = document.getElementById(n.id);
-    return {x:n.x,y:n.y,w:el.offsetWidth,h:el.offsetHeight};
-  });
-  const x = snap(parent.x + document.getElementById(parent.id).offsetWidth + 160);
+  const boxes = allItems().filter(visibleNode).map(itemRect);
+  const x = snap(parent.x + itemRect(parent).w + 160);
   let y = snap(parent.y);
   for (const box of boxes.sort((a,b) => a.y-b.y)) {
     if (x < box.x+box.w+24 && x+164 > box.x && y < box.y+box.h+24 && y+104 > box.y)

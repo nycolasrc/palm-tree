@@ -331,15 +331,16 @@
   <button class="tb-btn" id="find-node" title="Buscar nós (Ctrl+K)" aria-label="Buscar nós (Ctrl+K)" ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button>
   <button class="tb-btn" id="zen" title="Modo Zen (Z)" aria-label="Modo Zen (Z)" ><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 </nav>
+<div popover="manual" id="ink-edit"><input type="color" title="Cor do traço" aria-label="Cor do traço"><input type="range" min="0.5" max="100" step="0.5" aria-label="Espessura do traço" title="Espessura do traço"></div>
 <aside id="layers-panel" hidden aria-label="Organizar Tree">
-  <header><strong>Camadas</strong><button id="new-layer" title="Nova camada">＋ Nova</button><button id="close-layers" aria-label="Fechar painel">×</button></header>
+  <header><strong>Camadas</strong><button id="new-layer" title="Nova camada" aria-label="Nova camada"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="close-layers" aria-label="Fechar painel">×</button></header>
   <div id="layer-list"></div>
   <small id="selection-count"></small>
   <div class="layer-actions">
-    <button id="make-group" title="Ctrl ou Cmd + G">Agrupar</button>
-    <button id="split-group">Desagrupar</button>
-    <button id="make-frame">＋ Frame</button>
-    <button id="split-frame">Retirar do frame</button>
+    <button id="make-group" title="Agrupar (Ctrl ou Cmd + G)" aria-label="Agrupar (Ctrl ou Cmd + G)"><svg viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M3 16v5h5M16 21h5v-5M7 7h6v6H7zM11 13v4h6v-6h-4"/></svg></button>
+    <button id="split-group" title="Desagrupar (Ctrl ou Cmd + Shift + G)" aria-label="Desagrupar (Ctrl ou Cmd + Shift + G)"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 14h7v7h-7zM14 10l6-6m-5 0h5v5M10 14l-6 6m5 0H4v-5"/></svg></button>
+    <button id="make-frame" title="Criar frame" aria-label="Criar frame"><svg viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 6h18M3 18h18M9 12h6m-3-3v6"/></svg></button>
+    <button id="split-frame" title="Retirar do frame" aria-label="Retirar do frame"><svg viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 6h18M3 18h18M9 12h6"/></svg></button>
   </div>
   <div id="frame-list"></div>
 </aside>
