@@ -392,3 +392,22 @@ test('alinhamento do corpo do nó é contextual e persiste nos dois eixos',async
   await page.mouse.click(120,210)
   await expect(controls).toBeHidden()
 })
+
+test('formas acompanham arrastes curtos com zoom e Shift sem mover o mouse',async({page})=>{
+  await page.evaluate('viewScale=2; snapEnabled=true; applyTransform()')
+  await page.click('#figure-button')
+  await page.click('#figure-menu [data-figure=rect]')
+  await page.mouse.move(215,225)
+  await page.mouse.down()
+  await page.mouse.move(229,233)
+  const preview=page.locator('.figure-preview')
+  const small=(await preview.boundingBox())!
+  expect(small.width).toBeLessThan(19)
+  expect(small.height).toBeLessThan(13)
+  await page.keyboard.down('Shift')
+  expect((await preview.boundingBox())!.height).toBe(small.width)
+  await page.keyboard.up('Shift')
+  expect(await preview.boundingBox()).toEqual(small)
+  await page.mouse.up()
+  expect(await page.locator('.node[data-figure=rect]').boundingBox()).toEqual(small)
+})

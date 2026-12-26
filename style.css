@@ -1087,6 +1087,9 @@ body.zen #zen svg { transform: rotate(45deg); }
   border-radius: 0;
   animation: none;
 }
+.node[data-figure]:not([data-figure="text"]) { min-width: 0; }
+.node[data-figure]:not([data-figure="text"]) .node-body { min-height: 0; }
+.node[data-figure]:not([data-figure="text"]) .node-text:empty[contenteditable="false"] { display: none; }
 .node[data-figure].selected { outline: 1px dashed var(--accent3); }
 .node[data-figure] > svg, .figure-preview svg {
   position: absolute;

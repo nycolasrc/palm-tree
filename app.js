@@ -280,6 +280,15 @@ function decorateFigure(el, n, field) {
   field.addEventListener('input', updateWires);
 }
 
+// Keep the magnetic zone small in screen pixels, even at high zoom.
+function shapeSnap(value) {
+  if (!snapEnabled) return value;
+  const delta = snap(value) - value;
+  const radius = Math.min(4 / viewScale, gridSize / 2);
+  const weight = Math.max(0, Math.min(1, 2 - 2 * Math.abs(delta) / radius));
+  return value + delta * weight;
+}
+
 canvasWrap.addEventListener('mousedown', event => {
   if (!placing || event.button !== 0) return;
   event.preventDefault();
@@ -293,25 +302,23 @@ canvasWrap.addEventListener('mousedown', event => {
   preview.className = 'figure-preview';
   preview.innerHTML = figureSVG(kind === 'text' ? 'rect' : kind);
   transformRoot.append(preview);
-  let box, dragging = false;
-  function move(e) {
-    // A click has no direction. Once dragging, keep the gesture even on return.
+  const text = kind === 'text';
+  const align = text ? snap : shapeSnap;
+  const anchor = {x:align(start.x), y:align(start.y)};
+  let box, dragging = false, last = event;
+  function move(e, proportional = e.shiftKey) {
+    last = e;
     if (!dragging && Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY) >= 5) {
       dragging = true;
       preview.hidden = false;
     }
     const end = dragging ? point(e) : start;
-    let dx = snap(end.x) - snap(start.x), dy = snap(end.y) - snap(start.y);
-    if (e.shiftKey && kind !== 'text') {
-      const side = Math.max(Math.abs(dx), Math.abs(dy));
-      dx = end.x < start.x ? -side : side;
-      dy = end.y < start.y ? -side : side;
-    }
-    const click = !dragging;
-    const w = click ? 160 : Math.max(40, Math.abs(dx));
-    const h = kind === 'text' ? 36 : click ? 100 : Math.max(40, Math.abs(dy));
-    const x = snap(start.x) - (end.x < start.x ? w : 0);
-    const y = snap(start.y) - (end.y < start.y && kind !== 'text' ? h : 0);
+    const minimum = 4 / viewScale;
+    let w = dragging ? Math.max(text ? 40 : minimum, Math.abs(align(end.x)-anchor.x)) : 160;
+    let h = text ? 36 : dragging ? Math.max(minimum, Math.abs(align(end.y)-anchor.y)) : 100;
+    if (proportional && !text && dragging) w = h = Math.max(w,h);
+    const x = anchor.x - (end.x < start.x ? w : 0);
+    const y = anchor.y - (end.y < start.y && !text ? h : 0);
     box = { x, y, w, h };
     Object.assign(preview.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'});
   }
@@ -320,11 +327,16 @@ canvasWrap.addEventListener('mousedown', event => {
     window.removeEventListener('mousemove', move);
     window.removeEventListener('mouseup', finish);
     window.removeEventListener('blur', cancel);
-    window.removeEventListener('keydown', escape);
+    window.removeEventListener('keydown', modifier);
+    window.removeEventListener('keyup', modifier);
     setTool('select');
   }
-  function escape(e) { if (e.key === 'Escape') cancel(); }
+  function modifier(e) {
+    if (e.key === 'Escape') cancel();
+    if (e.key === 'Shift' && dragging && !text) move(last,e.shiftKey);
+  }
   function finish(e) {
+    if (e.button !== 0) return;
     move(e);
     cancel();
     saveUndo();
@@ -342,7 +354,8 @@ canvasWrap.addEventListener('mousedown', event => {
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', finish);
   window.addEventListener('blur', cancel);
-  window.addEventListener('keydown', escape);
+  window.addEventListener('keydown', modifier);
+  window.addEventListener('keyup', modifier);
 }, true);
 
 function exportFigure(ctx, n, el, x, y, width, height, scale) {
@@ -1040,8 +1053,11 @@ document.addEventListener('mousemove', e => {
     const el = document.getElementById(resizeNodeId);
     const west = resizeCorner.includes('w'), north = resizeCorner.includes('n');
     const dw = west ? -dx : dx, dh = north ? -dy : dy;
-    let newW = Math.max(n.figure ? 40 : 100, snap(resizeOrigW + dw));
-    let newH = Math.max(40, resizeOrigH + dh);
+    const shape = n.figure && n.figure !== 'text';
+    const minSize = shape ? 4 / viewScale / (n.factor || 1) : 40;
+    const width = resizeOrigW + dw;
+    let newW = Math.max(n.figure ? minSize : 100, shape ? shapeSnap(width) : snap(width));
+    let newH = Math.max(minSize, resizeOrigH + dh);
 
     if (n.figure === 'text') {
       const initial = resizeOrigFontSize || defaultText.fontSize;
