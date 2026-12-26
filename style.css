@@ -115,10 +115,10 @@
     min-height: 32px;
     border-color: color-mix(in srgb, var(--text2) 32%, transparent);
   }
-  #toolbar .tb-format, #toolbar .tb-node { gap: 5px; }
+  #context-bar .tb-format, #context-bar .tb-node { gap: 5px; }
   #toolbar .tb-files { margin-left: auto; }
   #toolbar .tb-zoom { border-left: none; }
-  #toolbar .tb-btn.active { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
+  :is(#toolbar,#context-bar) .tb-btn.active { background: color-mix(in srgb, var(--accent) 13%, var(--panel)); }
   #toolbar #library-open::after { left: 0; transform: none; }
   #toolbar #portal-open::after { left: -24px; transform: none; }
   #toolbar .tb-files .tb-btn::after { right: 0; left: auto; transform: none; }
@@ -1033,7 +1033,7 @@ body.zen #dock:hover { opacity: 1; }
   gap: 5px;
 }
 #grid-options label { margin: 8px 4px 0; }
-#motion-mode { color-scheme: dark; background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 5px; padding: 4px; font: inherit; }
+:is(#motion-mode,#context-align) { color-scheme: dark; background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 5px; padding: 4px; font: inherit; }
 #grid-size-input { width: 49px; background: var(--bg); color: inherit; border: 1px solid var(--border); padding: 4px; border-radius: 5px; }
 #grid-options [aria-pressed=true], #dock-toggle[aria-expanded=true] { color: #87dcb0; background: #4caf7d22; }
 #dock button.tb-btn { padding: 0; }
@@ -1485,14 +1485,14 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 @media (max-width: 1199px) {
   #toolbar .tb-group { gap: 0; padding-inline: 3px; }
   #toolbar .tb-btn { max-width: 24px; }
-  #toolbar .tb-node, #toolbar .tb-format { gap: 3px; }
-  #toolbar .tb-node > span { display: none; }
-  #toolbar #font-picker-btn { min-width: 84px !important; padding-inline: 5px !important; }
+  #context-bar .tb-node, #context-bar .tb-format { gap: 3px; }
+  #context-bar .tb-node > span { display: none; }
+  #context-bar #font-picker-btn { min-width: 84px !important; padding-inline: 5px !important; }
   #font-picker-label { max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* Ações do editor e caminho entre Trees */
-#toolbar [hidden] { display: none !important; }
+:is(#toolbar,#context-row) [hidden] { display: none !important; }
 .node-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 #more-actions, #tree-trail {
   position: fixed; inset: auto; margin: 0; padding: 6px;
@@ -1566,13 +1566,13 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 .shortcut-rows {display:grid;gap:6px}
 #export-progress {margin:auto;padding:18px 24px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px}
 
-#tool-laser:not(.active) + #laser-color { display:none }
+
 #canvas-wrap.eraser-mode:not(.panning),
 #canvas-wrap.eraser-mode:not(.panning) * {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='18' fill='none' stroke='white' stroke-opacity='.7' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3C/svg%3E") 20 20, default !important;
 }
 
-#toolbar #size-toggle { width:18px; height:26px; margin-left:-4px; padding:0; }
+#context-bar #size-toggle { width:18px; height:26px; margin-left:-4px; padding:0; }
 #size-options {
   position:fixed; inset:auto; margin:0; padding:6px; width:150px;
   max-height:65vh; border:1px solid var(--border); border-radius:8px;
@@ -1586,7 +1586,7 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #size-options button:hover { background:var(--bg3); }
 #size-options button[aria-pressed=true] { color:var(--accent2); background:var(--bg3); }
 
-#toolbar #wire-tools { gap:2px; flex-wrap:wrap; }
+#context-bar #wire-tools { gap:2px; flex-wrap:wrap; }
 #wire-tools svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #wire-tools #wire-all { width:auto; padding:0 6px; gap:5px; font-size:12px; }
 #wire-tools [data-property="route"][value=""], #wire-tools [data-property="dashed"] { margin-left:5px; }
@@ -1766,3 +1766,57 @@ body.zen #precision-panel { display:none }
 #width-menu button:is(:hover,:focus-visible) {background:var(--border2);color:white}
 body:has(#width-menu:popover-open) .wire {transition:none}
 body:has(#width-menu:popover-open) #vector-overlay {visibility:hidden}
+
+/* The floating strip occupies no space in the camera's coordinate system. */
+#context-row {
+  position:absolute;inset:6px 6px auto;z-index:99;pointer-events:none;
+  display:flex;justify-content:center;
+}
+#context-row[data-align=left] {justify-content:flex-start}
+#context-row[data-align=right] {justify-content:flex-end}
+#context-row > * {
+  max-width:100%;min-width:0;width:max-content;border:1px solid var(--border2);
+  background:var(--panel);border-radius:10px;box-shadow:0 5px 18px #0004;
+}
+#context-bar,#laser-bar {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:inherit;
+  padding:4px;row-gap:4px;pointer-events:auto;
+}
+#laser-bar {font-size:12px;color:var(--text2);padding:6px 10px;gap:10px}
+#context-bar > .tb-group {flex:none;min-height:30px;max-width:100%;flex-wrap:wrap}
+#context-bar > .tb-group:not(:has(~ .tb-group:not([hidden]), ~ #img-panel.visible)) {border-right:none}
+#context-bar .tb-btn {width:28px;height:28px}
+#context-bar:not(:has(> .tb-group:not([hidden]), > #img-panel.visible)),
+#context-row:is([data-tool=pencil],[data-tool=laser],[data-tool=eraser]) #context-bar,
+body.zen #context-row {display:none}
+#context-row #pencil-subtoolbar:not(.visible) {display:none}
+#context-row #pencil-subtoolbar.visible {justify-content:inherit;flex-wrap:wrap;row-gap:4px;height:auto;padding:6px 9px;overflow:visible}
+#context-row #marker-options {max-width:100%;flex-wrap:wrap}
+#context-row #img-panel {
+  position:static;flex-direction:row;align-items:center;flex-wrap:wrap;
+  width:auto;max-width:100%;max-height:none;border:0;padding:0 5px;gap:5px;
+  box-shadow:none;overflow:visible;animation:none;transition:none;
+}
+#context-row #img-panel:not(.visible) {display:none}
+#context-row #img-panel .ip-section-title,#img-panel > div:first-child span {display:none}
+#img-panel > div:first-child {order:10}
+#img-panel-close {cursor:pointer;padding:4px}
+#img-panel .ip-row {gap:4px}
+#img-panel .ip-slider {width:72px;flex:none}
+#img-panel .ip-layer-row {display:flex;gap:3px}
+#img-panel :is(.ip-btn,.ip-layer-btn) {width:27px;height:27px;font-size:0;gap:0;padding:0;justify-content:center}
+#img-panel :is(.ip-btn,.ip-layer-btn) svg {width:15px;height:15px}
+#context-row :is(#context-bar,#laser-bar,#pencil-subtoolbar.visible) {
+  transition:opacity 100ms ease,translate 155ms var(--panel-ease),display 155ms allow-discrete;
+}
+#context-row :is(#context-bar,#laser-bar,#pencil-subtoolbar.visible):not([hidden]) {
+  animation:strip-in 260ms var(--panel-ease);
+}
+@keyframes strip-in {from {opacity:0;translate:0 -10px} to {opacity:1;translate:0 0}}
+html.motion-off #context-row > * {animation:none!important;transition:none!important}
+@media(max-width:680px){
+  #context-bar .tb-group {padding-inline:3px;gap:2px}
+  #context-bar .tb-btn {max-width:26px}
+  #context-row #font-picker-btn {min-width:85px!important}
+  #context-row .tb-btn::after {display:none}
+}

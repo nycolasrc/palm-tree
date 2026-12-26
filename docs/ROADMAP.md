@@ -52,6 +52,8 @@ Entregue. Consulte o [guia de uso](../README.md#criação-e-estudo) e os [testes
 
 A revisão 0.16.1 acrescenta prévia temporária de espessura nas linhas selecionadas. A ponta da seta usa o ângulo de chegada e a borda visível do objeto, aproximada pela sua caixa de seleção. O mesmo cálculo vale para o quadro e as exportações.
 
+A revisão 0.16.2 reúne controles da seleção, lápis e laser numa barra flutuante animada. O alinhamento fica salvo no navegador e não acompanha a Tree exportada. Em telas estreitas os controles podem ocupar mais de uma linha sobre o quadro.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.

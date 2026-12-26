@@ -2,13 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.16.1
+## Estado atual · v0.16.2
+
+Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles aparecem numa barra flutuante abaixo da principal. A barra abre com animação e mantém o quadro no lugar. Para mudar a posição, abra **Mais opções (•••) → Barra flutuante** e escolha **Esquerda**, **Centro** (padrão) ou **Direita**. A preferência vale também para lápis e laser e fica salva neste navegador.
 
 ### Criação e estudo
 
 Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial ou arraste para definir a área. Segure Shift para manter largura e altura iguais.
 
-- **Carta** — Dê dois cliques para escrever. Use **↻ Frente** ou **↻ Verso** no canto para virar a carta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles superiores permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
+- **Carta** — Dê dois cliques para escrever. Use **↻ Frente** ou **↻ Verso** no canto para virar a carta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles da barra flutuante permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
 - **Nota adesiva** — Dê dois cliques para editar o texto. Mude as cores, ligue ou desligue a sombra e use o painel de precisão para girar. **Converter em nó** mantém texto e conexões.
 - **Marca-texto** — Abra pelo menu Formas ou pela ponta larga na barra do lápis. Ajuste a cor, a largura, a opacidade e a ponta redonda ou quadrada. Segure Shift durante o arraste para traçar em linha reta. Os controles são independentes do lápis. Passadas separadas acumulam transparência.
 - **Ícones** — Há 24 desenhos vetoriais originais em quatro categorias, incluídos no próprio editor. Busque por nome, inclusive sem acentos. Ajuste a cor, o tamanho e a espessura. A busca funciona sem rede depois de carregar o editor.
@@ -35,7 +37,7 @@ Linhas livres participam da seleção, duplicação, camadas, histórico, JSON, 
 
 ### Tipografia e estilos
 
-Selecione uma palavra no título ou corpo de um nó, numa forma ou num texto livre. Use a barra superior para trocar a fonte, a cor e o tamanho desse trecho. Sem trecho selecionado, a alteração vale para o elemento inteiro.
+Selecione uma palavra no título ou corpo de um nó, numa forma ou num texto livre. Use a barra flutuante para trocar a fonte, a cor e o tamanho desse trecho. Sem trecho selecionado, a alteração vale para o elemento inteiro.
 
 - **A⁺** abre o painel de tipografia. Ele reúne realce, sobrescrito, subscrito, espaçamento, listas, maiúsculas, minúsculas, links web e limpeza de formatação. Ative **Barra flutuante** para ver os comandos rápidos ao selecionar texto. No texto livre, **Ajuste automático** recupera o dimensionamento pelo conteúdo.
 - **Ctrl+B**, **Ctrl+I**, **Ctrl+U** e **Ctrl+Shift+X** alternam negrito, itálico, sublinhado e tachado. **Ctrl+Shift+7** e **Ctrl+Shift+8** inserem números ou marcadores como texto. Use **Ctrl+clique** para abrir um endereço HTTP ou HTTPS. Edite as combinações em **Mais opções → Atalhos de teclado**.
@@ -146,6 +148,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.16.2 | Barra flutuante animada com alinhamento configurável e troca de seleção ao inserir imagens. |
 | 0.16.1 | Prévia de espessura e correção das pontas de seta no quadro, PNG e PDF. |
 | 0.16.0 | Cartas com duas faces, marca-texto, notas adesivas, 24 ícones locais, formas, polígonos ajustáveis e máscaras de imagem. |
 | 0.15.1 | Destaque dos links e da barra do nó. Novos elementos deixam de herdar URLs. |
@@ -282,7 +285,7 @@ Para editar, dê dois cliques no elemento. Use Esc para terminar a edição. Arr
 
 Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito e escolha **Nó conectado**. O novo nó herda as cores de fundo, borda e barra e recebe uma seta a partir da origem. O editor procura espaço à direita, abaixo dos nós que já ocupam a região. A seleção passa para o novo nó. Repita o atalho para criar uma sequência ou selecione novamente a origem para criar outra ramificação.
 
-**Edição em lote** — Clique em uma conexão e use Shift + clique para incluir ou remover outras. Também pode arrastar uma área que contenha o meio das linhas. Na barra superior, o botão com o contador seleciona apenas as conexões com algum trecho na tela, considerando o zoom e a posição atual do quadro. Escolha o traçado, as setas ou o tracejado. Cada clique altera apenas essa propriedade e mantém os rótulos. Ctrl+Z desfaz a alteração em todo o lote.
+**Edição em lote** — Clique em uma conexão e use Shift + clique para incluir ou remover outras. Também pode arrastar uma área que contenha o meio das linhas. Na barra flutuante, o botão com o contador seleciona apenas as conexões com algum trecho na tela, considerando o zoom e a posição atual do quadro. Escolha o traçado, as setas ou o tracejado. Cada clique altera apenas essa propriedade e mantém os rótulos. Ctrl+Z desfaz a alteração em todo o lote.
 
 Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, escolher linha curva, reta, **ortogonal (90°)** ou com desvio de obstáculos e ativar o tracejado. Para ligar dois elementos por baixo, conecte os dois pontos inferiores e escolha a linha ortogonal. Os cantos acompanham o movimento dos elementos e os pontos escolhidos ficam fixos. A barra flutuante mostra o resultado na hora. Passe o mouse sobre os ícones para ver as dicas. Clique em ✓, pressione Enter no campo ou clique fora para confirmar. Use × ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
 

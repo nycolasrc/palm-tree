@@ -1645,6 +1645,8 @@ function setTool(t) {
   document.getElementById('tool-pencil').classList.toggle('active', t === 'pencil');
   const pencilTB = document.getElementById('pencil-subtoolbar');
   pencilTB.classList.toggle('visible', t === 'pencil');
+  document.getElementById('laser-bar').hidden=t!=='laser';
+  document.getElementById('context-row').dataset.tool=t;
   // Match the drawing buffer to the new layout before the first pointer event.
   if (drawCanvas.height !== canvasWrap.clientHeight || drawCanvas.width !== canvasWrap.clientWidth) {
     resizeDrawCanvas();
@@ -2841,6 +2843,7 @@ function addBgImage(src, x, y, w, h) {
       const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
       bgImages.push({ layer:activeLayer, id, src, x: x || 0, y: y || 0, w: iw, h: ih, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
       renderBgImage(id);
+      clearSelection();
       selectBgImage(id);
       scheduleDraft();
     };
@@ -2852,6 +2855,7 @@ function addBgImage(src, x, y, w, h) {
     const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
     bgImages.push({ layer:activeLayer, id, src, x: x || 0, y: y || 0, w, h, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
     renderBgImage(id);
+    clearSelection();
     selectBgImage(id);
   }
 }
@@ -2992,6 +2996,7 @@ function bindBgImageEvents(el, id) {
       // If this image is NOT already part of the selection, select just it
       // If it IS already selected (part of multi-selection), keep all selected images
       if (!selectedBgImageIds.has(id)) {
+        clearSelection();
         selectBgImage(id);
       } else {
         selectedBgImageId = id; // make it the active one but keep Set intact
@@ -3058,6 +3063,7 @@ function showImgPanelMulti() {
   const lockBtn = document.getElementById('ip-lock');
   lockBtn.innerHTML = `<svg viewBox="0 0 14 14" fill="none"><rect x="3" y="6" width="8" height="7" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M5 6V4a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9.5" r="1" fill="currentColor"/></svg> Trancar`;
   lockBtn.classList.remove('ip-lock-active');
+  lockBtn.title='Trancar';lockBtn.setAttribute('aria-label',lockBtn.title);
 }
 
 function deselectBgImages() {
@@ -3081,6 +3087,8 @@ function showImgPanel(id) {
   document.getElementById('ip-op-val').textContent = img.opacity;
   // Update lock button state
   const lockBtn = document.getElementById('ip-lock');
+  lockBtn.title=img.locked?'Destrancar':'Trancar';
+  lockBtn.setAttribute('aria-label',lockBtn.title);
   if (img.locked) {
     lockBtn.innerHTML = `<svg viewBox="0 0 14 14" fill="none"><rect x="3" y="6" width="8" height="7" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M5 6V4a3 3 0 016 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="9.5" r="1" fill="currentColor"/></svg> Destrancada`;
     lockBtn.classList.add('ip-lock-active');
@@ -3725,20 +3733,12 @@ function updateStatus() {
   const title = document.getElementById('toggle-title').parentElement;
   const showWires=selectedWireIds.size>0 && wires.some(w=>selectedWireIds.has(w.id) && visibleWire(w));
   if (wireTools.hidden !== !showWires || alignmentBox.hidden !== !alignable || format.hidden !== !formatted || nodeGroup.hidden !== !appearance || title.hidden !== !plain) {
-    // A wrapped toolbar must not displace the board under the pointer.
-    const top = canvasWrap.getBoundingClientRect().top;
     wireTools.hidden = !showWires;
     alignmentBox.hidden = !alignable;
     format.hidden = !formatted;
     nodeGroup.hidden = !appearance;
     for (const key of ['node-header-color','node-bar-color','toggle-title'])
       document.getElementById(key).parentElement.hidden = !plain;
-    const shift = top - canvasWrap.getBoundingClientRect().top;
-    if (shift) {
-      viewY += shift;
-      resizeDrawCanvas();
-      applyTransform();
-    }
   }
   drawVectorControls();
   if (showWires) syncWireTools();
@@ -3793,6 +3793,17 @@ gridField.value = gridSize;
 snapButton.classList.toggle('active', snapEnabled);
 const gridMenu = document.getElementById('grid-menu');
 const gridOptions = document.getElementById('grid-options');
+const contextAlign=document.getElementById('context-align');
+const contextRow=document.getElementById('context-row');
+try {
+  const saved=localStorage.getItem('palm.contextAlign');
+  if(['left','center','right'].includes(saved))contextAlign.value=saved;
+} catch { /* Use the centered layout if storage is unavailable. */ }
+contextRow.dataset.align=contextAlign.value;
+contextAlign.onchange=()=>{
+  contextRow.dataset.align=contextAlign.value;
+  try {localStorage.setItem('palm.contextAlign',contextAlign.value)} catch {}
+};
 // An explicit preview link can demonstrate motion even on reduced-motion devices.
 const motionMode = document.getElementById('motion-mode');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
