@@ -1090,18 +1090,27 @@ body.zen #zen svg { transform: rotate(45deg); }
 .node[data-figure] .node-text:empty::before { content: attr(data-ph); }
 
 #link-editor {
-  margin:auto; width:min(320px,95vw); padding:20px; border-radius:14px;
-  background:var(--bg2); color:var(--text); border:1px solid var(--border);
-  box-shadow:0 16px 60px #0007; font:14px Montserrat,sans-serif;
+  position:fixed; inset:auto; margin:0; padding:7px; width:min(288px,100vw - 16px);
+  background:var(--bg2); color:var(--text); border:1px solid #41414f;
+  border-radius:13px; box-shadow:0 8px 28px #0007;
 }
-#link-editor::backdrop {background:#09091177}
-#link-editor form {display:grid;gap:16px}
-#link-editor :is(select,input:not([type=checkbox]),button) {
-  padding:9px; background:var(--bg3); color:inherit; border:1px solid var(--border);
-  border-radius:7px; font:inherit;
+#link-editor :is(.link-row,.link-tools) {display:flex;align-items:center;gap:3px}
+#link-editor .link-row {padding:0 0 6px 6px;border-bottom:1px solid #383844;margin-bottom:6px}
+#link-editor input {
+  flex:1; min-width:0; background:transparent; padding:6px; color:inherit;
+  font:14px Montserrat,sans-serif; border:0; border-radius:5px;
 }
-#link-editor :is(select,input:not([type=checkbox])) {display:block;width:100%;margin-top:6px}
-#link-editor footer {display:flex;justify-content:flex-end;gap:8px}
-#link-editor button {cursor:pointer}
-#link-editor button:last-child {background:var(--accent);color:#101a16;font-weight:bold}
-#link-editor input {accent-color:var(--accent)}
+#link-editor svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#link-editor .link-row>svg {color:var(--text2)}
+#link-editor button {
+  display:grid;place-items:center; height:32px; width:32px; min-width:0;
+  border:0;border-radius:7px;cursor:pointer;background:transparent;color:var(--text);
+}
+#link-editor button:hover {background:#ffffff13;color:white}
+#link-editor button[aria-pressed=true] {background:#4caf7d30;color:#79e1ad}
+#link-editor #link-apply {background:var(--accent);color:#10251c}
+#link-editor #link-apply:hover {background:#74d7a4}
+#link-editor #link-cancel:hover {color:#ff9696}
+#link-editor :focus-visible {outline:1px solid var(--accent)}
+#link-editor .link-tools {justify-content:space-between}
+#link-editor .link-tools span {width:1px;height:20px;background:#474754}

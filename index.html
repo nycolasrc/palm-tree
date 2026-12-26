@@ -344,19 +344,15 @@
 </div>
 
 <!-- CONTEXT MENU -->
-<dialog id="link-editor">
-  <form>
-    <strong>Conexão</strong>
-    <label>Rótulo<input name="caption" maxlength="40" placeholder="Ex. depende de" autofocus></label>
-    <label>Direção<select name="direction">
-      <option value="">Sem setas</option><option value="end">→ Para o destino</option>
-      <option value="start">← Para a origem</option><option value="both">↔ Nos dois sentidos</option>
-    </select></label>
-    <label>Traçado<select name="route"><option value="">Curva</option><option value="line">Reta</option></select></label>
-    <label><input type="checkbox" name="dashed"> Linha tracejada</label>
-    <footer><button type="button">Cancelar</button><button>Aplicar</button></footer>
-  </form>
-</dialog>
+<div id="link-editor" popover role="dialog" aria-label="Editar conexão">
+  <div class="link-row">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16m-4 0h8"/></svg>
+    <input name="caption" maxlength="40" placeholder="Rótulo" aria-label="Rótulo da conexão">
+    <button id="link-cancel" title="Cancelar (Esc)" aria-label="Cancelar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+    <button id="link-apply" title="Aplicar (Enter)" aria-label="Aplicar"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button>
+  </div>
+  <div class="link-tools"></div>
+</div>
 <div id="ctx-menu">
   <div class="ctx-item" id="ctx-child">＋ Nó conectado</div>
   <div class="ctx-item" id="ctx-link">Editar conexão</div>

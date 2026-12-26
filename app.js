@@ -767,9 +767,11 @@ function cubicPath(x1, y1, x2, y2, s1, s2) {
   return `M${x1},${y1} C${cx1},${cy1} ${cx2},${cy2} ${x2},${y2}`;
 }
 
+let linkPreview = null;
 function renderWires() {
   wiresGroup.innerHTML = '';
   wires.forEach(w => {
+    if (linkPreview?.id === w.id) w = linkPreview;
     const p1 = getPortPos(w.from, w.fromSide);
     const p2 = getPortPos(w.to,   w.toSide);
     if (!p1 || !p2) return;
@@ -797,7 +799,7 @@ function renderWires() {
 
     hitPath.addEventListener('mousedown', e => { if (e.button !== 0) return; selectWire(e); });
     path.addEventListener('mousedown', e => { if (e.button !== 0) return; selectWire(e); });
-    const edit = e => { e.stopPropagation(); editLink(w); };
+    const edit = e => { e.stopPropagation(); editLink(w, e.clientX, e.clientY); };
     path.addEventListener('dblclick', edit);
     hitPath.addEventListener('dblclick', edit);
     hitPath.addEventListener('contextmenu', e => {
@@ -4080,30 +4082,87 @@ restoreDraft();
 
 // v0.5 — conexões e ramificações
 const linkDialog = document.getElementById('link-editor');
-linkDialog.onkeydown = e => e.stopPropagation();
-linkDialog.querySelector('button').onclick = () => linkDialog.close();
+const caption = linkDialog.querySelector('input');
+const linkTools = linkDialog.querySelector('.link-tools');
+const lineIcon = 'M3 12h18';
+const leftIcon = 'M9 6l-6 6 6 6';
+const rightIcon = 'M15 6l6 6-6 6';
+const linkOptions = [
+  ['direction', '', 'Sem setas', lineIcon],
+  ['direction', 'start', 'Seta para a origem', lineIcon + leftIcon],
+  ['direction', 'end', 'Seta para o destino', lineIcon + rightIcon],
+  ['direction', 'both', 'Setas nos dois sentidos', lineIcon + leftIcon + rightIcon],
+  ['route', '', 'Linha curva', 'M3 19C3 4 21 20 21 5'],
+  ['route', 'line', 'Linha reta', 'M4 20L20 4'],
+  ['dashed', true, 'Alternar linha tracejada', 'M2 12h4m4 0h4m4 0h4']
+];
+function previewLink() {
+  linkPreview.label = caption.value.trim();
+  linkTools.querySelectorAll('button').forEach((button,i) => {
+    const [key,value] = linkOptions[i];
+    button.setAttribute('aria-pressed', (linkPreview[key] || '') === value);
+  });
+  renderWires();
+}
+linkOptions.forEach(([key,value,title,d], i) => {
+  if (i && key !== linkOptions[i-1][0]) linkTools.append(document.createElement('span'));
+  const button = document.createElement('button');
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+  button.onclick = () => {
+    linkPreview[key] = key === 'dashed' ? !linkPreview[key] : value;
+    previewLink();
+  };
+  linkTools.append(button);
+});
+caption.oninput = previewLink;
+linkDialog.onkeydown = e => {
+  e.stopPropagation();
+  if (e.isComposing) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    cancelLink();
+  } else if (e.key === 'Enter' && e.target === caption) {
+    e.preventDefault();
+    linkDialog.hidePopover();
+  }
+};
+function cancelLink() {
+  linkPreview = null;
+  linkDialog.hidePopover();
+}
+document.getElementById('link-cancel').onclick = cancelLink;
+document.getElementById('link-apply').onclick = () => linkDialog.hidePopover();
+linkDialog.addEventListener('beforetoggle', e => {
+  if (e.newState !== 'closed') return;
+  const wire = wires.find(w => w.id === linkPreview?.id);
+  if (wire && ['label','direction','route','dashed'].some(k => (wire[k] || '') !== (linkPreview[k] || ''))) {
+    saveUndo();
+    Object.assign(wire, linkPreview);
+    scheduleDraft();
+  }
+  linkPreview = null;
+  renderWires();
+});
 
-function editLink(w) {
+function editLink(w, x = ctxMenuPos.x, y = ctxMenuPos.y) {
   hideCtxMenu();
   if (!w) return;
-  const form = linkDialog.querySelector('form');
-  const f = form.elements;
-  f.caption.value = w.label || '';
-  f.direction.value = w.direction || '';
-  f.route.value = w.route || '';
-  f.dashed.checked = !!w.dashed;
-  form.onsubmit = e => {
-    e.preventDefault();
-    saveUndo();
-    Object.assign(w, {label:f.caption.value.trim(), direction:f.direction.value,
-      route:f.route.value, dashed:f.dashed.checked});
-    linkDialog.close();
-    renderWires();
-    scheduleDraft();
-  };
-  linkDialog.showModal();
-  f.caption.select();
+  linkPreview = {...w};
+  caption.value = w.label || '';
+  previewLink();
+  linkDialog.showPopover();
+  const {offsetWidth:width, offsetHeight:height} = linkDialog;
+  const top = y + height + 20 <= innerHeight ? y + 12 : y - height - 12;
+  linkDialog.style.left = Math.max(8, Math.min(x - width/2, innerWidth - width - 8)) + 'px';
+  linkDialog.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
+  caption.focus({preventScroll:true});
+  caption.select();
 }
+window.addEventListener('resize', () => {
+  if (linkDialog.matches(':popover-open')) linkDialog.hidePopover();
+});
 
 // Use the same path geometry for SVG and PNG, including curved links.
 function decorateLink(w, path, ctx) {
