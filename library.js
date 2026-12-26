@@ -950,7 +950,7 @@ function showDestinations(card,point) {
   const inbound = PalmCore.incomingTrees(projects,activeProject.id);
   const available = projects.filter(p=>!p.trash && p.id!==activeProject.id)
     .sort((a,b)=>b.updated-a.updated);
-  libEl('portal-title').textContent = card?.portal ? 'Editar portal' : 'Portais entre Trees';
+  libEl('portal-title').textContent = card?.portal ? 'Editar Link' : 'Links entre Trees';
   portalSearch.value='';
   function link(target) {
     saveUndo();
@@ -987,7 +987,7 @@ function showDestinations(card,point) {
       element(portalList,'small','Apontam para esta Tree');
       for (const p of sources) row('←  '+label(p),()=>travel(p.id),'incoming');
     }
-    element(portalList,'small',card?.portal?'Trocar destino':'Criar portal para');
+    element(portalList,'small',card?.portal?'Trocar destino':'Criar Link para');
     row(name?'＋  Criar “'+name+'” e vincular':'＋  Nova Tree',()=>{
       if (!name) {
         portalSearch.placeholder='Digite o nome da nova Tree';
@@ -1016,7 +1016,7 @@ function showDestinations(card,point) {
 }
 function choosePortal(card,point) {
   hideCtxMenu();
-  if (!activeProject) return alert('Abra uma Tree da biblioteca para usar portais.');
+  if (!activeProject) return alert('Abra uma Tree da biblioteca para usar links.');
   runLibrary(async()=>{
     document.activeElement.blur();
     await readProjects();
@@ -1033,23 +1033,6 @@ libEl('ctx-portal').onclick=e=>{
   const r=canvasWrap.getBoundingClientRect();
   choosePortal(nodes[e.currentTarget.dataset.node],screenToWorld(ctxMenuPos.x-r.left,ctxMenuPos.y-r.top));
 };
-function showShortcuts() {
-  showDetail('Atalhos de teclado');
-  const sections = {
-    'Quadro': [['V','Selecionar'],['H','Mover quadro'],['Setas · Shift acelera','Deslocar'],['F','Centralizar'],['0','Zoom de 100%'],['Z','Modo Zen'],['Ctrl+F ou Ctrl+K','Buscar'],['?','Ver atalhos']],
-    'Criação': [['N','Novo nó no cursor'],['Alt+Enter','Nó conectado'],['T','Texto livre'],['P','Lápis'],['D','Desenhar com o lápis'],['E','Alternar borracha no lápis'],['Shift + canto','Redimensionar texto ou imagem']],
-    'Edição': [['Ctrl+A','Selecionar tudo'],['Ctrl+C / Ctrl+V','Copiar / colar'],['Ctrl+D','Duplicar'],['Ctrl+B','Negrito'],['Ctrl+G','Agrupar'],['Ctrl+Shift+G','Desagrupar'],['Del / Backspace','Excluir'],['Ctrl+Z','Desfazer'],['Ctrl+Shift+Z / Ctrl+Y','Refazer'],['Esc','Sair ou cancelar']]
-  };
-  for (const [section,keys] of Object.entries(sections)) {
-    element(detailBody,'b',section);
-    for (const [key,action] of keys) {
-      const row=element(detailBody,'div',null,'shortcut-row');
-      element(row,'span',action);
-      element(row,'kbd',key);
-    }
-  }
-}
-libEl('shortcuts').onclick=showShortcuts;
 libEl('current-history').onclick=async()=>{
   if (!draftDB) return alert('Histórico indisponível. Salve uma cópia JSON.');
   await libEl('library-open').onclick();

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=0906">
+<link rel="stylesheet" href="style.css?v=0100">
 </head>
 <body>
 
@@ -41,12 +41,12 @@
   <button id="storage-retry">Tentar novamente</button>
 </aside>
 <div id="toolbar" role="group" aria-label="Barra de ferramentas">
-  <div class="tb-group" role="group" aria-label="Biblioteca e portais">
+  <div class="tb-group" role="group" aria-label="Biblioteca e links">
     <button id="library-open" class="tb-btn" data-tip="Biblioteca de Trees" aria-label="Biblioteca de Trees">
       <svg width="21" height="21" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"><path d="M11 28q7-7 5-17M3 14Q8 3 16 11Q23 2 29 13M6 21q1-10 10-10 10 0 10 10M16 11q-1-8-8-7M16 11q1-8 8-7M5 28h16"/></svg>
     </button>
-    <button id="portal-open" class="tb-btn" data-tip="Portais entre Trees" aria-label="Portais entre Trees">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="7" cy="10" rx="5" ry="8"/><path d="M7 10h11m-4-4 4 4-4 4"/></svg>
+    <button id="portal-open" class="tb-btn" data-tip="Links entre Trees" aria-label="Links entre Trees">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-3 3a3 3 0 01-4-4l3-3M8 11l2-2a3 3 0 014 4l-2 2M6 17l5-5M16 8l5-5M15 3h6v6"/></svg>
     </button>
     <button id="portal-back" class="tb-btn" aria-label="Voltar à Tree anterior" hidden>←</button>
     <button class="tb-btn" id="trail-button" popovertarget="tree-trail" aria-label="Caminho entre Trees" data-tip="Caminho entre Trees" hidden>
@@ -71,6 +71,12 @@
     </button>
     <button class="tb-btn" id="tool-pencil" data-tip="Lápis Inteligente (P)" aria-label="Lápis Inteligente (P)">
       <svg viewBox="0 0 16 16" fill="none"><path d="M11.5 2.5l2 2-8 8L3 14l1.5-2.5 8-8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 4.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tb-btn" id="tool-eraser" aria-label="Borracha universal" data-tip="Borracha universal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 13L14 2l8 8-11 11H8l-5-5zM8 8l8 8M9 21h13"/></svg>
+    </button>
+    <button class="tb-btn" id="tool-laser" aria-label="Laser" data-tip="Laser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 18l8-8 3 3-8 8zM14 10l3-3M12 3v3M18 12h3M19 5l2-2"/><circle cx="17" cy="7" r="1.4" fill="currentColor"/></svg>
     </button>
     <button class="tb-btn" id="btn-insert-image" data-tip="Inserir Imagem de Fundo" style="width:32px;height:32px" aria-label="Inserir Imagem de Fundo">
       <svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="3" width="13" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><circle cx="5.5" cy="6.5" r="1.2" fill="currentColor" opacity="0.7"/><path d="M1.5 11l3.5-3.5 2.5 2.5 2-2 4 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -178,7 +184,15 @@
     <div id="more-actions" popover aria-label="Mais opções">
       <button id="btn-load">Importar JSON</button>
       <button id="btn-export-png">Exportar PNG</button>
+      <button id="btn-export-pdf">Exportar PDF</button>
       <hr>
+      <label>Animações
+    <select id="motion-mode" aria-label="Animações">
+      <option value="auto">Sistema</option>
+      <option value="on">Ligadas</option>
+      <option value="off">Desligadas</option>
+    </select>
+  </label>
       <button id="current-history">Histórico de versões</button>
       <button id="shortcuts">Atalhos de teclado <kbd>?</kbd></button>
     </div>
@@ -277,6 +291,7 @@
   <input type="file" id="file-input" accept=".json" style="display:none">
   <!-- CANVAS -->
   <div id="canvas-wrap">
+    <canvas id="tool-trail" hidden></canvas>
     <canvas id="grid-canvas"></canvas>
 
     <!-- Transform root: nodes + wires -->
@@ -314,13 +329,7 @@
     <button class="tb-btn" id="grid-none" title="Sem grade" aria-label="Sem grade" data-mode="none"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></button>
   </div>
   <label>Espaçamento <input type="number" id="grid-size-input" value="20" min="10" max="80"></label>
-  <label>Animações
-    <select id="motion-mode" aria-label="Animações">
-      <option value="auto">Sistema</option>
-      <option value="on">Ligadas</option>
-      <option value="off">Desligadas</option>
-    </select>
-  </label>
+
 </div>
 <!-- STATUS BAR -->
 <nav id="dock" aria-label="Tree e navegação">
@@ -343,7 +352,7 @@
   <div id="frame-list"></div>
 </aside>
 <dialog id="portals" aria-labelledby="portal-title">
-  <header><strong id="portal-title">Portais</strong><button id="portal-close" aria-label="Fechar portais">×</button></header>
+  <header><strong id="portal-title">Links</strong><button id="portal-close" aria-label="Fechar links">×</button></header>
   <input id="portal-search" type="search" maxlength="100" autocomplete="off" placeholder="Buscar ou nomear uma nova Tree" aria-label="Buscar ou nomear uma nova Tree">
   <div id="portal-list"></div>
 </dialog>
@@ -371,7 +380,7 @@
   <div class="link-tools"></div>
 </div>
 <div id="ctx-menu">
-  <div class="ctx-item" id="ctx-portal">↗ Criar portal</div>
+  <div class="ctx-item" id="ctx-portal">↗ Criar Link</div>
   <div class="ctx-item" id="ctx-child">＋ Nó conectado</div>
   <div class="ctx-item" id="ctx-link">Editar conexão</div>
   <div class="ctx-item" id="ctx-add"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Adicionar Nó</div>
@@ -432,8 +441,10 @@
 </dialog>
 <dialog id="lib-detail"><form method="dialog"><header><strong></strong><button type="button" aria-label="Fechar">×</button></header><div></div></form></dialog>
 <script src="core.js?v=080"></script>
-<script src="organize.js?v=0905"></script>
-<script src="app.js?v=0905"></script>
-<script src="library.js?v=0905"></script>
+<script src="organize.js?v=0100"></script>
+<script src="app.js?v=0100"></script>
+<script src="library.js?v=0100"></script>
+<script src="editor-tools.js?v=0100"></script>
+<script src="export.js?v=0100"></script>
 </body>
 </html>

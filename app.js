@@ -102,8 +102,9 @@ function paintGrid(ctx, W, H, step, ox, oy) {
   while (step < 6) step *= 2;
   ctx.fillStyle = '#343440';
   if (pattern.value === 'dots') {
+    ctx.fillStyle = '#484957';
     for (let x = ox; x < W; x += step)
-      for (let y = oy; y < H; y += step) ctx.fillRect(x - .5, y - .5, 1.5, 1.5);
+      for (let y = oy; y < H; y += step) ctx.fillRect(x - 1, y - 1, 2, 2);
     return;
   }
   for (let y = oy; y < H; y += step) ctx.fillRect(0, Math.floor(y), W, 1);
@@ -254,6 +255,18 @@ figureMenu.addEventListener('toggle', () => {
   figureMenu.style.left = Math.max(4, Math.min(rect.left, innerWidth - 180)) + 'px';
   figureMenu.style.top = rect.bottom + 5 + 'px';
 });
+const measureTextContext = document.createElement('canvas').getContext('2d');
+function fitFreeText(el,n) {
+  const field = el.querySelector('.node-text');
+  const style = getComputedStyle(field);
+  measureTextContext.font = style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+  const lines = (n.text || '').split('\n');
+  const width = lines.reduce((w,line)=>Math.max(w,measureTextContext.measureText(line).width), 0);
+  n.w = Math.ceil(width)+15;
+  n.h = Math.ceil(lines.length * parseFloat(style.lineHeight));
+  el.style.width = n.w+'px';
+  el.style.minHeight = n.h+'px';
+}
 function editFigure(el) {
   const field = el.querySelector('.node-text');
   field.contentEditable = 'plaintext-only';
@@ -267,7 +280,7 @@ function editFigure(el) {
 function decorateFigure(el, n, field) {
   el.dataset.figure = n.figure;
   field.contentEditable = 'false';
-  field.dataset.ph = n.figure === 'text' ? 'Digite aqui…' : '';
+  field.dataset.ph = n.figure === 'text' && !n.autoWidth ? 'Digite aqui…' : '';
   if (n.figure !== 'text') {
     el.insertAdjacentHTML('afterbegin', figureSVG(n.figure));
     const svg = el.firstElementChild;
@@ -280,7 +293,12 @@ function decorateFigure(el, n, field) {
   field.onkeydown = e => {
     if (e.key === 'Escape') field.blur();
   };
-  field.onblur = () => { field.contentEditable = 'false'; };
+  field.onblur = () => {
+    field.contentEditable = 'false';
+    el.classList.remove('typing');
+    if (n.autoWidth) fitFreeText(el,n);
+  };
+  if (n.autoWidth) field.addEventListener('focus',()=>el.classList.add('typing'));
   field.addEventListener('input', updateWires);
 }
 
@@ -349,6 +367,7 @@ canvasWrap.addEventListener('mousedown', event => {
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
       color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor:visibleFontColor(),
       fontSize: kind === 'text' ? 20 : 14, bold:fontBold };
+    if (text && !dragging) nodes[id].autoWidth = true;
     renderNode(id);
     selectNode(id);
     if (kind === 'text') editFigure(document.getElementById(id));
@@ -454,6 +473,7 @@ function renderNode(id) {
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
   textEl.textContent = n.text ?? '';
+  if (n.figure==='text' && n.autoWidth) fitFreeText(el,n);
   if (!n.figure) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
   for (const field of [titleEl, textEl].filter(Boolean)) {
@@ -472,7 +492,10 @@ function renderNode(id) {
     titleEl.addEventListener('input', () => { n.title = titleEl.textContent; });
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
-  textEl.addEventListener('input', () => { n.text = textEl.innerText; });
+  textEl.addEventListener('input', () => {
+    n.text = textEl.innerText;
+    if (n.figure==='text' && n.autoWidth) { fitFreeText(el,n); updateWires(); }
+  });
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   // Bind ports
@@ -596,7 +619,14 @@ function pasteClipboard(duplicate = false) {
   if (!clipboard) return;
   saveUndo();
 
-  const OFFSET = 30;
+  let offsetX = 30, offsetY = 30;
+  if (!duplicate && clipboard.images?.length && boardPointer) {
+    const r = canvasWrap.getBoundingClientRect();
+    const point = screenToWorld(boardPointer.x-r.left,boardPointer.y-r.top);
+    const images = clipboard.images;
+    offsetX = point.x - (Math.min(...images.map(i=>i.x))+Math.max(...images.map(i=>i.x+i.w)))/2;
+    offsetY = point.y - (Math.min(...images.map(i=>i.y))+Math.max(...images.map(i=>i.y+i.h)))/2;
+  }
   const newIds = [];
   const idMap  = {}; // old id → new id
 
@@ -605,11 +635,11 @@ function pasteClipboard(duplicate = false) {
   clipboard.nodes.forEach(n => {
     let nid;
     if (n.type === 'junction') {
-      nid = createJunctionNode(n.x + OFFSET, n.y + OFFSET, true);
+      nid = createJunctionNode(n.x + offsetX, n.y + offsetY, true);
     } else {
       nid = 'n' + nodeIdCounter++;
       nodes[nid] = { ...structuredClone(n), id:nid, layer:activeLayer,
-        x:n.x + OFFSET, y:n.y + OFFSET,
+        x:n.x + offsetX, y:n.y + offsetY,
         title:duplicate && !n.figure ? n.title + ' (cópia)' : n.title };
       renderNode(nid);
     }
@@ -628,7 +658,7 @@ function pasteClipboard(duplicate = false) {
   clipboard.strokes.forEach(s => {
     const copy = JSON.parse(JSON.stringify(s));
     copy.points = copy.points.map(p =>
-      Array.isArray(p) ? [p[0] + OFFSET, p[1] + OFFSET, p[2]] : { x: p.x + OFFSET, y: p.y + OFFSET }
+      Array.isArray(p) ? [p[0] + offsetX, p[1] + offsetY, p[2]] : { x: p.x + offsetX, y: p.y + offsetY }
     );
     copy.layer = activeLayer;
     copyMembership(s,copy,copies);
@@ -641,7 +671,7 @@ function pasteClipboard(duplicate = false) {
   imagesToPaste.forEach(ci => {
     const newImgId = 'img' + (bgImageCounter++);
     const maxZ = bgImages.length > 0 ? Math.max(...bgImages.map(i => i.zIndex)) : 0;
-    bgImages.push({ ...JSON.parse(JSON.stringify(ci)), id: newImgId, x: ci.x + OFFSET, y: ci.y + OFFSET, zIndex: maxZ + 1, locked: false });
+    bgImages.push({ ...JSON.parse(JSON.stringify(ci)), id: newImgId, x: ci.x + offsetX, y: ci.y + offsetY, zIndex: maxZ + 1, locked: false });
     bgImages.at(-1).layer = activeLayer;
     copyMembership(ci,bgImages.at(-1),copies);
     renderBgImage(newImgId);
@@ -676,7 +706,8 @@ function pasteClipboard(duplicate = false) {
   updateStatus();
 }
 
-function deleteSelected() {
+function deleteSelected() { removeSelection(new Set()); }
+function removeSelection(frames) {
   const hasNodes = selectedNodeIds.size > 0;
   const hasWires = selectedWireIds.size > 0;
   const hasStrokes = selectedStrokeIds.size > 0;
@@ -684,10 +715,17 @@ function deleteSelected() {
     const img = bgImages.find(i => i.id === id);
     return img && !img.locked;
   });
-  if (!hasNodes && !hasWires && !hasStrokes && !imagesToDelete.length) return;
-  if (selectedNodeIds.size + selectedWireIds.size + selectedStrokeIds.size + imagesToDelete.length > 1)
+  if (!hasNodes && !hasWires && !hasStrokes && !imagesToDelete.length && !frames.size) return;
+  if (selectedNodeIds.size + selectedWireIds.size + selectedStrokeIds.size + imagesToDelete.length + frames.size > 1)
     protectTree('Exclusão em lote');
   saveUndo();
+  if (frames.size) {
+    for (const item of allItems()) if (frames.has(item.frame)) {
+      delete item.frame;
+      delete item.frameName;
+    }
+    syncFrames();
+  }
   // Delete nodes
   selectedNodeIds.forEach(id => {
     wires = wires.filter(w => w.from !== id && w.to !== id);
@@ -789,6 +827,7 @@ function renderWires() {
     if (w.route === 'line') path.setAttribute('d', 'M'+p1.x+','+p1.y+' L'+p2.x+','+p2.y);
     if (w.dashed) path.setAttribute('stroke-dasharray','7 5');
     hitPath.setAttribute('d', path.getAttribute('d'));
+    hitPath.dataset.wireId = w.id;
     hitPath.setAttribute('fill', 'none');
     hitPath.setAttribute('stroke', 'transparent');
     hitPath.setAttribute('stroke-width', '12');
@@ -1057,6 +1096,7 @@ document.addEventListener('mousemove', e => {
     const el = document.getElementById(resizeNodeId);
     const west = resizeCorner.includes('w'), north = resizeCorner.includes('n');
     const dw = west ? -dx : dx, dh = north ? -dy : dy;
+    if (n.autoWidth) delete n.autoWidth;
     const shape = n.figure && n.figure !== 'text';
     const minSize = shape ? 4 / viewScale / (n.factor || 1) : 40;
     const width = resizeOrigW + dw;
@@ -1446,83 +1486,20 @@ function stopKeyboardPan() {
   heldArrows.clear();
   scheduleDraft();
 }
-document.addEventListener('keyup', e => {
-  fastPan = e.shiftKey;
-  if (heldArrows.delete(e.key) && !heldArrows.size) stopKeyboardPan();
-}, true);
 for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
   window.addEventListener(type, () => {
     if (heldArrows.size) stopKeyboardPan();
   }, true);
 }
-document.addEventListener('keydown', e => {
-  if (finder.open) return;
-  if ((e.ctrlKey || e.metaKey) && ['k','f'].includes(e.key.toLowerCase())) {
-    e.preventDefault();
-    document.getElementById('find-node').click();
-    return;
-  }
-  if (e.target.isContentEditable || e.target.matches('input,textarea,select')) return;
-  if (e.altKey && e.key === 'Enter' && selectedNodeIds.size === 1) { e.preventDefault(); if (!e.repeat) addBranch(); return; }
-  fastPan = e.shiftKey;
-  if (panDirections.has(e.key)) {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || cropImageId ||
-        isDragging || isResizing || pencilIsDrawing || document.querySelector(':popover-open')) return;
-    e.preventDefault();
-    if (e.repeat || heldArrows.has(e.key)) return;
-    heldArrows.add(e.key);
-    if (heldArrows.size === 1) {
-      panTime = performance.now();
-      advancePan(1 / 60); // A short tap also moves the view.
-      panFrame = requestAnimationFrame(animatePan);
-    }
-    return;
-  }
-  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (e.key === '0') zoomLabel.click();
-    if ((e.key.toLowerCase() === 'z' && !e.repeat) ||
-        (e.key === 'Escape' && document.body.classList.contains('zen'))) toggleZen();
-  }
-  const key = e.key.toLowerCase();
-  if (key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    e.preventDefault(); showShortcuts(); return;
-  }
-  if (!e.ctrlKey && !e.metaKey && !e.altKey && !cropImageId) {
-    if (key === 'escape' && placing) setTool('select');
-    const kind = Object.keys(figures).find(k => figures[k][2] === key.toUpperCase());
-    if (kind) { armFigure(kind); return; }
-  }
-  if (key === 'delete' || key === 'backspace') deleteSelected();
-  if (e.ctrlKey && key === 'd') { e.preventDefault(); duplicateSelected(); }
-  if (e.ctrlKey && key === 'b') { e.preventDefault(); document.getElementById('btn-bold').click(); }
-  if ((e.ctrlKey || e.metaKey) && key === 'z') {
-    e.preventDefault();
-    e.shiftKey ? redo() : undo();
-  }
-  if (e.ctrlKey && key === 'y') {
-    e.preventDefault();
-    redo();
-  }
-  // E key toggles eraser when pencil tool is active
-  if (currentTool === 'pencil' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
-    if (key === 'd') setPencilSubTool('draw');
-    if (key === 'e') setPencilSubTool(pencilSubTool === 'erase' ? 'draw' : 'erase');
-  }
-  if (e.ctrlKey && key === 'a') { e.preventDefault(); selectMembers(allItems()); }
-  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (key === 'n' && !e.repeat) addNearby();
-    if (key === 'f') fitView();
-  }
-  if (key === 'v' && !e.ctrlKey && !e.metaKey) setTool('select');
-  if (key === 'h' && !e.ctrlKey && !e.metaKey) setTool('pan');
-  if (key === 'p' && !e.ctrlKey && !e.metaKey) setTool('pencil');
 
-});
-
-// ═══════════════════════════════════════════════
 //  TOOLBAR BUTTONS
 // ═══════════════════════════════════════════════
 function setTool(t) {
+  window.cancelBoardGesture?.();
+  for (const name of ['eraser','laser']) {
+    document.getElementById('tool-'+name).classList.toggle('active', t===name);
+    canvasWrap.classList.toggle(name+'-mode',t===name);
+  }
   placing = null;
   figureButton.classList.remove('active');
   textButton.classList.remove('active');
@@ -1991,21 +1968,12 @@ document.getElementById('btn-load').onclick = loadJSON;
 
 
 
-function exportPNG() {
-  const bounds = treeBounds();
-  if (!bounds) return alert('A Tree está vazia.');
-  const { minX, minY, maxX, maxY } = bounds;
+// Draw a viewport of the Tree at export resolution, independent of screen zoom.
+function renderExportTile(canvas,minX,minY,scale) {
   const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id])).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
-  const pad = 60;
-  const bw = maxX - minX + pad * 2;
-  const bh = maxY - minY + pad * 2;
-  const scale = Math.min(2, 8192 / bw, 8192 / bh, Math.sqrt(32000000 / (bw * bh)));
-  if (!Number.isFinite(scale) || scale < 0.1) return alert('Tree muito extensa para PNG. Aproxime os elementos.');
-
-  const canvas = document.createElement('canvas');
-  canvas.width  = bw * scale;
-  canvas.height = bh * scale;
-  const ctx = canvas.getContext('2d');
+  const pad = 0;
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
+  if (!ctx) throw new Error('Memória insuficiente para renderizar a Tree.');
 
   // Background
   ctx.fillStyle = '#1c1c22';
@@ -2022,7 +1990,7 @@ function exportPNG() {
     const sortedBgImgs = bgImages.filter(n => n.layer === layer.id).sort((a, b) => a.zIndex - b.zIndex);
     for (const img of sortedBgImgs) {
       const tmpImg = document.getElementById(img.id)?.querySelector('img');
-      if (!tmpImg?.naturalWidth) return alert('Aguarde o carregamento das imagens antes de exportar.');
+      if (!tmpImg?.naturalWidth) throw new Error('Aguarde o carregamento das imagens antes de exportar.');
       ctx.save();
       const ix = (img.x - minX + pad) * scale;
       const iy = (img.y - minY + pad) * scale;
@@ -2191,14 +2159,7 @@ function exportPNG() {
     for (const stroke of pencilDrawings) if (stroke.layer === layer.id) renderStroke(ctx, stroke, project, scale);
   }
 
-  // Download
-  const a = document.createElement('a');
-  a.download = treeName + '.png';
-  a.href = canvas.toDataURL('image/png');
-  a.click();
 }
-document.getElementById('btn-export-png').onclick = exportPNG;
-
 
 // ═══════════════════════════════════════════════
 //  PENCIL TOOL — SOFT SMART LINES
@@ -2309,6 +2270,7 @@ function redrawAllStrokes() {
 }
 
 // ─── Pencil state ───
+let inkFrame = 0;
 let pencilStyle = 'gel';
 let _pfLastX = 0, _pfLastY = 0, _pfLastTime = 0;
 
@@ -2340,7 +2302,13 @@ function pencilMove(e) {
   const pressure = Math.max(0.05, Math.min(1.0, 1 - speed * 2.5));
   _pfLastX = wx; _pfLastY = wy; _pfLastTime = now;
   pencilCurrentStroke.points.push([wx, wy, pressure]);
-  redrawAllStrokes();
+  if (!inkFrame) inkFrame = requestAnimationFrame(()=>{
+    inkFrame = 0;
+    if (!pencilIsDrawing || !pencilCurrentStroke) return;
+    drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height);
+    renderStroke(drawCtx,pencilCurrentStroke);
+    drawStrokeSelectionHighlight();
+  });
 }
 
 // ─── Pencil end: commit ───
@@ -3715,6 +3683,7 @@ savedState = _snapshotNow();
     recentColors.unshift(color);
     if (recentColors.length > MAX_RECENTS) recentColors = recentColors.slice(0, MAX_RECENTS);
     renderRecents();
+    if (currentTarget && popup.classList.contains('cp-visible')) positionPopup(currentTarget);
   }
 
   function drawGradient() {
@@ -3821,8 +3790,8 @@ savedState = _snapshotNow();
 
   function updateGrad(e) {
     const r = canvas.getBoundingClientRect();
-    sat = Math.max(0, Math.min(1, (e.clientX - r.left) / W));
-    val = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / H));
+    sat = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    val = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
     drawGradient();
     applyColor();
   }
@@ -3830,7 +3799,7 @@ savedState = _snapshotNow();
   hueWrap.addEventListener('mousedown', e => { draggingHue = true; updateHue(e); });
   function updateHue(e) {
     const r = hueWrap.getBoundingClientRect();
-    hue = Math.max(0, Math.min(360, ((e.clientX - r.left) / 200) * 360));
+    hue = Math.max(0, Math.min(360, ((e.clientX - r.left) / r.width) * 360));
     drawGradient();
     drawHueThumb();
     applyColor();
@@ -3893,15 +3862,18 @@ savedState = _snapshotNow();
   }
 
   function positionPopup(el) {
+    popup.style.zoom = 1;
+    const ratio = Math.min(1,(innerHeight-16)/popup.offsetHeight,(innerWidth-16)/popup.offsetWidth);
+    popup.style.zoom = ratio;
     const r = el.getBoundingClientRect();
-    const pw = 228, ph = popup.offsetHeight || 360;
+    const {width:pw,height:ph} = popup.getBoundingClientRect();
     let x = r.left, y = r.bottom + 6;
     if (x + pw > window.innerWidth  - 8) x = window.innerWidth  - pw - 8;
     if (y + ph > window.innerHeight - 8) y = r.top - ph - 6;
     if (x < 8) x = 8;
     if (y < 8) y = 8;
-    popup.style.left = x + 'px';
-    popup.style.top  = y + 'px';
+    popup.style.left = x/ratio + 'px';
+    popup.style.top = y/ratio + 'px';
   }
 
   // Attach click to all swatches
@@ -4052,6 +4024,7 @@ function decorateLink(w, path, ctx) {
     const el = document.createElementNS(path.namespaceURI, tag);
     for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
     el.style.pointerEvents = 'none';
+    el.dataset.wireId = w.id;
     wiresGroup.appendChild(el);
     return el;
   }
@@ -4094,7 +4067,7 @@ function positionMenu(x,y,card) {
   const action = document.getElementById('ctx-portal');
   action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';
   action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';
-  action.textContent = item?.portal ? '↗ Editar portal' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar portal';
+  action.textContent = item?.portal ? '↗ Editar Link' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar Link';
   const child = document.getElementById('ctx-child');
   if (!item && ctxMenuWireId === null) {
     document.getElementById('ctx-add-junction').after(action, child);

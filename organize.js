@@ -263,12 +263,6 @@ for (const key of ['group','frame']) {
   document.getElementById('make-'+key).onclick = () => membership(key,false);
   document.getElementById('split-'+key).onclick = () => membership(key,true);
 }
-document.addEventListener('keydown',e => {
-  if (e.target.isContentEditable || e.target.matches('input,textarea,select') || e.key.toLowerCase() !== 'g' || !(e.ctrlKey || e.metaKey)) return;
-  e.preventDefault();
-  membership('group',e.shiftKey);
-});
-
 // Ink lives in the same stacking context as cards and pictures. Only allocate
 // a viewport-sized canvas for layers containing visible strokes.
 function drawInkLayers(w,h) {
@@ -290,7 +284,9 @@ function drawInkLayers(w,h) {
       ctx.clearRect(0,0,w,h);
       contexts.set(stroke.layer,ctx);
     }
-    renderStroke(contexts.get(stroke.layer),stroke);
+    const ink = contexts.get(stroke.layer);
+    ink.globalAlpha = window.fadingInk?.has(stroke) ? .18 : 1;
+    renderStroke(ink,stroke);
   }
   for (const el of unused.values()) el.remove();
 }

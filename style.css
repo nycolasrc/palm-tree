@@ -1538,3 +1538,29 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 .transparent-option[aria-pressed="true"] { outline:1px solid var(--accent); outline-offset:1px; }
 #cp-popup { max-height:calc(100vh - 16px); overflow-y:auto; }
 #ink-edit .transparent-option { margin-inline:5px; }
+
+/* Ferramentas e controles compactos */
+#cp-popup { width:230px; max-height:none; overflow:visible; }
+#cp-hex-input { min-width:0; width:0; }
+#cp-eyedropper { flex:none; }
+#font-size { appearance:textfield; color-scheme:dark; }
+#font-size::-webkit-inner-spin-button, #font-size::-webkit-outer-spin-button { appearance:none; margin:0; }
+#btn-delete {color:#ff747b}
+#btn-delete:hover {background:#ff64641a}
+#more-actions label { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; }
+#motion-mode { max-width:108px; }
+.node[data-figure=text] {min-width:0}
+.node[data-figure=text].typing {outline:none;box-shadow:none}
+.node.typing :is(.port,.resize-handle) {visibility:hidden}
+.node.typing .node-text:empty::before {content:none}
+#tool-trail {position:absolute;inset:0;pointer-events:none;z-index:2147483646}
+#canvas-wrap:is(.laser-mode,.eraser-mode):not(.panning),
+#canvas-wrap:is(.laser-mode,.eraser-mode):not(.panning) * { cursor:crosshair !important; }
+#tool-laser.active { color:#ff6868 }
+.erase-preview { opacity:0.18 !important; }
+#lib-detail .shortcut-row button {padding:4px 8px;font-size:12px}
+#lib-detail .shortcut-row button.listening {color:var(--accent);outline:1px solid currentColor}
+#lib-detail .shortcut-row span {flex:1}
+#lib-detail .shortcut-row {gap:4px}
+.shortcut-rows {display:grid;gap:6px}
+#export-progress {margin:auto;padding:18px 24px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px}

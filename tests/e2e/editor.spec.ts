@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import { test, expect } from '@playwright/test'
 
 test.beforeEach(async ({page}) => {
@@ -449,4 +450,72 @@ test('transparência de formas e lápis',async({page})=>{
   await page.mouse.move(300,420,{steps:10})
   await page.mouse.up()
   expect(await page.evaluate('pencilDrawings[0].color')).toBe('transparent')
+})
+
+test('texto livre cresce, borracha permite cancelar e desfazer, laser desaparece',async ({page})=>{
+  await page.click('#text-button')
+  await page.mouse.click(130,250)
+  const text=page.locator('#n2')
+  await page.keyboard.insertText('a')
+  const width=await text.evaluate(el=>el.clientWidth)
+  await page.keyboard.insertText('bcdefghij')
+  expect(await text.evaluate(el=>el.clientWidth)).toBeGreaterThan(width)
+  await page.keyboard.press('Escape')
+  await page.click('#tool-eraser')
+  await page.mouse.move(145,265)
+  await page.mouse.down()
+  await expect(text).toHaveClass(/erase-preview/)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(text).not.toHaveClass(/erase-preview/)
+  await page.mouse.click(145,265)
+  await expect(text).toHaveCount(0)
+  await page.keyboard.press('Control+z')
+  await expect(text).toHaveCount(1)
+  await page.click('#tool-laser')
+  await page.mouse.click(145,265)
+  await expect(page.locator('#tool-trail')).toBeVisible()
+  await expect(page.locator('#tool-trail')).toBeHidden()
+  await expect(text).toHaveCount(1)
+})
+
+test('atalhos personalizados, desativados e restaurados',async ({page})=>{
+  for(const [action,key,total] of [['editar','b',2],['Sem atalhos','b',2],['Restaurar padrão','n',3]] as const){
+    await page.click('#more-button')
+    await page.click('#shortcuts')
+    if(action==='editar'){
+      await page.click('[aria-label="Novo nó · N"]')
+      await page.keyboard.press('b')
+    }else await page.getByText(action,{exact:true}).click()
+    await page.keyboard.press('Escape')
+    await page.mouse.click(action==='editar'?110:900,380)
+    await page.keyboard.press(key)
+    await expect(page.locator('.node')).toHaveCount(total)
+  }
+})
+
+test('imagem interna é colada sob o ponteiro',async ({page})=>{
+  await page.evaluate("addBgImage('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',0,0,160,100)")
+  await page.keyboard.press('Control+c')
+  await page.mouse.move(250,350)
+  await page.keyboard.press('Control+v')
+  await expect(page.locator('.bg-image-el')).toHaveCount(2)
+  const box=(await page.locator('.bg-image-el').last().boundingBox())!
+  expect(box.x+box.width/2).toBeCloseTo(250,0)
+  expect(box.y+box.height/2).toBeCloseTo(350,0)
+})
+
+test('Tree longa gera PNG em alta resolução e PDF paginado',async ({page})=>{
+  await page.evaluate("createNode(6700,50,'Longa','fim')")
+  for(const format of ['png','pdf']){
+    await page.click('#more-button')
+    const pending=page.waitForEvent('download')
+    await page.click('#btn-export-'+format)
+    const data=await readFile(await (await pending).path())
+    if(format==='png') expect(data.readUInt32BE(16)).toBeGreaterThan(12000)
+    else {
+      expect(data.toString('ascii',0,5)).toBe('%PDF-')
+      expect(data.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length).toBeGreaterThan(1)
+    }
+  }
 })

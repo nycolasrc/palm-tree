@@ -2,11 +2,22 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.9
+## Estado atual · v0.10
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — Escolha o primeiro quadradinho da paleta (**Transparente**) para deixar sem cor o fundo, a borda, o cabeçalho, a barra ou o texto de um nó, o preenchimento e contorno de uma forma ou a tinta do lápis. O quadriculado indica transparência. Para voltar a exibir o conteúdo, selecione outra cor. O editor de traços também oferece essa opção. Na biblioteca, a opção transparente remove a etiqueta.
+### Novidades da v0.10
+
+- **Borracha universal (Shift+E)** — Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
+- **Laser (L)** — O rastro desaparece em cerca de dois segundos e fica fora do arquivo. O lápis atualiza a prévia do traço em andamento sem redesenhar todo o histórico a cada movimento.
+- **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço e F enquadram a Tree.
+- **Exportação** — PNG e PDF usam blocos em resolução 2×. Acima de 200 megapixels ou um milhão de pixels em um lado, o app pede autorização para reduzir a resolução. O PDF contém imagens e divide Trees grandes em páginas que podem cortar objetos. Guarde o JSON para edição.
+- **Edição** — Ctrl+C e Ctrl+V colam a imagem selecionada no cursor. Clique com T para o texto livre crescer com o conteúdo ou arraste para definir a largura. O novo ícone de Link com seta preserva os vínculos existentes.
+- **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira é vermelha e os pontos da grade ganharam contraste.
+
+### Controles do quadro
+
+**Cores** — Escolha o primeiro quadradinho da paleta (**Transparente**) para deixar sem cor o fundo, a borda, o cabeçalho, a barra ou o texto de um nó, o preenchimento e contorno de uma forma ou a tinta do lápis. O quadriculado indica transparência. Para voltar a exibir o conteúdo, selecione outra cor. O editor de traços também oferece essa opção. Na biblioteca, a opção transparente remove a etiqueta.
 
 Arraste para desenhar formas pequenas ou estreitas mesmo com zoom. O encaixe é suave perto da grade. Pressione ou solte Shift durante o arraste para alternar as proporções, mesmo com o mouse parado. Um clique simples mantém o tamanho padrão.
 
@@ -16,18 +27,18 @@ Segure o botão do meio do mouse e arraste em qualquer ponto do quadro para nave
 
 Um clique insere a forma no ponto inicial mesmo com uma pequena oscilação do mouse. A prévia aparece ao arrastar e mantém a posição quando a barra de formatação ocupa mais uma linha.
 
-Na v0.9, a barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
+A barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
 
 - **Criar** — Pressione **N** no quadro ou escolha **Adicionar Nó** com o botão direito. O editor procura espaço livre perto do cursor, considerando os nós e formas visíveis. Fora do quadro, usa o centro como referência. O botão **T** insere texto livre.
-- **Editar** — As quebras de linha permanecem ao salvar e ao exportar em PNG. Ao sair do campo, cada sessão de edição pode ser desfeita separadamente. **Ctrl+D** e **Ctrl+C / Ctrl+V** preservam o destino dos portais, as cores e os fios internos da seleção.
+- **Editar** — As quebras de linha permanecem ao salvar e ao exportar em PNG. Ao sair do campo, cada sessão de edição pode ser desfeita separadamente. **Ctrl+D** e **Ctrl+C / Ctrl+V** preservam o destino dos Links, as cores e os fios internos da seleção.
 - **Recuperar** — Abra **••• → Histórico de versões**. Antes de limpar o quadro ou os traços, excluir uma seleção em lote ou restaurar uma versão, o editor captura o estado anterior. A cópia e a alteração são gravadas juntas no histórico local, que comporta até dez versões. Aguarde a confirmação de salvamento. Sem armazenamento local, o editor tenta baixar um JSON antes das limpezas e exclusões em lote. O navegador pode bloquear o download.
-- **Navegar** — Depois de atravessar um portal, use o ícone de caminho ao lado da seta de retorno para escolher uma Tree anterior. O caminho guarda até 50 etapas da navegação atual e é reiniciado ao abrir outra Tree pela biblioteca.
+- **Navegar** — Depois de atravessar um Link, use o ícone de caminho ao lado da seta de retorno para escolher uma Tree anterior. O caminho guarda até 50 etapas da navegação atual e é reiniciado ao abrir outra Tree pela biblioteca.
 
 A biblioteca e o editor usam Poppins como fonte padrão da interface, inclusive offline. As fontes escolhidas nas Trees são preservadas.
 
 Em um texto livre, segure **Shift** e arraste qualquer canto para ampliar ou reduzir a fonte junto com a caixa. Sem Shift, apenas a caixa muda.
 
-Ao navegar por portais, cada nó mantém seu texto, fonte, tamanho e cor. Nós antigos sem formatação explícita usam Poppins 12. Alterar apenas a fonte ou o tamanho preserva os demais atributos.
+Ao navegar por Links, cada nó mantém seu texto, fonte, tamanho e cor. Nós antigos sem formatação explícita usam Poppins 12. Alterar apenas a fonte ou o tamanho preserva os demais atributos.
 
 A biblioteca agora permite tentar a conexão novamente sem recarregar a página. Uma sessão antiga incompatível fica disponível para download e não impede a abertura das demais Trees.
 
@@ -42,16 +53,16 @@ As formas geométricas são ativadas pelo menu da barra superior. O texto livre 
 
 Cole uma imagem copiada ou captura de tela com **Ctrl + V** no quadro. A imagem aparece no centro da área visível. Para escolher a posição, use **Colar** no menu de contexto.
 
-No clique direito em uma área vazia do quadro, as primeiras opções são **Adicionar Nó**, **Ponto de Junção** e **Criar portal**, nessa ordem.
+No clique direito em uma área vazia do quadro, as primeiras opções são **Adicionar Nó**, **Ponto de Junção** e **Criar Link**, nessa ordem.
 
-**Portais** — [a v0.8](https://github.com/nycolasrc/palm-tree/commit/500912d) permite ligar Trees por portais e consultar quais projetos apontam para a Tree aberta. Por exemplo, um nó “Pesquisa” em uma Tree de planejamento pode abrir outra Tree com as referências. A seta de retorno leva de volta ao planejamento.
+**Links** — [a v0.8](https://github.com/nycolasrc/palm-tree/commit/500912d) permite ligar Trees por Links e consultar quais projetos apontam para a Tree aberta. Por exemplo, um nó “Pesquisa” em uma Tree de planejamento pode abrir outra Tree com as referências. A seta de retorno leva de volta ao planejamento.
 
-**Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos portais. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
+**Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · proposta para a v0.10
+## Próximos passos · proposta para a v0.11
 
 1. **Apresentações** — começar com uma sequência ordenada de frames em uma Tree. Permitir avançar e voltar com as setas, apresentar em tela cheia e sair com Esc. Ao sair, restaurar a posição e o zoom anteriores. Durante a apresentação, as setas devem trocar de frame sem deslocar o quadro ao mesmo tempo.
-2. **Componentes reutilizáveis** — permitir salvar uma seleção com nome e miniatura e inserir cópias em outras Trees. Cada cópia deve receber novos identificadores e preservar as conexões internas. Antes de implementar, definir como tratar portais e referências a elementos fora da seleção.
+2. **Componentes reutilizáveis** — permitir salvar uma seleção com nome e miniatura e inserir cópias em outras Trees. Cada cópia deve receber novos identificadores e preservar as conexões internas. Antes de implementar, definir como tratar Links e referências a elementos fora da seleção.
 
 Essas funções ainda estão em planejamento. Uma boa primeira entrega é apresentar dois frames existentes, avançar, voltar e sair sem alterar o conteúdo da Tree. Depois, acrescentar transições de câmera e testar a sequência após fechar e reabrir o projeto.
 
@@ -64,8 +75,9 @@ Essas funções ainda estão em planejamento. Uma boa primeira entrega é aprese
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.9 | Edição e duplicação corrigidas, controles contextuais, atalhos, inserção no cursor, caminho de portais e cópias de recuperação. |
-| 0.8 | Portais, referências de origem, retorno e restauração dos vínculos entre cópias. |
+| 0.10 | Borracha universal, Laser, Links, atalhos editáveis, PDF, PNG em blocos e melhorias de desenho, texto e colagem. |
+| 0.9 | Edição e duplicação corrigidas, controles contextuais, atalhos, inserção no cursor, caminho de Links e cópias de recuperação. |
+| 0.8 | Links, referências de origem, retorno e restauração dos vínculos entre cópias. |
 | 0.7.5 | Núcleo em TypeScript, compilação com Vite e testes com Vitest e Playwright. |
 | 0.7 | Biblioteca local, pastas, miniaturas, versões, lixeira e backups. Imagens e traços passaram a integrar camadas e frames. |
 | 0.6 | Painel de camadas, grupos e frames ajustáveis ao conteúdo. |
@@ -78,7 +90,7 @@ Essas funções ainda estão em planejamento. Uma boa primeira entrega é aprese
 ## Como retomar o desenvolvimento
 
 1. Leia [AGENTS.md](AGENTS.md), confira a branch e as alterações locais com `git status -sb` e compare os últimos commits da `main` com este histórico. A versão do pacote está em [package.json](package.json).
-2. Para editar a interface, comece por [index.html](index.html) e [style.css](style.css). Consulte [app.js](app.js) para câmera e atalhos, [organize.js](organize.js) para grupos e frames e [library.js](library.js) para biblioteca e portais. A lógica de vínculos fica em [portals.ts](src/core/portals.ts).
+2. Para editar a interface, comece por [index.html](index.html) e [style.css](style.css). Consulte [app.js](app.js) para câmera, [editor-tools.js](editor-tools.js) para gestos e atalhos, [export.js](export.js) para PNG e PDF, [organize.js](organize.js) para grupos e frames e [library.js](library.js) para biblioteca e Links. A lógica de vínculos fica em [portals.ts](src/core/portals.ts).
 3. Siga a seção **Desenvolvimento** para compilar e testar. Use um perfil de teste separado da biblioteca pessoal. Verifique se uma Tree antiga abre, salva e volta a abrir com as conexões intactas.
 4. Em cada entrega, atualize o estado atual, o histórico e os próximos passos neste README. Registre limitações pendentes, confirme o commit publicado na `main` e inclua o link da prévia privada na resposta de entrega.
 
@@ -92,12 +104,12 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
 - **Acesso livre** — manter todas as ferramentas disponíveis sem assinaturas ou planos premium.
 
-## Portais entre Trees · v0.8
+## Links entre Trees · v0.8
 
-- Use **Portais entre Trees** ao lado da palmeira para criar um nó com destino. Para aproveitar um nó comum existente, clique nele com o botão direito e escolha **Vincular a Tree**.
+- Use **Links entre Trees** ao lado da palmeira para criar um nó com destino. Para aproveitar um nó comum existente, clique nele com o botão direito e escolha **Vincular a Tree**.
 - Pesquise o nome ou a pasta e escolha um destino. Também é possível digitar um nome e criar a Tree na pasta atual. O texto do nó continua editável.
 - Clique na faixa roxa para salvar e abrir o destino. A seta de retorno percorre até 50 passos da sessão. Abrir um projeto pela biblioteca inicia outro percurso. A seção **Apontam para esta Tree** permite visitar as origens.
-- Use **Editar portal** no menu de contexto para trocar ou remover o vínculo. Renomear e mover a Tree preserva o destino. Se ele for para a lixeira, restaure a Tree ou clique em **Reconectar** para escolher outra.
+- Use **Editar Link** no menu de contexto para trocar ou remover o vínculo. Renomear e mover a Tree preserva o destino. Se ele for para a lixeira, restaure a Tree ou clique em **Reconectar** para escolher outra.
 - Um JSON individual guarda apenas a referência local. Para transportar as Trees interconectadas, use o backup da biblioteca. A restauração recria os vínculos entre as cópias, inclusive nas versões anteriores.
 
 ## Biblioteca local de Trees · v0.7
@@ -119,7 +131,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.9
+## Desenvolvimento · v0.10
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -148,7 +160,7 @@ Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e r
 
 Use o ícone de painel na barra superior para ocultar ou reabrir a barra inferior. A bolinha junto ao botão de salvar indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
 
-Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON e PNG. No menu de grade da barra superior, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
+Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON, PNG e PDF. No menu de grade da barra superior, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
 
 | Atalho | Ação |
 | --- | --- |
@@ -158,7 +170,9 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 | Ctrl + F ou Ctrl + K (também com Cmd) | Buscar pelo título ou texto dos nós. Enter centraliza o primeiro resultado. |
 | Z | Alternar o modo Zen. Esc também sai desse modo. |
 | 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
-| F | Enquadrar a Tree inteira. |
+| L | Laser temporário. |
+| Shift + E | Borracha universal. |
+| F ou Espaço | Enquadrar a Tree inteira. |
 | ← ↑ ↓ → | Navegar pelo quadro. Segure a seta para continuar ou use Shift para acelerar. |
 
 ## Formas e texto livre · v0.4
