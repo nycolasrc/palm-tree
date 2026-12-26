@@ -277,10 +277,6 @@ function decorateFigure(el, n, field) {
     if (e.key === 'Escape') field.blur();
   };
   field.onblur = () => { field.contentEditable = 'false'; };
-  field.onbeforeinput = () => {
-    if (!field.dataset.edited) { saveUndo(); field.dataset.edited = '1'; }
-  };
-  field.onfocus = () => { delete field.dataset.edited; };
   field.addEventListener('input', updateWires);
 }
 
@@ -437,12 +433,23 @@ function renderNode(id) {
   const textEl = el.querySelector('.node-text');
   textEl.textContent = n.text ?? '';
   if (n.figure) decorateFigure(el, n, textEl);
+  for (const field of [titleEl, textEl].filter(Boolean)) {
+    let editing = false;
+    field.addEventListener('focus', () => {
+      editing = false;
+      if (!selectedNodeIds.has(id)) { clearSelection(); selectNode(id); }
+    });
+    field.addEventListener('input', () => {
+      if (!editing) saveUndo();
+      editing = true;
+    });
+  }
   if (titleEl) {
     titleEl.textContent = n.title ?? '';
     titleEl.addEventListener('input', () => { n.title = titleEl.textContent; });
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
-  textEl.addEventListener('input', () => { n.text = n.figure ? textEl.innerText : textEl.textContent; });
+  textEl.addEventListener('input', () => { n.text = textEl.innerText; });
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   // Bind ports
@@ -562,7 +569,7 @@ function copySelected() {
   clipboard = { nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
-function pasteClipboard() {
+function pasteClipboard(duplicate = false) {
   if (!clipboard) return;
   saveUndo();
 
@@ -577,13 +584,10 @@ function pasteClipboard() {
     if (n.type === 'junction') {
       nid = createJunctionNode(n.x + OFFSET, n.y + OFFSET, true);
     } else {
-      nid = createNode(n.x + OFFSET, n.y + OFFSET, n.title, n.text, n.color, n.border, n.bar, n.showTitle, true);
-      // Copy extra props
-      Object.assign(nodes[nid], {
-        fontFamily: n.fontFamily, fontSize: n.fontSize,
-        fontColor: n.fontColor, bold: n.bold,
-        w: n.w, h: n.h, figure: n.figure,
-      });
+      nid = 'n' + nodeIdCounter++;
+      nodes[nid] = { ...structuredClone(n), id:nid, layer:activeLayer,
+        x:n.x + OFFSET, y:n.y + OFFSET,
+        title:duplicate && !n.figure ? n.title + ' (cópia)' : n.title };
       renderNode(nid);
     }
     copyMembership(n,nodes[nid],copies);
@@ -643,6 +647,7 @@ function pasteClipboard() {
     showImgPanelMulti();
   }
 
+  syncFrames();
   renderWires();
   redrawAllStrokes();
   updateStatus();
@@ -657,6 +662,8 @@ function deleteSelected() {
     return img && !img.locked;
   });
   if (!hasNodes && !hasWires && !hasStrokes && !imagesToDelete.length) return;
+  if (selectedNodeIds.size + selectedWireIds.size + selectedStrokeIds.size + imagesToDelete.length > 1)
+    protectTree('Exclusão em lote');
   saveUndo();
   // Delete nodes
   selectedNodeIds.forEach(id => {
@@ -687,38 +694,13 @@ function deleteSelected() {
 }
 
 function duplicateSelected() {
-  if (selection().some(n => n.group || n.src || n.points)) {
-    const old = clipboard;
+  const previous = clipboard;
+  try {
     copySelected();
-    pasteClipboard();
-    clipboard = old;
-    return;
+    if (clipboard !== previous) pasteClipboard(true);
+  } finally {
+    clipboard = previous;
   }
-  if (selectedNodeIds.size === 0) return;
-  saveUndo();
-  const newIds = [];
-  const copies = new Map();
-  selectedNodeIds.forEach(id => {
-    const n = nodes[id];
-    if (n.type === 'junction') {
-      const nid = createJunctionNode(n.x + 30, n.y + 30, true);
-      copyMembership(n,nodes[nid],copies);
-      newIds.push(nid);
-    } else {
-      const nid = createNode(n.x + 40, n.y + 40, n.title + ' (cópia)', n.text, n.color, n.border, n.bar, n.showTitle, true);
-      Object.assign(nodes[nid], {
-        fontFamily: n.fontFamily, fontSize: n.fontSize,
-        fontColor: n.fontColor, bold: n.bold,
-        w: n.w, h: n.h, figure: n.figure,
-      });
-      renderNode(nid);
-      copyMembership(n,nodes[nid],copies);
-      newIds.push(nid);
-    }
-  });
-  syncFrames();
-  clearSelection();
-  newIds.forEach(id => selectNode(id));
 }
 
 function selectNode(id) {
@@ -1183,6 +1165,7 @@ document.addEventListener('mousemove', e => {
       imgPanel.classList.remove('visible');
     }
     updateStatus();
+    updateNodeColorPickers();
   }
 });
 
@@ -1304,10 +1287,42 @@ function showCtxMenuForWire(x, y) {
 function hideCtxMenu() { ctxMenu.classList.remove('visible'); ctxMenuWireId = null; }
 document.addEventListener('mousedown', e => { if (!ctxMenu.contains(e.target)) hideCtxMenu(); });
 
-document.getElementById('ctx-add').onclick = () => {
+let boardPointer = null;
+canvasWrap.addEventListener('pointermove', e => { boardPointer = {x:e.clientX,y:e.clientY}; });
+canvasWrap.addEventListener('pointerleave', () => { boardPointer = null; });
+
+function addNearby(client = boardPointer) {
   const r = canvasWrap.getBoundingClientRect();
-  const w = screenToWorld(ctxMenuPos.x - r.left, ctxMenuPos.y - r.top);
-  createNode(w.x - 70, w.y - 20); hideCtxMenu();
+  const point = screenToWorld(client ? client.x-r.left : r.width/2, client ? client.y-r.top : r.height/2);
+  const origin = {x:snap(point.x-70), y:snap(point.y-20)};
+  const boxes = Object.values(nodes).filter(visibleNode).map(itemRect);
+  // Try a bounded grid around the pointer before panning outside the viewport.
+  const step = snapEnabled ? gridSize : 1;
+  const dx = Math.ceil(152/step)*step, dy = Math.ceil(84/step)*step;
+  const inside = p => p.x*viewScale+viewX>=0 && p.y*viewScale+viewY>=0 &&
+    (p.x+140)*viewScale+viewX<=r.width && (p.y+70)*viewScale+viewY<=r.height;
+  const clear = p => boxes.every(b => p.x+148<=b.x || p.x>=b.x+b.w+8 ||
+    p.y+78<=b.y || p.y>=b.y+b.h+8);
+  const candidates = [];
+  for (let i=-6;i<=6;i++) {
+    for (let j=-8;j<=8;j++) {
+      candidates.push({x:origin.x+i*dx,y:origin.y+j*dy,distance:Math.hypot(i*dx,j*dy)});
+    }
+  }
+  candidates.sort((a,b)=>a.distance-b.distance);
+  const pos = candidates.find(p=>inside(p)&&clear(p)) || candidates.find(clear) ||
+    {x:boxes.reduce((x,b)=>Math.max(x,b.x+b.w),origin.x)+step+10,y:origin.y};
+  const id = createNode(pos.x,pos.y);
+  clearSelection(); selectNode(id);
+  if (!inside(pos)) {
+    viewX=r.width/2-(nodes[id].x+70)*viewScale;
+    viewY=r.height/2-(nodes[id].y+25)*viewScale;
+    applyTransform();
+  }
+}
+
+document.getElementById('ctx-add').onclick = () => {
+  addNearby(ctxMenuPos); hideCtxMenu();
 };
 document.getElementById('ctx-add-junction').onclick = () => {
   const r = canvasWrap.getBoundingClientRect();
@@ -1319,6 +1334,7 @@ document.getElementById('ctx-dup').onclick = () => { duplicateSelected(); hideCt
 document.getElementById('ctx-del').onclick = () => { deleteSelected(); hideCtxMenu(); };
 document.getElementById('ctx-del-wire').onclick = () => {
   if (selectedWireIds.size > 0) {
+    if (selectedWireIds.size > 1) protectTree('Exclusão de conexões');
     saveUndo();
     wires = wires.filter(w => !selectedWireIds.has(w.id));
     selectedWireIds.clear();
@@ -1334,6 +1350,7 @@ document.getElementById('ctx-del-wire').onclick = () => {
 document.getElementById('ctx-fit').onclick = () => { fitView(); hideCtxMenu(); };
 document.getElementById('ctx-clear').onclick = () => {
   if (confirm('Limpar todo o canvas?')) {
+    protectTree('Limpeza do quadro');
     saveUndo();
     clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
     nodes = {}; wires = [];
@@ -1392,7 +1409,13 @@ for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
   }, true);
 }
 document.addEventListener('keydown', e => {
-  if (e.target.isContentEditable || e.target.matches('input,textarea,select') || finder.open) return;
+  if (finder.open) return;
+  if ((e.ctrlKey || e.metaKey) && ['k','f'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    document.getElementById('find-node').click();
+    return;
+  }
+  if (e.target.isContentEditable || e.target.matches('input,textarea,select')) return;
   if (e.altKey && e.key === 'Enter' && selectedNodeIds.size === 1) { e.preventDefault(); if (!e.repeat) addBranch(); return; }
   fastPan = e.shiftKey;
   if (panDirections.has(e.key)) {
@@ -1408,17 +1431,15 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    document.getElementById('find-node').click();
-    return;
-  }
   if (!e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key === '0') zoomLabel.click();
     if ((e.key.toLowerCase() === 'z' && !e.repeat) ||
         (e.key === 'Escape' && document.body.classList.contains('zen'))) toggleZen();
   }
   const key = e.key.toLowerCase();
+  if (key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault(); showShortcuts(); return;
+  }
   if (!e.ctrlKey && !e.metaKey && !e.altKey && !cropImageId) {
     if (key === 'escape' && placing) setTool('select');
     const kind = Object.keys(figures).find(k => figures[k][2] === key.toUpperCase());
@@ -1427,24 +1448,24 @@ document.addEventListener('keydown', e => {
   if (key === 'delete' || key === 'backspace') deleteSelected();
   if (e.ctrlKey && key === 'd') { e.preventDefault(); duplicateSelected(); }
   if (e.ctrlKey && key === 'b') { e.preventDefault(); document.getElementById('btn-bold').click(); }
-  if (e.ctrlKey && key === 'z') {
+  if ((e.ctrlKey || e.metaKey) && key === 'z') {
     e.preventDefault();
-    undo();
+    e.shiftKey ? redo() : undo();
   }
   if (e.ctrlKey && key === 'y') {
     e.preventDefault();
     redo();
   }
   // E key toggles eraser when pencil tool is active
-  if (key === 'e' && currentTool === 'pencil') setPencilSubTool(pencilSubTool === 'erase' ? 'draw' : 'erase');
-  if (e.ctrlKey && key === 'a') { e.preventDefault(); selectMembers(allItems()); }
-  if (key === 'n' && !e.ctrlKey) {
-    const cx = canvasWrap.clientWidth / 2; const cy = canvasWrap.clientHeight / 2;
-    const w = screenToWorld(cx, cy);
-    const id = createNode(w.x - 70, w.y - 20);
-    clearSelection(); selectNode(id);
+  if (currentTool === 'pencil' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+    if (key === 'd') setPencilSubTool('draw');
+    if (key === 'e') setPencilSubTool(pencilSubTool === 'erase' ? 'draw' : 'erase');
   }
-  if (key === 'f') fitView();
+  if (e.ctrlKey && key === 'a') { e.preventDefault(); selectMembers(allItems()); }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (key === 'n' && !e.repeat) addNearby();
+    if (key === 'f') fitView();
+  }
   if (key === 'v' && !e.ctrlKey && !e.metaKey) setTool('select');
   if (key === 'h' && !e.ctrlKey && !e.metaKey) setTool('pan');
   if (key === 'p' && !e.ctrlKey && !e.metaKey) setTool('pencil');
@@ -1595,7 +1616,7 @@ function updateNodeColorPickers() {
   document.getElementById(pid).addEventListener('cp-change', function(e) {
     const color = e.detail;
     selectedNodeIds.forEach(id => {
-      if (nodes[id].type === 'junction') return;
+      if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
       if (pid === 'node-bg-color') nodes[id].color = color;
       if (pid === 'node-border-color') nodes[id].border = color;
       if (pid === 'node-bar-color') nodes[id].bar = color;
@@ -1803,14 +1824,14 @@ window.addEventListener('beforeunload', event => {
   event.returnValue = true;
 });
 
-function saveJSON() {
+function saveJSON(markSaved = true) {
   const data = _snapshotNow();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   a.download = treeName + '.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  savedState = data;
+  if (markSaved) savedState = data;
 }
 
 function validateTree(state) {
@@ -1833,7 +1854,10 @@ document.getElementById('file-input').addEventListener('change', async function(
       await importProject(next, file.name);
       return;
     }
-    if (hasChanges() && !confirm('Abrir outra Tree e descartar alterações não salvas?')) return;
+    if (hasChanges()) {
+      if (!confirm('Armazenamento indisponível. Baixar a Tree atual em JSON antes de abrir outra?')) return;
+      saveJSON();
+    }
     activateTree(makeTree(file.name.replace(/\.json$/i,''), JSON.stringify(next)));
   } catch {
     alert('Não foi possível abrir a Tree. Verifique o arquivo JSON e as imagens.');
@@ -2022,17 +2046,18 @@ function exportPNG() {
       ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
     }
     function wrapText(ctx, text, cx, cy, maxW, lineH) {
-      const words = text.split(' ');
-      let line = '';
       const lines = [];
-      words.forEach(word => {
-        const test = line + word + ' ';
-        if (ctx.measureText(test).width > maxW && line) {
-          lines.push(line.trim());
-          line = word + ' ';
-        } else { line = test; }
-      });
-      if (line.trim()) lines.push(line.trim());
+      for (const paragraph of text.split(/\r?\n/)) {
+        let line = '';
+        for (const word of paragraph.split(' ')) {
+          const test = line ? line + ' ' + word : word;
+          if (line && ctx.measureText(test).width > maxW) {
+            lines.push(line);
+            line = word;
+          } else line = test;
+        }
+        lines.push(line);
+      }
       const totalH = lines.length * lineH;
       const startY = cy - totalH/2 + lineH/2;
       lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
@@ -2386,6 +2411,7 @@ document.getElementById('pencil-undo-stroke').addEventListener('click', function
 document.getElementById('pencil-redo-stroke').addEventListener('click', function(e) { e.stopPropagation(); redo(); });
 document.getElementById('pencil-clear-all').addEventListener('click', function(e) {
   e.stopPropagation();
+  if (pencilDrawings.some(visibleNode)) protectTree('Limpeza dos traços');
   saveUndo();
   selectedStrokeIds.clear();
   pencilDrawings = pencilDrawings.filter(s => !visibleNode(s));
@@ -3322,6 +3348,13 @@ document.addEventListener('paste', e => {
   }
 });
 function updateStatus() {
+  const cards = [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type !== 'junction');
+  const nodeGroup = document.querySelector('.tb-node');
+  document.querySelector('.tb-format').hidden = !cards.length;
+  nodeGroup.hidden = !cards.some(n=>n.figure !== 'text');
+  const plain = cards.some(n=>!n.figure);
+  for (const key of ['node-header-color','node-bar-color','toggle-title'])
+    document.getElementById(key).parentElement.hidden = !plain;
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;

@@ -12,6 +12,7 @@ export interface Snapshot {
   grid: Grid
   updated: number
   captured?: number
+  reason?: string
 }
 export interface Project extends Snapshot {
   id: string

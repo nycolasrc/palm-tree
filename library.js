@@ -86,6 +86,21 @@ function activateTree(project) {
   draftState = savedState;
   draftView = currentView();
 }
+// Store the pre-operation state and the edited Tree in the same transaction.
+const recoveryQueue = [];
+function protectTree(reason) {
+  if (!draftDB || !activeProject) {
+    // Download a fallback without marking the live document as saved.
+    saveJSON(false);
+    return;
+  }
+  recoveryQueue.unshift({id:activeProject.id, version:{
+    name:treeName, data:_snapshotNow(), grid:gridPrefs(), view:currentView(),
+    updated:Date.now(), captured:Date.now(), reason
+  }});
+  recoveryQueue.length = Math.min(historyLimit,recoveryQueue.length);
+  scheduleDraft();
+}
 function writeDraft(flush=false) {
   clearTimeout(draftTimer);
   clearTimeout(draftDeadline);
@@ -94,17 +109,24 @@ function writeDraft(flush=false) {
   if (pendingSave) return pendingSave.then(ok => ok && writeDraft(flush));
   const data = _snapshotNow(), view = currentView(), grid = gridPrefs();
   const old = activeProject;
-  if (draftState === data && draftName === treeName && view.every((v,i)=>v===draftView[i]) &&
+  const pending = recoveryQueue.filter(entry=>entry.id===old.id);
+  if (!pending.length && draftState === data && draftName === treeName && view.every((v,i)=>v===draftView[i]) &&
       JSON.stringify(grid) === JSON.stringify(old.grid)) {
     draftStatus('Salvo neste navegador','ok');
     return true;
   }
   const changed = draftState !== data;
   const next = {...old,data,view,grid,name:treeName,updated:Date.now(),revision:old.revision+1,
-    history:changed ? remember(old) : old.history};
+    history:pending.length
+      ? [...pending.map(entry=>entry.version),...old.history].slice(0,historyLimit)
+      : changed ? remember(old) : old.history};
   writing = true;
   draftStatus('Salvando…');
   pendingSave = commitProject(next,old.revision).then(() => {
+    for (const entry of pending) {
+      const index = recoveryQueue.indexOf(entry);
+      if (index>=0) recoveryQueue.splice(index,1);
+    }
     baseline(next);
     return true;
   }).catch(err => {
@@ -291,7 +313,10 @@ libEl('library-open').onclick=()=>{
 function resumeEditor() {
   if (busy || !ready || !activeProject) return;
   const project=projects.find(p=>p.id===activeProject.id && !p.trash);
-  if (project?.revision===activeProject.revision) library.close();
+  if (project?.revision===activeProject.revision) {
+    library.close();
+    libEl('library-open').focus({preventScroll:true});
+  }
   else if (project) runLibrary(()=>openProject(project));
   else message('Escolha uma Tree ou crie uma nova.');
 }
@@ -513,12 +538,15 @@ function historyPanel(p) {
   if (!p.history.length) element(detailBody,'small','Ainda não há versões anteriores.');
   for(const version of p.history) {
     const row=element(detailBody,'div',null,'version-row');
-    element(row,'span',dateText(version.captured || version.updated));
+    const when = new Date(version.captured || version.updated).toLocaleString('pt-BR');
+    element(row,'span',(version.reason ? 'Antes de · '+version.reason+' · ' : '')+when);
     button(row,'↓','Baixar versão',()=>download(version.name,version.data));
     button(row,'Restaurar','Restaurar versão',async()=>{
       if (!confirm('Restaurar esta versão? A atual ficará no histórico.')) return;
       detail.close();
-      const next=await patchProject(p,{...snapshotOf(version),updated:Date.now(),history:remember(p,true)});
+      const history=remember(p,true);
+      history[0].reason='Restauração';
+      const next=await patchProject(p,{...snapshotOf(version),updated:Date.now(),history});
       await openProject(next);
     });
   }
@@ -834,7 +862,11 @@ libEl('lib-file').onchange=e=>{
       const snap=checkedSnapshot(row);
       return {...makeTree(snap.name),...snap,folder:backup.folders.includes(row.folder)?row.folder:'',
         created:Number(row.created)||Date.now(),star:!!row.star,trash:!!row.trash,tag:tags.includes(row.tag)?row.tag:'',
-        history:row.history.slice(0,historyLimit).map(checkedSnapshot)};
+        history:row.history.slice(0,historyLimit).map(item=>({
+          ...checkedSnapshot(item),
+          captured:Number(item.captured)||undefined,
+          reason:typeof item.reason==='string' ? item.reason.slice(0,64) : undefined
+        }))};
     });
     PalmCore.reconnectCopies(backup.projects.map(p=>p.id),copies);
     if(!confirm('Adicionar '+copies.length+' Tree(s) como cópias, mantendo os projetos atuais?')) return;
@@ -857,6 +889,7 @@ const portalList = libEl('portal-list');
 const portalBack = libEl('portal-back');
 const portalTarget = id => projects.find(p=>p.id===id && !p.trash);
 function syncBack() {
+  libEl('trail-button').hidden = !portalTrail.length;
   portalBack.hidden = !portalTrail.length;
   portalBack.dataset.tip = 'Voltar · '+(portalTarget(portalTrail.at(-1))?.name || 'Tree anterior');
 }
@@ -884,7 +917,7 @@ function syncPortals() {
     if (n?.portal) labelPortal(chip,n.portal);
   }
 }
-function travel(id,back=false,card=null) {
+function travel(id,back=false,card=null,index=portalTrail.length-1) {
   return runLibrary(async()=>{
     document.activeElement.blur();
     if (!portalDialog.open) portalDialog.showModal();
@@ -894,14 +927,14 @@ function travel(id,back=false,card=null) {
       if (!await writeDraft(true)) throw new Error(draftIndicator.title);
       const target = await readKey(projectKey(id));
       if (!target || target.trash || target.id===activeProject.id) {
-        if (back) portalTrail.pop();
+        if (back) portalTrail.splice(index,1);
         await readProjects();
         syncPortals();
         portalDialog.close();
         if (card) { repair=true; return; }
         throw new Error('Destino indisponível. Confira a lixeira da biblioteca.');
       }
-      const trail = back ? portalTrail.slice(0,-1) : [...portalTrail,activeProject.id].slice(-50);
+      const trail = back ? portalTrail.slice(0,index) : [...portalTrail,activeProject.id].slice(-50);
       await readProjects();
       await openProject(target);
       portalTrail.push(...trail);
@@ -934,6 +967,7 @@ function showDestinations(card,point) {
     renderWires();
     scheduleDraft();
     portalDialog.close();
+    libEl('portal-open').focus({preventScroll:true});
   }
   function row(label,action,cls='') {
     const btn=element(portalList,'button',label,cls);
@@ -999,4 +1033,57 @@ libEl('ctx-portal').onclick=e=>{
   const r=canvasWrap.getBoundingClientRect();
   choosePortal(nodes[e.currentTarget.dataset.node],screenToWorld(ctxMenuPos.x-r.left,ctxMenuPos.y-r.top));
 };
+function showShortcuts() {
+  showDetail('Atalhos de teclado');
+  const sections = {
+    'Quadro': [['V','Selecionar'],['H','Mover quadro'],['Setas · Shift acelera','Deslocar'],['F','Centralizar'],['0','Zoom de 100%'],['Z','Modo Zen'],['Ctrl+F ou Ctrl+K','Buscar'],['?','Ver atalhos']],
+    'Criação': [['N','Novo nó no cursor'],['Alt+Enter','Nó conectado'],['T','Texto livre'],['P','Lápis'],['D','Desenhar com o lápis'],['E','Alternar borracha no lápis'],['Shift + canto','Redimensionar texto ou imagem']],
+    'Edição': [['Ctrl+A','Selecionar tudo'],['Ctrl+C / Ctrl+V','Copiar / colar'],['Ctrl+D','Duplicar'],['Ctrl+B','Negrito'],['Ctrl+G','Agrupar'],['Ctrl+Shift+G','Desagrupar'],['Del / Backspace','Excluir'],['Ctrl+Z','Desfazer'],['Ctrl+Shift+Z / Ctrl+Y','Refazer'],['Esc','Sair ou cancelar']]
+  };
+  for (const [section,keys] of Object.entries(sections)) {
+    element(detailBody,'b',section);
+    for (const [key,action] of keys) {
+      const row=element(detailBody,'div',null,'shortcut-row');
+      element(row,'span',action);
+      element(row,'kbd',key);
+    }
+  }
+}
+libEl('shortcuts').onclick=showShortcuts;
+libEl('current-history').onclick=async()=>{
+  if (!draftDB) return alert('Histórico indisponível. Salve uma cópia JSON.');
+  await libEl('library-open').onclick();
+  if (library.open && !busy && activeProject) historyPanel(activeProject);
+};
+
+const trailMenu=libEl('tree-trail');
+function drawTrail() {
+  trailMenu.replaceChildren();
+  portalTrail.forEach((id,index)=>{
+    const target=portalTarget(id);
+    const row=element(trailMenu,'button',(index+1)+' · '+(target?.name || 'Indisponível'));
+    row.disabled=!target;
+    row.onclick=()=>{
+      if (id!==activeProject.id) return travel(id,true,null,index);
+      portalTrail.length=index;
+      syncBack();
+    };
+  });
+  element(trailMenu,'strong','Agora · '+treeName);
+}
+for (const id of ['more-button','trail-button']) {
+  const anchor=libEl(id);
+  const menu=anchor.popoverTargetElement;
+  menu.addEventListener('beforetoggle',e=>{
+    if(e.newState!=='open') return;
+    if(menu===trailMenu) drawTrail();
+    const r=anchor.getBoundingClientRect();
+    menu.style.left=Math.max(4,Math.min(r.left,innerWidth-248))+'px';
+    menu.style.top=r.bottom+6+'px';
+  });
+  menu.addEventListener('click',e=>{
+    if(e.target.closest('button') && menu.matches(':popover-open')) menu.hidePopover();
+  },true);
+}
+
 startLibrary();

@@ -2,17 +2,16 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.8
+## Estado atual · v0.9
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — O botão Novo Nó saiu da barra superior. Para criar um nó, pressione **N** ou clique com o botão direito no quadro e escolha **Adicionar Nó**.
+**Mudança mais recente** — Na v0.9, a barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
 
-A barra superior começa com Biblioteca e Portais. Em seguida vêm seleção e movimento, criação, edição, formatação de texto, aparência do nó, grade e interface, zoom e arquivos. Passe o cursor sobre os ícones para ver suas funções.
-
-O texto livre ganhou um botão **T** ao lado de **Formas** na barra superior.
-
-Removemos os seis atalhos de cor da barra superior. Para alterar a cor da barra de um nó, selecione o nó e use **Nó → Barra**.
+- **Criar** — Pressione **N** no quadro ou escolha **Adicionar Nó** com o botão direito. O editor procura espaço livre perto do cursor, considerando os nós e formas visíveis. Fora do quadro, usa o centro como referência. O botão **T** insere texto livre.
+- **Editar** — As quebras de linha permanecem ao salvar e ao exportar em PNG. Ao sair do campo, cada sessão de edição pode ser desfeita separadamente. **Ctrl+D** e **Ctrl+C / Ctrl+V** preservam o destino dos portais, as cores e os fios internos da seleção.
+- **Recuperar** — Abra **••• → Histórico de versões**. Antes de limpar o quadro ou os traços, excluir uma seleção em lote ou restaurar uma versão, o editor captura o estado anterior. A cópia e a alteração são gravadas juntas no histórico local, que comporta até dez versões. Aguarde a confirmação de salvamento. Sem armazenamento local, o editor tenta baixar um JSON antes das limpezas e exclusões em lote. O navegador pode bloquear o download.
+- **Navegar** — Depois de atravessar um portal, use o ícone de caminho ao lado da seta de retorno para escolher uma Tree anterior. O caminho guarda até 50 etapas da navegação atual e é reiniciado ao abrir outra Tree pela biblioteca.
 
 A biblioteca e o editor usam Poppins como fonte padrão da interface, inclusive offline. As fontes escolhidas nas Trees são preservadas.
 
@@ -39,7 +38,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos portais. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · proposta para a v0.9
+## Próximos passos · proposta para a v0.10
 
 1. **Apresentações** — começar com uma sequência ordenada de frames em uma Tree. Permitir avançar e voltar com as setas, apresentar em tela cheia e sair com Esc. Ao sair, restaurar a posição e o zoom anteriores. Durante a apresentação, as setas devem trocar de frame sem deslocar o quadro ao mesmo tempo.
 2. **Componentes reutilizáveis** — permitir salvar uma seleção com nome e miniatura e inserir cópias em outras Trees. Cada cópia deve receber novos identificadores e preservar as conexões internas. Antes de implementar, definir como tratar portais e referências a elementos fora da seleção.
@@ -55,6 +54,7 @@ Essas funções ainda estão em planejamento. Uma boa primeira entrega é aprese
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.9 | Edição e duplicação corrigidas, controles contextuais, atalhos, inserção no cursor, caminho de portais e cópias de recuperação. |
 | 0.8 | Portais, referências de origem, retorno e restauração dos vínculos entre cópias. |
 | 0.7.5 | Núcleo em TypeScript, compilação com Vite e testes com Vitest e Playwright. |
 | 0.7 | Biblioteca local, pastas, miniaturas, versões, lixeira e backups. Imagens e traços passaram a integrar camadas e frames. |
@@ -107,9 +107,9 @@ A biblioteca pertence ao endereço e perfil do navegador. Limpar os dados do sit
 
 Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra http://127.0.0.1:8000 no Chrome ou Edge. Encerre o servidor com Ctrl+C.
 
-Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
+Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.8
+## Desenvolvimento · v0.9
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -142,7 +142,10 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 
 | Atalho | Ação |
 | --- | --- |
-| Ctrl + K ou Cmd + K | Buscar pelo título ou texto dos nós. Enter centraliza o primeiro resultado. |
+| ? | Abrir a central de atalhos fora dos campos de texto. |
+| Ctrl + Z | Desfazer. |
+| Ctrl + Shift + Z ou Ctrl + Y | Refazer. |
+| Ctrl + F ou Ctrl + K (também com Cmd) | Buscar pelo título ou texto dos nós. Enter centraliza o primeiro resultado. |
 | Z | Alternar o modo Zen. Esc também sai desse modo. |
 | 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
 | F | Enquadrar a Tree inteira. |

@@ -1478,11 +1478,39 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 }
 #storage-save { color: #87dcb0 !important; }
 
-@media (min-width: 1000px) and (max-width: 1199px) {
+@media (max-width: 1199px) {
   #toolbar .tb-group { gap: 0; padding-inline: 3px; }
   #toolbar .tb-btn { max-width: 24px; }
   #toolbar .tb-node, #toolbar .tb-format { gap: 3px; }
   #toolbar .tb-node > span { display: none; }
   #toolbar #font-picker-btn { min-width: 84px !important; padding-inline: 5px !important; }
   #font-picker-label { max-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Ações do editor e caminho entre Trees */
+#toolbar [hidden] { display: none !important; }
+.node-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#more-actions, #tree-trail {
+  position: fixed; inset: auto; margin: 0; padding: 6px;
+  width: min(244px, 96vw); max-height: 65vh; overflow-y: auto;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 10px 35px #0006; font-size: 13px;
+}
+:is(#more-actions,#tree-trail) button, #tree-trail strong {
+  display: block; width: 100%; background: transparent; border: 0; text-align: left;
+  padding: 9px 11px; color: inherit; font: inherit; border-radius: 6px; overflow-wrap: anywhere;
+}
+:is(#more-actions,#tree-trail) button { cursor: pointer; }
+:is(#more-actions,#tree-trail) button:hover { background: var(--bg3); color: var(--accent); }
+#tree-trail strong { color: var(--accent); }
+#more-actions hr { border: 0; border-top: 1px solid var(--border); margin: 4px; }
+#more-actions kbd { float: right; }
+.shortcut-row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12px; }
+.shortcut-row kbd { color:var(--accent); text-align:right; }
+#lib-detail { max-height: 85vh; overflow-y: auto; }
+#lib-detail .version-row { font-size: 12px; }
+@media (max-width: 600px) {
+  #toolbar .tb-btn[data-tip]::after { display: none; }
+  #toolbar .tb-group { border-right: none; }
+  #toolbar { row-gap: 3px; padding-block: 3px; }
 }
