@@ -2,6 +2,47 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Estado atual · v0.8
+
+O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
+
+**Mudança mais recente** — [a v0.8](https://github.com/nycolasrc/palm-tree/commit/500912d) permite ligar Trees por portais e consultar quais projetos apontam para a Tree aberta. Por exemplo, um nó “Pesquisa” em uma Tree de planejamento pode abrir outra Tree com as referências. A seta de retorno leva de volta ao planejamento.
+
+**Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos portais. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
+
+## Próximos passos · proposta para a v0.9
+
+1. **Apresentações** — começar com uma sequência ordenada de frames em uma Tree. Permitir avançar e voltar com as setas, apresentar em tela cheia e sair com Esc. Ao sair, restaurar a posição e o zoom anteriores. Durante a apresentação, as setas devem trocar de frame sem deslocar o quadro ao mesmo tempo.
+2. **Componentes reutilizáveis** — permitir salvar uma seleção com nome e miniatura e inserir cópias em outras Trees. Cada cópia deve receber novos identificadores e preservar as conexões internas. Antes de implementar, definir como tratar portais e referências a elementos fora da seleção.
+
+Essas funções ainda estão em planejamento. Uma boa primeira entrega é apresentar dois frames existentes, avançar, voltar e sair sem alterar o conteúdo da Tree. Depois, acrescentar transições de câmera e testar a sequência após fechar e reabrir o projeto.
+
+### Planos futuros
+
+- **Preparação para a v1.0** — medir a fluidez de Trees grandes com imagens e traços, testar a recuperação após falhas e conferir a importação de arquivos antigos.
+- **Uso offline** — incluir as fontes localmente e validar a experiência sem internet. O launcher instalável fica para uma etapa posterior. O foco atual é o editor web.
+
+## Histórico de versões
+
+| Versão | O que mudou |
+| --- | --- |
+| 0.8 | Portais, referências de origem, retorno e restauração dos vínculos entre cópias. |
+| 0.7.5 | Núcleo em TypeScript, compilação com Vite e testes com Vitest e Playwright. |
+| 0.7 | Biblioteca local, pastas, miniaturas, versões, lixeira e backups. Imagens e traços passaram a integrar camadas e frames. |
+| 0.6 | Painel de camadas, grupos e frames ajustáveis ao conteúdo. |
+| 0.5 | Criação de nós conectados e edição de rótulos, setas e traçados. |
+| 0.4 | Formas geométricas, texto livre e navegação contínua pelas setas. |
+| 0.3 | Nome da Tree, busca, modo Zen e opções de grade. |
+| 0.2 | Salvamento automático e recuperação da sessão no navegador. |
+| 0.1 | Validação de JSON, proteção contra perda de edições e correções na exportação PNG. |
+
+## Como retomar o desenvolvimento
+
+1. Leia [AGENTS.md](AGENTS.md), confira a branch e as alterações locais com `git status -sb` e compare os últimos commits da `main` com este histórico. A versão do pacote está em [package.json](package.json).
+2. Para editar a interface, comece por [index.html](index.html) e [style.css](style.css). Consulte [app.js](app.js) para câmera e atalhos, [organize.js](organize.js) para grupos e frames e [library.js](library.js) para biblioteca e portais. A lógica de vínculos fica em [portals.ts](src/core/portals.ts).
+3. Siga a seção **Desenvolvimento** para compilar e testar. Use um perfil de teste separado da biblioteca pessoal. Verifique se uma Tree antiga abre, salva e volta a abrir com as conexões intactas.
+4. Em cada entrega, atualize o estado atual, o histórico e os próximos passos neste README. Registre limitações pendentes, confirme o commit publicado na `main` e inclua o link da prévia privada na resposta de entrega.
+
 ## Visão do projeto
 
 Queremos construir uma ferramenta de código aberto que dê a quem cria a liberdade de combinar desenho livre e organização visual. A ambição é superar referências como Excalidraw e Canvas na facilidade de criar, guardar e retomar trabalhos sem depender da nuvem.
@@ -10,7 +51,7 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Controle dos arquivos** — criar, salvar, copiar e reabrir Trees no próprio computador, mesmo sem internet ou conta.
 - **Acesso rápido** — encontrar uma Tree pela miniatura ou pelo nome e continuar de onde parou.
 - **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
-- - **Sem Limites de Uso** — Nada de assinaturas, limites ou funções premium.
+- **Acesso livre** — manter todas as ferramentas disponíveis sem assinaturas ou planos premium.
 
 ## Portais entre Trees · v0.8
 
@@ -50,7 +91,7 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 3. Durante a edição, `npm run dev` recompila a cada alteração. Mantenha o servidor Python em outro terminal e recarregue a página.
 4. Rode `npm test` para os testes unitários com Vitest. Após o build, rode `npm run test:e2e` para testar o site compilado com Playwright. Se necessário, instale o navegador com `npx playwright install chromium` ou configure `CHROMIUM_PATH`.
 
-- `src/core` calcula coordenadas, conexões e histórico de edição.
+- `src/core` calcula coordenadas, conexões, vínculos entre Trees e histórico de edição.
 - `src/storage` valida Trees, mantém versões e executa transações do IndexedDB.
 - `src/organization` trata a hierarquia de pastas.
 - `src/tools` calcula a geometria e a seleção dos traços.
