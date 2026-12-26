@@ -1624,26 +1624,6 @@ document.getElementById('toggle-title').onclick = toggleTitleForSelected;
 document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSelected(); hideCtxMenu(); };
 
 // ═══════════════════════════════════════════════
-//  COLOR SWATCHES
-// ═══════════════════════════════════════════════
-document.querySelectorAll('.tb-swatch').forEach(swatch => {
-  swatch.addEventListener('click', () => {
-    const color = swatch.dataset.color;
-    if (selectedNodeIds.size > 0) {
-      saveUndo();
-      selectedNodeIds.forEach(id => {
-        if (nodes[id].type === 'junction') return;
-        nodes[id].bar = color;
-        renderNode(id);
-      });
-      updateNodeColorPickers();
-    }
-    document.querySelectorAll('.tb-swatch').forEach(s => s.classList.remove('active'));
-    swatch.classList.add('active');
-    setTimeout(() => swatch.classList.remove('active'), 1500);
-  });
-});
-// ═══════════════════════════════════════════════
 //  CUSTOM FONT PICKER
 // ═══════════════════════════════════════════════
 (function() {

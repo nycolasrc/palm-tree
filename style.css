@@ -821,25 +821,6 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
-  /* Color swatches */
-  .tb-swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    flex-shrink: 0;
-  }
-  .tb-swatch:hover {
-    transform: scale(1.25);
-    box-shadow: 0 0 6px rgba(255,255,255,0.25);
-  }
-  .tb-swatch.active {
-    border-color: rgba(255,255,255,0.7);
-    transform: scale(1.15);
-  }
-
   .fp-option {
     padding: 7px 14px;
     font-size: 13px;
