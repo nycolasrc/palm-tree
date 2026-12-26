@@ -118,3 +118,23 @@ test('Ctrl+V insere imagem externa e preserva cópia interna', async ({page, con
   await page.keyboard.press('Control+z')
   await expect(images).toHaveCount(1)
 })
+
+test('reconexão preserva as edições temporárias em outra Tree', async ({page}) => {
+  await page.addInitScript(() => {
+    const storage = window.indexedDB
+    Object.defineProperty(window, 'indexedDB', {get() {
+      if (!sessionStorage.getItem('permitir')) throw new DOMException('Bloqueado','SecurityError')
+      return storage
+    }})
+  })
+  await page.reload()
+  await expect(page.locator('#storage-reason')).toContainText('bloqueou')
+  await page.click('#btn-add-node')
+  const count = await page.locator('.node').count()
+  await page.evaluate(() => sessionStorage.setItem('permitir','sim'))
+  await page.click('#storage-retry')
+  await expect(page.locator('#lib-items article')).toHaveCount(2)
+  await page.reload()
+  await page.click('#lib-close')
+  await expect(page.locator('.node')).toHaveCount(count)
+})

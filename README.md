@@ -6,7 +6,16 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — As formas geométricas são ativadas pelo menu da barra superior. O texto livre mantém o atalho **T**.
+**Mudança mais recente** — A biblioteca agora permite tentar a conexão novamente sem recarregar a página. Uma sessão antiga incompatível fica disponível para download e não impede a abertura das demais Trees.
+
+### Se o armazenamento falhar
+
+1. No **Modo temporário**, use **Baixar JSON** antes de fechar a aba. O salvamento automático fica suspenso.
+2. Confira a mensagem e clique em **Tentar novamente** ou na palmeira. Se houver edições na sessão temporária, o editor cria uma Tree separada com o sufixo “(recuperada)” quando o armazenamento voltar.
+3. Se o navegador bloquear o acesso, teste a prévia em uma aba própria. O navegador pode manter bibliotecas separadas para a prévia incorporada e a aba externa. Leve o JSON com você e evite limpar os dados do site.
+4. Se a sessão anterior for incompatível, use **Baixar original** na biblioteca para guardar os dados para recuperação. O arquivo pode precisar de reparo antes de ser importado.
+
+As formas geométricas são ativadas pelo menu da barra superior. O texto livre mantém o atalho **T**.
 
 Cole uma imagem copiada ou captura de tela com **Ctrl + V** no quadro. A imagem aparece no centro da área visível. Para escolher a posição, use **Colar** no menu de contexto.
 

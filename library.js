@@ -10,7 +10,8 @@ const defaultView = currentView();
 const { historyLimit, projectKey, snapshotOf, remember, parentOf } = PalmCore;
 let activeProject = null, projects = [], folders = [], scope = 'recent';
 let pendingSave = null, busy = false, ready = false;
-const newID = () => crypto.randomUUID();
+const newID = () => crypto.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2,'0')).join('');
 const gridPrefs = () => ({mode:pattern.value,gridSize,snapEnabled});
 const cleanName = name => String(name || '').trim().slice(0,100).replace(/[<>:"/\\|?*]/g,'-') || 'Sem título';
 const dateText = time => new Date(time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -53,7 +54,7 @@ function baseline(project) {
   draftState = project.data;
   draftView = project.view;
   draftName = project.name;
-  draftStatus('Salvo neste navegador','ok');
+  if (draftDB) draftStatus('Salvo neste navegador','ok');
 }
 function activateTree(project) {
   portalTrail.length=0;
@@ -66,14 +67,14 @@ function activateTree(project) {
   loadState(state);
   editorHistory.reset();
   updatePencilHistoryBtns();
-  if (project.grid) {
+  if (project.grid && Number.isFinite(project.grid.gridSize) && project.grid.gridSize >= 10 && project.grid.gridSize <= 80) {
     ({gridSize,snapEnabled} = project.grid);
     pattern.value = project.grid.mode;
     gridField.value = gridSize;
     snapButton.classList.toggle('active',snapEnabled);
     syncGridMenu();
   }
-  if (project.view) {
+  if (Array.isArray(project.view) && project.view.length === 3 && project.view.every(Number.isFinite) && project.view[2] > 0) {
     [viewX,viewY,viewScale] = project.view;
     applyTransform();
   } else fitView();
@@ -138,48 +139,124 @@ async function importProject(state,name) {
     library.close();
   } finally { library.inert=false; }
 }
-async function startLibrary() {
-  library.showModal();
-  message('Abrindo biblioteca…');
-  library.inert = true;
-  try {
-    draftDB = await new Promise((resolve,reject) => {
-      const req=indexedDB.open('palm-tree',1);
-      req.onupgradeneeded=()=>req.result.createObjectStore('session');
-      req.onerror=req.onblocked=reject;
-      req.onsuccess=()=>resolve(req.result);
-    });
-    await transact('readwrite',store=>{
-      const check=store.get('library-v1');
-      check.onsuccess=()=>{
-        if (check.result) return;
-        const old=store.get('latest');
-        old.onsuccess=()=>{
-          const entry=old.result;
-          let data=initialTree;
-          try {
-            if (entry) data=JSON.stringify(validateTree(JSON.parse(entry.data)));
-          } catch { return store.transaction.abort(); }
-          const first=makeTree(entry?.name || 'Minha primeira Tree',data);
-          first.view=entry?.view || defaultView;
+function storageReason(error) {
+  switch (error?.name) {
+    case 'SecurityError':
+    case 'NotAllowedError': return 'O navegador bloqueou o armazenamento. Abra a prévia em uma aba própria e confira as permissões do site.';
+    case 'QuotaExceededError': return 'Espaço local insuficiente. Guarde um backup antes de liberar espaço.';
+    case 'BlockedError': return 'Outra aba bloqueia a abertura. Feche as outras abas do Palm Tree e tente novamente.';
+    case 'VersionError': return 'A biblioteca usa uma versão mais recente. Atualize o editor.';
+    case 'NotSupportedError': return 'Este navegador não disponibilizou o IndexedDB.';
+    case 'TimeoutError': return 'O navegador demorou para abrir a biblioteca. Tente novamente.';
+    default: return 'Falha ao abrir a biblioteca (' + (error?.name || 'erro desconhecido') + ').';
+  }
+}
+
+function openStorage() {
+  return new Promise((resolve,reject) => {
+    if (!window.indexedDB) throw new DOMException('', 'NotSupportedError');
+    const req = indexedDB.open('palm-tree',1);
+    let abandoned = false;
+    const timer = setTimeout(() => fail(new DOMException('', 'TimeoutError')), 10000);
+    function fail(error) {
+      abandoned = true;
+      clearTimeout(timer);
+      reject(error);
+    }
+    req.onupgradeneeded = () => req.result.createObjectStore('session');
+    req.onerror = () => fail(req.error);
+    req.onblocked = () => fail(new DOMException('', 'BlockedError'));
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      if (abandoned) req.result.close();
+      else resolve(req.result);
+    };
+  });
+}
+
+// Keep the original session intact even when an older format cannot be loaded.
+async function migrateSession() {
+  await transact('readwrite',(store,done,fail)=>{
+    const check=store.get('library-v1');
+    check.onsuccess=()=>{
+      if (check.result) return;
+      const old=store.get('latest');
+      old.onsuccess=()=>{
+        const entry=old.result;
+        let data=initialTree;
+        let incompatible=false;
+        if (entry) {
+          try { data=JSON.stringify(validateTree(JSON.parse(entry.data))); }
+          catch { incompatible=true; }
+        }
+        try {
+          const first=makeTree(incompatible ? 'Nova Tree' : entry?.name || 'Minha primeira Tree',data);
+          first.view=(!incompatible && entry?.view) || defaultView;
           store.add(first,projectKey(first.id));
           store.put(first.id,'current');
-          store.put(true,'library-v1');
-        };
+          store.put(incompatible ? 'legacy-preserved' : true,'library-v1');
+        } catch (error) { fail(error); }
       };
-    });
+    };
+  });
+}
+
+const recovery = libEl('storage-recovery');
+function temporaryMode(error) {
+  ready=false;
+  draftDB?.close();
+  draftDB=null;
+  library.close();
+  const reason=storageReason(error);
+  libEl('storage-reason').textContent=reason;
+  recovery.hidden=false;
+  draftStatus(reason+' Sem salvamento automático. Baixe o JSON.','error');
+}
+libEl('storage-save').onclick=saveJSON;
+libEl('storage-retry').onclick=()=>startLibrary(true);
+
+async function startLibrary(retry=false) {
+  if (library.inert) return;
+  library.showModal();
+  message('Abrindo biblioteca…');
+  library.inert=true;
+  try {
+    const temporary = retry ? _snapshotNow() : null;
+    draftDB=await openStorage();
+    await migrateSession();
     await refresh();
+    if (await readKey('library-v1')==='legacy-preserved') {
+      const old=await readKey('latest');
+      libEl('legacy-recovery').hidden=false;
+      libEl('legacy-download').onclick=()=>download('Sessão anterior',
+        typeof old?.data==='string' ? old.data : JSON.stringify(old));
+    }
     const id=await readKey('current');
     const current=projects.find(p=>p.id===id && !p.trash) || projects.find(p=>!p.trash);
-    if (current) activateTree(current);
+    let notice='';
+    if (retry && (temporary!==initialTree || treeName!=='Palm Tree' || activeProject)) {
+      // Never overwrite another project with edits made while disconnected.
+      const copy=makeTree(treeName+' (recuperada)',temporary);
+      copy.view=currentView();
+      await commitProject(copy,0,true);
+      baseline(copy);
+      projects.unshift(copy);
+      notice='Edições preservadas em '+copy.name+'.';
+    } else if (current) {
+      try { activateTree(current); }
+      catch (error) {
+        console.warn(error);
+        activeProject=null;
+        notice='A última Tree não abriu. Escolha outra ou exporte o JSON pelo menu da Tree afetada.';
+      }
+    }
     ready=true;
-    message('');
+    recovery.hidden=true;
+    message(notice);
     drawLibrary();
   } catch (err) {
-    console.error(err);
-    draftDB=null;
-    library.close();
-    draftStatus('Biblioteca indisponível · Baixe o JSON','error');
+    console.warn(err);
+    temporaryMode(err);
   } finally { library.inert=false; }
 }
 async function runLibrary(action) {
@@ -194,7 +271,7 @@ async function runLibrary(action) {
   } finally { busy=false; }
 }
 libEl('library-open').onclick=()=>{
-  if (!draftDB) return alert('Armazenamento local indisponível. Salve uma cópia JSON.');
+  if (!draftDB) return startLibrary(true);
   return runLibrary(async()=>{
   document.activeElement.blur();
   if (cropImageId) exitCropMode();
@@ -544,7 +621,9 @@ function drawLibrary() {
   const rows=projects.filter(p=>{
     if (!!p.trash!==trash || (scope==='star'&&!p.star) || (inFolder && p.folder!==folderHere())) return false;
     if (!query) return true;
-    const data=JSON.parse(p.data);
+    let data;
+    try { data=JSON.parse(p.data); } catch { return normalizeSearch(p.name).includes(query); }
+    if (!data?.nodes || !Array.isArray(data.wires)) return normalizeSearch(p.name).includes(query);
     return normalizeSearch([p.name,p.folder,...Object.values(data.nodes).flatMap(n=>[n.title,n.text,n.frameName]),
       ...data.wires.map(w=>w.label)].join(' ')).includes(query);
   }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='size'?b.data.length-a.data.length:b.updated-a.updated);
@@ -670,7 +749,9 @@ const previewObserver=new IntersectionObserver(entries=>{
     const canvas=entry.target;
     previewObserver.unobserve(canvas);
     const p=projects.find(row=>row.id===canvas.dataset.id);
-    if (p) drawMiniature(canvas,JSON.parse(p.data));
+    if (!p) continue;
+    try { drawMiniature(canvas,JSON.parse(p.data)).catch(console.warn); }
+    catch { canvas.title='Prévia indisponível'; }
   }
 });
 async function drawMiniature(canvas,state) {

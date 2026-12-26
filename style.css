@@ -1433,3 +1433,28 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #portal-list .incoming { color:#bdaaff }
 #portal-list .unlink { color:#ffa595 }
 @media (prefers-reduced-motion:reduce) { #portals[open] { animation:none } }
+
+#storage-recovery {
+  position: fixed;
+  z-index: 1000;
+  bottom: 64px;
+  right: 12px;
+  width: min(340px, 94vw);
+  border: 1px solid #af864d;
+  border-radius: 10px;
+  background: var(--panel);
+  padding: 12px;
+  color: var(--text);
+  font: 13px/1.5 sans-serif;
+}
+#storage-recovery p { margin: 6px 0 10px; }
+#legacy-recovery { color: #f1c689; padding: 8px; font-size: 13px; }
+#storage-recovery button, #legacy-download {
+  background: var(--bg3);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+#storage-save { color: #87dcb0 !important; }
