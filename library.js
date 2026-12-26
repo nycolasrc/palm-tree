@@ -53,6 +53,12 @@ async function refresh() {
 // Check revisions and commit atomically, including tab conflicts and deletion.
 function commitProject(project,expected,activate=false,remove=false) {
   return transact('readwrite',(store,done,fail) => {
+    if (project.folder && !remove) {
+      const dirs=store.get('folders');
+      dirs.onsuccess=()=>{
+        if (!dirs.result?.includes(project.folder)) fail(new Error('A pasta foi removida em outra aba. Reabra a biblioteca.'));
+      };
+    }
     const key = projectKey(project.id);
     const req = store.get(key);
     req.onsuccess = () => {
@@ -353,20 +359,101 @@ function projectForm(p,duplicate=false) {
   });
 }
 libEl('lib-new').onclick=()=>projectForm(null);
-libEl('lib-folder').onclick=()=>{
-  showDetail('Nova pasta');
-  const input=field('Nome da pasta','');
-  const parent=folderPicker(folderHere());
+libEl('lib-folder').onclick=()=>createFolder();
+function createFolder(base='') {
+  showDetail(base?'Nova subpasta':'Nova pasta');
+  element(detailBody,'small','Nome da pasta');
+  const input=field('Ex. Estudos','');
+  input.setAttribute('aria-label','Nome da pasta');
+  element(detailBody,'small','Criar dentro de');
+  const parent=folderPicker(base);
+  parent.options[0].textContent='Minhas Trees (raiz)';
+  const hint=element(detailBody,'small','','folder-path');
+  const pathForInput=()=>[parent.value,input.value.trim()].filter(Boolean).join('/');
+  function validate() {
+    const name=input.value.trim();
+    const error=!name?'Digite um nome.':cleanName(name)!==name?'Escolha um nome sem caracteres especiais.':
+      folders.includes(pathForInput())?'Já existe uma pasta com esse nome aqui.':'';
+    input.setCustomValidity(error);
+    hint.textContent=error && input.value ? error : ['Minhas Trees',...pathForInput().split('/').filter(Boolean)].join('  ›  ');
+    hint.classList.toggle('invalid',!!error && !!input.value);
+  }
+  input.oninput=parent.onchange=validate;
+  validate();
   submit('Criar pasta',async()=>{
-    const path=[parent.value,cleanName(input.value)].filter(Boolean).join('/');
-    await transact('readwrite',store=>{
+    const path=pathForInput();
+    await transact('readwrite',(store,done,fail)=>{
       const req=store.get('folders');
-      req.onsuccess=()=>store.put([...new Set([...(req.result || []),path])].sort(),'folders');
+      req.onsuccess=()=>{
+        const list=req.result || [];
+        if (list.includes(path) || (parent.value && !list.includes(parent.value)))
+          return fail(new Error('A lista de pastas mudou. Reabra a biblioteca.'));
+        store.put([...list,path].sort(),'folders');
+      };
     });
     await refresh();
     changeScope('dir:'+path);
+    libEl('lib-folders').querySelector('.current')?.scrollIntoView({block:'nearest'});
   });
-};
+}
+function folderActions(path) {
+  showDetail(path.split('/').at(-1));
+  element(detailBody,'small','Minhas Trees › '+path.split('/').join(' › '),'folder-path');
+  button(detailBody,'＋ Nova subpasta','Nova subpasta',()=>createFolder(path));
+  button(detailBody,'Excluir pasta','Excluir pasta',()=>confirmFolderRemoval(path)).className='folder-danger';
+}
+function confirmFolderRemoval(path) {
+  const parent=path.split('/').slice(0,-1).join('/');
+  showDetail('Excluir pasta?');
+  element(detailBody,'p','Excluir “'+path+'”? As Trees e subpastas serão movidas para “'+(parent || 'Minhas Trees')+'”. Nenhuma Tree será apagada.','folder-path');
+  button(detailBody,'Cancelar','Cancelar',()=>detail.close()).focus();
+  submit('Excluir pasta',async()=>{
+    const moved=await removeFolder(path,parent);
+    const current=moved.find(p=>p.id===activeProject?.id);
+    if (current && activeProject.revision===current.revision-1) activeProject=current;
+    await refresh();
+    changeScope(parent?'dir:'+parent:'recent');
+    message('Pasta excluída. Conteúdo preservado em '+(parent || 'Minhas Trees')+'.');
+  });
+  detailBody.querySelector('[type=submit]').className='folder-danger';
+}
+// Promote each child subtree intact, reserving unique names before moving records.
+function removeFolder(path,parent) {
+  return transact('readwrite',(store,done,fail)=>{
+    const req=store.get('folders');
+    req.onsuccess=()=>{
+      const list=req.result || [];
+      if (!list.includes(path)) return fail(new Error('Esta pasta já foi excluída.'));
+      const prefix=path+'/';
+      const kept=new Set(list.filter(f=>f!==path && !f.startsWith(prefix)));
+      const mapping=new Map([[path,parent]]);
+      for (const old of list.filter(f=>f.startsWith(prefix)).sort()) {
+        const parts=old.split('/');
+        const name=parts.pop();
+        const target=[mapping.get(parts.join('/')),name].filter(Boolean).join('/');
+        let unique=target;
+        for(let n=2;kept.has(unique);n++) unique=target+' ('+n+')';
+        kept.add(unique);
+        mapping.set(old,unique);
+      }
+      store.put([...kept].sort(),'folders');
+      const moved=[];
+      const cursor=store.openCursor(IDBKeyRange.bound('tree:','tree:~'));
+      cursor.onsuccess=()=>{
+        const row=cursor.result;
+        if (!row) return done(moved);
+        const p=row.value;
+        if (mapping.has(p.folder)) {
+          p.folder=mapping.get(p.folder);
+          p.revision++;
+          row.update(p);
+          if (p.id===activeProject?.id) moved.push(p);
+        }
+        row.continue();
+      };
+    };
+  });
+}
 function download(name,content) {
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([content],{type:'application/json'}));
@@ -454,7 +541,11 @@ function drawLibrary() {
   }
   for(const path of folders) {
     const parts=path.split('/');
-    const b=button(dirs,'▱  '+parts.at(-1),path,()=>changeScope('dir:'+path));
+    const row=element(dirs,'div',null,'folder-row');
+    const b=button(row,'',path,()=>changeScope('dir:'+path));
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>';
+    b.append(parts.at(-1));
+    button(row,'•••','Opções da pasta '+path,()=>folderActions(path));
     b.style.paddingLeft=10+Math.min(6,parts.length-1)*12+'px';
     b.classList.toggle('current',path===folderHere());
     dropFolder(b,path);

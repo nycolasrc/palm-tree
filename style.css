@@ -1341,3 +1341,16 @@ html:not(.motion-off) :is(#library,#lib-detail)[open] {animation:panel-enter .28
 }
 #lib-nav svg {width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;margin-right:10px}
 #lib-detail form>div>button.lib-primary {background:#79dbaa;text-align:center}
+
+#library .lib-section {gap:4px;padding-left:8px}
+#library #lib-folder {color:#96e5bb;background:#375e493d;font-size:12px;letter-spacing:normal;padding:7px 9px;white-space:nowrap}
+#library #lib-folder:hover {background:#376c56}
+.folder-row {display:flex;align-items:center;min-width:0;margin-top:3px}
+#library #lib-folders .folder-row button:first-child {flex:1;min-width:0;padding-right:4px}
+#library #lib-folders .folder-row button:last-child {width:30px;padding:9px 0;text-align:center;color:#a9afc1}
+.folder-row svg {width:16px;height:16px;margin-right:7px;stroke:currentColor;fill:none;stroke-width:1.7;vertical-align:middle}
+#lib-detail .folder-path {overflow-wrap:anywhere;line-height:1.6}
+#lib-detail .invalid,#lib-detail form>div>button.folder-danger {color:#ff9c9c}
+#lib-detail form>div>button.folder-danger {background:#612d394d;text-align:center}
+#library-open svg {width:21px;height:21px}
+@media(max-width:700px){.folder-row {flex:none;min-width:115px;max-width:190px}}

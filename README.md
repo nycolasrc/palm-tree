@@ -14,10 +14,10 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 
 ## Biblioteca local de Trees · v0.7
 
-O editor abre na biblioteca. Escolha uma miniatura para retomar o trabalho ou clique em **Nova Tree**. Para voltar à biblioteca, use o primeiro botão da barra superior. A primeira abertura incorpora a sessão anterior sem apagar o registro antigo.
+O editor abre na biblioteca. Escolha uma miniatura para retomar o trabalho ou clique em **Nova Tree**. Para voltar à biblioteca, use o ícone de palmeira na barra superior. A primeira abertura incorpora a sessão anterior sem apagar o registro antigo.
 
 - O salvamento automático guarda cada Tree no IndexedDB com posição da câmera, zoom e grade. Aguarde **Salvo neste navegador** antes de fechar. Se outra aba tiver alterado a mesma Tree ou faltar espaço, baixe o JSON para proteger suas edições.
-- Pesquise nomes e conteúdo, alterne entre grade e lista e ordene por data, nome ou tamanho. A estrela marca favoritos. Use + para criar pastas e subpastas. Arraste uma Tree até uma pasta ou escolha o destino no menu •••.
+- Pesquise nomes e conteúdo, alterne entre grade e lista e ordene por data, nome ou tamanho. A estrela marca favoritos. Use **＋ Nova pasta** e escolha onde criar. No menu ••• ao lado de uma pasta, escolha **Nova subpasta** ou **Excluir pasta**. Ao excluir, o conteúdo sobe um nível. Subpastas com nomes repetidos recebem um número. Arraste uma Tree até uma pasta ou escolha o destino no menu •••.
 - O menu ••• também permite renomear, etiquetar, duplicar, exportar, consultar versões e mover para a lixeira. Na lixeira, restaure itens ou exclua definitivamente.
 - O histórico mantém até dez versões anteriores por Tree. Quando o conteúdo muda, o editor guarda o estado anterior no máximo uma vez a cada cinco minutos. Use **Guardar versão agora** antes de uma alteração importante. Restaurar uma versão guarda o estado atual no histórico.
 - **Importar JSON** cria uma Tree separada. **Baixar backup** exporta a biblioteca inteira com pastas, versões e lixeira. **Restaurar backup** adiciona cópias com novos identificadores. Os projetos existentes são preservados.
