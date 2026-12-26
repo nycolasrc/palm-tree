@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12 e 0.13 foram entregues. A v0.14 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13 e 0.14 foram entregues. A v0.15 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -26,10 +26,15 @@ Entregue. Consulte o [guia de uso](../README.md#precisão-e-guias) e os [testes 
 
 ## v0.14 · Tipografia e estilos
 
-- Formatar trechos de texto e preservar seleção, quebras, alinhamento e exportação.
-- Copiar e colar estilo (69). Memorizar preferências independentes para texto, lápis, laser, cada forma e conexão sem contaminar as demais ferramentas (66).
+Entregue. Consulte [Tipografia e estilos](../README.md#tipografia-e-estilos) e os [testes de interação](../tests/e2e/editor.spec.ts).
+
+- Trechos em títulos, corpos, formas e textos livres, com prévia, atalhos, ajuste automático e exportação. O texto simples continua no JSON, com estilos opcionais em `textRuns` e `titleRuns`.
+- Cópia de estilo, pincel e combinações nomeadas (69). Preferências locais por ferramenta (66). As listas inserem marcadores literais. Os favoritos ficam neste navegador.
+- Recuperação de edições pendentes na mesma aba, limitada à cota da sessão e à mesma revisão salva. O lápis registra pontos isolados e aceita Esc para cancelar o traço em andamento.
 
 ## v0.15 · Conexões e vetores
+
+Aguardando aprovação.
 
 - Rotas inteligentes com segmentos e pontos intermediários editáveis. Linhas independentes retas, curvas ou ortogonais, setas simples e duplas, tracejado, espessura e cor (83).
 - Caneta vetorial Bézier (94). Validar edição, seleção e exportação de caminhos sem objetos nas extremidades.

@@ -1639,3 +1639,25 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #measure-label { position:fixed; pointer-events:none; z-index:1000; color:white; background:#403065; padding:5px 10px; font:12px Poppins,sans-serif; border-radius:6px }
 #canvas-wrap.measuring,#canvas-wrap.measuring * { cursor:crosshair!important }
 body.zen #precision-panel { display:none }
+
+/* Typography */
+#type-menu,#type-mini {
+  position:fixed;inset:auto;margin:0;z-index:5000;padding:8px;gap:4px;
+  background:var(--bg2);color:var(--text);border:1px solid var(--border);
+  border-radius:12px;box-shadow:0 10px 35px #0006;font:12px Poppins,sans-serif;
+}
+#type-menu:popover-open {display:grid;width:min(298px,96vw);grid-template-columns:repeat(6,1fr);max-height:calc(100dvh - 90px);overflow:auto}
+#type-mini:not([hidden]) {display:flex;padding:4px}
+:is(#type-menu,#type-mini) :is(button,select) {
+  font:inherit;color:inherit;background:var(--bg3);border:0;border-radius:6px;
+  min-width:0;height:30px;cursor:pointer;padding:0 6px;
+}
+#type-mini button {width:30px}
+:is(#type-menu,#type-mini) button:hover {background:var(--accent2);color:white}
+:is(#type-menu,#type-mini) button:nth-child(1){font-weight:bold}
+:is(#type-menu,#type-mini) button:nth-child(2){font-style:italic}
+:is(#type-menu,#type-mini) button:nth-child(3){text-decoration:underline}
+:is(#type-menu,#type-mini) button:nth-child(4){text-decoration:line-through}
+#type-menu :is(.type-tool,label,select){grid-column:span 3}
+#type-menu label {display:flex;gap:4px;align-items:center;justify-content:space-between;font-size:11px;margin:4px}
+.style-brush .node,.style-brush .node * {cursor:copy!important}

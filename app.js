@@ -146,7 +146,7 @@ function createNode(x, y, title = null, text = '', color = '#282832', border = '
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, fontFamily, fontSize, fontColor:visibleFontColor(), title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, ...defaultText, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, ...(skipUndo?{}:toolPrefs('node')), w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -264,6 +264,16 @@ figureMenu.addEventListener('toggle', () => {
 const measureTextContext = document.createElement('canvas').getContext('2d');
 function fitFreeText(el,n) {
   const field = el.querySelector('.node-text');
+  if (n.textRuns || n.letterSpacing || n.lineHeight) {
+    const old=field.style.cssText;
+    Object.assign(field.style,{width:'max-content',maxWidth:'none',flex:'none',height:'auto'});
+    n.w=field.offsetWidth+15;
+    n.h=field.offsetHeight;
+    field.style.cssText=old;
+    el.style.width=n.w+'px';
+    el.style.minHeight=n.h+'px';
+    return;
+  }
   const style = getComputedStyle(field);
   measureTextContext.font = style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
   const lines = (n.text || '').split('\n');
@@ -372,8 +382,9 @@ canvasWrap.addEventListener('mousedown', event => {
     clearSelection();
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
-      color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor:visibleFontColor(),
-      fontSize: kind === 'text' ? 20 : 14, bold:fontBold };
+      color:'#243f38', border:'#67cea0', bar:'#4caf7d', ...defaultText,
+      fontSize: kind === 'text' ? 20 : 14, ...toolPrefs(kind) };
+    if (text) newTexts.add(nodes[id]);
     if (text && !dragging) nodes[id].autoWidth = true;
     renderNode(id);
     selectNode(id);
@@ -404,6 +415,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale) {
   const style = getComputedStyle(field);
   const size = parseFloat(style.fontSize);
   ctx.scale(scale, scale);
+  if (exportRich(ctx,el,n,'text',0,0,1)) { ctx.restore(); return; }
   ctx.font = style.fontStyle+' '+style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;
   ctx.textBaseline = 'middle';
@@ -458,12 +470,10 @@ function renderNode(id) {
     <div class="node-header" style="background:${n.headerColor || 'var(--node-header)'}">
       <div class="node-green-bar" style="background:${n.bar}"></div>
       <div class="node-title" contenteditable="true" spellcheck="false"
-        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-style:${n.italic ? 'italic' : 'normal'};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px;border-radius:4px 4px 0 0"></div>`}
     <div class="node-body">
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
-        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-style:${n.italic ? 'italic' : 'normal'};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>
     ${portsHTML(id)}
@@ -479,7 +489,7 @@ function renderNode(id) {
   // Bind title/text edit
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
-  textEl.textContent = n.text ?? '';
+  bindRich(textEl,n,'text');
   if (n.figure==='text' && n.autoWidth) fitFreeText(el,n);
   if (canAlign(n)) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
@@ -489,18 +499,20 @@ function renderNode(id) {
       editing = false;
       if (!selectedNodeIds.has(id)) { clearSelection(); selectNode(id); }
     });
-    field.addEventListener('input', () => {
-      if (!editing) saveUndo();
+    field.addEventListener('input', (event) => {
+      if (!editing || field.afterStyle) saveUndo();
+      field.afterStyle=false;
       editing = true;
+      updateRich(field,n,event);
+      scheduleDraft();
     });
   }
   if (titleEl) {
-    titleEl.textContent = n.title ?? '';
-    titleEl.addEventListener('input', () => { n.title = titleEl.textContent; });
+    bindRich(titleEl,n,'title');
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
   textEl.addEventListener('input', () => {
-    n.text = textEl.innerText;
+
     if (n.figure==='text' && n.autoWidth) { fitFreeText(el,n); updateWires(); }
   });
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
@@ -980,7 +992,7 @@ function addWire(from, fromSide, to, toSide) {
   const exists = wires.find(w => w.from === from && w.to === to && w.fromSide === fromSide && w.toSide === toSide);
   if (exists) return;
   saveUndo();
-  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide });
+  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide, ...toolPrefs('wire') });
   scheduleDraft();
   renderWires();
 }
@@ -1664,16 +1676,14 @@ function resumeText() {
   selection.addRange(range);
 }
 document.addEventListener('mousedown', e => {
-  if (!e.target.closest('.tb-format,#cp-popup,#node-alignment')) {
+  if (!e.target.closest('.tb-format,#cp-popup,#node-alignment,#type-menu,#type-mini')) {
     textRange = null;
     return;
   }
   const field = document.activeElement;
-  if (field.matches('.node .node-text,.node .node-title') && e.target.closest('#btn-italic')) e.preventDefault();
-  if (!field.matches('.node[data-figure="text"] .node-text')) return;
-  if (e.target.closest('#font-size,#cp-hex-input')) rememberTextRange(field);
-  else if (e.target.closest('#font-color,#cp-popup')) e.preventDefault();
-  else if (e.target.closest('#font-picker,#btn-bold,#size-toggle,#size-options,#node-alignment')) e.preventDefault();
+  if (!field.matches('.node .node-text,.node .node-title')) return;
+  if (e.target.closest('input,select')) rememberTextRange(field);
+  else e.preventDefault();
 },true);
 const sizeInput = document.getElementById('font-size');
 sizeInput.addEventListener('keydown', e=>{
@@ -1688,7 +1698,7 @@ sizeInput.addEventListener('blur',e=>{
   else if (!e.relatedTarget.closest('.tb-format')) textRange=null;
 });
 document.getElementById('btn-bold').addEventListener('click', () => {
-  fontBold = !fontBold;
+  fontBold = !richValue('bold',fontBold);
   document.getElementById('btn-bold').classList.toggle('active', fontBold);
   applyTextProperty('bold',fontBold);
   resumeText();
@@ -1702,7 +1712,7 @@ function syncItalic() {
   italicButton.setAttribute('aria-pressed',String(active));
 }
 italicButton.onclick=()=>{
-  applyTextProperty('italic',!italicButton.classList.contains('active'));
+  applyTextProperty('italic',!richValue('italic',italicButton.classList.contains('active')));
   syncItalic();
   resumeText();
 };
@@ -1787,6 +1797,7 @@ for (const axis of alignmentAxes) {
       saveUndo();
       for (const n of targets) {
         n[axis.key] = value;
+        rememberTool(n.figure||"node",{[axis.key]:value});
         alignNodeBody(document.getElementById(n.id),n);
       }
       syncAlignment();
@@ -1811,33 +1822,11 @@ function syncAlignment() {
 }
 
 function applyTextProperty(key, value) {
-  const ids = [...selectedNodeIds].filter(id => nodes[id]?.type !== 'junction');
-  if (!ids.length) return;
-  saveUndo();
-  for (const id of ids) {
-    const n=nodes[id];
-    n[key] = value;
-    const el=document.getElementById(id);
-    if (key==='italic' && el) {
-      el.querySelectorAll('.node-title,.node-text').forEach(field=>field.style.fontStyle=value?'italic':'normal');
-      if (n.autoWidth) fitFreeText(el,n);
-      continue;
-    }
-    if (n.figure!=='text' || !el) {
-      renderNode(id);
-      continue;
-    }
-    const style=el.querySelector('.node-text').style;
-    style.fontFamily=n.fontFamily || defaultText.fontFamily;
-    style.fontSize=n.fontSize+'px';
-    style.fontWeight=n.bold?'700':'400';
-    if (n.autoWidth) fitFreeText(el,n);
-  }
-  renderWires();
-  scheduleDraft();
+  changeRich({[key]:value});
 }
 // Preview without changing the saved dimensions or adding undo entries.
 function previewSize(size) {
+  if (previewRich("fontSize",size)) return;
   for (const id of selectedNodeIds) {
     const n=nodes[id], el=document.getElementById(id);
     if (!el || !n || n.type==='junction') continue;
@@ -1849,7 +1838,7 @@ function previewSize(size) {
 function commitSize(size) {
   previewSize(null);
   sizeInput.value=fontSize=size;
-  if ([...selectedNodeIds].some(id=>nodes[id]?.fontSize!==size))
+  if (richSelection() || [...selectedNodeIds].some(id=>nodes[id]?.fontSize!==size || nodes[id]?.textRuns))
     applyTextProperty('fontSize',size);
 }
 sizeInput.oninput=()=>previewSize(sizeInput.validity.valid ? sizeInput.valueAsNumber : null);
@@ -1925,6 +1914,7 @@ function updateNodeColorPickers() {
       if (pid === 'node-border-color') nodes[id].border = color;
       if (pid === 'node-bar-color') nodes[id].bar = color;
       if (pid === 'node-header-color') nodes[id].headerColor = color;
+      rememberTool(nodes[id].figure||'node',{[{'node-header-color':'headerColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar'}[pid]]:color});
       renderNode(id);
     });
   });
@@ -1970,6 +1960,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
   });
 
   function applyPreview(f) {
+    if (previewRich("fontFamily",f)) return;
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction') return;
       const el = document.getElementById(id);
@@ -2308,7 +2299,7 @@ function renderExportTile(canvas,minX,minY,scale) {
       const fc = n.fontColor || defaultText.fontColor;
       const ff = (n.fontFamily || defaultText.fontFamily).replace(/'/g, '').split(',')[0].trim();
       const fs = (n.fontSize || defaultText.fontSize) * scale;
-      if (n.showTitle !== false && n.title) {
+      if (n.showTitle !== false && n.title && !exportRich(ctx,el,n,'title',nx,ny,scale)) {
         ctx.fillStyle = fc;
         ctx.font = `${n.italic ? 'italic ' : ''}${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
         ctx.textAlign = 'center';
@@ -2317,7 +2308,7 @@ function renderExportTile(canvas,minX,minY,scale) {
       }
 
       // Body text
-      if (n.text) {
+      if (n.text && !exportRich(ctx,el,n,'text',nx,ny,scale)) {
         const bodyTextEl = el.querySelector('.node-text');
         const computedColor = bodyTextEl ? getComputedStyle(bodyTextEl).color : fc;
         ctx.fillStyle = computedColor;
@@ -2450,7 +2441,7 @@ function renderStroke(ctx, stroke, project = worldToScreen, zoom = viewScale) {
 }
 function strokePath(stroke,project,zoom) {
   const rawPts = stroke.points;
-  if (!rawPts || rawPts.length < 2) return;
+  if (!rawPts || !rawPts.length) return;
 
   // Support both old {x,y} and new [x,y,pressure] formats
   const pts = rawPts.map(p => {
@@ -2463,6 +2454,11 @@ function strokePath(stroke,project,zoom) {
     }
   });
 
+  if(pts.length===1){
+    const dot=new Path2D();
+    dot.arc(pts[0][0],pts[0][1],(stroke.size||4)*zoom/2,0,Math.PI*2);
+    return dot;
+  }
   const opts = getFreehandOptions(stroke.style || 'gel', stroke.size || 4, zoom);
   const outlinePts = getStroke(pts, opts);
   if (!outlinePts || outlinePts.length < 2) return;
@@ -2530,7 +2526,7 @@ function pencilMove(e) {
 function pencilEnd() {
   if (!pencilIsDrawing || !pencilCurrentStroke) return;
   pencilIsDrawing = false;
-  if (pencilCurrentStroke.points.length >= 2) {
+  if (pencilCurrentStroke.points.length >= 1) {
     saveUndo();
     pencilDrawings.push(pencilCurrentStroke);
     updatePencilHistoryBtns();
@@ -3905,10 +3901,11 @@ savedState = _snapshotNow();
   let pendingColor = null;
   function editingFreeText() {
     return currentTarget?.id==='font-color' && selectedNodeIds.size>0 &&
-      [...selectedNodeIds].every(id=>nodes[id]?.figure==='text');
+      (!!richSelection() || [...selectedNodeIds].every(id=>nodes[id]?.figure==='text'));
   }
   function previewTextColor(color) {
     if (!editingFreeText()) return;
+    if (previewRich('fontColor',color)) return;
     for (const id of selectedNodeIds) {
       const field=document.getElementById(id)?.querySelector('.node-text');
       if (field) field.style.color=color ?? nodes[id].fontColor ?? defaultText.fontColor;
@@ -4046,6 +4043,11 @@ savedState = _snapshotNow();
   function commitColor(color) {
     showColor(color);
     if (currentTarget) {
+      if (currentTarget.id==='font-color' && selectedNodeIds.size) {
+        changeRich({fontColor:color});
+        cpSetSwatch('font-color',color);
+        return;
+      }
       if (currentTarget.dataset.value === color) return;
       if (!['pencil-color','laser-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();
@@ -4060,6 +4062,7 @@ savedState = _snapshotNow();
   function closePicker(cancel=false) {
     if (!popup.classList.contains('cp-visible')) return;
     draggingGrad=draggingHue=false;
+    previewTextColor(null);
     if (pendingColor && !cancel) commitColor(pendingColor);
     pendingColor=null;
     previewTextColor(null);
@@ -4159,7 +4162,7 @@ savedState = _snapshotNow();
     const ratio = Math.min(1,(innerHeight-16)/popup.offsetHeight,(innerWidth-16)/popup.offsetWidth);
     popup.style.zoom = ratio;
     const r = el.getBoundingClientRect();
-    const {width:pw,height:ph} = popup.getBoundingClientRect();
+    const pw=popup.offsetWidth*ratio, ph=popup.offsetHeight*ratio;
     let x = r.left, y = r.bottom + 6;
     if (x + pw > window.innerWidth  - 8) x = window.innerWidth  - pw - 8;
     if (y + ph > window.innerHeight - 8) y = r.top - ph - 6;
@@ -4285,6 +4288,7 @@ linkOptions.forEach(([key,value,title,d], i) => {
     if (!targets.some(w=>(w[key] || '')!==(next || ''))) return;
     saveUndo();
     for (const w of targets) w[key]=next;
+    rememberTool('wire',{[key]:next});
     renderWires();
     syncWireTools();
     scheduleDraft();
@@ -4346,6 +4350,7 @@ linkDialog.addEventListener('beforetoggle', e => {
   if (wire && ['label','direction','route','dashed'].some(k => (wire[k] || '') !== (linkPreview[k] || ''))) {
     saveUndo();
     Object.assign(wire, linkPreview);
+    rememberTool('wire',wireStyle(wire));
     scheduleDraft();
   }
   linkPreview = null;
@@ -4454,7 +4459,7 @@ function addBranch() {
   }
   saveUndo();
   const id = createNode(x,y,null,'',parent.color,parent.border,parent.bar,parent.showTitle,true);
-  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end'});
+  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end',...toolPrefs('wire')});
   clearSelection();
   selectNode(id);
   renderWires();

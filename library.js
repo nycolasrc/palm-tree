@@ -73,6 +73,18 @@ function baseline(project) {
   draftName = project.name;
   if (draftDB) draftStatus('Salvo neste navegador','ok');
 }
+// Emergency snapshot is scoped to this tab and the exact database revision.
+const rescueKey='palm.pending.14';
+function rescueDraft(){
+  if(!ready || !activeProject || library.open) return;
+  try {
+    const data=_snapshotNow();
+    if(data===draftState && treeName===draftName) sessionStorage.removeItem(rescueKey);
+    else sessionStorage.setItem(rescueKey,JSON.stringify({id:activeProject.id,revision:activeProject.revision,data,name:treeName}));
+  } catch { /* Quota exceeded. Keep the normal unload warning. */ }
+}
+window.addEventListener('beforeunload',rescueDraft);
+window.addEventListener('pagehide',rescueDraft);
 function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   if (project.unavailable) throw new Error("Imagens indisponíveis");
   portalTrail.length=0;
@@ -302,6 +314,20 @@ async function startLibrary(retry=false) {
       }
     }
     ready=true;
+    try {
+      const rescue=JSON.parse(sessionStorage.getItem(rescueKey));
+      if(rescue && activeProject?.id===rescue.id && activeProject.revision===rescue.revision){
+        const state=validateTree(JSON.parse(rescue.data));
+        loadState(state);
+        treeName=rescue.name;
+        displayName();
+        notice='Edição pendente recuperada nesta aba.';
+        if(await writeDraft(true)){
+          await refresh();
+          if(sessionStorage.getItem(rescueKey)===JSON.stringify(rescue)) sessionStorage.removeItem(rescueKey);
+        }
+      }
+    } catch { /* The database copy is still available. */ }
     recovery.hidden=true;
     message(notice);
     drawLibrary();

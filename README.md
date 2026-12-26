@@ -2,7 +2,21 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.13.0
+## Estado atual · v0.14.0
+
+### Tipografia e estilos
+
+Selecione uma palavra no título ou corpo de um nó, numa forma ou num texto livre. Use a barra superior para trocar a fonte, a cor e o tamanho desse trecho. Sem trecho selecionado, a alteração vale para o elemento inteiro.
+
+- **A⁺** abre o painel de tipografia. Ele reúne realce, sobrescrito, subscrito, espaçamento, listas, maiúsculas, minúsculas, links web e limpeza de formatação. Ative **Barra flutuante** para ver os comandos rápidos ao selecionar texto. No texto livre, **Ajuste automático** recupera o dimensionamento pelo conteúdo.
+- **Ctrl+B**, **Ctrl+I**, **Ctrl+U** e **Ctrl+Shift+X** alternam negrito, itálico, sublinhado e tachado. **Ctrl+Shift+7** e **Ctrl+Shift+8** inserem números ou marcadores como texto. Use **Ctrl+clique** para abrir um endereço HTTP ou HTTPS. Edite as combinações em **Mais opções → Atalhos de teclado**.
+- **Ctrl+Shift+C** copia o estilo. Selecione o destino e pressione **Ctrl+Shift+V** para manter o conteúdo e aplicar o estilo. Funciona também entre conexões. Para objetos de texto, outra opção é clicar em **Pincel de estilo** e depois no destino. Esc cancela. **Limpar cópia** libera Ctrl+Shift+V para a colagem do navegador.
+- **Ctrl+C** e **Ctrl+V** preservam trechos formatados na mesma aba quando o navegador mantém o formato de transferência do Palm Tree. Ative **Colar só texto** para ignorar a formatação de origem.
+- **+ Estilo** e **+ Paleta** guardam combinações nomeadas neste navegador. Cada tipo de forma, texto livre e nó tem preferências próprias. O lápis lembra ponta, cor e tamanho. O laser lembra a cor. Conexões lembram direção, trajeto e tracejado. Os favoritos e as preferências locais ficam fora do backup da biblioteca.
+
+A Tree mantém texto simples e acrescenta intervalos opcionais de formatação. Arquivos antigos continuam abrindo. PNG e PDF mostram os estilos em imagem, sem links interativos. Listas usam prefixos editáveis e não renumeram automaticamente.
+
+Ao recarregar a mesma aba com alterações pendentes, o editor tenta recuperar uma cópia temporária se a revisão da Tree ainda for a mesma. A recuperação depende do espaço de sessão disponível, especialmente em Trees com imagens grandes. Aguarde o indicador de salvamento e mantenha backups.
 
 ### Precisão e guias
 
@@ -39,7 +53,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 - **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira é vermelha e os pontos da grade ganharam contraste.
 
 ### Controles do quadro
-**Itálico** — Use o botão *I* ao lado de **B** ou Ctrl+I (Cmd+I no Mac) para alternar o itálico no texto inteiro de cada elemento selecionado. Funciona em nós, formas e textos livres e pode ser combinado com negrito.
+**Itálico** — Use o botão *I* ao lado de **B** ou Ctrl+I (Cmd+I no Mac) para alternar o itálico no trecho ou elemento selecionado. Funciona em nós, formas e textos livres e pode ser combinado com negrito.
 
 **Conexões de imagens** — Passe o mouse sobre uma imagem desbloqueada ou selecione-a para ver os quatro pontos de conexão. Arraste de um ponto até o de outra imagem, nó ou forma. O fio acompanha a imagem ao mover, redimensionar ou recortar.
 
@@ -85,15 +99,14 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.14 aguardando aprovação
+## Próximos passos · v0.15 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta é aplicar formatação a trechos do texto, copiar e colar estilos e memorizar configurações independentes por ferramenta. Antes de alterar o formato dos textos, verificar como manter arquivos antigos, seleção, desfazer e exportações. Aguarde aprovação explícita antes de iniciar cada atualização.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta inclui rotas inteligentes, linhas independentes, setas e curvas Bézier. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.14 | Tipografia parcial, estilos e preferências por ferramenta |
 | 0.15 | Rotas, linhas livres e curvas vetoriais |
 | 0.16 | Cartas, marca-texto, notas adesivas, formas e ícones |
 | 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
@@ -106,6 +119,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.14.0 | Formatação parcial, estilos e paletas, memória por ferramenta, recuperação ao recarregar, ponto com o lápis e cancelamento com Esc. |
 | 0.13.0 | Painel de precisão, guias, régua, dimensões, rotação, espelhamento, alinhamento, distribuição e Alt com arraste. |
 | 0.12.0 | Monitor opcional, renderização por área visível, cache de traços, reutilização de imagens no salvamento e teste de desempenho. |
 | 0.11.0 | Validação antes de abrir e restaurar, diagnóstico de backups e isolamento de registros danificados em Links. |
@@ -166,7 +180,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.13
+## Desenvolvimento · v0.14
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -179,6 +193,7 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 
 5. Com o servidor ligado, rode `PALM_URL=http://127.0.0.1:8000 npm run test:perf` para medir o desempenho em um perfil temporário.
 
+- `typography.js` gerencia trechos, estilos, preferências e desenho de texto formatado nas exportações.
 - `precision.js` integra o painel e os gestos ao editor. `src/core/precision.ts` calcula giros, limites, alinhamento, distribuição e encaixes.
 - `performance.js` contém o monitor, a detecção da área visível e o cache de contornos.
 - `src/storage/assets.ts` separa e reconstitui as imagens da Tree e do histórico.

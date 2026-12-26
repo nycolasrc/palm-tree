@@ -162,6 +162,7 @@ const commands = {
   copy:['Copiar',['Ctrl+C'],copySelected],
   paste:['Colar',['Ctrl+V'],()=>pasteClipboard()],
   duplicate:['Duplicar',['Ctrl+D'],duplicateSelected,'btn-duplicate'],
+  ...typeCommands,
   italic:['Itálico',['Ctrl+I'],()=>libEl('btn-italic').click(),'btn-italic'],
   bold:['Negrito',['Ctrl+B'],()=>libEl('btn-bold').click(),'btn-bold'],
   group:['Agrupar',['Ctrl+G'],()=>membership('group',false),'make-group'],
@@ -181,7 +182,7 @@ try {
     bindings[id]=stored[id];
 } catch {}
 function combo(e,withoutShift=false) {
-  const key=e.key===' '?'Espaço':e.key.length===1?e.key.toUpperCase():e.key;
+  const key=e.shiftKey && e.code?.startsWith('Digit')?e.code.slice(5):e.key===' '?'Espaço':e.key.length===1?e.key.toUpperCase():e.key;
   return [(e.ctrlKey||e.metaKey)&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&!withoutShift&&key!=='?'&&'Shift',key].filter(Boolean).join('+');
 }
 const keyAction=key=>Object.keys(commands).find(id=>bindings[id].includes(key));
@@ -258,7 +259,9 @@ document.addEventListener('keyup',e=>{
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented || e.isComposing || finder.open || e.target.closest('dialog,input,textarea,select'))return;
   if(e.key==='Escape'){
-    if(gesture) endGesture();
+    if(pencilIsDrawing){pencilIsDrawing=false;pencilCurrentStroke=null;redrawAllStrokes();}
+    else if(styleBrush) cancelBrush();
+    else if(gesture) endGesture();
     else if(placing || ['laser','eraser'].includes(currentTool)) setTool('select');
     else if(document.body.classList.contains('zen'))toggleZen();
     return;
@@ -266,7 +269,8 @@ document.addEventListener('keydown',e=>{
   if (gesture || cropImageId || pencilIsDrawing || isDragging || isResizing) return;
   const key=combo(e);
   let id=keyAction(key);
-  if(e.target.isContentEditable && !(id==='italic' && (e.ctrlKey||e.metaKey||e.altKey) && e.target.closest('.node')) && !(id==='search' && (e.ctrlKey||e.metaKey)))return;
+  if(id==='pasteStyle' && !copiedStyle)return;
+  if(e.target.isContentEditable && !((id in typeCommands || ['bold','italic','undo','redo'].includes(id)) && (e.ctrlKey||e.metaKey||e.altKey) && e.target.closest('.node')) && !(id==='search' && (e.ctrlKey||e.metaKey)))return;
   if(!id && e.shiftKey && panDirections.has(keyAction(combo(e,true)))) id=keyAction(combo(e,true));
   fastPan=e.shiftKey;
   if ((id==='copy' && key==='Ctrl+C') || (id==='paste' && key==='Ctrl+V'))return;
