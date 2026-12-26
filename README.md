@@ -10,6 +10,7 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Controle dos arquivos** — criar, salvar, copiar e reabrir Trees no próprio computador, mesmo sem internet ou conta.
 - **Acesso rápido** — encontrar uma Tree pela miniatura ou pelo nome e continuar de onde parou.
 - **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
+- - **Sem Limites de Uso** — Nada de assinaturas, limites ou funções premium.
 
 ## O que funciona hoje
 
