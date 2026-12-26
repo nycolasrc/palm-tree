@@ -211,6 +211,173 @@ function updateJunctionArrow(id) {
   if (rot) rot.style.transform = `rotate(${dir ? DIR_ROT[dir] : '0deg'})`;
 }
 
+// Geometry shared by the menu, the editor and the PNG renderer.
+const figures = {
+  rect: ['Retângulo', 'M0 0H100V100H0Z', 'R'],
+  ellipse: ['Elipse', 'M0 50A50 50 0 1 0 100 50A50 50 0 1 0 0 50Z', 'O'],
+  diamond: ['Losango', 'M50 0L100 50 50 100 0 50Z', 'D'],
+  triangle: ['Triângulo', 'M50 0L100 100H0Z', ''],
+  hexagon: ['Hexágono', 'M25 0H75L100 50 75 100H25L0 50Z', ''],
+  text: ['Texto livre', 'M10 20V5H90V20M50 5V95M30 95H70', 'T']
+};
+const figureButton = document.getElementById('figure-button');
+const figureMenu = document.getElementById('figure-menu');
+let placing = null;
+function figureSVG(kind) {
+  return '<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + figures[kind][1] + '"/></svg>';
+}
+function armFigure(kind) {
+  setTool('select');
+  placing = kind;
+  figureButton.classList.add('active');
+  canvasWrap.classList.add('placing');
+  figureMenu.hidePopover();
+}
+for (const [kind, [label, , shortcut]] of Object.entries(figures)) {
+  const option = document.createElement('button');
+  option.dataset.figure = kind;
+  option.innerHTML = figureSVG(kind) + label + '<kbd>' + shortcut + '</kbd>';
+  option.onclick = () => armFigure(kind);
+  figureMenu.append(option);
+}
+figureMenu.addEventListener('toggle', () => {
+  const rect = figureButton.getBoundingClientRect();
+  figureMenu.style.left = Math.max(4, Math.min(rect.left, innerWidth - 180)) + 'px';
+  figureMenu.style.top = rect.bottom + 5 + 'px';
+});
+function editFigure(el) {
+  const field = el.querySelector('.node-text');
+  field.contentEditable = 'plaintext-only';
+  field.focus();
+  const range = document.createRange();
+  range.selectNodeContents(field);
+  range.collapse(false);
+  getSelection().removeAllRanges();
+  getSelection().addRange(range);
+}
+function decorateFigure(el, n, field) {
+  el.dataset.figure = n.figure;
+  field.contentEditable = 'false';
+  field.dataset.ph = n.figure === 'text' ? 'Digite aqui…' : '';
+  if (n.figure !== 'text') {
+    el.insertAdjacentHTML('afterbegin', figureSVG(n.figure));
+    const svg = el.firstElementChild;
+    svg.style.fill = n.color;
+    svg.style.stroke = n.border;
+  }
+  el.ondblclick = e => {
+    if (!e.target.closest('.port,.resize-handle') && !field.isContentEditable) editFigure(el);
+  };
+  field.onkeydown = e => {
+    if (e.key === 'Escape') field.blur();
+  };
+  field.onblur = () => { field.contentEditable = 'false'; };
+  field.onbeforeinput = () => {
+    if (!field.dataset.edited) { saveUndo(); field.dataset.edited = '1'; }
+  };
+  field.onfocus = () => { delete field.dataset.edited; };
+  field.addEventListener('input', updateWires);
+}
+
+canvasWrap.addEventListener('mousedown', event => {
+  if (!placing || event.button !== 0) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  document.activeElement.blur();
+  const kind = placing;
+  const rect = canvasWrap.getBoundingClientRect();
+  const point = e => screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  const start = point(event);
+  const preview = document.createElement('div');
+  preview.className = 'figure-preview';
+  preview.innerHTML = figureSVG(kind === 'text' ? 'rect' : kind);
+  transformRoot.append(preview);
+  let box;
+  function move(e) {
+    const end = point(e);
+    let dx = snap(end.x) - snap(start.x), dy = snap(end.y) - snap(start.y);
+    if (e.shiftKey && kind !== 'text') {
+      const side = Math.max(Math.abs(dx), Math.abs(dy));
+      dx = Math.sign(dx || 1) * side;
+      dy = Math.sign(dy || 1) * side;
+    }
+    const click = Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 5;
+    const w = click ? 160 : Math.max(40, Math.abs(dx));
+    const h = kind === 'text' ? 36 : click ? 100 : Math.max(40, Math.abs(dy));
+    const x = snap(start.x) - (dx < 0 ? w : 0);
+    const y = snap(start.y) - (dy < 0 && kind !== 'text' ? h : 0);
+    box = { x, y, w, h };
+    Object.assign(preview.style, {left:x+'px', top:y+'px', width:w+'px', height:h+'px'});
+  }
+  function cancel() {
+    preview.remove();
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', finish);
+    window.removeEventListener('blur', cancel);
+    window.removeEventListener('keydown', escape);
+    setTool('select');
+  }
+  function escape(e) { if (e.key === 'Escape') cancel(); }
+  function finish(e) {
+    move(e);
+    cancel();
+    saveUndo();
+    clearSelection();
+    const id = 'n' + nodeIdCounter++;
+    nodes[id] = { ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
+      color:'#243f38', border:'#67cea0', bar:'#4caf7d', fontFamily, fontColor,
+      fontSize: kind === 'text' ? 20 : 14, bold:fontBold };
+    renderNode(id);
+    selectNode(id);
+    if (kind === 'text') editFigure(document.getElementById(id));
+    scheduleDraft();
+  }
+  move(event);
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', finish);
+  window.addEventListener('blur', cancel);
+  window.addEventListener('keydown', escape);
+}, true);
+
+function exportFigure(ctx, n, el, x, y, width, height, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (n.figure !== 'text') {
+    const path = new Path2D();
+    path.addPath(new Path2D(figures[n.figure][1]), new DOMMatrix().scale(width/100, height/100));
+    ctx.fillStyle = n.color;
+    ctx.strokeStyle = n.border;
+    ctx.lineWidth = 2 * scale;
+    ctx.fill(path);
+    ctx.stroke(path);
+  }
+  const field = el.querySelector('.node-text');
+  const style = getComputedStyle(field);
+  const size = parseFloat(style.fontSize);
+  ctx.scale(scale, scale);
+  ctx.font = style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
+  ctx.fillStyle = style.color;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = n.figure === 'text' ? 'left' : 'center';
+  const lines = [];
+  for (const paragraph of n.text.split('\n')) {
+    let line = '';
+    for (const char of paragraph) {
+      if (line && ctx.measureText(line + char).width > field.clientWidth) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+    lines.push(line);
+  }
+  const lineHeight = parseFloat(style.lineHeight);
+  const cx = n.figure === 'text' ? 6 : width / scale / 2;
+  const cy = height / scale * (n.figure === 'triangle' ? .65 : .5);
+  lines.forEach((line, i) => ctx.fillText(line, cx, cy + (i - (lines.length-1)/2) * lineHeight));
+  ctx.restore();
+}
+
 function renderNode(id) {
   const n = nodes[id];
   let el = document.getElementById(id);
@@ -226,6 +393,10 @@ function renderNode(id) {
   el.style.top = n.y + 'px';
   el.style.width = n.w + 'px';
   el.style.height = n.h ? n.h + 'px' : '';
+  if (n.figure) {
+    el.style.minHeight = el.style.height;
+    el.style.height = 'auto';
+  }
   el.style.background = n.color;
   el.style.borderColor = n.border;
 
@@ -258,13 +429,14 @@ function renderNode(id) {
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
   textEl.textContent = n.text ?? '';
+  if (n.figure) decorateFigure(el, n, textEl);
   if (titleEl) {
     titleEl.textContent = n.title ?? '';
     titleEl.addEventListener('input', () => { nodes[id].title = titleEl.textContent; });
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
-  textEl.addEventListener('input', () => { nodes[id].text = textEl.textContent; });
-  textEl.addEventListener('mousedown', e => e.stopPropagation());
+  textEl.addEventListener('input', () => { nodes[id].text = n.figure ? textEl.innerText : textEl.textContent; });
+  textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   // Bind ports
   el.querySelectorAll('.port').forEach(port => {
@@ -395,7 +567,7 @@ function pasteClipboard() {
       Object.assign(nodes[nid], {
         fontFamily: n.fontFamily, fontSize: n.fontSize,
         fontColor: n.fontColor, bold: n.bold,
-        w: n.w, h: n.h,
+        w: n.w, h: n.h, figure: n.figure,
       });
       renderNode(nid);
     }
@@ -508,7 +680,7 @@ function duplicateSelected() {
       Object.assign(nodes[nid], {
         fontFamily: n.fontFamily, fontSize: n.fontSize,
         fontColor: n.fontColor, bold: n.bold,
-        w: n.w, h: n.h,
+        w: n.w, h: n.h, figure: n.figure,
       });
       renderNode(nid);
       newIds.push(nid);
@@ -906,7 +1078,7 @@ document.addEventListener('mousemove', e => {
     _nodeResizeMoved = true;
     const dx = (e.clientX - resizeStartX) / viewScale;
     const dy = (e.clientY - resizeStartY) / viewScale;
-    const MIN_W = 100, MIN_H = 40;
+    const MIN_W = nodes[resizeNodeId].figure ? 40 : 100, MIN_H = 40;
     let newX = resizeOrigX, newY = resizeOrigY;
     let newW = resizeOrigW, newH = resizeOrigH;
 
@@ -939,7 +1111,8 @@ document.addEventListener('mousemove', e => {
       el.style.left   = newX + 'px';
       el.style.top    = newY + 'px';
       el.style.width  = newW + 'px';
-      el.style.height = newH + 'px';
+      if (n.figure) el.style.minHeight = newH + 'px';
+      else el.style.height = newH + 'px';
     }
     updateWires();
     return;
@@ -1262,6 +1435,11 @@ document.addEventListener('keydown', e => {
         (e.key === 'Escape' && document.body.classList.contains('zen'))) toggleZen();
   }
   const key = e.key.toLowerCase();
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && !cropImageId) {
+    if (key === 'escape' && placing) setTool('select');
+    const kind = Object.keys(figures).find(k => figures[k][2] === key.toUpperCase());
+    if (kind) { armFigure(kind); return; }
+  }
   if (key === 'delete' || key === 'backspace') deleteSelected();
   if (e.ctrlKey && key === 'c') { e.preventDefault(); copySelected(); }
   if (e.ctrlKey && key === 'v') { e.preventDefault(); pasteClipboard(); }
@@ -1295,6 +1473,9 @@ document.addEventListener('keydown', e => {
 //  TOOLBAR BUTTONS
 // ═══════════════════════════════════════════════
 function setTool(t) {
+  placing = null;
+  figureButton.classList.remove('active');
+  canvasWrap.classList.remove('placing');
   currentTool = t;
   document.getElementById('tool-select').classList.toggle('active', t === 'select');
   document.getElementById('tool-pan').classList.toggle('active', t === 'pan');
@@ -1440,6 +1621,7 @@ function toggleTitleForSelected() {
   saveUndo();
   selectedNodeIds.forEach(id => {
     if (nodes[id].type === 'junction') return;
+    if (nodes[id].figure) return;
     nodes[id].showTitle = nodes[id].showTitle === false ? true : false;
     renderNode(id);
   });
@@ -1709,6 +1891,10 @@ function validateTree(state) {
   }
   for (const [id, n] of Object.entries(nodes)) {
     check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+    if (n.figure != null) {
+      check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
+      n.showTitle = false;
+    }
     register('nodeIdCounter', Number(id.slice(1)));
     for (const value of [n.title, n.text]) check(value == null || typeof value === 'string');
     for (const key of ['bar','headerColor','fontFamily','fontSize','fontColor']) {
@@ -1877,6 +2063,7 @@ function exportPNG() {
       return;
     }
 
+    if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
     // Node background
     ctx.fillStyle = n.color || '#282832';
     ctx.strokeStyle = n.border || '#3a3a50';

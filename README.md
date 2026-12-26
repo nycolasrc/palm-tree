@@ -51,3 +51,17 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 | Z | Alternar o modo Zen. Esc também sai desse modo. |
 | 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
 | F | Enquadrar a Tree inteira. |
+
+## Formas e texto livre · v0.4
+
+Abra o menu com o quadrado e o círculo na barra superior. Escolha um elemento e clique na área de criação para inseri-lo no tamanho padrão ou arraste para definir o tamanho. Segure Shift ao arrastar para manter largura e altura iguais. Esc cancela a inserção.
+
+| Ferramenta | Atalho |
+| --- | --- |
+| Retângulo ou quadrado | R |
+| Elipse ou círculo | O |
+| Losango | D |
+| Triângulo e hexágono | Menu de formas |
+| Texto livre | T |
+
+Para editar, dê dois cliques no elemento. Use Esc para terminar a edição. Arraste o elemento para movê-lo ou use os cantos para redimensionar. O texto livre aceita várias linhas e fica sem fundo ou moldura. Selecione uma forma para ajustar o fundo e a borda na barra superior.

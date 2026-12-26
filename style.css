@@ -1029,3 +1029,62 @@ body.zen #zen svg { transform: rotate(45deg); }
   #toolbar .tb-zoom { gap: 0; padding: 0 2px; }
 }
 #btn-insert-image::after { left: auto; right: 0; transform: none; }
+
+#figure-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 176px;
+  padding: 5px;
+  border: 1px solid var(--border2);
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #0005;
+}
+#figure-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 13px sans-serif;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#figure-menu button:hover { background: var(--border); }
+#figure-menu kbd { margin-left: auto; color: var(--text2); }
+#figure-menu svg { width: 15px; height: 15px; fill: none; stroke: #87dcb0; stroke-width: 1.5; overflow: visible; }
+#canvas-wrap.placing, #canvas-wrap.placing * { cursor: crosshair !important; }
+.figure-preview { position: absolute; pointer-events: none; z-index: 50; fill: #67cea022; stroke: #67cea0; }
+.node[data-figure] {
+  min-width: 40px;
+  display: grid;
+  place-items: center;
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  animation: none;
+}
+.node[data-figure].selected { outline: 1px dashed var(--accent3); }
+.node[data-figure] > svg, .figure-preview svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-width: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+.node[data-figure] .node-green-bar { display: none; }
+.node[data-figure] .node-body { position: relative; width: 80%; padding: 0; }
+.node[data-figure="diamond"] .node-body { width: 56%; }
+.node[data-figure="triangle"] .node-body { width: 50%; top: 15%; }
+.node[data-figure="text"] .node-body { width: 100%; padding: 0 6px; }
+.node[data-figure="text"] .node-text { text-align: left; }
+.node[data-figure] .node-text { white-space: pre-wrap; word-break: break-all; user-select: text; }
+.node[data-figure] .node-text[contenteditable=false] { cursor: move; user-select: none; }
+.node[data-figure] .node-text:empty::before { content: attr(data-ph); }
