@@ -121,6 +121,7 @@ function decorateCreative(el,n){
   if(n.figure==='sticky')el.classList.toggle('paper-shadow',n.shadow!==false);
   if(n.figure!=='card')return;
   svg.insertAdjacentHTML('afterend','<div class="face-grid"></div>');
+  svg.nextElementSibling.classList.toggle('face-dots',!n.flipped);
   el.classList.toggle('card-photo',!!n.photo);
   el.style.setProperty('--face-h',n.h+'px');
   if(n.photo){
@@ -185,6 +186,16 @@ function changeCreative(n,change,animate=false){
   updateStatus();scheduleDraft();
   if(face)turnCard(el,face,n.flipped?1:-1);
 }
+let dotTile;
+function cardDotTile(){
+  if(dotTile)return dotTile;
+  dotTile=document.createElement('canvas');
+  dotTile.width=dotTile.height=64;
+  const ctx=dotTile.getContext('2d');
+  ctx.fillStyle='rgba(160,160,175,.38)';
+  ctx.arc(32,32,4.4,0,2*Math.PI);ctx.fill();
+  return dotTile;
+}
 function exportCreative(ctx,n,img,w,h){
   if(n.figure==='sticky'){
     ctx.fillStyle='#0002';ctx.fill(new Path2D('M'+w*.83+' '+h+'V'+h*.83+'H'+w+'Z'));
@@ -195,14 +206,22 @@ function exportCreative(ctx,n,img,w,h){
   shape.addPath(new Path2D(paperPath),new DOMMatrix().scale(w/100,h/100));
   ctx.clip(shape);
   const scale=w>0 && n.w>0?w/n.w:1;
-  ctx.strokeStyle='rgba(160,160,175,.16)';ctx.lineWidth=scale;
-  ctx.beginPath();
-  const step=32*scale;
-  for(let x=-Math.ceil(h/step)*step;x<w+h;x+=step){
-    ctx.moveTo(x,0);ctx.lineTo(x+h,h);
-    ctx.moveTo(x,0);ctx.lineTo(x-h,h);
+  if(n.flipped){
+    ctx.strokeStyle='rgba(160,160,175,.16)';ctx.lineWidth=scale;
+    ctx.beginPath();
+    const step=32*scale;
+    for(let x=-Math.ceil(h/step)*step;x<w+h;x+=step){
+      ctx.moveTo(x,0);ctx.lineTo(x+h,h);
+      ctx.moveTo(x,0);ctx.lineTo(x-h,h);
+    }
+    ctx.stroke();
+  }else{
+    const dots=ctx.createPattern(cardDotTile(),'repeat');
+    dots.setTransform(new DOMMatrix().scale(scale/4));
+    ctx.fillStyle=dots;
+    ctx.fillRect(0,0,w,h);
   }
-  ctx.stroke();ctx.restore();
+  ctx.restore();
   if(img?.naturalWidth){
     const {x,y,zoom,angle}=n.photoView||defaultPhotoView;
     const fw=.86*w,fh=.43*h;

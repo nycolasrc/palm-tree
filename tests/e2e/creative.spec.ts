@@ -136,6 +136,8 @@ test('giro 3D usa as duas faces, limpa a cópia e respeita movimento desativado'
     document.querySelectorAll('#n2,.node[inert]').forEach(el=>el.getAnimations().forEach(a=>a.pause()))`)
   const card=p.locator('#n2')
   await expect(card).toHaveClass(/card-turning/)
+  await expect(p.locator('.node[inert] .face-grid')).toHaveCSS('background-image',/radial-gradient/)
+  await expect(card.locator('.face-grid')).toHaveCSS('background-image',/svg/)
   await expect(p.locator('.node[inert]')).toHaveCount(1)
   await p.locator('#n2,.node[inert]').evaluateAll(els=>els.forEach(el=>el.getAnimations().forEach(a=>a.play())))
   await expect(p.locator('.node[inert]')).toHaveCount(0)

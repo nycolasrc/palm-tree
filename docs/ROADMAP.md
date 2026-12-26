@@ -58,6 +58,8 @@ A revisão 0.16.3 adiciona losangos às duas faces e move o botão de virar para
 
 Na revisão 0.16.4, as cartas giram em 3D durante 520 ms. Com animações desativadas a troca é imediata. O histórico e a exportação registram a face de destino desde o clique, inclusive durante o giro.
 
+Na revisão 0.16.5, a frente das cartas usa pontos cinza e o verso mantém os losangos. O padrão acompanha a face visível no quadro, nas miniaturas e nas exportações.
+
 ## v0.17 · Produtividade
 
 Aguardando aprovação.
