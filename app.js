@@ -41,9 +41,10 @@ let isStrokeLasso = false;
 let strokeLassoStart = { x: 0, y: 0 };
 
 const editorHistory = new PalmCore.EditorHistory();
-let fontFamily = "'Poppins', sans-serif";
-let fontSize = 12;
-let fontColor = '#d4d4e0';
+const defaultText = Object.freeze({
+  fontFamily: "'Poppins', sans-serif", fontSize: 12, fontColor: '#d4d4e0'
+});
+let {fontFamily, fontSize, fontColor} = defaultText;
 let fontBold = false;
 
 let ctxMenuPos = { x: 0, y: 0 };
@@ -136,7 +137,7 @@ function createNode(x, y, title = null, text = '', color = '#282832', border = '
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, fontFamily, fontSize, fontColor, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -406,12 +407,12 @@ function renderNode(id) {
     <div class="node-header" style="background:${n.headerColor || 'var(--node-header)'}">
       <div class="node-green-bar" style="background:${n.bar}"></div>
       <div class="node-title" contenteditable="true" spellcheck="false"
-        style="font-family:${nodes[id].fontFamily||fontFamily};font-size:${nodes[id].fontSize||fontSize}px;color:${nodes[id].fontColor||fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
+        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px;border-radius:4px 4px 0 0"></div>`}
     <div class="node-body">
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
-        style="font-family:${nodes[id].fontFamily||fontFamily};font-size:${nodes[id].fontSize||fontSize}px;color:${nodes[id].fontColor||fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
+        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>
     <div class="port port-top" data-node="${id}" data-side="top"><div class="port-dot"></div></div>
@@ -434,10 +435,10 @@ function renderNode(id) {
   if (n.figure) decorateFigure(el, n, textEl);
   if (titleEl) {
     titleEl.textContent = n.title ?? '';
-    titleEl.addEventListener('input', () => { nodes[id].title = titleEl.textContent; });
+    titleEl.addEventListener('input', () => { n.title = titleEl.textContent; });
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
-  textEl.addEventListener('input', () => { nodes[id].text = n.figure ? textEl.innerText : textEl.textContent; });
+  textEl.addEventListener('input', () => { n.text = n.figure ? textEl.innerText : textEl.textContent; });
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   // Bind ports
@@ -1526,30 +1527,44 @@ document.getElementById('btn-bold').addEventListener('click', () => {
   });
 });
 
-// Font controls sync
-function syncFont() {
-  fontFamily = document.getElementById('font-select').value;
-  fontSize = +document.getElementById('font-size').value;
-  fontColor = document.getElementById('font-color').dataset.value || '#d4d4e0';
-  selectedNodeIds.forEach(id => { if (nodes[id].type !== 'junction') renderNode(id); });
+// Toolbar values describe the current selection, never the fallback for other nodes.
+function syncTextControls(n = defaultText) {
+  fontFamily = n.fontFamily || defaultText.fontFamily;
+  fontSize = n.fontSize || defaultText.fontSize;
+  fontColor = n.fontColor || defaultText.fontColor;
+  fontBold = !!n.bold;
+  const select = document.getElementById('font-select');
+  select.value = fontFamily;
+  const label = document.getElementById('font-picker-label');
+  label.textContent = select.selectedOptions[0]?.textContent || fontFamily.split(',')[0];
+  label.style.fontFamily = fontFamily;
+  document.querySelectorAll('.fp-option').forEach(option =>
+    option.classList.toggle('fp-selected', option.dataset.font === fontFamily));
+  document.getElementById('font-size').value = fontSize;
+  document.getElementById('btn-bold').classList.toggle('active', fontBold);
+  cpSetSwatch('font-color', fontColor);
 }
-['font-select','font-size'].forEach(id => {
-  document.getElementById(id).addEventListener('change', () => {
-    fontFamily = document.getElementById('font-select').value;
-    fontSize = +document.getElementById('font-size').value;
-    fontColor = document.getElementById('font-color').dataset.value || '#d4d4e0';
-    document.getElementById('font-select').value = fontFamily;
-    document.getElementById('font-size').value = fontSize;
-    selectedNodeIds.forEach(nid => {
-      if (nodes[nid].type !== 'junction') {
-        nodes[nid].fontColor = fontColor;
-        nodes[nid].fontFamily = fontFamily;
-        nodes[nid].fontSize = fontSize;
-        renderNode(nid);
-      }
-    });
-  });
-});
+
+function applyTextProperty(key, value) {
+  const ids = [...selectedNodeIds].filter(id => nodes[id]?.type !== 'junction');
+  if (!ids.length) return;
+  saveUndo();
+  for (const id of ids) {
+    nodes[id][key] = value;
+    renderNode(id);
+  }
+  renderWires();
+  scheduleDraft();
+}
+document.getElementById('font-size').onchange = function() {
+  if (!this.value || !this.validity.valid) { this.value = fontSize; return; }
+  fontSize = Number(this.value);
+  applyTextProperty('fontSize', fontSize);
+};
+document.getElementById('font-select').onchange = function() {
+  fontFamily = this.value;
+  applyTextProperty('fontFamily', fontFamily);
+};
 
 // Live color update via custom cp-change event
 document.getElementById('font-color').addEventListener('cp-change', function(e) {
@@ -1575,8 +1590,7 @@ function updateNodeColorPickers() {
     cpSetSwatch('node-bar-color',    n.bar    || '#4caf7d');
     const showT = n.showTitle !== false;
     document.getElementById('toggle-title').classList.toggle('active', showT);
-    fontBold = !!n.bold;
-    document.getElementById('btn-bold').classList.toggle('active', fontBold);
+    syncTextControls(n);
   }
 }
 ['node-bg-color','node-border-color','node-bar-color','node-header-color'].forEach(pid => {
@@ -1670,8 +1684,7 @@ document.querySelectorAll('.tb-swatch').forEach(swatch => {
     label.style.fontFamily = f;
     // mark selected
     options.forEach(o => o.classList.toggle('fp-selected', o.dataset.font === f));
-    // re-render all selected nodes properly
-    selectedNodeIds.forEach(id => { if (nodes[id].type !== 'junction') renderNode(id); });
+    applyTextProperty('fontFamily', f);
     dropdown.classList.remove('visible');
   }
 
@@ -1989,9 +2002,9 @@ function exportPNG() {
       }
 
       // Title text
-      const fc = n.fontColor || fontColor;
-      const ff = (n.fontFamily || fontFamily).replace(/'/g, '').split(',')[0].trim();
-      const fs = (n.fontSize || fontSize) * scale;
+      const fc = n.fontColor || defaultText.fontColor;
+      const ff = (n.fontFamily || defaultText.fontFamily).replace(/'/g, '').split(',')[0].trim();
+      const fs = (n.fontSize || defaultText.fontSize) * scale;
       if (n.showTitle !== false && n.title) {
         ctx.fillStyle = fc;
         ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;

@@ -64,6 +64,7 @@ function activateTree(project) {
   setTool('select');
   hideCtxMenu();
   clearSelection();
+  syncTextControls();
   loadState(state);
   editorHistory.reset();
   updatePencilHistoryBtns();

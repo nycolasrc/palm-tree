@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — A biblioteca agora permite tentar a conexão novamente sem recarregar a página. Uma sessão antiga incompatível fica disponível para download e não impede a abertura das demais Trees.
+**Mudança mais recente** — Ao navegar por portais, cada nó mantém seu texto, fonte, tamanho e cor. Nós antigos sem formatação explícita usam Poppins 12. Alterar apenas a fonte ou o tamanho preserva os demais atributos.
+
+A biblioteca agora permite tentar a conexão novamente sem recarregar a página. Uma sessão antiga incompatível fica disponível para download e não impede a abertura das demais Trees.
 
 ### Se o armazenamento falhar
 
