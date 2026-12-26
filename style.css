@@ -1014,6 +1014,7 @@ body.zen #dock:hover { opacity: 1; }
   gap: 5px;
 }
 #grid-options label { margin: 8px 4px 0; }
+#motion-mode { color-scheme: dark; background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 5px; padding: 4px; font: inherit; }
 #grid-size-input { width: 49px; background: var(--bg); color: inherit; border: 1px solid var(--border); padding: 4px; border-radius: 5px; }
 #grid-options [aria-pressed=true], #dock-toggle[aria-expanded=true] { color: #87dcb0; background: #4caf7d22; }
 #dock button.tb-btn { padding: 0; }
@@ -1185,72 +1186,78 @@ body:is(.zen,.dock-hidden) #layers-panel {display:none}
 #frame-list:not(:empty) {margin-top:6px;padding-top:3px}
 
 /* Panel motion. Individual transform properties preserve existing centering. */
-@media (prefers-reduced-motion: no-preference) {
-  :root {
-    --panel-ease: cubic-bezier(.2,.8,.2,1);
-    --panel-in: 180ms;
-    --panel-out: 115ms;
-  }
-
-  #pencil-subtoolbar {
-    transition: height 155ms var(--panel-ease), opacity 100ms ease,
-                visibility 0s 155ms;
-  }
-  #pencil-subtoolbar.visible {
-    transition: height 210ms var(--panel-ease), opacity 150ms ease,
-                visibility 0s;
-  }
-  #pencil-subtoolbar > * {
-    translate: 0 -5px;
-    transition: translate 145ms var(--panel-ease), background-color 100ms;
-  }
-  #pencil-subtoolbar.visible > * { translate: none; }
-
-  #layers-panel, #dock { --offset: 0 8px; transform-origin: left bottom; }
-  #img-panel { --offset: -12px 0; transform-origin: left top; }
-  #ctx-menu, #font-picker-dropdown, #grid-options, #figure-menu { transform-origin: left top; }
-  #finder { --offset: 0 -10px; }
-  .crop-tools { --offset: 0 -5px; }
-
-  :is(#ctx-menu,#font-picker-dropdown,#figure-menu,#grid-options,#finder,
-      #link-editor,#ink-edit,#cp-popup,#layers-panel,#img-panel,#dock,.crop-tools) {
-    --duration: var(--panel-in);
-    transition: opacity var(--duration) ease,
-                translate var(--duration) var(--panel-ease),
-                scale var(--duration) var(--panel-ease),
-                display var(--duration) allow-discrete,
-                overlay var(--duration) allow-discrete;
-
-    @starting-style {
-      opacity: 0;
-      translate: var(--offset, 0 -6px);
-      scale: .976;
-    }
-  }
-
-  :is(#ctx-menu,#font-picker-dropdown,#img-panel):not(.visible),
-  #cp-popup:not(.cp-visible), #layers-panel[hidden], .crop-tools:not(.active),
-  :is(#figure-menu,#grid-options,#link-editor,#ink-edit):not(:popover-open),
-  #finder:not([open]), body.dock-hidden:not(.zen) #dock,
-  body:is(.zen,.dock-hidden) #layers-panel, body.zen :is(#img-panel,#cp-popup) {
-    --duration: var(--panel-out);
-    opacity: 0;
-    translate: var(--offset, 0 -6px);
-    scale: .976;
-    pointer-events: none;
-  }
-
-  #finder::backdrop {
-    transition: opacity 140ms ease, display 140ms allow-discrete, overlay 140ms allow-discrete;
-    @starting-style { opacity: 0; }
-  }
-  #finder:not([open])::backdrop { opacity: 0; pointer-events: none; }
-  .tb-btn[data-tip]::after {
-    translate: 0 -3px;
-    transition: opacity 120ms ease, translate 150ms var(--panel-ease);
-  }
-  .tb-btn[data-tip]:hover::after { translate: none; }
+:root {
+  --panel-ease: cubic-bezier(.24,.65,.3,1);
+  --panel-in: 300ms;
+  --panel-out: 155ms;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tb-btn[data-tip]::after { transition: none; }
+
+#pencil-subtoolbar {
+  transition: height 155ms var(--panel-ease), opacity 100ms ease,
+              visibility 0s 155ms;
+}
+#pencil-subtoolbar.visible {
+  transition: height 340ms var(--panel-ease), opacity 260ms ease,
+              visibility 0s;
+}
+#pencil-subtoolbar > * {
+  translate: 0 -10px;
+  transition: translate 300ms var(--panel-ease), background-color 100ms;
+}
+#pencil-subtoolbar.visible > * { translate: none; }
+
+#layers-panel, #dock { --offset: 0 14px; transform-origin: left bottom; }
+#img-panel { --offset: -20px 0; transform-origin: left top; }
+#ctx-menu, #font-picker-dropdown, #grid-options, #figure-menu { transform-origin: left top; }
+#finder { --offset: 0 -10px; }
+.crop-tools { --offset: 0 -5px; }
+
+:is(#ctx-menu,#font-picker-dropdown,#figure-menu,#grid-options,#finder,
+    #link-editor,#ink-edit,#cp-popup,#layers-panel,#img-panel,#dock), .crop-tools {
+  --duration: var(--panel-in);
+  transition: opacity var(--duration) ease,
+              translate var(--duration) var(--panel-ease),
+              scale var(--duration) var(--panel-ease),
+              display var(--duration) allow-discrete,
+              overlay var(--duration) allow-discrete;
+
+  animation: panel-enter var(--panel-in) var(--panel-ease);
+}
+
+@keyframes panel-enter {
+  from { opacity: 0; translate: var(--offset, 0 -12px); scale: .95; }
+  to { opacity: 1; translate: none; scale: none; }
+}
+
+:is(#ctx-menu,#font-picker-dropdown,#img-panel):not(.visible),
+#cp-popup:not(.cp-visible), #layers-panel[hidden], .crop-tools:not(.active),
+:is(#figure-menu,#grid-options,#link-editor,#ink-edit):not(:popover-open),
+#finder:not([open]), body.dock-hidden:not(.zen) #dock,
+body:is(.zen,.dock-hidden) #layers-panel, body.zen :is(#img-panel,#cp-popup) {
+  animation: none;
+  --duration: var(--panel-out);
+  opacity: 0;
+  translate: var(--offset, 0 -12px);
+  scale: .95;
+  pointer-events: none;
+}
+
+#finder::backdrop {
+  transition: opacity 140ms ease, display 140ms allow-discrete, overlay 140ms allow-discrete;
+  @starting-style { opacity: 0; }
+}
+#finder:not([open])::backdrop { opacity: 0; pointer-events: none; }
+.tb-btn[data-tip]::after {
+  translate: 0 -3px;
+  transition: opacity 120ms ease, translate 150ms var(--panel-ease);
+}
+.tb-btn[data-tip]:hover::after { translate: none; }
+
+html.motion-off :is(#ctx-menu,#font-picker-dropdown,#figure-menu,#grid-options,
+    #finder,#link-editor,#ink-edit,#cp-popup,#layers-panel,#img-panel,#dock,
+    .crop-tools,#pencil-subtoolbar,#pencil-subtoolbar > *),
+html.motion-off #finder::backdrop,
+html.motion-off .tb-btn[data-tip]::after {
+  animation: none !important;
+  transition: none !important;
 }

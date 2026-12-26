@@ -3635,6 +3635,34 @@ gridField.value = gridSize;
 snapButton.classList.toggle('active', snapEnabled);
 const gridMenu = document.getElementById('grid-menu');
 const gridOptions = document.getElementById('grid-options');
+// An explicit preview link can demonstrate motion even on reduced-motion devices.
+const motionMode = document.getElementById('motion-mode');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const previewURL = new URL(location.href);
+const forceMotion = previewURL.searchParams.get('motion') === 'on';
+try {
+  const saved = localStorage.getItem('palm-motion');
+  if (['on','off'].includes(saved)) motionMode.value = saved;
+} catch { /* Storage may be disabled. */ }
+function syncMotion() {
+  const enabled = motionMode.value === 'on' ||
+    (motionMode.value === 'auto' && !reducedMotion.matches);
+  document.documentElement.classList.toggle('motion-off', !enabled);
+}
+function saveMotion() {
+  syncMotion();
+  try { localStorage.setItem('palm-motion', motionMode.value); } catch {}
+}
+if (forceMotion) {
+  motionMode.value = 'on';
+  saveMotion();
+  previewURL.searchParams.delete('motion');
+  history.replaceState(history.state, '', previewURL);
+}
+motionMode.onchange = saveMotion;
+reducedMotion.addEventListener('change', syncMotion);
+syncMotion();
+
 function syncGridMenu() {
   for (const button of gridOptions.querySelectorAll('[data-mode]')) {
     const selected = button.dataset.mode === pattern.value;
