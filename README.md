@@ -2,13 +2,19 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.1 · Fórmulas
+## Estado atual · v0.17.2.2 A · Edição de planilhas
+
+No quadro, clique para selecionar e digite para substituir. Dê dois cliques ou use F2 para editar sem apagar. Delete limpa a seleção, Esc cancela a edição e Alt + Enter insere uma quebra de linha. Ctrl + Enter preenche o intervalo selecionado e ajusta referências relativas. Aumente a altura da linha para exibir várias linhas de texto.
+
+Para multiplicar, digite `=` em C1, clique em A1, digite `*`, clique em B1 e pressione Enter. Para somar, digite `=SOMA(`, arraste de A1 a A3, feche com `)` e confirme. O clique insere referências quando a fórmula espera um valor, dentro da mesma tabela. Use **Editar tabela** para acessar a grade completa.
+
+### Fórmulas
 
 Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vírgula decimal e ponto e vírgula entre argumentos. A célula em edição e a barra mostram a expressão. As demais células exibem resultados recalculados, assim como a prévia, as imagens e o CSV. O JSON preserva as expressões.
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-1.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.A.
 
 ### Checklists
 
@@ -22,9 +28,9 @@ Passe o mouse sobre fontes, tamanhos, alinhamentos ou cores para experimentar a 
 
 A barra formata a célula ou o intervalo ativo. Clique no ✓ e mantenha a tabela selecionada para aplicar a formatação a todas as células. As dimensões da grade podem mudar sem esticar a fonte. Texto que não cabe fica recortado visualmente. Aumente a coluna ou a linha para mostrar mais, ou consulte o valor completo na barra.
 
-Use **Editar tabela** ou dê dois cliques para abrir o editor completo na célula escolhida. A primeira linha das tabelas novas vem destacada. Alterne **Cabeçalho** para ativar ou desativar o destaque. Tab e Enter avançam para a próxima coluna e linha, respectivamente. Shift inverte o sentido. As setas laterais mudam de célula nas extremidades do texto. Arraste entre células e use Ctrl + C para copiar o intervalo como texto tabulado. Outra opção é selecionar a primeira célula e usar **Shift + clique** na última para formar um intervalo. Aplique cor de fundo, alinhamento ou mesclagem. Mesclar exibe o valor superior esquerdo e separar recupera os demais. Ajuste a largura da coluna e a altura da linha pelos campos numéricos. **Aplicar** registra a edição em uma etapa do histórico.
+Use **Editar tabela** para abrir o editor completo na célula escolhida. A primeira linha das tabelas novas vem destacada. Alterne **Cabeçalho** para ativar ou desativar o destaque. Tab e Enter avançam para a próxima coluna e linha, respectivamente. Shift inverte o sentido. As setas laterais mudam de célula nas extremidades do texto. Arraste entre células e use Ctrl + C para copiar o intervalo como texto tabulado. Outra opção é selecionar a primeira célula e usar **Shift + clique** na última para formar um intervalo. Aplique cor de fundo, alinhamento ou mesclagem. Mesclar exibe o valor superior esquerdo e separar recupera os demais. Ajuste a largura da coluna e a altura da linha pelos campos numéricos. **Aplicar** registra a edição em uma etapa do histórico.
 
-Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas, sem quebras de linha dentro de células. O CSV inclui todos os valores, inclusive os ocultos pela mesclagem, sem estilos. Valores que podem iniciar fórmulas recebem um apóstrofo de proteção. O editor e a renderização das tabelas ficam em tables.js e tables.css.
+Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas. Na colagem tabulada, cada quebra de linha inicia outra linha da grade. O CSV inclui todos os valores, inclusive os ocultos pela mesclagem, sem estilos. Valores que podem iniciar fórmulas recebem um apóstrofo de proteção. O editor e a renderização das tabelas ficam em tables.js e tables.css.
 
 ### Componentes
 
@@ -161,9 +167,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.2 aguardando aprovação
+## Próximos passos · v0.17.2.2 B aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui barra fx, sugestões e referências coloridas. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui referências coloridas, intervalos interativos e F4. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -179,6 +185,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.2 A | Seleção e edição separadas, referências por clique e arraste, F2, Alt + Enter e Ctrl + Enter. |
 | 0.17.2.1 | Cálculos locais, 12 funções, recálculo e diagnóstico de erros. |
 | 0.17.2 · formatação | Estilos por célula e redesenho em escala uniforme no quadro e na exportação. |
 | 0.17.2 · tabelas | Edição direta e barra superior sincronizada, colagem no quadro e navegação entre células. |

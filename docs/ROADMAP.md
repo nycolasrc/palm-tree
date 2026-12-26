@@ -76,7 +76,7 @@ Correção 0.17.2 — filtro de modelos por Tree, objetos novos com estilo padr�
 
 Revisão da tabela em 0.17.2 — cabeçalho opcional, eixos fixos, arraste, cópia tabulada e navegação pelo teclado. Tabelas anteriores sem o campo header mantêm a primeira linha comum.
 
-Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, duplo clique para opções avançadas, colagem e histórico. As barras de seleção e escrita ficam lado a lado, escrita à esquerda e formatação à direita, com rolagem horizontal dos controles em telas estreitas. A partir da 0.17.2.1 a barra aceita fórmulas.
+Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, botão Editar tabela para opções avançadas, colagem e histórico. As barras de seleção e escrita ficam lado a lado, escrita à esquerda e formatação à direita, com rolagem horizontal dos controles em telas estreitas. A partir da 0.17.2.1 a barra aceita fórmulas.
 
 Correção de tabelas — estilo por célula ou tabela selecionada. O ResizeObserver redesenha a grade no tamanho real e o texto usa escala uniforme. O teste B2 verifica cores na exportação e proporção após redimensionar.
 
@@ -86,7 +86,9 @@ Prévia de tabelas — estilos temporários sobre uma cópia visual e miniatura 
 
 Entregue em 0.17.2.1 — interpretador local em formulas.js. Células novas com expressão usam calc=true e text guarda o original. Resultados são derivados, sem persistir caches. Testes em tests/e2e/formulas.spec.ts.
 
-Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 barra fx, sugestões e referências coloridas. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
+Entregue em 0.17.2.2 A — clique seleciona, duplo clique ou F2 edita, referências pelo mouse, Alt + Enter e preenchimento com Ctrl + Enter. Ver tables.js e tests/e2e/formulas.spec.ts.
+
+Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 B referências coloridas, intervalos interativos e F4. C barra fx e sugestões. D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
