@@ -2,7 +2,11 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.2 A · Edição de planilhas
+## Estado atual · v0.17.2.2 B · Referências de fórmulas
+
+Ao editar uma fórmula no quadro ou em **Editar tabela**, cada referência ganha uma cor na barra e um contorno correspondente na grade. Arraste a alça superior para mover o intervalo ou o canto inferior direito para redimensioná-lo. A expressão e o resultado acompanham o arraste.
+
+Com o cursor sobre uma referência ou logo depois dela, pressione **F4** para alternar entre `A1`, `$A$1`, `A$1`, `$A1` e `A1`. Em intervalos, o modo é aplicado às duas pontas. As travas controlam o ajuste de linhas e colunas ao preencher outras células. Texto entre aspas permanece literal.
 
 No quadro, clique para selecionar e digite para substituir. Dê dois cliques ou use F2 para editar sem apagar. Delete limpa a seleção, Esc cancela a edição e Alt + Enter insere uma quebra de linha. Ctrl + Enter preenche o intervalo selecionado e ajusta referências relativas. Aumente a altura da linha para exibir várias linhas de texto.
 
@@ -14,7 +18,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.A.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.B.
 
 ### Checklists
 
@@ -167,9 +171,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.2 B aguardando aprovação
+## Próximos passos · v0.17.2.2 C aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui referências coloridas, intervalos interativos e F4. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui a barra fx e sugestões de funções. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -185,6 +189,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.2 B | Referências coloridas, alças de intervalo e F4 no quadro e no editor completo. |
 | 0.17.2.2 A | Seleção e edição separadas, referências por clique e arraste, F2, Alt + Enter e Ctrl + Enter. |
 | 0.17.2.1 | Cálculos locais, 12 funções, recálculo e diagnóstico de erros. |
 | 0.17.2 · formatação | Estilos por célula e redesenho em escala uniforme no quadro e na exportação. |

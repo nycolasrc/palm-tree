@@ -83,3 +83,12 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .cell-selected::selection{color:inherit;background:transparent}
 
 #sheet textarea{resize:none;white-space:pre;scrollbar-width:none}
+
+#cell-bar,#sheet-entry,#sheet section{position:relative}
+#cell-bar .ref-text,#sheet-entry .ref-text{position:absolute;pointer-events:none;white-space:pre;overflow:hidden;box-sizing:border-box;border:1px solid transparent;padding:6px 10px;color:#f3f5fa;text-align:left}
+#cell-bar textarea.ref-colored,#sheet #sheet-entry textarea.ref-colored{color:transparent;caret-color:#f3f5fa}
+#sheet section .ref-box,.node .ref-box{position:absolute;box-sizing:border-box;pointer-events:none;z-index:4;border:2px solid currentColor;background:color-mix(in srgb,currentColor 9%,transparent)}
+#sheet section .ref-box{z-index:1}
+.ref-box>span{position:absolute;pointer-events:auto;touch-action:none;background:currentColor}
+.ref-move{top:-2px;left:calc(50% - 12px);width:24px;height:6px;border-radius:3px;cursor:move}
+.ref-resize{bottom:-2px;right:-2px;width:10px;height:10px;border-radius:2px;cursor:nwse-resize}

@@ -131,6 +131,7 @@ const Sheets=(()=>{
     const cells=live?.box?selectedRows().flat():live?[live.v]:n.sheet.rows.flat();
     if(live&&patch.transform){
       live.field.value=formula.value=live.v.text=patch.transform(live.v.text);
+      showReferences(false);
     }
     for(const v of cells){
       for(const key of ['bold','italic','underline','strike','fontSize','fontFamily','fontColor','letterSpacing','highlight','script','verticalAlign','border'])
@@ -147,6 +148,8 @@ const Sheets=(()=>{
   function finish(){
     if(previewNode)preview(null,null);
     if(!live)return;
+    live.el.querySelectorAll('.ref-box').forEach(el=>el.remove());
+    colorFormula([]);
     live.overlay?.remove();
     live.field.remove();
     live=null;
@@ -195,6 +198,143 @@ const Sheets=(()=>{
     });
     bar.querySelector('b').textContent=ref(y,x)+':'+ref(endY,endX);
   }
+  // Keep quoted text out of both highlighting and F4, including unfinished strings.
+  const palette=['#74baff','#ffae70','#d0a1ff','#ff87ac','#68e0dc','#efdc71'];
+  function references(value){
+    if(!value.startsWith('=')||value.length>4096)return [];
+    const pattern=/"(?:[^"]|"")*(?:"|$)|(?<![\p{L}\d_.$])\$?[a-z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[a-z]{1,2}\$?[1-9]\d*)?(?![\p{L}\d_.$(])/giu;
+    const colors=new Map(),refs=[];
+    for(const m of value.matchAll(pattern)){
+      if(m[0].startsWith('"'))continue;
+      const key=m[0].replace(/[$\s]/g,'').toUpperCase();
+      if(!colors.has(key))colors.set(key,palette[colors.size%palette.length]);
+      const points=m[0].split(/\s*:\s*/).map(token=>{
+        const [,col,name,row,num]=token.match(/(\$?)([a-z]+)(\$?)(\d+)/i);
+        const j=[...name.toUpperCase()].reduce((v,ch)=>26*v+ch.charCodeAt(0)-64,0)-1;
+        return {i:+num-1,j,col,row};
+      });
+      refs.push({start:m.index,end:m.index+m[0].length,points,color:colors.get(key),key});
+    }
+    return refs;
+  }
+  const addressOf=({i,j,col,row})=>col+letter(j)+row+(i+1);
+  function replaceReference(input,source,token,points){
+    const text=points.map(addressOf).join(':');
+    const before=source.slice(0,token.start);
+    input.value=before+text+source.slice(token.end);
+    const pos=before.length+text.length;
+    input.setSelectionRange(pos,pos);
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function lockReference(e){
+    if(e.key!=='F4'||e.isComposing)return false;
+    const input=e.target;
+    const token=references(input.value).find(t=>input.selectionEnd>=t.start&&input.selectionStart<=t.end);
+    if(!token)return false;
+    e.preventDefault();
+    const {col,row}=token.points[0];
+    const cycle=['00','11','01','10'];
+    const current=String(col.length)+row.length;
+    const [x,y]=[...cycle[(cycle.indexOf(current)+1)%4]].map(bit=>bit==='1'?'$':'');
+    replaceReference(input,input.value,token,token.points.map(p=>({...p,col:x,row:y})));
+    return true;
+  }
+  function mirror(input){
+    const layer=document.createElement('span');
+    layer.className='ref-text';layer.setAttribute('aria-hidden','true');
+    input.after(layer);
+    input.onscroll=()=>{layer.scrollLeft=input.scrollLeft;layer.scrollTop=input.scrollTop};
+    return refs=>{
+      layer.replaceChildren();
+      input.classList.toggle('ref-colored',!!refs.length);
+      if(!refs.length)return;
+      Object.assign(layer.style,{left:input.offsetLeft+'px',top:input.offsetTop+'px',
+        width:input.offsetWidth+'px',height:input.offsetHeight+'px',font:getComputedStyle(input).font});
+      let pos=0;
+      for(const t of refs){
+        const span=document.createElement('span');
+        span.style.color=t.color;
+        span.textContent=input.value.slice(t.start,t.end);
+        layer.append(input.value.slice(pos,t.start),span);pos=t.end;
+      }
+      layer.append(input.value.slice(pos));input.onscroll();
+    };
+  }
+  function dragReference(e,input,token,t,surface,resize){
+    if(e.button!==0)return;
+    e.preventDefault();e.stopPropagation();
+    const source=input.value,rect=surface.getBoundingClientRect();
+    const [a,b=a]=token.points;
+    const angle=surface===area?0:(live.n.angle||0)*Math.PI/180;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const scale=rect.width/(Math.abs(cos)*surface.clientWidth+Math.abs(sin)*surface.clientHeight);
+    function position(ev){
+      const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+      if(surface===area)return [y+area.scrollTop-29,x+area.scrollLeft-35];
+      const dx=x-rect.width/2,dy=y-rect.height/2;
+      return [(.5+(dy*cos-dx*sin)/(scale*surface.clientHeight)*(live.n.flipY?-1:1))*sum(t.h),
+        (.5+(dx*cos+dy*sin)/(scale*surface.clientWidth)*(live.n.flipX?-1:1))*sum(t.w)];
+    }
+    const [startY,startX]=position(e);
+    const ri=Math.min(a.i,b.i),cj=Math.min(a.j,b.j);
+    const originY=sum(t.h.slice(0,ri))+t.h[ri]/2,originX=sum(t.w.slice(0,cj))+t.w[cj]/2;
+    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+    function move(ev){
+      if(!input.isConnected||document.activeElement!==input)return stop();
+      const [y,x]=position(ev);
+      const i=locate(t.h,resize?y:originY+y-startY),j=locate(t.w,resize?x:originX+x-startX);
+      let points;
+      if(resize){
+        const first={...a,i:Math.min(a.i,b.i),j:Math.min(a.j,b.j)};
+        const last={...b,i:Math.max(first.i,i),j:Math.max(first.j,j)};
+        points=first.i===last.i&&first.j===last.j?[first]:[first,last];
+      }else{
+        const di=clamp(i-ri,-Math.min(a.i,b.i),t.h.length-1-Math.max(a.i,b.i));
+        const dj=clamp(j-cj,-Math.min(a.j,b.j),t.w.length-1-Math.max(a.j,b.j));
+        points=token.points.map(p=>({...p,i:p.i+di,j:p.j+dj}));
+      }
+      const next=source.slice(0,token.start)+points.map(addressOf).join(':')+source.slice(token.end);
+      if(input.value!==next)replaceReference(input,source,token,points);
+    }
+    function stop(){
+      window.removeEventListener('pointermove',move);
+      for(const name of ['pointerup','pointercancel','blur'])window.removeEventListener(name,stop);
+    }
+    window.addEventListener('pointermove',move);
+    for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,stop);
+  }
+  function showReferences(full){
+    const host=full?area:live?.el;
+    if(!host)return;
+    const t=full?s:live.n.sheet,barInput=full?entry:formula;
+    const refs=references(barInput.value);
+    (full?colorEntry:colorFormula)(refs);
+    host.querySelectorAll('.ref-box').forEach(el=>el.remove());
+    const input=document.activeElement;
+    if(full?input!==entry&&!area.contains(input):!live.editing||input!==formula&&input!==live.field)return;
+    const seen=new Set();
+    for(const token of refs){
+      const [a,b=a]=token.points;
+      if(seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
+      seen.add(token.key);
+      const i=Math.min(a.i,b.i),j=Math.min(a.j,b.j);
+      const h=sum(t.h.slice(i,Math.max(a.i,b.i)+1)),w=sum(t.w.slice(j,Math.max(a.j,b.j)+1));
+      const top=sum(t.h.slice(0,i)),left=sum(t.w.slice(0,j));
+      const box=document.createElement('span');
+      box.className='ref-box';
+      Object.assign(box.style,{color:token.color,
+        top:full?28+top+'px':100*top/sum(t.h)+'%',left:full?34+left+'px':100*left/sum(t.w)+'%',
+        width:full?w+'px':100*w/sum(t.w)+'%',height:full?h+'px':100*h/sum(t.h)+'%'});
+      for(const kind of ['move','resize']){
+        const handle=document.createElement('span');
+        handle.className='ref-'+kind;
+        handle.title=kind==='move'?'Mover referência':'Redimensionar intervalo';
+        handle.onpointerdown=e=>dragReference(e,input,token,t,full?area:live.canvas,kind==='resize');
+        box.append(handle);
+      }
+      host.append(box);
+    }
+  }
   // Only take over the next click when the caret expects an operand.
   function referenceWriter(input,start){
     const before=input.value.slice(0,input.selectionStart);
@@ -216,7 +356,7 @@ const Sheets=(()=>{
     live.editing=live.explicit=true;
     field.classList.remove('cell-selected');
     field.value=v.text;
-    field.focus({preventScroll:true});
+    field.focus({preventScroll:true});showReferences(false);
     field.setSelectionRange(field.value.length,field.value.length);
   }
   function fillCells(rows,box,a,b){
@@ -317,7 +457,7 @@ const Sheets=(()=>{
     };
     field.ondblclick=e=>{e.stopPropagation();beginEdit()};
     field.onclick=e=>{if(e.detail===2)beginEdit()};
-    field.focus({preventScroll:true});field.select();
+    field.focus({preventScroll:true});field.select();showReferences(false);
   }
   function update(e){
     if(!live)return;
@@ -327,7 +467,7 @@ const Sheets=(()=>{
     if(!live.changed){saveUndo();live.changed=true}
     GridMath.set(v,e.target.value);
     (e.target===field?formula:field).value=v.text;
-    redraw(canvas,n);
+    showReferences(false);redraw(canvas,n);
     scheduleDraft();
   }
   function moveCell(di,dj){
@@ -345,6 +485,7 @@ const Sheets=(()=>{
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
+    if(lockReference(e))return;
     if(e.key==='F2'){e.preventDefault();beginEdit();return}
     if(e.key==='Enter'&&e.altKey){
       e.preventDefault();
@@ -371,7 +512,7 @@ const Sheets=(()=>{
     if(!live.editing&&live.box&&['Delete','Backspace'].includes(e.key)){
       e.preventDefault();saveUndo();
       for(const v of selectedRows().flat())GridMath.set(v,'');
-      live.field.value=formula.value='';
+      live.field.value=formula.value='';showReferences(false);
       redraw(live.canvas,live.n);scheduleDraft();return;
     }
     if(e.key==='Escape'){
@@ -412,7 +553,7 @@ const Sheets=(()=>{
     finish();open(n,a,b);
     if(box){[r,c,endR,endC]=box;highlight()}
   }
-  formula.onfocus=()=>{if(live)live.editing=true};
+  formula.onfocus=()=>{if(live){live.editing=true;showReferences(false)}};
   formula.oninput=update;
   formula.onkeydown=keys;
   formula.onpaste=pasteGrid;
@@ -470,6 +611,10 @@ const Sheets=(()=>{
   let dialogWrite;
   document.addEventListener('mouseup',()=>dialogWrite=null);
   const entry=dialog.querySelector('#sheet-entry textarea');
+  const colorFormula=mirror(formula),colorEntry=mirror(entry);
+  new ResizeObserver(()=>{if(live)showReferences(false)}).observe(formula);
+  new ResizeObserver(()=>{if(dialog.open)showReferences(true)}).observe(entry);
+  entry.onfocus=()=>showReferences(true);
   entry.oninput=()=>{
     GridMath.set(s.rows[r][c],entry.value);
     refreshResults();
@@ -487,7 +632,7 @@ const Sheets=(()=>{
     dialog.querySelector('#grid-size').textContent=s.h.length+' × '+s.w.length;
     dialog.querySelector('[data-op=header]').setAttribute('aria-pressed',String(!!s.header));
     const v=s.rows[r][c];
-    entry.value=v.text;entry.previousElementSibling.textContent=ref(r,c);
+    entry.value=v.text;entry.previousElementSibling.textContent=ref(r,c);showReferences(true);
     width.value=s.w[c];height.value=s.h[r];color.value=v.bg;align.value=v.align;
     const box=range();
     for(const el of area.querySelectorAll('textarea')){
@@ -496,6 +641,7 @@ const Sheets=(()=>{
     }
   }
   function refreshResults(){
+    showReferences(true);
     const values=GridMath.calculate(s.rows);
     for(const field of area.querySelectorAll('textarea')){
       const i=+field.dataset.i,j=+field.dataset.j;
@@ -595,6 +741,7 @@ const Sheets=(()=>{
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
+    if((e.target===entry||area.contains(e.target))&&lockReference(e))return;
     if(e.altKey&&e.key==='Enter'&&(e.target===entry||area.contains(e.target))){
       e.preventDefault();
       e.target.setRangeText('\n',e.target.selectionStart,e.target.selectionEnd,'end');

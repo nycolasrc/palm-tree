@@ -1,7 +1,7 @@
 {
   "name": "palm-tree",
   "private": true,
-  "version": "0.17.2-2.A",
+  "version": "0.17.2-2.B",
   "type": "module",
   "engines": {
     "node": "^22.12.0 || >=24"

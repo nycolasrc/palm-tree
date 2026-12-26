@@ -88,7 +88,9 @@ Entregue em 0.17.2.1 — interpretador local em formulas.js. Células novas com 
 
 Entregue em 0.17.2.2 A — clique seleciona, duplo clique ou F2 edita, referências pelo mouse, Alt + Enter e preenchimento com Ctrl + Enter. Ver tables.js e tests/e2e/formulas.spec.ts.
 
-Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 B referências coloridas, intervalos interativos e F4. C barra fx e sugestões. D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
+Entregue em 0.17.2.2 B — referências coloridas na barra e alças na grade durante a edição, com F4 para travar linhas e colunas. A paleta se repete após seis cores. Referências idênticas compartilham o contorno e o arraste edita a primeira ocorrência. As alças ficam limitadas à tabela atual. Os testes em tests/e2e/formulas.spec.ts cobrem os dois editores.
+
+Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 C barra fx e sugestões. D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 

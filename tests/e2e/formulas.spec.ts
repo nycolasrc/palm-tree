@@ -117,3 +117,34 @@ test('editor completo aceita referências e preenchimento misto',async({page:p})
   await p.click('#sheet [data-op=apply]')
   expect(await p.evaluate('nodes.n2.sheet.rows[1][0].text')).toBe('=B2+$C$3')
 })
+
+for(const full of [true,false])test('referências coloridas, F4 e arraste no '+(full?'editor completo':'quadro'),async({page:p})=>{
+  await p.click('#new-table')
+  if(full)await p.click('#sheet section textarea[data-i="2"][data-j="2"]')
+  else{
+    await p.click('#sheet [data-op=apply]')
+    await p.locator('.sheet-preview').click({position:{x:370,y:90}})
+  }
+  const host=p.locator(full?'#sheet section':'.node:has(.sheet-preview)')
+  const bar=p.locator(full?'#sheet-entry':'#cell-bar')
+  const field=bar.locator('textarea')
+  await field.fill('="C1"&A1+B1')
+  const labels=bar.locator('.ref-text span')
+  await expect(labels).toHaveText(['A1','B1'])
+  const colors=await labels.evaluateAll(els=>els.map(el=>getComputedStyle(el).color))
+  expect(colors[0]).not.toEqual(colors[1])
+  await expect(host.locator('.ref-box').first()).toHaveCSS('color',colors[0])
+  for(const suffix of ['$B$1','B$1','$B1','B1']){
+    await p.keyboard.press('F4')
+    await expect(field).toHaveValue('="C1"&A1+'+suffix)
+  }
+  for(const action of ['resize','move']){
+    const box=(await host.locator('.ref-'+action).first().boundingBox())!
+    const x=box.x+box.width/2,y=box.y+box.height/2
+    await p.mouse.move(x,y);await p.mouse.down()
+    await p.mouse.move(x,y+32,{steps:5});await p.mouse.up()
+    await expect(field).toHaveValue(action==='resize'?'="C1"&A1:A2+B1':'="C1"&A2:A3+B1')
+  }
+  await p.keyboard.press('F4')
+  await expect(field).toHaveValue('="C1"&$A$2:$A$3+B1')
+})
