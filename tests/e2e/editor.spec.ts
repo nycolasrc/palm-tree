@@ -129,7 +129,7 @@ test('reconexão preserva as edições temporárias em outra Tree', async ({page
   })
   await page.reload()
   await expect(page.locator('#storage-reason')).toContainText('bloqueou')
-  await page.click('#btn-add-node')
+  await page.keyboard.press('n')
   const count = await page.locator('.node').count()
   await page.evaluate(() => sessionStorage.setItem('permitir','sim'))
   await page.click('#storage-retry')

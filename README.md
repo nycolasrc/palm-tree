@@ -6,7 +6,9 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
-**Mudança mais recente** — A barra superior começa com Biblioteca e Portais. Em seguida vêm seleção e movimento, criação, edição, formatação de texto, aparência do nó, grade e interface, zoom e arquivos. Passe o cursor sobre os ícones para ver suas funções.
+**Mudança mais recente** — O botão Novo Nó saiu da barra superior. Para criar um nó, pressione **N** ou clique com o botão direito no quadro e escolha **Adicionar Nó**.
+
+A barra superior começa com Biblioteca e Portais. Em seguida vêm seleção e movimento, criação, edição, formatação de texto, aparência do nó, grade e interface, zoom e arquivos. Passe o cursor sobre os ícones para ver suas funções.
 
 O texto livre ganhou um botão **T** ao lado de **Formas** na barra superior.
 

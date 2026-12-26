@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         with p.expect_download() as f:
             p.click('#btn-' + btn)
         return f.value.path()
-    p.click('#btn-add-node')
+    p.keyboard.press('n')
     original = ev('_snapshotNow()')
     load({})
     assert ev('_snapshotNow()') == original

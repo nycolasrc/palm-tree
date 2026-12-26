@@ -1479,12 +1479,6 @@ document.getElementById('tool-select').onclick = () => setTool('select');
 document.getElementById('tool-pan').onclick = () => setTool('pan');
 document.getElementById('tool-pencil').onclick = () => setTool('pencil');
 
-document.getElementById('btn-add-node').onclick = () => {
-  const cx = canvasWrap.clientWidth / 2; const cy = canvasWrap.clientHeight / 2;
-  const w = screenToWorld(cx, cy);
-  const id = createNode(w.x - 70, w.y - 20);
-  clearSelection(); selectNode(id);
-};
 document.getElementById('btn-duplicate').onclick = duplicateSelected;
 document.getElementById('btn-delete').onclick = deleteSelected;
 document.getElementById('btn-undo').onclick = undo;
