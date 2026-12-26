@@ -70,9 +70,11 @@ Entregue na v0.17.1 (86) — testes em tests/e2e/tables.spec.ts cobrem históric
 
 - Tabelas com edição de linhas e colunas, mesclagem, cores por célula, alinhamento, redimensionamento, colagem do Excel e exportação CSV (86).
 
-Próxima etapa proposta para v0.17.2, sujeita a aprovação.
+Entregue na v0.17.2 (87) — tabela na barra superior e tarefas em nós e notas com contador, progresso e reordenação dentro da lista. Testes em tests/e2e/tasks.spec.ts.
 
-- Checklists em nós e notas com progresso automático (87), blocos de código, fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
+Proposta para v0.17.3, sujeita a aprovação — blocos de código.
+
+- Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
 
 ## v0.18 · Navegação e mapas
 

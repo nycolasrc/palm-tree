@@ -1,0 +1,13 @@
+.task-list{position:relative;margin-top:6px;color:#edf0f6;font:12px/1.45 Poppins,sans-serif;cursor:default}
+[data-figure=sticky] .task-list{color:#30291f}
+.task-row,.task-meter{display:flex;align-items:center;gap:4px;min-height:25px}
+.task-meter progress{flex:1;min-width:0;height:8px;accent-color:#49b887}
+.task-row input{accent-color:#399769;width:14px;height:14px;cursor:pointer;flex:none}
+.task-row span{cursor:grab;opacity:.62;user-select:none}
+.task-list button,.task-list textarea{color:inherit;font:inherit;background:none;border:0;padding:1px}
+.task-list button{font-size:16px;cursor:pointer;width:16px;flex:none;opacity:.72}
+.task-list textarea{field-sizing:content;resize:none;min-width:0;flex:1;overflow-wrap:anywhere;outline:none}
+.task-list textarea::placeholder{color:inherit;opacity:.55}
+.task-list textarea:focus{box-shadow:0 1px #52b88b}
+.task-row input:checked+textarea{text-decoration:line-through;opacity:.6}
+.task-over{box-shadow:inset 0 -2px #52b88b}

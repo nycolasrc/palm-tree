@@ -534,6 +534,7 @@ function renderNode(id) {
   });
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
+  Tasks.mount(el,n);
   // Bind ports
   el.querySelectorAll('.port').forEach(port => {
     port.addEventListener('mousedown', onPortMouseDown);
@@ -2377,7 +2378,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         const y = ny + (bodyTextEl.offsetTop + el.clientTop + bodyTextEl.offsetHeight/2) * scale;
         wrapText(ctx, n.text, x, y, maxW, fs * 1.5);
       }
-      } finally { ctx.restore(); }
+      } finally { ctx.restore(); Tasks.paint(ctx,n,el,nx,ny,nw,nh,scale); }
     });
 
     function roundRect(ctx, x, y, w, h, r) {

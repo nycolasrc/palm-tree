@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css">
 <link rel="stylesheet" href="tables.css">
+<link rel="stylesheet" href="tasks.css">
 </head>
 <body>
 
@@ -73,6 +74,8 @@
     <button class="tb-btn" id="text-button" aria-label="Texto livre" aria-keyshortcuts="T" data-tip="Texto livre (T)">
       <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6V3H17V6M10 3V17M7 17H13"/></svg>
     </button>
+    <button class="tb-btn" id="new-table" data-tip="Nova tabela" aria-label="Nova tabela"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 8h16M2 12h16M8 8v9"/></svg></button>
+    <button class="tb-btn" id="add-task" data-tip="Adicionar tarefa ao nó ou à nota" aria-label="Adicionar tarefa"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l2 2 4-5M10 5h8M2 14l2 2 4-5M10 14h8"/></svg></button>
     <button class="tb-btn" id="tool-pencil" data-tip="Lápis Inteligente (P)" aria-label="Lápis Inteligente (P)">
       <svg viewBox="0 0 16 16" fill="none"><path d="M11.5 2.5l2 2-8 8L3 14l1.5-2.5 8-8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 4.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
@@ -405,7 +408,6 @@
 <!-- STATUS BAR -->
 <nav id="dock" aria-label="Tree e navegação">
   <input id="tree-name" aria-label="Nome da Tree" title="Renomear Tree" maxlength="100" value="Palm Tree">
-  <button class="tb-btn" id="new-table" title="Nova tabela" aria-label="Nova tabela"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 8h16M2 12h16M8 8v9"/></svg></button>
   <button class="tb-btn" id="parts-open" title="Componentes e modelos" aria-label="Componentes e modelos" popovertarget="parts"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M2 2h6v6H2zM2 12h6v6H2zM12 12h6v6h-6zM15 1v8m-4-4h8"/></svg></button>
   <button class="tb-btn" id="precision-open" title="Precisão e guias" aria-label="Precisão e guias" aria-controls="precision-panel" aria-expanded="false"><svg viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M2 13 13 2l5 5L7 18zM6 9l2 2m1-5 2 2m1-5 2 2"/></svg></button>
   <button class="tb-btn" id="organize" aria-expanded="false" aria-controls="layers-panel" title="Camadas, grupos e frames" aria-label="Camadas, grupos e frames"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
@@ -591,7 +593,8 @@
 <footer><output role="status"></output><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
 </dialog>
 <script src="tables.js"></script>
-<script src="app.js?v=0171"></script>
+<script src="tasks.js"></script>
+<script src="app.js?v=0172"></script>
 <script src="library.js?v=0171"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>
