@@ -133,3 +133,34 @@ test('edição direta sincroniza barra, navega e desfaz',async({page:p})=>{
   expect((await preview.boundingBox())!.x).toBeGreaterThan(box.x+35)
   await expect(p.locator('#cell-bar')).toBeHidden()
 })
+
+test('barra flutuante e escrita coexistem sem sobreposição',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#new-table')
+  await p.click('#sheet [data-op=apply]')
+  await p.click('.sheet-preview')
+  await p.keyboard.type('Planejamento')
+  const tools=p.locator('#context-bar'),bar=p.locator('#cell-bar')
+  await expect(tools).toBeVisible()
+  await expect(bar).toBeVisible()
+  await p.click('#type-toggle')
+  await expect(bar.locator('input')).toHaveValue('Planejamento')
+  await p.click('#type-toggle')
+  for(const width of [1280,390]){
+    await p.setViewportSize({width,height:800})
+    const [gap,right]=await p.evaluate(()=>{
+      const tools=document.querySelector('#context-bar')!.getBoundingClientRect()
+      const bar=document.querySelector('#cell-bar')!.getBoundingClientRect()
+      return [bar.top-tools.bottom,bar.right]
+    })
+    expect(gap).toBeGreaterThanOrEqual(0)
+    expect(right).toBeLessThanOrEqual(width)
+  }
+  await bar.locator('input').fill('Entrega')
+  await expect(p.locator('.cell-editor')).toHaveValue('Entrega')
+  await p.click('#cell-bar [data-done]')
+  await expect(bar).toBeHidden()
+  await expect(tools).toBeVisible()
+})

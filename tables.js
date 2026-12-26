@@ -48,7 +48,7 @@ const Sheets=(()=>{
     bar.hidden=true;
   }
   document.addEventListener('mousedown',e=>{
-    if(live&&!bar.contains(e.target)&&e.target!==live.field)finish();
+    if(live&&e.target!==live.field&&!e.target.closest('#context-row,#cp-popup'))finish();
   },true);
   for(const name of ['mousedown','click','dblclick','copy','cut','paste'])bar.addEventListener(name,e=>e.stopPropagation());
   function locate(axis,pos){
@@ -163,6 +163,11 @@ const Sheets=(()=>{
     paint(canvas.getContext('2d'),n.sheet,0,0,canvas.width,canvas.height);
     canvas.ondblclick=e=>e.stopPropagation();
     el.prepend(canvas);
+    // Formatting can rebuild the node while its cell is still active.
+    if(live?.n===n){
+      live.canvas=canvas;
+      el.append(live.field);
+    }
   }
   const entry=dialog.querySelector('#sheet-entry input');
   entry.oninput=()=>{
