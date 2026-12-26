@@ -67,7 +67,7 @@
   </div>
 
   <div class="tb-group">
-    <button class="tb-btn" id="btn-grid-toggle" data-tip="Snap to Grid">
+    <button class="tb-btn" id="btn-grid-toggle" data-tip="Ajustar à grade">
       <svg viewBox="0 0 16 16" fill="none"><path d="M2 5h12M2 9h12M5 2v12M9 2v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/></svg>
     </button>
     <button class="tb-btn" id="btn-fit" data-tip="Centralizar (F)">
@@ -180,7 +180,7 @@
     <button class="tb-btn" id="btn-zoom-out" data-tip="Zoom Out" style="width:24px;height:24px">
       <svg viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 7h4M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
-    <span id="zoom-label">100%</span>
+    <button id="zoom-label" title="Voltar a 100% (0)">100%</button>
     <button class="tb-btn" id="btn-zoom-in" data-tip="Zoom In" style="width:24px;height:24px">
       <svg viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M7 5v4M5 7h4M10.5 10.5l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
     </button>
@@ -314,6 +314,19 @@
 
 <output id="draft-status" role="status" title="Última Tree neste navegador. Use Salvar JSON para guardar uma cópia.">Recuperando…</output>
 <!-- STATUS BAR -->
+<nav id="dock" aria-label="Tree e navegação">
+  <input id="tree-name" aria-label="Nome da Tree" title="Renomear Tree" maxlength="100" value="Palm Tree">
+  <select id="pattern" aria-label="Grade" title="Estilo da grade">
+    <option value="dots">Pontos</option><option value="lines">Linhas</option>
+    <option value="squares">Quadros</option><option value="none">Sem grade</option>
+  </select>
+  <button id="find-node" title="Buscar nós (Ctrl+K)">Buscar</button>
+  <button id="zen" title="Modo Zen (Z)">Zen</button>
+</nav>
+<dialog id="finder" aria-label="Buscar na Tree">
+  <form method="dialog"><input id="query" type="search" placeholder="Buscar título ou texto…" aria-label="Buscar nó" autofocus><button aria-label="Fechar">×</button></form>
+  <div id="matches"></div>
+</dialog>
 <div id="statusbar">
   <div class="status-item">Nós: <span id="st-nodes">0</span></div>
   <div class="status-item">Conexões: <span id="st-wires">0</span></div>

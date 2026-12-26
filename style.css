@@ -963,3 +963,45 @@
 }
 #draft-status[data-state="ok"]::before { background: #62d39d; }
 #draft-status[data-state="error"]::before { background: #ff7979; }
+
+#dock, #finder {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0004;
+  color: var(--text);
+  color-scheme: dark;
+}
+#dock {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  z-index: 101;
+  max-width: calc(100vw - 24px);
+}
+:is(#dock, #finder) :is(input, select, button), #zoom-label {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: 500 12px Poppins, sans-serif;
+  padding: 7px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+#dock input, #finder input { min-width: 0; cursor: text; }
+#dock input { width: 145px; color: #92e2b5; text-overflow: ellipsis; }
+#dock select { background: var(--bg); }
+:is(#dock,#finder) button:hover, #zoom-label:hover, #dock input:hover { background: var(--border); }
+#finder { margin: 15vh auto auto; width: min(440px,92vw); padding: 12px; }
+#finder::backdrop { background: #08081199; }
+#finder form { display: flex; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+#finder input { flex: 1; font-size: 15px; }
+#matches { max-height: 48vh; overflow: auto; padding: 8px 0; font: 13px sans-serif; }
+#matches button { display: block; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.zen :is(#toolbar,#img-panel,#pencil-subtoolbar,#cp-popup,#dock > :not(#zen),#draft-status:not([data-state="error"])) { display: none !important; }
+body.zen #dock { opacity: .6; }
+body.zen #dock:hover { opacity: 1; }
+@media(max-width: 690px) { #draft-status { bottom: 62px; right: 12px; } }

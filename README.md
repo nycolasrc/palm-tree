@@ -38,3 +38,14 @@ Use **Salvar JSON** para baixar a Tree editável e **Carregar JSON** para retom�
 - `tracos.js` calcula os contornos dos traços à mão livre.
 
 Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e recarregue o JSON e confira a exportação em PNG.
+
+## Navegação e personalização
+
+Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON e PNG. Escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
+
+| Atalho | Ação |
+| --- | --- |
+| Ctrl + K ou Cmd + K | Buscar pelo título ou texto dos nós. Enter centraliza o primeiro resultado. |
+| Z | Alternar o modo Zen. Esc também sai desse modo. |
+| 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
+| F | Enquadrar a Tree inteira. |

@@ -92,14 +92,21 @@ function drawGrid() {
   const ox = ((viewX % gs) + gs) % gs;
   const oy = ((viewY % gs) + gs) % gs;
 
-  // Dot grid like Fusion
-  ctx.fillStyle = '#2a2a35';
-  const step = gs;
-  for (let x = ox; x < W; x += step) {
-    for (let y = oy; y < H; y += step) {
-      ctx.fillRect(x - 0.5, y - 0.5, 1.5, 1.5);
-    }
+  paintGrid(ctx, W, H, gs, ox, oy);
+}
+
+function paintGrid(ctx, W, H, step, ox, oy) {
+  if (pattern.value === 'none' || step <= 0) return;
+  while (step < 6) step *= 2;
+  ctx.fillStyle = '#343440';
+  if (pattern.value === 'dots') {
+    for (let x = ox; x < W; x += step)
+      for (let y = oy; y < H; y += step) ctx.fillRect(x - .5, y - .5, 1.5, 1.5);
+    return;
   }
+  for (let y = oy; y < H; y += step) ctx.fillRect(0, Math.floor(y), W, 1);
+  if (pattern.value === 'squares')
+    for (let x = ox; x < W; x += step) ctx.fillRect(Math.floor(x), 0, 1, H);
 }
 
 // ═══════════════════════════════════════════════
@@ -1243,7 +1250,17 @@ document.getElementById('ctx-clear').onclick = () => {
 //  KEYBOARD
 // ═══════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-  if (e.target.isContentEditable) return;
+  if (e.target.isContentEditable || e.target.matches('input,textarea,select') || finder.open) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    document.getElementById('find-node').click();
+    return;
+  }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === '0') zoomLabel.click();
+    if ((e.key.toLowerCase() === 'z' && !e.repeat) ||
+        (e.key === 'Escape' && document.body.classList.contains('zen'))) toggleZen();
+  }
   const key = e.key.toLowerCase();
   if (key === 'delete' || key === 'backspace') deleteSelected();
   if (e.ctrlKey && key === 'c') { e.preventDefault(); copySelected(); }
@@ -1318,6 +1335,7 @@ document.getElementById('btn-fit').onclick = fitView;
 document.getElementById('btn-grid-toggle').onclick = function() {
   snapEnabled = !snapEnabled;
   this.classList.toggle('active', snapEnabled);
+  storeGrid();
 };
 
 
@@ -1743,6 +1761,7 @@ document.getElementById('file-input').addEventListener('change', async function(
     _pendingUndo = null;
     updatePencilHistoryBtns();
     treeName = file.name.replace(/\.json$/i, '') || 'Palm Tree';
+    displayName();
     savedState = _snapshotNow();
     writeDraft();
   } catch {
@@ -1774,16 +1793,10 @@ function exportPNG() {
   ctx.fillStyle = '#1c1c22';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Draw dot grid
-  ctx.fillStyle = '#2a2a35';
-  for (let x = pad * scale % (gridSize * scale); x < canvas.width; x += gridSize * scale) {
-    for (let y = pad * scale % (gridSize * scale); y < canvas.height; y += gridSize * scale) {
-      ctx.fillRect(x - 1, y - 1, 2, 2);
-    }
-  }
-
   const ox = (pad - minX) * scale;
   const oy = (pad - minY) * scale;
+  const step = gridSize * scale;
+  paintGrid(ctx, canvas.width, canvas.height, step, (ox % step + step) % step, (oy % step + step) % step);
 
   // Draw background images (sorted by zIndex)
   const sortedBgImgs = [...bgImages].sort((a, b) => a.zIndex - b.zIndex);
@@ -3313,6 +3326,88 @@ function init() {
 }
 
 window.addEventListener('resize', () => { drawGrid(); resizeDrawCanvas(); });
+const nameField = document.getElementById('tree-name');
+const pattern = document.getElementById('pattern');
+const gridField = document.getElementById('grid-size-input');
+const snapButton = document.getElementById('btn-grid-toggle');
+function storeGrid() {
+  try {
+    localStorage.setItem('palm-grid', JSON.stringify({mode: pattern.value, gridSize, snapEnabled}));
+  } catch { /* Continue editing when browser storage is disabled. */ }
+}
+try {
+  const prefs = JSON.parse(localStorage.getItem('palm-grid'));
+  if (prefs) {
+    pattern.value = prefs.mode;
+    if (!pattern.value) pattern.value = 'dots';
+    if (prefs.gridSize >= 10 && prefs.gridSize <= 80) gridSize = Number(prefs.gridSize);
+    snapEnabled = prefs.snapEnabled !== false;
+  }
+} catch { /* Keep defaults. */ }
+gridField.value = gridSize;
+snapButton.classList.toggle('active', snapEnabled);
+pattern.onchange = () => { drawGrid(); storeGrid(); pattern.blur(); };
+gridField.onchange = () => { gridField.value = gridSize; storeGrid(); };
+function displayName() {
+  nameField.value = treeName;
+  document.title = treeName === 'Palm Tree' ? treeName : treeName + ' · Palm Tree';
+}
+nameField.oninput = () => {
+  treeName = nameField.value.replace(/[<>:"/\\|?*]/g, '-').trim() || 'Palm Tree';
+};
+nameField.onblur = displayName;
+nameField.onkeydown = e => { if (e.key === 'Enter') nameField.blur(); };
+zoomLabel.onclick = () => zoomBy(1 / viewScale);
+const zenButton = document.getElementById('zen');
+function toggleZen() {
+  const oldHeight = canvasWrap.clientHeight;
+  const active = document.body.classList.toggle('zen');
+  zenButton.textContent = active ? 'Sair do Zen' : 'Zen';
+  viewY += (canvasWrap.clientHeight - oldHeight) / 2;
+  applyTransform();
+}
+zenButton.onclick = toggleZen;
+
+const finder = document.getElementById('finder');
+const query = document.getElementById('query');
+const matches = document.getElementById('matches');
+function normalizeSearch(value) {
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+function searchNodes() {
+  matches.replaceChildren();
+  const term = normalizeSearch(query.value.trim());
+  for (const n of Object.values(nodes)) {
+    if (n.type === 'junction') continue;
+    const label = [n.title, n.text].filter(Boolean).join(' · ') || 'Sem título';
+    if (!normalizeSearch(label).includes(term)) continue;
+    const item = document.createElement('button');
+    item.textContent = label;
+    item.onclick = () => {
+      finder.close();
+      clearSelection();
+      selectNode(n.id);
+      const el = document.getElementById(n.id);
+      viewScale = Math.max(1, viewScale);
+      viewX = canvasWrap.clientWidth / 2 - (n.x + el.offsetWidth / 2) * viewScale;
+      viewY = canvasWrap.clientHeight / 2 - (n.y + el.offsetHeight / 2) * viewScale;
+      applyTransform();
+    };
+    matches.append(item);
+  }
+  if (!matches.childElementCount) matches.textContent = 'Nenhum nó encontrado';
+}
+query.oninput = searchNodes;
+query.onkeydown = e => {
+  if (e.key === 'Enter') { e.preventDefault(); matches.firstElementChild?.click(); }
+};
+document.getElementById('find-node').onclick = () => {
+  query.value = '';
+  searchNodes();
+  finder.showModal();
+  query.focus();
+};
+
 init();
 savedState = _snapshotNow();
 
@@ -3686,6 +3781,7 @@ async function restoreDraft() {
       }
       revision = entry.revision;
       treeName = entry.name;
+      displayName();
       draftState = _snapshotNow();
       draftStatus('Tree recuperada', 'ok');
     } else {
