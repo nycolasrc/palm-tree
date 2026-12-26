@@ -829,6 +829,7 @@ function markNode(id) {
 }
 
 function clearSelection() {
+  Sheets.finish();
   textRange = null;
   isolated = null;
   if (selectedStrokeIds.size) { selectedStrokeIds.clear(); redrawAllStrokes(); }

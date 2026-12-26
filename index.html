@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=grid2">
+<link rel="stylesheet" href="tables.css?v=grid3">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -163,6 +163,11 @@
 <div id="main">
 
   <div id="context-row" data-align="center">
+  <div id="cell-bar" role="group" aria-label="Edição da tabela" hidden>
+    <b></b><input aria-label="Conteúdo da célula" autocomplete="off" spellcheck="false">
+    <button data-done title="Concluir edição" aria-label="Concluir edição">✓</button>
+    <button data-more title="Formatar, inserir e remover linhas e colunas">Editar tabela</button>
+  </div>
   <div id="context-bar" role="group" aria-label="Opções da seleção">
   <div class="tb-group" id="wire-tools" role="group" aria-label="Formatar conexões selecionadas" hidden>
     <button class="cp-swatch" id="wire-color" title="Cor da linha" aria-label="Cor da linha" data-value="#c8c8d8"></button><button id="wire-width" popovertarget="width-menu" title="Espessura da linha" aria-label="Espessura da linha">1.5 px</button>
@@ -591,12 +596,13 @@
 <label title="Largura da coluna">↔ <input aria-label="Largura da coluna" type="number" min="48" max="480"></label>
 <label title="Altura da linha">↕ <input aria-label="Altura da linha" type="number" min="28" max="240"></label>
 </nav>
+<label id="sheet-entry"><b></b><input type="text" aria-label="Valor da célula selecionada" placeholder="Digite o conteúdo da célula"></label>
 <section></section>
 <p><b id="grid-ref"></b><output role="status"></output></p><footer><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
 </dialog>
-<script src="tables.js?v=grid2"></script>
+<script src="tables.js?v=grid3"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=0172c"></script>
+<script src="app.js?v=grid3"></script>
 <script src="library.js?v=0172c"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>

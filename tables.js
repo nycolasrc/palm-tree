@@ -39,20 +39,141 @@ const Sheets=(()=>{
     });
     ctx.restore();
   }
+  const bar=document.querySelector('#cell-bar'), formula=bar.querySelector('input');
+  let live=null;
+  function finish(){
+    if(!live)return;
+    live.field.remove();
+    live=null;
+    bar.hidden=true;
+  }
+  document.addEventListener('mousedown',e=>{
+    if(live&&!bar.contains(e.target)&&e.target!==live.field)finish();
+  },true);
+  for(const name of ['mousedown','click','dblclick','copy','cut','paste'])bar.addEventListener(name,e=>e.stopPropagation());
+  function locate(axis,pos){
+    let total=0;
+    for(let i=0;i<axis.length;i++)if((total+=axis[i])>pos)return i;
+    return axis.length-1;
+  }
+  function edit(el,n,canvas,i,j){
+    finish();
+    const t=n.sheet;
+    const [a,b,d,f]=t.spans.find(span=>inside(span,i,j))||[i,j,i,j];
+    const v=t.rows[a][b],field=document.createElement('input');
+    const w=sum(t.w),h=sum(t.h);
+    const address=ref(a,b);
+    live={field,n,el,canvas,a,b,v,original:v.text,changed:false};
+    bar.hidden=false;
+    bar.querySelector('b').textContent=address;
+    formula.value=field.value=v.text;
+    formula.placeholder='Conteúdo de '+address;
+    field.className='cell-editor';
+    field.setAttribute('aria-label','Célula '+address);
+    Object.assign(field.style,{
+      left:100*sum(t.w.slice(0,b))/w+'%',top:100*sum(t.h.slice(0,a))/h+'%',
+      width:100*sum(t.w.slice(b,f+1))/w+'%',height:100*sum(t.h.slice(a,d+1))/h+'%',
+      background:background(t,v,a),color:ink(background(t,v,a)),textAlign:v.align,
+      fontWeight:t.header&&a===0?'600':'400'
+    });
+    el.append(field);
+    field.oninput=update;
+    field.onkeydown=keys;
+    field.onpaste=pasteGrid;
+    for(const name of ['mousedown','click','copy','cut'])field.addEventListener(name,e=>e.stopPropagation());
+    field.ondblclick=e=>{e.stopPropagation();advanced()};
+    field.focus({preventScroll:true});field.select();
+  }
+  function update(e){
+    if(!live)return;
+    const {n,v,field,canvas}=live;
+    if(!live.changed){saveUndo();live.changed=true}
+    v.text=e.target.value;
+    (e.target===field?formula:field).value=v.text;
+    paint(canvas.getContext('2d'),n.sheet,0,0,canvas.width,canvas.height);
+    scheduleDraft();
+  }
+  function moveCell(di,dj){
+    const {n,el,canvas,a,b}=live,t=n.sheet;
+    for(let i=a+di,j=b+dj;i>=0&&i<t.h.length;i+=di,j+=dj){
+      if(j>=t.w.length){i++;j=0}
+      if(j<0){i--;j=t.w.length-1}
+      if(i<0||i>=t.h.length)break;
+      const match=t.spans.find(span=>inside(span,i,j));
+      if(match&&match[0]===a&&match[1]===b)continue;
+      edit(el,n,canvas,i,j);return;
+    }
+    finish();
+  }
+  function keys(e){
+    e.stopPropagation();
+    if(!live||e.isComposing)return;
+    const step=e.shiftKey?-1:1;
+    if(e.key==='Escape'){
+      e.preventDefault();
+      if(live.changed){formula.value=live.original;update({target:formula})}
+      finish();return;
+    }
+    if(e.key==='Enter'||e.key==='Tab'){
+      e.preventDefault();
+      moveCell(e.key==='Enter'?step:0,e.key==='Tab'?step:0);
+      return;
+    }
+    if(e.target===formula||e.shiftKey||e.ctrlKey||e.metaKey)return;
+    const moves={ArrowDown:[1,0],ArrowUp:[-1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+    if(!Object.hasOwn(moves,e.key))return;
+    if(e.key==='ArrowLeft'&&e.target.selectionStart>0||e.key==='ArrowRight'&&e.target.selectionEnd<e.target.value.length)return;
+    e.preventDefault();moveCell(...moves[e.key]);
+  }
+  function pasteGrid(e){
+    e.stopPropagation();
+    const raw=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n$/,'');
+    if(!live||!/[\t\n]/.test(raw))return;
+    e.preventDefault();
+    const {n,a,b}=live,t=structuredClone(n.sheet);
+    const error=insertValues(t,a,b,raw);
+    if(error){formula.setCustomValidity(error);formula.reportValidity();formula.setCustomValidity('');return}
+    saveUndo();finish();
+    if(t.w.length!==n.sheet.w.length)n.w=sum(t.w);
+    if(t.h.length!==n.sheet.h.length)n.h=sum(t.h);
+    n.sheet=t;renderNode(n.id);syncFrames();renderWires();scheduleDraft();
+  }
+  function advanced(){
+    const {n,a,b}=live;
+    finish();open(n,a,b);
+  }
+  formula.oninput=update;
+  formula.onkeydown=keys;
+  formula.onpaste=pasteGrid;
+  bar.querySelector('[data-more]').onclick=advanced;
+  bar.querySelector('[data-done]').onclick=finish;
+
   function mount(el,n){
     for(const item of el.querySelectorAll('.node-body,.node-header,.node-green-bar'))item.style.display='none';
     const canvas=document.createElement('canvas');
-    canvas.className='sheet-preview';canvas.title='Dois cliques para editar a tabela';
+    canvas.className='sheet-preview';canvas.title='Clique para digitar · Arraste para mover · Duplo clique para formatar';
+    let down;
+    canvas.onmousedown=e=>{down=[e.clientX,e.clientY]};
+    canvas.onclick=e=>{
+      if(!down||currentTool!=='select'||e.shiftKey||e.altKey||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
+      const t=n.sheet;
+      edit(el,n,canvas,locate(t.h,e.offsetY*sum(t.h)/canvas.clientHeight),locate(t.w,e.offsetX*sum(t.w)/canvas.clientWidth));
+    };
     canvas.width=Math.min(4096,sum(n.sheet.w)*2);canvas.height=Math.min(4096,sum(n.sheet.h)*2);
     paint(canvas.getContext('2d'),n.sheet,0,0,canvas.width,canvas.height);
-    canvas.ondblclick=e=>{e.stopPropagation();open(n)};
+    canvas.ondblclick=e=>e.stopPropagation();
     el.prepend(canvas);
   }
-  function open(n){
+  const entry=dialog.querySelector('#sheet-entry input');
+  entry.oninput=()=>{
+    s.rows[r][c].text=entry.value;
+    area.querySelector('.anchor').value=entry.value;
+  };
+  function open(n,i=0,j=0){
     target=n;
     s=n?structuredClone(n.sheet):{rows:Array.from({length:3},()=>Array.from({length:3},cell)),w:[162,162,162],h:[40,36,36],header:true,spans:[]};
-    r=c=endR=endC=0;
-    draw();dialog.showModal();area.querySelector('input').focus();
+    r=endR=i;c=endC=j;
+    draw();dialog.showModal();area.querySelector('.anchor').focus();
   }
   function highlight(){
     msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
@@ -61,6 +182,7 @@ const Sheets=(()=>{
     dialog.querySelector('#grid-size').textContent=s.h.length+' × '+s.w.length;
     dialog.querySelector('[data-op=header]').setAttribute('aria-pressed',String(!!s.header));
     const v=s.rows[r][c];
+    entry.value=v.text;entry.previousElementSibling.textContent=ref(r,c);
     width.value=s.w[c];height.value=s.h[r];color.value=v.bg;align.value=v.align;
     const box=range();
     for(const el of area.querySelectorAll('input')){
@@ -89,7 +211,7 @@ const Sheets=(()=>{
       el.style.gridArea=[i+2,j+2,k+2,l+2].join('/');
       el.style.background=background(s,v,i);el.style.color=ink(background(s,v,i));
       if(s.header&&i===0)el.style.fontWeight=600;el.style.textAlign=v.align;
-      el.value=v.text;el.oninput=()=>v.text=el.value;
+      el.value=v.text;el.oninput=()=>entry.value=v.text=el.value;
       el.onfocus=()=>{r=endR=i;c=endC=j;highlight()};
       el.onmouseenter=e=>{
         if(e.buttons===1&&area.contains(document.activeElement)){
@@ -144,7 +266,8 @@ const Sheets=(()=>{
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
-    if(!area.contains(e.target)||e.isComposing)return;
+    if(e.target===entry&&e.key==='Enter')area.querySelector('.anchor').focus();
+    else if(!area.contains(e.target)||e.isComposing)return;
     const step=e.shiftKey?-1:1;
     if(e.key==='Tab'){
       const cells=Array.from(area.querySelectorAll('input'));
@@ -169,17 +292,21 @@ const Sheets=(()=>{
   dialog.onpaste=e=>{
     e.stopPropagation();
     const raw=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n$/,'');
-    if(!area.contains(e.target)||!/[\t\n]/.test(raw))return;
+    if((!area.contains(e.target)&&e.target!==entry)||!/[\t\n]/.test(raw))return;
     e.preventDefault();
+    const error=insertValues(s,r,c,raw);
+    if(error)return msg.textContent=error;
+      draw();area.querySelector('input.anchor')?.focus();
+  };
+  function insertValues(s,r,c,raw){
     const rows=raw.split('\n').map(line=>line.split('\t'));
     const h=r+rows.length,w=c+rows.reduce((max,row)=>Math.max(max,row.length),0);
-    if(h>limit||w>limit)return msg.textContent='A colagem excede 50 × 50.';
-    if(s.spans.some(a=>overlaps(a,[r,c,h-1,w-1])))return msg.textContent='Separe as células antes de colar.';
+    if(h>limit||w>limit)return 'A colagem excede 50 × 50.';
+    if(s.spans.some(a=>overlaps(a,[r,c,h-1,w-1])))return 'Separe as células antes de colar.';
     while(s.w.length<w){s.w.push(120);s.rows.forEach(row=>row.push(cell()))}
     while(s.h.length<h){s.h.push(36);s.rows.push(s.w.map(cell))}
     rows.forEach((row,i)=>row.forEach((text,j)=>s.rows[r+i][c+j].text=text));
-    draw();area.querySelector('input.anchor')?.focus();
-  };
+  }
   dialog.onclick=e=>{
     const op=e.target.dataset.op;
     if(!op)return;
@@ -203,5 +330,5 @@ const Sheets=(()=>{
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };
   document.querySelector('#new-table').onclick=()=>open(null);
-  return {valid,paint,mount};
+  return {valid,paint,mount,finish};
 })();

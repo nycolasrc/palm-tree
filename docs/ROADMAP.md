@@ -76,6 +76,8 @@ Correção 0.17.2 — filtro de modelos por Tree, objetos novos com estilo padr�
 
 Revisão da tabela em 0.17.2 — cabeçalho opcional, eixos fixos, arraste, cópia tabulada e navegação pelo teclado. Tabelas anteriores sem o campo header mantêm a primeira linha comum.
 
+Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, duplo clique para opções avançadas, colagem e histórico. A barra não avalia fórmulas.
+
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 
 - Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).

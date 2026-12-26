@@ -8,7 +8,9 @@ Selecione um nó ou uma nota adesiva e clique em **Adicionar tarefa** na barra s
 
 ### Tabelas
 
-Clique em **Nova tabela** (grade na barra superior, ao lado do checklist). Dê dois cliques na tabela para editar. A primeira linha das tabelas novas vem destacada. Alterne **Cabeçalho** para ativar ou desativar o destaque. Tab e Enter avançam para a próxima coluna e linha, respectivamente. Shift inverte o sentido. As setas laterais mudam de célula nas extremidades do texto. Arraste entre células e use Ctrl + C para copiar o intervalo como texto tabulado. Outra opção é selecionar a primeira célula e usar **Shift + clique** na última para formar um intervalo. Aplique cor de fundo, alinhamento ou mesclagem. Mesclar exibe o valor superior esquerdo e separar recupera os demais. Ajuste a largura da coluna e a altura da linha pelos campos numéricos. **Aplicar** registra a edição em uma etapa do histórico.
+Clique em **Nova tabela** (grade na barra superior, ao lado do checklist). Clique uma vez na célula para digitar no quadro ou na barra superior, que mostra o endereço e o conteúdo da célula ativa. Tab e Enter confirmam e avançam. Esc restaura o valor inicial da célula. Clique em ✓ ou fora para concluir. Cole intervalos tabulados diretamente na célula para expandir a grade. Arraste a tabela para movê-la.
+
+Use **Editar tabela** ou dê dois cliques para abrir o editor completo na célula escolhida. A barra edita valores de texto, sem calcular fórmulas. A primeira linha das tabelas novas vem destacada. Alterne **Cabeçalho** para ativar ou desativar o destaque. Tab e Enter avançam para a próxima coluna e linha, respectivamente. Shift inverte o sentido. As setas laterais mudam de célula nas extremidades do texto. Arraste entre células e use Ctrl + C para copiar o intervalo como texto tabulado. Outra opção é selecionar a primeira célula e usar **Shift + clique** na última para formar um intervalo. Aplique cor de fundo, alinhamento ou mesclagem. Mesclar exibe o valor superior esquerdo e separar recupera os demais. Ajuste a largura da coluna e a altura da linha pelos campos numéricos. **Aplicar** registra a edição em uma etapa do histórico.
 
 Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas, sem fórmulas nem quebras de linha dentro de células. O CSV inclui todos os valores, inclusive os ocultos pela mesclagem, sem estilos. Valores que podem iniciar fórmulas recebem um apóstrofo de proteção. O editor e a renderização das tabelas ficam em tables.js e tables.css.
 
@@ -165,6 +167,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2 · tabelas | Edição direta e barra superior sincronizada, colagem no quadro e navegação entre células. |
 | 0.17.2 · correção | Novas Trees começam com nó e grade padrão. Os modelos ficam separados por Tree. A edição de um objeto não altera o estilo dos próximos, inclusive nós filhos. Lápis, laser, favoritos, paletas e interface continuam compartilhados. |
 | 0.17.2 | Checklists em nós e notas, progresso, arraste e tabela na barra superior. |
 | 0.17.1 | Tabelas editáveis, mesclagem, estilos, dimensões, colagem do Excel e CSV. |
