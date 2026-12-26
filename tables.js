@@ -37,7 +37,8 @@ const Sheets=(()=>{
       fontColor:hex(v.fontColor)?v.fontColor:ink(bg),color:bg,textAlign:v.align,verticalAlign:v.verticalAlign||'middle'};
   }
   function decorate(field,p){
-    Object.assign(field.style,{fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
+    Object.assign(field.style,{
+      fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
       fontStyle:p.italic?'italic':'normal',color:p.fontColor,textAlign:p.textAlign,background:p.color,
       letterSpacing:p.letterSpacing+'px',textDecoration:[p.underline?'underline':'',p.strike?'line-through':''].join(' ').trim()||'none'});
   }
@@ -158,6 +159,10 @@ const Sheets=(()=>{
     const [i,j,k,l]=box;
     return n.sheet.rows.slice(i,k+1).map(row=>row.slice(j,l+1));
   }
+  function corners(t,y,x,endY,endX){
+    const bottom=endY===t.h.length-1,right=endX===t.w.length-1;
+    return [!y&&!x,!y&&right,bottom&&right,bottom&&!x].map(edge=>edge?'8px':'0').join(' ');
+  }
   function selectRange(i,j){
     const {a,b,n,el}=live,t=n.sheet;
     let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
@@ -177,6 +182,7 @@ const Sheets=(()=>{
     overlay.className='sheet-range';
     if(!overlay.isConnected)el.append(overlay);
     Object.assign(overlay.style,{
+      borderRadius:corners(t,y,x,endY,endX),
       left:100*sum(t.w.slice(0,x))/sum(t.w)+'%',top:100*sum(t.h.slice(0,y))/sum(t.h)+'%',
       width:100*sum(t.w.slice(x,endX+1))/sum(t.w)+'%',height:100*sum(t.h.slice(y,endY+1))/sum(t.h)+'%'
     });
@@ -220,6 +226,7 @@ const Sheets=(()=>{
     field.className='cell-editor';
     field.setAttribute('aria-label','Célula '+address);
     Object.assign(field.style,{
+      borderRadius:corners(t,a,b,d,f),
       left:100*sum(t.w.slice(0,b))/w+'%',top:100*sum(t.h.slice(0,a))/h+'%',
       width:100*sum(t.w.slice(b,f+1))/w+'%',height:100*sum(t.h.slice(a,d+1))/h+'%',
       background:background(t,v,a),color:ink(background(t,v,a)),textAlign:v.align,
@@ -336,7 +343,7 @@ const Sheets=(()=>{
     const grip=document.createElement('div');
     grip.className='sheet-grip';
     grip.title='Arraste para mover a tabela';
-    grip.textContent='⠿';
+    grip.setAttribute('aria-label',grip.title);
     el.append(grip);
     canvas.onclick=e=>{
       if(!down||currentTool!=='select'||e.shiftKey||e.altKey||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;

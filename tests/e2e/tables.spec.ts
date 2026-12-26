@@ -137,7 +137,8 @@ test('edição direta sincroniza barra, navega e desfaz',async({page:p})=>{
   expect(await p.evaluate('nodes.n2.sheet.rows[1][2].bold')).toBeUndefined()
   await p.locator('.sheet-grip').hover()
   await p.mouse.down()
-  await p.mouse.move(box.x+110,box.y+80,{steps:8})
+  const grip=(await p.locator('.sheet-grip').boundingBox())!
+  await p.mouse.move(grip.x+grip.width/2+90,grip.y+80,{steps:8})
   await p.mouse.up()
   expect((await preview.boundingBox())!.x).toBeGreaterThan(box.x+35)
   await expect(p.locator('#cell-bar')).toBeHidden()

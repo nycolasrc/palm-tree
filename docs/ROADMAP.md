@@ -80,7 +80,7 @@ Edição direta em 0.17.2 — clique simples no quadro, barra superior sincroniz
 
 Correção de tabelas — estilo por célula ou tabela selecionada. O ResizeObserver redesenha a grade no tamanho real e o texto usa escala uniforme. O teste B2 verifica cores na exportação e proporção após redimensionar.
 
-Seleção de intervalos no quadro por arraste, com cópia tabulada, formatação e limpeza de valores. A alça superior move a tabela.
+Seleção de intervalos no quadro por arraste, com cópia tabulada, formatação e limpeza de valores. A alça de seis pontos move a tabela. A seleção e a célula ativa acompanham os cantos arredondados da grade.
 
 Prévia de tabelas — estilos temporários sobre uma cópia visual e miniatura recolhível no editor completo. O teste de prévia verifica que cancelar não altera o documento.
 
