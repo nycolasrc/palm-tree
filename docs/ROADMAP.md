@@ -39,6 +39,8 @@ Entregue. Consulte o [guia de uso](../README.md#conexões-e-vetores) e os [teste
 - Linhas independentes, setas, tracejado, espessura, cor e edição de pontos e segmentos (83). O desvio automático usa rotas ortogonais candidatas. Em áreas densas pode ser preciso ajustar manualmente.
 - Caneta Bézier com alças editáveis (94). A Tree pode conter apenas caminhos. O editor inclui essas linhas nas camadas, na seleção e nas exportações. Grupos e frames de linhas livres ficam para uma revisão posterior.
 
+Na revisão 0.15.1, links web e atalhos entre Trees ganharam destaque azul e itálico. A barra acompanha o vínculo sem substituir a cor salva do nó. PNG e PDF mantêm a aparência dos links web, sem navegação interativa.
+
 ## v0.16 · Criação e estudo
 
 Aguardando aprovação.

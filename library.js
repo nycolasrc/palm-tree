@@ -926,7 +926,11 @@ async function drawMiniature(canvas,state) {
         else path.roundRect(n.x,n.y,n.w,n.h,5);
         ctx.fillStyle=n.color || '#30343d';ctx.fill(path);
         ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);
-        if (!n.figure) {ctx.fillStyle=n.bar || '#66c798';ctx.fillRect(n.x,n.y,n.w,3);}
+        if (!n.figure) {
+          const linked=n.portal || validLink(n.url) || ['title','text'].some(k=>runs(n,k).some(r=>validLink(r.style.url)));
+          ctx.fillStyle=linked?getComputedStyle(document.documentElement).getPropertyValue('--link-blue'):n.bar || '#66c798';
+          ctx.fillRect(n.x,n.y,n.w,3);
+        }
       }
       ctx.fillStyle=n.fontColor || '#dee5ec';
       ctx.font=(n.italic?'italic ':'')+'bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';

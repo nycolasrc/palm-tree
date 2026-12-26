@@ -2313,15 +2313,16 @@ function renderExportTile(canvas,minX,minY,scale) {
       roundRect(ctx, nx, ny, nw, nh, r);
       ctx.fill(); ctx.stroke();
 
+      const barColor=getComputedStyle(el.querySelector(".node-green-bar")).backgroundColor;
       // Header bar
       const headerH = n.showTitle !== false ? 28 * scale : 3 * scale;
-      ctx.fillStyle = n.showTitle !== false ? (n.headerColor || '#2f2f3d') : (n.bar || '#4caf7d');
+      ctx.fillStyle = n.showTitle !== false ? (n.headerColor || '#2f2f3d') : barColor;
       roundRectTop(ctx, nx, ny, nw, headerH, r);
       ctx.fill();
 
       // Green bar at bottom of header
       if (n.showTitle !== false) {
-        ctx.fillStyle = n.bar || '#4caf7d';
+        ctx.fillStyle = barColor;
         ctx.fillRect(nx, ny + headerH - 2*scale, nw, 2*scale);
       }
 

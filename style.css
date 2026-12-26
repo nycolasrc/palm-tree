@@ -1681,3 +1681,20 @@ body.zen #precision-panel { display:none }
 .vector-grip:is(.in,.out) {fill:#87eac6}
 .vector-grip:is(.insert,.segment) {fill:#292933;stroke:#a4bafb;cursor:move}
 .vector-grip:hover {fill:white}
+
+/* Preserve the underlying text and bar colors when a link is removed. */
+:root { --link-blue:#69aaff; }
+[data-url], [data-url] span {
+  color:var(--link-blue) !important;
+  font-style:italic !important;
+  cursor:pointer !important;
+}
+.portal-chip:not(.missing) {
+  color:var(--link-blue);
+  font-style:italic;
+  background:#213049;
+}
+.portal-chip:not(.missing):hover { background:#283e60; }
+.node:has([data-url], .portal-chip) .node-green-bar {
+  background:var(--link-blue) !important;
+}

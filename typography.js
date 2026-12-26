@@ -5,6 +5,10 @@ const typeDefaults={bold:false,italic:false,underline:false,strike:false,highlig
 const typeKeys=[...Object.keys(typeDefaults),'fontSize','fontFamily','fontColor'];
 let typeStore={};
 try { typeStore=JSON.parse(localStorage.getItem('palm.styles.14'))||{}; } catch {}
+// URLs belong to individual objects, including in profiles from v0.15.0.
+for(const prefs of Object.values(typeStore)){
+  if(prefs && typeof prefs==='object' && typeof prefs.url==='string')delete prefs.url;
+}
 function toolPrefs(kind){return typeStore[kind]||{}}
 function rememberTool(kind,patch){
   typeStore[kind]={...toolPrefs(kind),...patch};
@@ -153,7 +157,8 @@ function changeRich(patch,clear=false){
         if(clear)delete n[key+'Runs'];
         else for(const r of runs(n,key))for(const k in patch)delete r.style[k];
       }
-      rememberTool(n.figure||'node',patch);
+      const {url,...appearance}=patch;
+      rememberTool(n.figure||'node',appearance);
     }
     refreshType(n);
   }

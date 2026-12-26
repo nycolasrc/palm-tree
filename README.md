@@ -2,7 +2,9 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.15.0
+## Estado atual · v0.15.1
+
+Links web e atalhos para outras Trees aparecem em azul e itálico, com cursor de mão. A barra do nó acompanha o azul enquanto houver um link e volta à cor anterior ao remover o último. Use Ctrl+clique para abrir um link web ou clique no atalho para visitar outra Tree.
 
 ### Conexões e vetores
 
@@ -129,6 +131,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.15.1 | Destaque dos links e da barra do nó. Novos elementos deixam de herdar URLs. |
 | 0.15.0 | Linhas livres, caneta Bézier, desvio de obstáculos, pontos e segmentos editáveis, cor e espessura por linha. |
 | 0.14.0 | Formatação parcial, estilos e paletas, memória por ferramenta, recuperação ao recarregar, ponto com o lápis e cancelamento com Esc. |
 | 0.13.0 | Painel de precisão, guias, régua, dimensões, rotação, espelhamento, alinhamento, distribuição e Alt com arraste. |
