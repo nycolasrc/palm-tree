@@ -1513,6 +1513,11 @@ function setTool(t) {
   document.getElementById('tool-pencil').classList.toggle('active', t === 'pencil');
   const pencilTB = document.getElementById('pencil-subtoolbar');
   pencilTB.classList.toggle('visible', t === 'pencil');
+  // Match the drawing buffer to the new layout before the first pointer event.
+  if (drawCanvas.height !== canvasWrap.clientHeight || drawCanvas.width !== canvasWrap.clientWidth) {
+    resizeDrawCanvas();
+    drawGrid();
+  }
   drawCanvas.style.pointerEvents = (t === 'pencil') ? 'auto' : 'none';
   if (t === 'pencil') {
     setPencilSubTool(pencilSubTool); // apply cursor for current sub-tool

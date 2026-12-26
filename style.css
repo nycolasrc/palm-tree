@@ -1215,11 +1215,11 @@ body:is(.zen,.dock-hidden) #layers-panel {display:none}
 }
 
 #pencil-subtoolbar {
-  transition: height 155ms var(--panel-ease), opacity 100ms ease,
+  transition: opacity 100ms ease,
               visibility 0s 155ms;
 }
 #pencil-subtoolbar.visible {
-  transition: height 340ms var(--panel-ease), opacity 260ms ease,
+  transition: opacity 260ms ease,
               visibility 0s;
 }
 #pencil-subtoolbar > * {

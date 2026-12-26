@@ -571,3 +571,20 @@ test('texto livre mantém foco e seleção durante a formatação',async ({page}
   await page.mouse.click(500,450)
   await expect(field).not.toBeFocused()
 })
+
+test('primeiro traço do lápis segue o centro da cruz ao abrir a barra',async ({page})=>{
+  await page.click('#tool-pencil')
+  await page.mouse.move(160,400)
+  await page.mouse.down()
+  await page.mouse.move(260,400,{steps:10})
+  await page.waitForTimeout(100)
+  const position=await page.locator('#draw-canvas').evaluate((canvas:HTMLCanvasElement)=>{
+    const rect=canvas.getBoundingClientRect()
+    const column=canvas.getContext('2d')!.getImageData(190,0,1,canvas.height).data
+    const rows=[]
+    for(let y=0;y<canvas.height;y++) if(column[y*4+3]) rows.push(y)
+    return rect.top+(rows[0]+rows[rows.length-1]+1)*rect.height/(2*canvas.height)
+  })
+  expect(Math.abs(position-400)).toBeLessThan(1)
+  await page.mouse.up()
+})
