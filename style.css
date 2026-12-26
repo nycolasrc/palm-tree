@@ -1112,7 +1112,7 @@ body.zen #zen svg { transform: rotate(45deg); }
 .node[data-figure] .node-text:empty::before { content: attr(data-ph); }
 
 #link-editor {
-  position:fixed; inset:auto; margin:0; padding:7px; width:min(288px,100vw - 16px);
+  position:fixed; inset:auto; margin:0; padding:7px; width:min(322px,100vw - 16px);
   background:var(--bg2); color:var(--text); border:1px solid #41414f;
   border-radius:13px; box-shadow:0 8px 28px #0007;
 }

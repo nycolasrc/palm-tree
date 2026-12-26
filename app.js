@@ -819,6 +819,50 @@ function getPortPos(nodeId, side) {
 }
 
 const { cubicPath } = PalmCore;
+// Route from the chosen ports, keeping the two endpoint boxes clear.
+function orthogonalPoints(w, start, end) {
+  const boxes = [w.from,w.to].map(id=>itemRect(wireEndpoint(id)));
+  const margin = 32;
+  const horizontal = side=>side==='left' || side==='right';
+  const sign = side=>side==='left' || side==='top' ? -1 : 1;
+  const axis = horizontal(w.fromSide) ? 'x' : 'y';
+  const gap = (end[axis]-start[axis])*sign(w.fromSide);
+  const facing = horizontal(w.fromSide)===horizontal(w.toSide) && w.fromSide!==w.toSide && gap>0;
+  const offset = facing ? Math.min(margin,gap/2) : margin;
+  function extend(p,side) {
+    const q={...p};
+    q[horizontal(side)?'x':'y']+=sign(side)*offset;
+    return q;
+  }
+  const a=extend(start,w.fromSide), b=extend(end,w.toSide);
+  const routes=[[{x:a.x,y:b.y}],[{x:b.x,y:a.y}]];
+  for (const x of [(a.x+b.x)/2,Math.min(...boxes.map(r=>r.x))-margin,Math.max(...boxes.map(r=>r.x+r.w))+margin])
+    routes.push([{x,y:a.y},{x,y:b.y}]);
+  for (const y of [(a.y+b.y)/2,Math.min(...boxes.map(r=>r.y))-margin,Math.max(...boxes.map(r=>r.y+r.h))+margin])
+    routes.push([{x:a.x,y},{x:b.x,y}]);
+
+  let best, minCost=Infinity;
+  for (const route of routes) {
+    const points=[start];
+    let cost=0;
+    for (const p of [a,...route,b,end]) {
+      const q=points.at(-1), prev=points.at(-2);
+      const dx=p.x-q.x, dy=p.y-q.y;
+      if (!dx && !dy) continue;
+      cost+=Math.abs(dx)+Math.abs(dy);
+      if (prev && (dx===0 && prev.x===q.x || dy===0 && prev.y===q.y)) {
+        if (dx*(q.x-prev.x)+dy*(q.y-prev.y)<0) cost+=1e6;
+        else points.pop();
+      }
+      if (boxes.some(r=>Math.min(q.x,p.x)<r.x+r.w && Math.max(q.x,p.x)>r.x &&
+                        Math.min(q.y,p.y)<r.y+r.h && Math.max(q.y,p.y)>r.y)) cost+=1e6;
+      points.push(p);
+    }
+    cost+=points.length*12;
+    if (cost<minCost) { best=points; minCost=cost; }
+  }
+  return best;
+}
 let linkPreview = null;
 function renderWires() {
   syncFrames();
@@ -834,6 +878,8 @@ function renderWires() {
     path.setAttribute('class', 'wire' + (selectedWireIds.has(w.id) ? ' selected' : ''));
     path.id = 'w' + w.id;
     const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    if (w.route === 'orthogonal')
+      path.setAttribute('d','M'+orthogonalPoints(w,p1,p2).map(p=>p.x+','+p.y).join(' L'));
     if (w.route === 'line') path.setAttribute('d', 'M'+p1.x+','+p1.y+' L'+p2.x+','+p2.y);
     if (w.dashed) path.setAttribute('stroke-dasharray','7 5');
     hitPath.setAttribute('d', path.getAttribute('d'));
@@ -901,6 +947,7 @@ function bestSide(fromId, toId) {
 function recalcWiresForNode(id) {
   let changed = false;
   wires.forEach(w => {
+    if (w.route==='orthogonal') return;
     if (w.from === id || w.to === id) {
       const otherId = w.from === id ? w.to : w.from;
       // Only recalc if the other end is NOT also being dragged
@@ -948,6 +995,10 @@ function nodeIntersectsWire(nodeId, wire) {
 
   // Sample points along the bezier and check proximity to node center
   const thresh = Math.max(nw, nh) * 0.6;
+  if (wire.route==='orthogonal') {
+    const points=orthogonalPoints(wire,p1,p2);
+    return points.some((p,i)=>i>0 && pointNearSegment(ncx,ncy,points[i-1].x,points[i-1].y,p.x,p.y,thresh));
+  }
   for (let t = 0; t <= 1; t += 0.05) {
     const bx = p1.x + (p2.x - p1.x) * t;
     const by = p1.y + (p2.y - p1.y) * t;
@@ -1170,6 +1221,7 @@ document.addEventListener('mousemove', e => {
     // 2. Update wire ports
     const dragged = new Set(Object.keys(dragNodes));
     wires.forEach(w => {
+      if (w.route==='orthogonal') return;
       const fromDragged = dragged.has(w.from);
       const toDragged   = dragged.has(w.to);
       if (fromDragged && toDragged) {
@@ -1222,8 +1274,10 @@ document.addEventListener('mousemove', e => {
       const p1 = getPortPos(wire.from, wire.fromSide);
       const p2 = getPortPos(wire.to,   wire.toSide);
       if (!p1 || !p2) return;
-      const mx = (p1.x + p2.x) / 2;
-      const my = (p1.y + p2.y) / 2;
+      const path=document.getElementById('w'+wire.id);
+      const mid=wire.route==='orthogonal' && path ? path.getPointAtLength(path.getTotalLength()/2) : null;
+      const mx = mid?.x ?? (p1.x + p2.x) / 2;
+      const my = mid?.y ?? (p1.y + p2.y) / 2;
       if (mx >= wx1 && mx <= wx2 && my >= wy1 && my <= wy2) {
         selectedWireIds.add(wire.id);
         const wEl = document.getElementById('w' + wire.id);
@@ -4141,6 +4195,7 @@ const linkOptions = [
   ['direction', 'both', 'Setas nos dois sentidos', lineIcon + leftIcon + rightIcon],
   ['route', '', 'Linha curva', 'M3 19C3 4 21 20 21 5'],
   ['route', 'line', 'Linha reta', 'M4 20L20 4'],
+  ['route', 'orthogonal', 'Linha ortogonal (90°)', 'M3 19V12H21V5'],
   ['dashed', true, 'Alternar linha tracejada', 'M2 12h4m4 0h4m4 0h4']
 ];
 function previewLink() {
