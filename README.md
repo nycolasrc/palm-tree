@@ -2,7 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.11.0
+## Estado atual · v0.12.0
+
+### Desempenho
+
+- Em **Mais opções (•••) → Desempenho**, ative o monitor. Ele começa desligado e lembra sua escolha neste navegador. O painel mostra FPS, objetos, conexões, pontos de desenho, memória estimada, tamanho do JSON salvo e duração do último salvamento e da última atualização de câmera. Use **×** para fechar.
+- Ao navegar, o editor evita redesenhar traços distantes e reaproveita os contornos visíveis enquanto o zoom se mantém. Nós, imagens, frames e fios fora da área de visualização ficam ocultos com uma margem de segurança. Um fio que atravessa a tela continua visível. Enquadramento e exportação continuam considerando a Tree inteira nas camadas visíveis.
+- O salvamento automático guarda imagens e originais de recortes separadamente no IndexedDB. Ao alterar texto, o editor reutiliza as imagens inalteradas. O restante do documento ainda é salvo em conjunto. JSON e backup continuam incluindo as imagens. Antes de voltar a uma versão antiga do aplicativo, baixe um backup pela versão atual.
+
+Veja as [medições e limitações](docs/DESEMPENHO.md).
 
 ### Estabilidade e recuperação
 
@@ -66,9 +74,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.12 aguardando aprovação
+## Próximos passos · v0.13 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima prioridade é medir o desempenho, limitar a renderização à área visível e evitar reprocessar imagens ao salvar alterações de texto. As metas ainda precisam de medições. Aguarde aprovação explícita antes de iniciar cada atualização.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima prioridade é precisão. Começar por alinhamento e distribuição de seleções, depois guias, dimensões e transformações. Validar grupos, conexões e imagens bloqueadas. Aguarde aprovação explícita antes de iniciar cada atualização.
 
 ### Planos futuros
 
@@ -88,6 +96,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.12.0 | Monitor opcional, renderização por área visível, cache de traços, reutilização de imagens no salvamento e teste de desempenho. |
 | 0.11.0 | Validação antes de abrir e restaurar, diagnóstico de backups e isolamento de registros danificados em Links. |
 | 0.10.1 | Laser com traço Gel e cor independente. |
 | 0.10 | Borracha universal, Laser, Links, atalhos editáveis, PDF, PNG em blocos e melhorias de desenho, texto e colagem. |
@@ -146,7 +155,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.11
+## Desenvolvimento · v0.12
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -157,6 +166,10 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 3. Durante a edição, `npm run dev` recompila a cada alteração. Mantenha o servidor Python em outro terminal e recarregue a página.
 4. Rode `npm test` para os testes unitários com Vitest. Após o build, rode `npm run test:e2e` para testar o site compilado com Playwright. Se necessário, instale o navegador com `npx playwright install chromium` ou configure `CHROMIUM_PATH`.
 
+5. Com o servidor ligado, rode `PALM_URL=http://127.0.0.1:8000 npm run test:perf` para medir o desempenho em um perfil temporário.
+
+- `performance.js` contém o monitor, a detecção da área visível e o cache de contornos.
+- `src/storage/assets.ts` separa e reconstitui as imagens da Tree e do histórico.
 - `src/core` calcula coordenadas, conexões, vínculos entre Trees e histórico de edição.
 - `src/storage` valida Trees, mantém versões e executa transações do IndexedDB.
 - `src/organization` trata a hierarquia de pastas.

@@ -2,7 +2,7 @@ import { copyFile, cp } from 'node:fs/promises'
 import { defineConfig } from 'vite'
 
 // Preserve classic script order while the DOM adapters are migrated.
-const assets = ['index.html','app.js','library.js','organize.js','tracos.js','style.css','editor-tools.js','export.js']
+const assets = ['index.html','app.js','library.js','organize.js','tracos.js','style.css','editor-tools.js','export.js','performance.js']
 export default defineConfig({
   publicDir: false,
   build: {

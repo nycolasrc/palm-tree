@@ -27,16 +27,33 @@ function makeTree(name,data=initialTree,folder='') {
 function transact(mode,action) {
   return PalmCore.transact(draftDB,mode,action);
 }
+function readBank(store,row,done,fail) {
+  if (!row?.assetCount) return done(row);
+  const request=store.get(PalmCore.assetKey(row.id));
+  request.onsuccess=()=>{
+    try { done(PalmCore.unpackProject(row,request.result)); }
+    catch (error) { fail(error); }
+  };
+}
 function readKey(key) {
-  return transact('readonly',(store,done) => {
+  return transact('readonly',(store,done,fail) => {
     const request = store.get(key);
-    request.onsuccess = () => done(request.result);
+    request.onsuccess = () => key.startsWith('tree:')
+      ? readBank(store,request.result,done,fail) : done(request.result);
   });
 }
 async function readProjects() {
-  const rows = await transact('readonly',(store,done) => {
+  const rows = await transact('readonly',(store,done,fail) => {
     const req = store.getAll(IDBKeyRange.bound('tree:','tree:~'));
-    req.onsuccess = () => done(req.result);
+    req.onsuccess = () => {
+      const rows=req.result;
+      done(rows);
+      // transact resolves only once every request in this same transaction completes.
+      rows.forEach((row,i)=>readBank(store,row,p=>rows[i]=p,()=>{
+        // Do not let one missing bank disable the entire library.
+        rows[i]={...row,unavailable:true};
+      }));
+    };
   });
   projects = rows;
 }
@@ -57,6 +74,7 @@ function baseline(project) {
   if (draftDB) draftStatus('Salvo neste navegador','ok');
 }
 function activateTree(project,state=validateTree(JSON.parse(project.data))) {
+  if (project.unavailable) throw new Error("Imagens indisponíveis");
   portalTrail.length=0;
   syncBack();
 
@@ -107,6 +125,7 @@ function writeDraft(flush=false) {
   draftDeadline = null;
   if (!draftDB || !activeProject || !ready || (library.open && flush!==true)) return;
   if (pendingSave) return pendingSave.then(ok => ok && writeDraft(flush));
+  const started=performance.now();
   const data = _snapshotNow(), view = currentView(), grid = gridPrefs();
   const old = activeProject;
   const pending = recoveryQueue.filter(entry=>entry.id===old.id);
@@ -120,9 +139,13 @@ function writeDraft(flush=false) {
     history:pending.length
       ? [...pending.map(entry=>entry.version),...old.history].slice(0,historyLimit)
       : changed ? remember(old) : old.history};
+  const packed=PalmCore.packDraft(next,old,snapshotFields());
   writing = true;
   draftStatus('Salvando…');
-  pendingSave = commitProject(next,old.revision).then(() => {
+  pendingSave = PalmCore.commitProject(draftDB,packed.record,old.revision,false,false,
+    packed.reuse ? undefined : packed.assets).then(() => {
+    PalmCore.retainBank(next,packed.assets);
+    editorStats.save=performance.now()-started;
     for (const entry of pending) {
       const index = recoveryQueue.indexOf(entry);
       if (index>=0) recoveryQueue.splice(index,1);
@@ -136,6 +159,7 @@ function writeDraft(flush=false) {
   return pendingSave;
 }
 async function openProject(project) {
+  if (project.unavailable) throw new Error('Dados incompletos. Restaure um backup da biblioteca.');
   // Check before changing the persisted startup project or the navigation trail.
   let state;
   try { state=validateTree(JSON.parse(project.data)); }
@@ -393,6 +417,7 @@ function changeScope(next) {
   drawLibrary();
 }
 async function patchProject(p,changes) {
+  if (p.unavailable) throw new Error('Dados incompletos. Restaure um backup da biblioteca.');
   const next={...p,...changes,revision:p.revision+1};
   await commitProject(next,p.revision);
   if (p.id===activeProject?.id) {
@@ -493,7 +518,7 @@ function confirmFolderRemoval(path) {
     }
     saveLayout();
     const current=moved.find(p=>p.id===activeProject?.id);
-    if (current && activeProject.revision===current.revision-1) activeProject=current;
+    if (current && activeProject.revision===current.revision-1) activeProject={...activeProject,folder:current.folder,revision:current.revision};
     await refresh();
     changeScope(parent?'dir:'+parent:'recent');
     message('Pasta excluída. Conteúdo preservado em '+(parent || 'Minhas Trees')+'.');
@@ -570,6 +595,10 @@ function historyPanel(p) {
 }
 function actions(p) {
   showDetail(p.name);
+  if (p.unavailable) {
+    element(detailBody,'p','Dados incompletos. Restaure uma cópia pelo menu Arquivos.');
+    return;
+  }
   element(detailBody,'small','Criada em '+dateText(p.created)+' · '+Math.ceil(new Blob([p.data]).size/1024)+' KB');
   const option=(text,action)=>button(detailBody,text,text,()=>{detail.close();return action();});
   if (p.trash) {
@@ -589,7 +618,10 @@ async function purge(items) {
     for (const p of items) {
       const req=store.get(projectKey(p.id));
       req.onsuccess=()=>{
-        if (req.result?.trash && req.result.revision===p.revision) store.delete(projectKey(p.id));
+        if (req.result?.trash && req.result.revision===p.revision) {
+          store.delete(projectKey(p.id));
+          store.delete(PalmCore.assetKey(p.id));
+        }
       };
     }
   });
@@ -855,8 +887,11 @@ async function drawMiniature(canvas,state) {
 libEl('lib-import').onclick=loadJSON;
 libEl('lib-backup').onclick=()=>runLibrary(async()=>{
   await refresh();
-  download('Palm-Tree-'+new Date().toISOString().slice(0,10),JSON.stringify({format:'palm-library-1',folders,projects}));
-  message('Backup gerado com '+projects.length+' Tree(s), incluindo a lixeira.');
+  const missing=projects.filter(p=>p.unavailable);
+  if (missing.length && !confirm('Dados incompletos em '+missing.map(p=>p.name).join(', ')+'. Baixar backup somente das outras Trees?')) return;
+  const complete=projects.filter(p=>!p.unavailable);
+  download('Palm-Tree-'+new Date().toISOString().slice(0,10),JSON.stringify({format:'palm-library-1',folders,projects:complete}));
+  message('Backup gerado com '+complete.length+' Tree(s), incluindo a lixeira.');
 });
 libEl('lib-restore').onclick=()=>libEl('lib-file').click();
 function checkedSnapshot(item) {

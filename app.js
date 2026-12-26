@@ -116,12 +116,14 @@ function paintGrid(ctx, W, H, step, ox, oy) {
 //  TRANSFORM
 // ═══════════════════════════════════════════════
 function applyTransform() {
+  const start=performance.now();
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
   zoomLabel.textContent = Math.round(viewScale * 100) + '%';
   drawGrid();
   redrawAllStrokes();
+  editorStats.render=performance.now()-start;
 }
 
 function screenToWorld(sx, sy) {
@@ -866,6 +868,7 @@ function orthogonalPoints(w, start, end) {
 let linkPreview = null;
 function renderWires() {
   syncFrames();
+  wireWatcher.disconnect();
   wiresGroup.innerHTML = '';
   wires.forEach(w => {
     if (!visibleWire(w)) return;
@@ -926,8 +929,10 @@ function renderWires() {
       updateStatus();
       showCtxMenuForWire(e.clientX, e.clientY);
     });
-    wiresGroup.appendChild(path);
-    wiresGroup.appendChild(hitPath);
+    const group=document.createElementNS(path.namespaceURI,'g');
+    group.append(path,hitPath);
+    wiresGroup.appendChild(group);
+    wireWatcher.observe(group);
     decorateLink(w, path);
   });
   document.getElementById('st-wires').textContent = wires.length;
@@ -2044,16 +2049,17 @@ function fitView() {
 // ═══════════════════════════════════════════════
 //  UNDO / REDO
 // ═══════════════════════════════════════════════
-function _snapshotNow() {
-  return JSON.stringify({
+function snapshotFields() {
+  return {
     nodes, layers, activeLayer,
     wires,
     nodeIdCounter, wireIdCounter,
     bgImages,
     bgImageCounter,
     pencilDrawings
-  });
+  };
 }
+function _snapshotNow() { return PalmCore.serializeTree(snapshotFields()); }
 function saveUndo() { editorHistory.record(_snapshotNow()); }
 function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
 function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
@@ -2419,6 +2425,14 @@ function outlineToPath(pts) {
 }
 
 function renderStroke(ctx, stroke, project = worldToScreen, zoom = viewScale) {
+  const path=strokePath(stroke,project,zoom);
+  if(!path) return;
+  ctx.save();
+  ctx.fillStyle=stroke.color;
+  ctx.fill(path);
+  ctx.restore();
+}
+function strokePath(stroke,project,zoom) {
   const rawPts = stroke.points;
   if (!rawPts || rawPts.length < 2) return;
 
@@ -2437,11 +2451,7 @@ function renderStroke(ctx, stroke, project = worldToScreen, zoom = viewScale) {
   const outlinePts = getStroke(pts, opts);
   if (!outlinePts || outlinePts.length < 2) return;
 
-  ctx.save();
-  ctx.fillStyle = stroke.color;
-  const path = new Path2D(outlineToPath(outlinePts));
-  ctx.fill(path);
-  ctx.restore();
+  return new Path2D(outlineToPath(outlinePts));
 }
 
 // ─── Clear and redraw everything ───
@@ -2788,6 +2798,7 @@ function renderBgImage(id) {
     el = document.createElement('div');
     el.id = id;
     el.className = 'bg-image-el';
+    viewportWatcher.observe(el);
     el.innerHTML = `
       <img src="${img.src}" alt="" draggable="false">
       <div class="img-resize-handle ir-nw" data-corner="nw" title="Arrastar: livre | Shift+Arrastar: proporcional"></div>
@@ -4346,7 +4357,7 @@ function decorateLink(w, path, ctx) {
     for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
     el.style.pointerEvents = 'none';
     el.dataset.wireId = w.id;
-    wiresGroup.appendChild(el);
+    path.parentNode.appendChild(el);
     return el;
   }
   function arrow(end, near) {

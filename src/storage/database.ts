@@ -1,3 +1,4 @@
+import {assetKey, type StoredProject} from './assets'
 import type { Project } from './versions'
 
 type Operation<T> = (store: IDBObjectStore, done: (value:T)=>void, fail:(error:Error)=>void)=>void
@@ -16,7 +17,7 @@ export function transact<T>(db: IDBDatabase, mode: IDBTransactionMode, action: O
 export const projectKey = (id:string) => 'tree:'+id
 
 // The revision check and update must happen inside the same transaction.
-export function commitProject(db: IDBDatabase, project: Project, expected: number, activate=false, remove=false) {
+export function commitProject(db: IDBDatabase, project: StoredProject, expected: number, activate=false, remove=false, assets?: string[]) {
   return transact<Project>(db,'readwrite',(store,done,fail)=>{
     if (project.folder && !remove) {
       const dirs=store.get('folders')
@@ -31,6 +32,9 @@ export function commitProject(db: IDBDatabase, project: Project, expected: numbe
         fail(new Error('Outra aba alterou esta Tree. Baixe o JSON antes de recarregar.'))
         return
       }
+      // Images and their references must commit or roll back together.
+      if (assets?.length && !remove) store.put(assets,assetKey(project.id))
+      else if (req.result?.assetCount && (remove || !project.assetCount)) store.delete(assetKey(project.id))
       if (remove) store.delete(key)
       else store.put(project,key)
       if (activate) store.put(project.id,'current')

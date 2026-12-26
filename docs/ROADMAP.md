@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. Apenas a v0.11 está implementada neste ciclo. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11 e 0.12 foram entregues. A v0.13 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -14,7 +14,7 @@ A ordem considera risco de perda de dados, dependências entre ferramentas e imp
 2. **Renderizar a área visível** (1). Aplicar viewport culling a objetos, imagens, traços e conexões. Manter fios que atravessam a tela mesmo com as duas pontas fora dela. Conferir que busca, seleção, enquadramento, miniaturas e exportação ainda considerem todo o conteúdo pertinente.
 3. **Salvar alterações** (2). Evitar reprocessar imagens grandes ao editar texto. Testar migração, falha de gravação, histórico, recuperação em duas abas e compatibilidade com JSON e backup antes de mudar o armazenamento.
 
-Metas propostas para o equipamento de referência — 60 FPS ao navegar e desenhar, resposta das ferramentas abaixo de 50 ms, latência do traço abaixo de 30 ms, abertura de Tree pequena em menos de 1 s e média em menos de 3 s. Procurar eliminar pausas perceptíveis ao salvar. Ainda falta estabelecer a linha de base.
+Metas propostas para o equipamento de referência — 60 FPS ao navegar e desenhar, resposta das ferramentas abaixo de 50 ms, latência do traço abaixo de 30 ms, abertura de Tree pequena em menos de 1 s e média em menos de 3 s. Procurar eliminar pausas perceptíveis ao salvar. A [comparação inicial](DESEMPENHO.md) cobre navegação, renderização e salvamento. Ainda falta medir a latência de entrada das ferramentas e do desenho em dispositivos reais.
 
 ## v0.13 · Precisão e manipulação
 

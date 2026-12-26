@@ -39,6 +39,7 @@ function styleLayer(n,el) {
   el.style.transformOrigin = '0 0';
   el.style.visibility = visibleNode(n) ? '' : 'hidden';
   sizeWatcher.observe(el);
+  viewportWatcher.observe(el);
 }
 function copyMembership(src,dest,ids) {
   if (src.factor) {
@@ -108,6 +109,7 @@ function syncFrames() {
     if (!el) {
       el = document.createElement('div');
       el.className = 'tree-frame';
+      viewportWatcher.observe(el);
       el.dataset.frame = f.id;
       const handle = document.createElement('button');
       handle.title = 'Arrastar frame';
@@ -271,6 +273,8 @@ function drawInkLayers(w,h) {
   const contexts = new Map();
   for (const stroke of pencilDrawings) {
     if (!visibleNode(stroke)) continue;
+    const entry=visibleInk(stroke,w,h);
+    if (!entry) continue;
     if (!contexts.has(stroke.layer)) {
       const plane = unused.get(stroke.layer) || document.createElement('canvas');
       unused.delete(stroke.layer);
@@ -287,7 +291,7 @@ function drawInkLayers(w,h) {
     }
     const ink = contexts.get(stroke.layer);
     ink.globalAlpha = window.fadingInk?.has(stroke) ? .18 : 1;
-    renderStroke(ink,stroke);
+    paintInk(ink,stroke,entry);
   }
   for (const el of unused.values()) el.remove();
 }

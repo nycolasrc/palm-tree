@@ -228,6 +228,117 @@ var PalmCore = (function(exports) {
     if (!force && last && (last.data === project2.data || last.captured !== void 0 && now - last.captured < 3e5)) return project2.history;
     return [{ ...snapshotOf(project2), captured: now }, ...project2.history].slice(0, historyLimit);
   }
+  const assetKey = (id) => "images:" + id;
+  const encoded = /* @__PURE__ */ new WeakMap();
+  function encodeImage(img) {
+    const { src, originalSrc, ...rest } = img;
+    const meta = JSON.stringify(rest);
+    const cached = encoded.get(img);
+    if (cached && cached.meta === meta && cached.src === src && cached.original === originalSrc) return cached.json;
+    const json = JSON.stringify(img);
+    encoded.set(img, { meta, src, original: originalSrc, json });
+    return json;
+  }
+  const drawings = /* @__PURE__ */ new WeakMap();
+  function encodeDrawing(drawing) {
+    const { points, ...rest } = drawing;
+    const meta = JSON.stringify(rest);
+    const cached = drawings.get(drawing);
+    if (cached && cached.meta === meta && cached.points === points && cached.length === points.length) return cached.json;
+    const json = JSON.stringify(drawing);
+    drawings.set(drawing, { meta, points, length: points.length, json });
+    return json;
+  }
+  function serialize(tree, image) {
+    const { bgImages, pencilDrawings, ...body } = tree;
+    if (!bgImages?.length && !pencilDrawings?.length) return JSON.stringify(tree);
+    const json = JSON.stringify(body);
+    const fields = json.length > 2 ? [json.slice(1, -1)] : [];
+    if (pencilDrawings) fields.push('"pencilDrawings":[' + pencilDrawings.map(encodeDrawing).join(",") + "]");
+    if (bgImages) fields.push('"bgImages":[' + bgImages.map(image).join(",") + "]");
+    return "{" + fields.join(",") + "}";
+  }
+  function serializeTree(tree) {
+    return serialize(tree, encodeImage);
+  }
+  const banks = /* @__PURE__ */ new WeakMap();
+  const versions = /* @__PURE__ */ new WeakMap();
+  function snapshotTree(version) {
+    const hit = versions.get(version);
+    if (hit?.data === version.data) return hit.tree;
+    const tree = JSON.parse(version.data);
+    versions.set(version, { data: version.data, tree });
+    return tree;
+  }
+  function packDraft(project2, previous, live) {
+    const assets = [];
+    const ids = /* @__PURE__ */ new Map();
+    function index(src) {
+      let id = ids.get(src);
+      if (id === void 0) {
+        id = assets.length;
+        assets.push(src);
+        ids.set(src, id);
+      }
+      return id;
+    }
+    function compact(state) {
+      return serialize(state, (img) => JSON.stringify({
+        ...img,
+        src: index(img.src),
+        originalSrc: typeof img.originalSrc === "string" ? index(img.originalSrc) : img.originalSrc
+      }));
+    }
+    const prior = banks.get(previous);
+    if (!live.bgImages?.length && !project2.history.some((v) => v.data.includes('"src":'))) {
+      return { record: project2, assets: [], reuse: false };
+    }
+    const data = compact(live);
+    const history = project2.history.map((v) => {
+      if (!v.data.includes('"src":')) return v;
+      try {
+        return { ...v, data: compact(snapshotTree(v)) };
+      } catch {
+        return v;
+      }
+    });
+    const reuse = prior?.length === assets.length && assets.every((s, i) => s === prior[i]);
+    const record = { ...project2, data, history, assetCount: assets.length };
+    return { record, assets, reuse };
+  }
+  function retainBank(project2, assets) {
+    if (assets.length) banks.set(project2, assets);
+  }
+  function unpackProject(record, assets) {
+    const { assetCount, ...project2 } = record;
+    if (!Array.isArray(assets) || assets.length !== assetCount) throw Error("Imagens da Tree indisponíveis");
+    function expand(version) {
+      if (!version.data.includes('"src":')) return;
+      const tree = JSON.parse(version.data);
+      for (const img of tree.bgImages || []) {
+        for (const field of ["src", "originalSrc"]) {
+          const id = img[field];
+          if (typeof id === "number") {
+            if (typeof assets[id] !== "string") throw Error("Referência de imagem inválida");
+            img[field] = assets[id];
+          }
+        }
+      }
+      version.data = serializeTree(tree);
+    }
+    expand(project2);
+    project2.history = project2.history.map((version) => {
+      const copy = { ...version };
+      try {
+        expand(copy);
+      } catch {
+        return version;
+      }
+      return copy;
+    });
+    retainBank(project2, assets);
+    return project2;
+  }
   function transact(db, mode, action) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction("session", mode);
@@ -249,7 +360,7 @@ var PalmCore = (function(exports) {
     });
   }
   const projectKey = (id) => "tree:" + id;
-  function commitProject(db, project2, expected, activate = false, remove = false) {
+  function commitProject(db, project2, expected, activate = false, remove = false, assets) {
     return transact(db, "readwrite", (store, done, fail) => {
       if (project2.folder && !remove) {
         const dirs = store.get("folders");
@@ -264,6 +375,8 @@ var PalmCore = (function(exports) {
           fail(new Error("Outra aba alterou esta Tree. Baixe o JSON antes de recarregar."));
           return;
         }
+        if (assets?.length && !remove) store.put(assets, assetKey(project2.id));
+        else if (req.result?.assetCount && (remove || !project2.assetCount)) store.delete(assetKey(project2.id));
         if (remove) store.delete(key);
         else store.put(project2, key);
         if (activate) store.put(project2.id, "current");
@@ -396,6 +509,7 @@ var PalmCore = (function(exports) {
     }
   }
   exports.EditorHistory = EditorHistory;
+  exports.assetKey = assetKey;
   exports.beautifyStroke = beautifyStroke;
   exports.chooseSides = chooseSides;
   exports.commitProject = commitProject;
@@ -404,6 +518,7 @@ var PalmCore = (function(exports) {
   exports.historyLimit = historyLimit;
   exports.incomingTrees = incomingTrees;
   exports.normPts = normPts;
+  exports.packDraft = packDraft;
   exports.parentOf = parentOf;
   exports.port = port;
   exports.project = project;
@@ -411,11 +526,14 @@ var PalmCore = (function(exports) {
   exports.promoteFolders = promoteFolders;
   exports.reconnectCopies = reconnectCopies;
   exports.remember = remember;
+  exports.retainBank = retainBank;
+  exports.serializeTree = serializeTree;
   exports.snapToGrid = snapToGrid;
   exports.snapshotOf = snapshotOf;
   exports.strokeBBox = strokeBBox;
   exports.strokeHitsPoint = strokeHitsPoint;
   exports.transact = transact;
+  exports.unpackProject = unpackProject;
   exports.unproject = unproject;
   exports.validateTree = validateTree;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });

@@ -1591,3 +1591,17 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #wire-tools #wire-all { width:auto; padding:0 6px; gap:5px; font-size:12px; }
 #wire-tools [data-property="route"][value=""], #wire-tools [data-property="dashed"] { margin-left:5px; }
 #wire-tools [aria-pressed="mixed"] { color:var(--accent2); box-shadow:inset 0 -2px var(--accent2); }
+
+.offscreen:not(:focus-within) { visibility:hidden !important; pointer-events:none !important }
+#perf-panel {
+  position:fixed; inset:90px 12px auto auto; width:min(226px,90vw); z-index:100;
+  padding:12px; color:var(--text); background:var(--panel); border:1px solid var(--border2);
+  box-shadow:0 8px 24px #0003; border-radius:12px; font:12px/1.8 Poppins,sans-serif;
+  pointer-events:none; max-height:65vh;
+}
+#perf-panel header,#perf-panel div { display:flex; justify-content:space-between; align-items:center }
+#perf-panel header { font-weight:600; margin-bottom:6px }
+#perf-panel output { color:#91dfb2; font-variant-numeric:tabular-nums }
+#perf-panel button { background:transparent; border:0; color:inherit; font-size:18px; cursor:pointer; pointer-events:auto }
+#perf-panel small { display:block; margin-top:6px; line-height:1.3; opacity:.75 }
+#perf-toggle { accent-color:var(--accent) }

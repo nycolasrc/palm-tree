@@ -1,0 +1,46 @@
+import {expect,test} from 'vitest'
+import {packDraft,retainBank,serializeTree,unpackProject,type Project} from '../../src'
+
+function example(data:string):Project {
+  return {data,id:'A',name:'Tree',folder:'',updated:0,created:0,history:[],view:null,
+    grid:{mode:'dots',gridSize:20,snapEnabled:false},revision:1,star:false,trash:false,tag:''}
+}
+
+test('recorte mantém a imagem original e descarta pixels após sair do histórico',()=>{
+  const image={src:'recorte',originalSrc:'original',x:1}
+  const live={bgImages:[image,{...image}]}
+  const p=example(serializeTree(live))
+  const packed=packDraft(p,example(''),live)
+  expect(packed.assets).toEqual(['recorte','original'])
+  retainBank(p,packed.assets)
+  image.x=200
+  const next={...p,data:serializeTree(live)}
+  const moved=packDraft(next,p,live)
+  expect(moved.reuse).toBe(true)
+  expect(JSON.parse(unpackProject(moved.record,moved.assets).data)).toEqual(live)
+  const empty={bgImages:[]}
+  const removed=example(serializeTree(empty))
+  removed.history=[{...next}]
+  const history=packDraft(removed,next,empty)
+  expect(JSON.parse(unpackProject(history.record,history.assets).history[0].data)).toEqual(live)
+  removed.history=[]
+  expect(packDraft(removed,next,empty).assets).toEqual([])
+})
+
+test('uma referência sem imagem é rejeitada',()=>{
+  const state={bgImages:[{src:'original'}]}
+  const p=example(serializeTree(state))
+  const packed=packDraft(p,p,state)
+  expect(()=>unpackProject(packed.record,[])).toThrow('Imagens')
+})
+
+test('edição de traço invalida cor e geometria sem mudar o JSON anterior',()=>{
+  const stroke={points:[[2,3],[5,6]],color:'red'}
+  const doc={pencilDrawings:[stroke]}
+  const before=serializeTree(doc)
+  stroke.color='blue'
+  expect(JSON.parse(serializeTree(doc))).toEqual(doc)
+  stroke.points=[[25,36],[50,60]]
+  expect(JSON.parse(serializeTree(doc))).toEqual(doc)
+  expect(JSON.parse(before).pencilDrawings[0].points[0]).toEqual([2,3])
+})
