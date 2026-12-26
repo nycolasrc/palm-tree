@@ -37,7 +37,7 @@ const Tasks=(()=>{
     list.onmousedown=()=>{
       if(!selectedNodeIds.has(n.id)){clearSelection();selectNode(n.id)}
     };
-    list.innerHTML='<div class="task-meter"><progress aria-label="Progresso"></progress><span></span><button title="Nova tarefa" aria-label="Nova tarefa">+</button></div>';
+    list.innerHTML='<div class="task-meter"><progress aria-label="Progresso"></progress><span></span><button title="Nova tarefa" aria-label="Nova tarefa"></button></div>';
     list.querySelector('button').onclick=()=>add(n);
     const meter=list.querySelector('progress');
     function count(){
@@ -49,7 +49,7 @@ const Tasks=(()=>{
     n.tasks.forEach((task,i)=>{
       const row=document.createElement('div');
       row.className='task-row';
-      row.innerHTML='<span draggable="true" title="Arrastar para reordenar">⠿</span><input type="checkbox" aria-label="Concluir tarefa"><textarea rows="1" class="task-label" placeholder="Tarefa" aria-label="Tarefa"></textarea><button title="Excluir tarefa" aria-label="Excluir tarefa">×</button>';
+      row.innerHTML='<span draggable="true" title="Arrastar para reordenar"></span><input type="checkbox" aria-label="Concluir tarefa"><textarea rows="1" class="task-label" placeholder="Tarefa" aria-label="Tarefa"></textarea><button title="Excluir tarefa" aria-label="Excluir tarefa"></button>';
       list.append(row);
       const [grip,box,label,del]=row.children;
       box.checked=task.done;

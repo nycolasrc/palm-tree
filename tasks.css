@@ -1,13 +1,53 @@
-.task-list{position:relative;margin-top:6px;color:#edf0f6;font:12px/1.45 Poppins,sans-serif;cursor:default}
-[data-figure=sticky] .task-list{color:#30291f}
-.task-row,.task-meter{display:flex;align-items:center;gap:4px;min-height:25px}
-.task-meter progress{flex:1;min-width:0;height:8px;accent-color:#49b887}
-.task-row input{accent-color:#399769;width:14px;height:14px;cursor:pointer;flex:none}
-.task-row span{cursor:grab;opacity:.62;user-select:none}
-.task-list button,.task-list textarea{color:inherit;font:inherit;background:none;border:0;padding:1px}
-.task-list button{font-size:16px;cursor:pointer;width:16px;flex:none;opacity:.72}
-.task-list textarea{field-sizing:content;resize:none;min-width:0;flex:1;overflow-wrap:anywhere;outline:none}
-.task-list textarea::placeholder{color:inherit;opacity:.55}
-.task-list textarea:focus{box-shadow:0 1px #52b88b}
-.task-row input:checked+textarea{text-decoration:line-through;opacity:.6}
-.task-over{box-shadow:inset 0 -2px #52b88b}
+.node:not([data-figure]):has(.task-list) {border-radius:12px}
+.node:not([data-figure]):has(.task-list) .node-green-bar {display:none}
+.node:not([data-figure]):has(.task-list) .node-text:empty:not(:focus)::before {content:"Checklist";font:600 12px Poppins,sans-serif;color:inherit}
+.task-list {
+  --accent:#67d6a7;
+  --ink:#edf0f6;
+  --wash:color-mix(in srgb,var(--ink) 7%,transparent);
+  position:relative;margin-top:4px;color:var(--ink);
+  font:12px/1.5 Poppins,sans-serif;cursor:default
+}
+[data-figure=sticky] .task-list {--ink:#372d22;--accent:#226a51}
+.task-row,.task-meter {display:flex;align-items:center;gap:6px;min-height:28px}
+.task-meter {font-size:10px;font-weight:500;font-variant-numeric:tabular-nums;gap:8px;margin-bottom:2px}
+.task-meter span {opacity:.78}
+.task-meter progress {appearance:none;flex:1;min-width:0;height:4px;border:none;border-radius:4px;background:var(--wash);overflow:hidden}
+.task-meter progress::-webkit-progress-bar {background:transparent}
+.task-meter progress::-webkit-progress-value {background:var(--accent);border-radius:4px}
+.task-meter progress::-moz-progress-bar {background:var(--accent)}
+.task-list button,.task-label {color:inherit;font:inherit;background:none;border:0;padding:0;margin:0}
+.task-list button {display:grid;place-items:center;cursor:pointer;width:20px;height:20px;flex:none;border-radius:6px}
+.task-meter button {background:var(--wash);color:var(--accent)}
+.task-list button::before,.task-list button::after {content:"";grid-area:1/1;width:10px;height:1.5px;border-radius:2px;background:currentColor}
+.task-list button::after {transform:rotate(90deg)}
+.task-row {position:relative;border-radius:6px}
+.task-row button::before {transform:rotate(45deg)}
+.task-row button::after {transform:rotate(-45deg)}
+.task-row button:hover {background:#ed707022;color:#ee7979}
+.task-row span {position:absolute;right:100%;width:12px;height:22px;cursor:grab;user-select:none}
+.task-row span::before {content:"";position:absolute;inset:5px 2px;background:radial-gradient(circle,currentColor 1px,transparent 1.2px) center/4px 4px}
+.task-row input {
+  appearance:none;margin:0;width:15px;height:15px;flex:none;cursor:pointer;
+  display:grid;place-items:center;border-radius:5px;background:transparent;
+  border:1.4px solid color-mix(in srgb,currentColor 46%,transparent);color:inherit
+}
+.task-row input:hover {border-color:var(--accent)}
+.task-row input:checked {background:var(--accent);border-color:var(--accent)}
+.task-row input:checked::before {content:"";width:7px;height:4px;border:solid #153528;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+[data-figure=sticky] .task-row input:checked::before {border-color:white}
+.task-label {field-sizing:content;resize:none;min-width:0;flex:1;overflow-wrap:anywhere;outline:none;caret-color:var(--accent)}
+.task-label::placeholder {color:inherit;opacity:.55}
+.task-label:focus {box-shadow:0 1px var(--accent)}
+.task-row input:checked+.task-label {text-decoration:line-through;opacity:.57}
+.task-over {box-shadow:inset 0 -2px var(--accent)}
+@media (hover:hover) {
+  .task-row :is(span,button) {opacity:0}
+  .task-row:is(:hover,:focus-within) :is(span,button) {opacity:.7}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .task-row :is(input,button,span,textarea) {transition:opacity .16s,background-color .16s,border-color .16s}
+  .task-meter progress::-webkit-progress-value {transition:width .22s ease-out}
+}
+[data-figure=sticky] .task-row {padding-left:12px}
+[data-figure=sticky] .task-row span {left:0;right:auto}

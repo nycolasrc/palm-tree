@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2 · Checklists
 
-Selecione um nó ou uma nota adesiva e clique em **Adicionar tarefa** na barra superior. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
+Selecione um nó ou uma nota adesiva e clique em **Adicionar tarefa** na barra superior. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Os controles de arraste e exclusão aparecem ao passar o mouse ou focar a linha e ficam visíveis em telas de toque. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
 
 ### Tabelas
 
