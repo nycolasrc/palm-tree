@@ -228,12 +228,12 @@ function renderNode(id) {
       <div class="node-green-bar" style="background:${n.bar}"></div>
       <div class="node-title" contenteditable="true" spellcheck="false"
         style="font-family:${nodes[id].fontFamily||fontFamily};font-size:${nodes[id].fontSize||fontSize}px;color:${nodes[id].fontColor||fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
-      >${n.title}</div>
+      ></div>
     </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px;border-radius:4px 4px 0 0"></div>`}
     <div class="node-body">
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
         style="font-family:${nodes[id].fontFamily||fontFamily};font-size:${nodes[id].fontSize||fontSize}px;color:${nodes[id].fontColor||fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
-      >${n.text}</div>
+      ></div>
     </div>
     <div class="port port-top" data-node="${id}" data-side="top"><div class="port-dot"></div></div>
     <div class="port port-bottom" data-node="${id}" data-side="bottom"><div class="port-dot"></div></div>
@@ -250,7 +250,9 @@ function renderNode(id) {
   // Bind title/text edit
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
+  textEl.textContent = n.text ?? '';
   if (titleEl) {
+    titleEl.textContent = n.title ?? '';
     titleEl.addEventListener('input', () => { nodes[id].title = titleEl.textContent; });
     titleEl.addEventListener('mousedown', e => e.stopPropagation());
   }
@@ -1227,7 +1229,7 @@ document.getElementById('ctx-clear').onclick = () => {
   if (confirm('Limpar todo o canvas?')) {
     saveUndo();
     nodes = {}; wires = [];
-    transformRoot.innerHTML = ''; renderWires(); updateStatus();
+    transformRoot.replaceChildren(bgImagesLayer); renderWires(); updateStatus();
     pencilDrawings = []; pencilRedoStack = [];
     redrawAllStrokes(); updatePencilHistoryBtns();
     bgImages = []; bgImageCounter = 1;
@@ -1523,17 +1525,33 @@ document.querySelectorAll('.tb-swatch').forEach(swatch => {
 // ═══════════════════════════════════════════════
 //  FIT VIEW
 // ═══════════════════════════════════════════════
-function fitView() {
-  const ids = Object.keys(nodes);
-  if (!ids.length) { viewX = 0; viewY = 0; viewScale = 1; applyTransform(); return; }
+function treeBounds() {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  ids.forEach(id => {
-    const n = nodes[id];
-    const el = document.getElementById(id);
-    const w = el ? el.offsetWidth : 140; const h = el ? el.offsetHeight : 60;
-    minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
-  });
+  function include(x, y, w, h) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w);
+    maxY = Math.max(maxY, y + h);
+  }
+  for (const n of Object.values(nodes)) {
+    const el = document.getElementById(n.id);
+    include(n.x, n.y, el?.offsetWidth || 140, el?.offsetHeight || 60);
+  }
+  for (const img of bgImages) include(img.x, img.y, img.w, img.h);
+  for (const stroke of pencilDrawings) {
+    const r = stroke.size || 4;
+    for (const point of stroke.points) {
+      const [x, y] = Array.isArray(point) ? point : [point.x, point.y];
+      include(x - r, y - r, 2*r, 2*r);
+    }
+  }
+  return minX === Infinity ? null : { minX, minY, maxX, maxY };
+}
+
+function fitView() {
+  const bounds = treeBounds();
+  if (!bounds) { viewX = 0; viewY = 0; viewScale = 1; applyTransform(); return; }
+  const { minX, minY, maxX, maxY } = bounds;
   const pad = 80;
   const cw = canvasWrap.clientWidth; const ch = canvasWrap.clientHeight;
   const bw = maxX - minX + pad*2; const bh = maxY - minY + pad*2;
@@ -1548,12 +1566,12 @@ function fitView() {
 // ═══════════════════════════════════════════════
 function _snapshotNow() {
   return JSON.stringify({
-    nodes: JSON.parse(JSON.stringify(nodes)),
-    wires: JSON.parse(JSON.stringify(wires)),
+    nodes,
+    wires,
     nodeIdCounter, wireIdCounter,
-    bgImages: JSON.parse(JSON.stringify(bgImages)),
+    bgImages,
     bgImageCounter,
-    pencilDrawings: JSON.parse(JSON.stringify(pencilDrawings))
+    pencilDrawings
   });
 }
 function saveUndo() {
@@ -1597,7 +1615,7 @@ function redo() {
 function loadState(state) {
   nodes = state.nodes; wires = state.wires;
   nodeIdCounter = state.nodeIdCounter; wireIdCounter = state.wireIdCounter;
-  transformRoot.innerHTML = '';
+  transformRoot.replaceChildren(bgImagesLayer);
   Object.keys(nodes).forEach(id => {
     if (nodes[id].type === 'junction') renderJunctionNode(id);
     else renderNode(id);
@@ -1629,45 +1647,122 @@ function loadState(state) {
 // ═══════════════════════════════════════════════
 //  EXPORT / IMPORT
 // ═══════════════════════════════════════════════
-function saveJSON() {
-  const data = JSON.stringify({ nodes, wires, nodeIdCounter, wireIdCounter, bgImages, bgImageCounter, pencilDrawings }, null, 2);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = 'mindflow.json'; a.click();
+let treeName = 'Palm Tree';
+let savedState;
+function hasChanges() {
+  return _snapshotNow() !== savedState;
 }
-function loadJSON() { document.getElementById('file-input').click(); }
-document.getElementById('file-input').addEventListener('change', function() {
-  const f = this.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = e => { try { loadState(JSON.parse(e.target.result)); } catch(err) { alert('JSON inválido'); } };
-  r.readAsText(f); this.value = '';
+window.addEventListener('beforeunload', event => {
+  if (!hasChanges()) return;
+  event.preventDefault();
+  event.returnValue = true;
 });
 
+function saveJSON() {
+  const data = _snapshotNow();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = treeName + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  savedState = data;
+}
+
+function validateTree(state) {
+  function check(ok) {
+    if (!ok) throw new Error('Tree inválida');
+  }
+  const finite = Number.isFinite;
+  const validPosition = item => finite(item.x) && finite(item.y);
+  const { nodes, wires } = state;
+  check(nodes && typeof nodes === 'object' && !Array.isArray(nodes) && Array.isArray(wires));
+  state.bgImages ??= [];
+  state.pencilDrawings ??= [];
+  check(Array.isArray(state.bgImages) && Array.isArray(state.pencilDrawings));
+  const seen = new Set();
+  function register(key, id) {
+    check(Number.isSafeInteger(id) && id >= 0 && id < Number.MAX_SAFE_INTEGER);
+    check(!seen.has(key + id));
+    seen.add(key + id);
+    state[key] = Math.max(Number.isSafeInteger(state[key]) ? state[key] : 1, id + 1);
+  }
+  for (const key of ['nodeIdCounter', 'wireIdCounter', 'bgImageCounter']) {
+    if (!Number.isSafeInteger(state[key]) || state[key] < 1) state[key] = 1;
+  }
+  for (const [id, n] of Object.entries(nodes)) {
+    check(/^n\d+$/.test(id) && n.id === id && validPosition(n));
+    register('nodeIdCounter', Number(id.slice(1)));
+    for (const value of [n.title, n.text]) check(value == null || typeof value === 'string');
+    for (const key of ['bar','headerColor','fontFamily','fontSize','fontColor']) {
+      check(n[key] == null || !/["<>;]/.test(String(n[key])));
+    }
+    for (const value of [n.w, n.h]) check(value == null || (finite(value) && value > 0));
+  }
+  for (const wire of wires) {
+    check(Object.hasOwn(nodes, wire.from) && Object.hasOwn(nodes, wire.to));
+    register('wireIdCounter', wire.id);
+  }
+  for (const img of state.bgImages) {
+    check(/^img\d+$/.test(img.id) && validPosition(img));
+    register('bgImageCounter', Number(img.id.slice(3)));
+    check([img.w, img.h].every(v => finite(v) && v > 0));
+    check(typeof img.src === 'string' && /^data:image\/[\w.+-]+;base64,[a-z0-9+/=]+$/i.test(img.src));
+  }
+  for (const stroke of state.pencilDrawings) {
+    check(Array.isArray(stroke.points) && stroke.points.length > 0);
+    check(stroke.size == null || (finite(stroke.size) && stroke.size > 0));
+    for (const p of stroke.points) check(Array.isArray(p) ? finite(p[0]) && finite(p[1]) : validPosition(p));
+  }
+  return state;
+}
+
+function loadJSON() { document.getElementById('file-input').click(); }
+document.getElementById('file-input').addEventListener('change', async function() {
+  const file = this.files[0];
+  this.value = '';
+  if (!file) return;
+  try {
+    const next = validateTree(JSON.parse(await file.text()));
+    await Promise.all(next.bgImages.map(img => {
+      const image = new Image();
+      image.src = img.src;
+      return image.decode();
+    }));
+    if (hasChanges() && !confirm('Abrir outra Tree e descartar alterações não salvas?')) return;
+    const previous = _snapshotNow();
+    clearSelection();
+    try {
+      loadState(next);
+      fitView();
+    } catch (error) {
+      loadState(JSON.parse(previous));
+      throw error;
+    }
+    undoStack = [];
+    redoStack = [];
+    _pendingUndo = null;
+    updatePencilHistoryBtns();
+    treeName = file.name.replace(/\.json$/i, '') || 'Palm Tree';
+    savedState = _snapshotNow();
+  } catch {
+    alert('Não foi possível abrir a Tree. Verifique o arquivo JSON e as imagens.');
+  }
+});
 document.getElementById('btn-save').onclick = saveJSON;
 document.getElementById('btn-load').onclick = loadJSON;
 
 
 
 function exportPNG() {
-  // Show all nodes and wires in the current view
+  const bounds = treeBounds();
+  if (!bounds) return alert('A Tree está vazia.');
+  const { minX, minY, maxX, maxY } = bounds;
   const ids = Object.keys(nodes);
-  if (!ids.length) { alert('Nenhum nó para exportar!'); return; }
-
-  // Calculate bounds
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  ids.forEach(id => {
-    const n = nodes[id];
-    const el = document.getElementById(id);
-    const w = el ? el.offsetWidth : 140;
-    const h = el ? el.offsetHeight : 60;
-    minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x + w); maxY = Math.max(maxY, n.y + h);
-  });
-
   const pad = 60;
   const bw = maxX - minX + pad * 2;
   const bh = maxY - minY + pad * 2;
-  const scale = 2; // retina quality
+  const scale = Math.min(2, 8192 / bw, 8192 / bh, Math.sqrt(32000000 / (bw * bh)));
+  if (!Number.isFinite(scale) || scale < 0.1) return alert('Tree muito extensa para PNG. Aproxime os elementos.');
 
   const canvas = document.createElement('canvas');
   canvas.width  = bw * scale;
@@ -1691,40 +1786,33 @@ function exportPNG() {
 
   // Draw background images (sorted by zIndex)
   const sortedBgImgs = [...bgImages].sort((a, b) => a.zIndex - b.zIndex);
-  const bgDrawPromises = sortedBgImgs.map(img => new Promise(resolve => {
-    const tmpImg = new Image();
-    tmpImg.onload = () => {
-      ctx.save();
-      const ix = (img.x - minX + pad) * scale;
-      const iy = (img.y - minY + pad) * scale;
-      const iw = img.w * scale;
-      const ih = img.h * scale;
-      ctx.globalAlpha = img.opacity / 100;
-      if (img.borderRadius > 0) {
-        const r = img.borderRadius * scale;
-        ctx.beginPath();
-        ctx.moveTo(ix + r, iy);
-        ctx.lineTo(ix + iw - r, iy);
-        ctx.arcTo(ix + iw, iy, ix + iw, iy + r, r);
-        ctx.lineTo(ix + iw, iy + ih - r);
-        ctx.arcTo(ix + iw, iy + ih, ix + iw - r, iy + ih, r);
-        ctx.lineTo(ix + r, iy + ih);
-        ctx.arcTo(ix, iy + ih, ix, iy + ih - r, r);
-        ctx.lineTo(ix, iy + r);
-        ctx.arcTo(ix, iy, ix + r, iy, r);
-        ctx.closePath();
-        ctx.clip();
-      }
-      ctx.drawImage(tmpImg, ix, iy, iw, ih);
-      ctx.restore();
-      resolve();
-    };
-    tmpImg.onerror = resolve;
-    tmpImg.src = img.src;
-  }));
-
-  // Wait for all images to draw, then continue with wires and nodes
-  Promise.all(bgDrawPromises).then(() => {
+  for (const img of sortedBgImgs) {
+    const tmpImg = document.getElementById(img.id)?.querySelector('img');
+    if (!tmpImg?.naturalWidth) return alert('Aguarde o carregamento das imagens antes de exportar.');
+    ctx.save();
+    const ix = (img.x - minX + pad) * scale;
+    const iy = (img.y - minY + pad) * scale;
+    const iw = img.w * scale;
+    const ih = img.h * scale;
+    ctx.globalAlpha = img.opacity / 100;
+    if (img.borderRadius > 0) {
+      const r = img.borderRadius * scale;
+      ctx.beginPath();
+      ctx.moveTo(ix + r, iy);
+      ctx.lineTo(ix + iw - r, iy);
+      ctx.arcTo(ix + iw, iy, ix + iw, iy + r, r);
+      ctx.lineTo(ix + iw, iy + ih - r);
+      ctx.arcTo(ix + iw, iy + ih, ix + iw - r, iy + ih, r);
+      ctx.lineTo(ix + r, iy + ih);
+      ctx.arcTo(ix, iy + ih, ix, iy + ih - r, r);
+      ctx.lineTo(ix, iy + r);
+      ctx.arcTo(ix, iy, ix + r, iy, r);
+      ctx.closePath();
+      ctx.clip();
+    }
+    ctx.drawImage(tmpImg, ix, iy, iw, ih);
+    ctx.restore();
+  }
 
   // Draw wires
   wires.forEach(w => {
@@ -1853,12 +1941,14 @@ function exportPNG() {
     lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
   }
 
+  const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
+  for (const stroke of pencilDrawings) renderStroke(ctx, stroke, project, scale);
+
   // Download
   const a = document.createElement('a');
-  a.download = 'mindflow.png';
+  a.download = treeName + '.png';
   a.href = canvas.toDataURL('image/png');
   a.click();
-  }); // end Promise.all bgDrawPromises
 }
 document.getElementById('btn-export-png').onclick = exportPNG;
 
@@ -2013,8 +2103,8 @@ function drawStrokeSelectionHighlight() {
 }
 
 // ─── Perfect-freehand options per style ───
-function getFreehandOptions(style, size) {
-  const s = size * viewScale;
+function getFreehandOptions(style, size, zoom = viewScale) {
+  const s = size * zoom;
   if (style === 'fountain') {
     return { size: s * 2.5, thinning: 0.65, smoothing: 0.6, streamline: 0.5,
       start: { taper: s * 3, cap: true }, end: { taper: s * 1.5, cap: true }, simulatePressure: true };
@@ -2041,22 +2131,22 @@ function outlineToPath(pts) {
   return d.join(' ');
 }
 
-function renderStroke(ctx, stroke) {
+function renderStroke(ctx, stroke, project = worldToScreen, zoom = viewScale) {
   const rawPts = stroke.points;
   if (!rawPts || rawPts.length < 2) return;
 
   // Support both old {x,y} and new [x,y,pressure] formats
   const pts = rawPts.map(p => {
     if (Array.isArray(p)) {
-      const s = worldToScreen(p[0], p[1]);
+      const s = project(p[0], p[1]);
       return [s.x, s.y, p[2] !== undefined ? p[2] : 0.5];
     } else {
-      const s = worldToScreen(p.x, p.y);
+      const s = project(p.x, p.y);
       return [s.x, s.y, 0.5];
     }
   });
 
-  const opts = getFreehandOptions(stroke.style || 'gel', stroke.size || 4);
+  const opts = getFreehandOptions(stroke.style || 'gel', stroke.size || 4, zoom);
   const outlinePts = getStroke(pts, opts);
   if (!outlinePts || outlinePts.length < 2) return;
 
@@ -2076,8 +2166,8 @@ function redrawAllStrokes() {
   if (drawCanvas.height !== H) drawCanvas.height = H;
   drawCtx.clearRect(0, 0, W, H);
 
-  for (const stroke of pencilDrawings) renderStroke(drawCtx, stroke, false);
-  if (pencilIsDrawing && pencilCurrentStroke) renderStroke(drawCtx, pencilCurrentStroke, true);
+  for (const stroke of pencilDrawings) renderStroke(drawCtx, stroke);
+  if (pencilIsDrawing && pencilCurrentStroke) renderStroke(drawCtx, pencilCurrentStroke);
   drawStrokeSelectionHighlight();
 }
 
@@ -3220,6 +3310,7 @@ function init() {
 
 window.addEventListener('resize', () => { drawGrid(); resizeDrawCanvas(); });
 init();
+savedState = _snapshotNow();
 
 // ═══════════════════════════════════════════════
 //  CUSTOM COLOR PICKER
