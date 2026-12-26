@@ -121,6 +121,7 @@ function applyTransform() {
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
+  drawVectorControls();
   zoomLabel.textContent = Math.round(viewScale * 100) + '%';
   drawGrid();
   redrawAllStrokes();
@@ -608,7 +609,7 @@ function copySelected() {
     .map(id => bgImages.find(i => i.id === id))
     .filter(img => img && !img.locked);
 
-  if (!hasNodes && !hasStrokes && !imagesToCopy.length) return;
+  if (!hasNodes && !hasStrokes && !imagesToCopy.length && !selectedConnections().some(w=>w.free)) return;
 
   // Deep-copy selected nodes
   const copiedNodes = [];
@@ -618,7 +619,7 @@ function copySelected() {
 
   const idSet = new Set([...selectedNodeIds,...imagesToCopy.map(img=>img.id)]);
   const copiedWires = wires
-    .filter(w => idSet.has(w.from) && idSet.has(w.to))
+    .filter(w => w.free ? selectedWireIds.has(w.id) : idSet.has(w.from) && idSet.has(w.to))
     .map(w => JSON.parse(JSON.stringify(w)));
 
   // Deep-copy selected strokes
@@ -694,13 +695,20 @@ function pasteClipboard(duplicate = false, distance=30) {
   });
 
   // Paste wires after all endpoints have new IDs
+  const pastedLines=[];
   clipboard.wires.forEach(w => {
     const from = idMap[w.from], to = idMap[w.to];
-    if (from && to) wires.push({ ...w, id: wireIdCounter++, from, fromSide: w.fromSide, to, toSide: w.toSide });
+    if (!w.free && !(from && to)) return;
+    const copy=shiftVector(w,offsetX,offsetY);
+    copy.id=wireIdCounter++;
+    if(copy.free){copy.layer=activeLayer;pastedLines.push(copy.id)}
+    else Object.assign(copy,{from,to});
+    wires.push(copy);
   });
 
   // Select pasted nodes/wires/strokes
   clearSelection(); // this also deselectBgImages — we re-select images below
+  pastedLines.forEach(id=>selectedWireIds.add(id));
   newIds.forEach(id => selectNode(id));
   selectedStrokeIds.clear();
   if (clipboard.strokes.length > 0) {
@@ -840,15 +848,25 @@ function getPortPos(nodeId, side) {
 const { cubicPath } = PalmCore;
 // Route from the chosen ports, keeping the two endpoint boxes clear.
 function orthogonalPoints(w, start, end) {
-  w={...w,fromSide:orientedSide(wireEndpoint(w.from),w.fromSide),toSide:orientedSide(wireEndpoint(w.to),w.toSide)};
-  const boxes = [w.from,w.to].map(id=>itemRect(wireEndpoint(id)));
+  if(!w.free) w={...w,fromSide:orientedSide(wireEndpoint(w.from),w.fromSide),toSide:orientedSide(wireEndpoint(w.to),w.toSide)};
+  const boxes = w.free?[]:[w.from,w.to].map(id=>itemRect(wireEndpoint(id)));
+  if(w.route==='smart'){
+    for(const n of [...Object.values(nodes),...bgImages]){
+      if(!visibleNode(n)||n.id===w.from||n.id===w.to)continue;
+      const r=itemRect(n);
+      if(r.x>Math.max(start.x,end.x)+80 || r.x+r.w<Math.min(start.x,end.x)-80 ||
+         r.y>Math.max(start.y,end.y)+80 || r.y+r.h<Math.min(start.y,end.y)-80)continue;
+      boxes.push({x:r.x-10,y:r.y-10,w:r.w+20,h:r.h+20});
+    }
+  }
+  if(!boxes.length)boxes.push({x:start.x,y:start.y,w:0,h:0});
   const margin = 32;
   const horizontal = side=>side==='left' || side==='right';
   const sign = side=>side==='left' || side==='top' ? -1 : 1;
   const axis = horizontal(w.fromSide) ? 'x' : 'y';
   const gap = (end[axis]-start[axis])*sign(w.fromSide);
   const facing = horizontal(w.fromSide)===horizontal(w.toSide) && w.fromSide!==w.toSide && gap>0;
-  const offset = facing ? Math.min(margin,gap/2) : margin;
+  const offset = w.free ? 0 : facing ? Math.min(margin,gap/2) : margin;
   function extend(p,side) {
     const q={...p};
     q[horizontal(side)?'x':'y']+=sign(side)*offset;
@@ -861,6 +879,10 @@ function orthogonalPoints(w, start, end) {
   for (const y of [(a.y+b.y)/2,Math.min(...boxes.map(r=>r.y))-margin,Math.max(...boxes.map(r=>r.y+r.h))+margin])
     routes.push([{x:a.x,y},{x:b.x,y}]);
 
+  if(w.route==='smart')for(const r of boxes.slice(0,48)){
+    for(const x of [r.x-4,r.x+r.w+4])routes.push([{x,y:a.y},{x,y:b.y}]);
+    for(const y of [r.y-4,r.y+r.h+4])routes.push([{x:a.x,y},{x:b.x,y}]);
+  }
   let best, minCost=Infinity;
   for (const route of routes) {
     const points=[start];
@@ -891,23 +913,21 @@ function renderWires() {
   wires.forEach(w => {
     if (!visibleWire(w)) return;
     if (linkPreview?.id === w.id) w = linkPreview;
-    const p1 = getPortPos(w.from, w.fromSide);
-    const p2 = getPortPos(w.to,   w.toSide);
-    if (!p1 || !p2) return;
+    if(vectorDrag?.draft?.id===w.id)w=vectorDrag.draft;
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', cubicPath(p1.x, p1.y, p2.x, p2.y, orientedSide(wireEndpoint(w.from),w.fromSide), orientedSide(wireEndpoint(w.to),w.toSide)));
+    path.setAttribute('d',vectorPath(w));
+    if(w.color)path.style.stroke=w.color;
+    if(w.free)path.style.cursor='move';
+    if(w.width)path.style.strokeWidth=w.width;
     path.setAttribute('class', 'wire' + (selectedWireIds.has(w.id) ? ' selected' : ''));
     path.id = 'w' + w.id;
     const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    if (w.route === 'orthogonal')
-      path.setAttribute('d','M'+orthogonalPoints(w,p1,p2).map(p=>p.x+','+p.y).join(' L'));
-    if (w.route === 'line') path.setAttribute('d', 'M'+p1.x+','+p1.y+' L'+p2.x+','+p2.y);
     if (w.dashed) path.setAttribute('stroke-dasharray','7 5');
     hitPath.setAttribute('d', path.getAttribute('d'));
     hitPath.dataset.wireId = w.id;
     hitPath.setAttribute('fill', 'none');
     hitPath.setAttribute('stroke', 'transparent');
-    hitPath.setAttribute('stroke-width', '12');
+    hitPath.setAttribute('stroke-width', Math.max(12,(w.width||1.5)+6));
     hitPath.style.cursor = 'pointer';
     hitPath.style.pointerEvents = 'stroke';
 
@@ -917,6 +937,7 @@ function renderWires() {
       if (e.shiftKey && selectedWireIds.has(w.id)) selectedWireIds.delete(w.id);
       else selectedWireIds.add(w.id);
       path.classList.toggle('selected',selectedWireIds.has(w.id));
+      if(w.free && !e.shiftKey && currentTool==='select') beginVectorDrag(e,w,'move');
       updateStatus();
     };
 
@@ -953,6 +974,7 @@ function renderWires() {
     wireWatcher.observe(group);
     decorateLink(w, path);
   });
+  drawVectorControls();
   document.getElementById('st-wires').textContent = wires.length;
 }
 
@@ -972,7 +994,7 @@ function bestSide(fromId, toId) {
 function recalcWiresForNode(id) {
   let changed = false;
   wires.forEach(w => {
-    if (w.route==='orthogonal') return;
+    if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) return;
     if (w.from === id || w.to === id) {
       const otherId = w.from === id ? w.to : w.from;
       // Only recalc if the other end is NOT also being dragged
@@ -1010,7 +1032,7 @@ function pointNearSegment(px, py, x1, y1, x2, y2, thresh) {
 function nodeIntersectsWire(nodeId, wire) {
   const n = nodes[nodeId];
   const el = document.getElementById(nodeId);
-  if (!n || !el || !visibleWire(wire)) return false;
+  if (wire.free || wire.via?.length || wire.handles || !n || !el || !visibleWire(wire)) return false;
   const {w:nw,h:nh} = itemRect(n);
   const ncx = itemRect(n).x + nw/2, ncy = itemRect(n).y + nh/2;
 
@@ -1020,7 +1042,7 @@ function nodeIntersectsWire(nodeId, wire) {
 
   // Sample points along the bezier and check proximity to node center
   const thresh = Math.max(nw, nh) * 0.6;
-  if (wire.route==='orthogonal') {
+  if (['smart','orthogonal'].includes(wire.route)) {
     const points=orthogonalPoints(wire,p1,p2);
     return points.some((p,i)=>i>0 && pointNearSegment(ncx,ncy,points[i-1].x,points[i-1].y,p.x,p.y,thresh));
   }
@@ -1248,7 +1270,7 @@ document.addEventListener('mousemove', e => {
     // 2. Update wire ports
     const dragged = new Set(Object.keys(dragNodes));
     wires.forEach(w => {
-      if (w.route==='orthogonal') return;
+      if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) return;
       const fromDragged = dragged.has(w.from);
       const toDragged   = dragged.has(w.to);
       if (fromDragged && toDragged) {
@@ -1302,7 +1324,7 @@ document.addEventListener('mousemove', e => {
       const p2 = getPortPos(wire.to,   wire.toSide);
       if (!p1 || !p2) return;
       const path=document.getElementById('w'+wire.id);
-      const mid=wire.route==='orthogonal' && path ? path.getPointAtLength(path.getTotalLength()/2) : null;
+      const mid=path ? path.getPointAtLength(path.getTotalLength()/2) : null;
       const mx = mid?.x ?? (p1.x + p2.x) / 2;
       const my = mid?.y ?? (p1.y + p2.y) / 2;
       if (mx >= wx1 && mx <= wx2 && my >= wy1 && my <= wy2) {
@@ -1589,6 +1611,7 @@ for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
 //  TOOLBAR BUTTONS
 // ═══════════════════════════════════════════════
 function setTool(t) {
+  cancelVector();
   window.cancelBoardGesture?.();
   for (const name of ['eraser','laser']) {
     document.getElementById('tool-'+name).classList.toggle('active', t===name);
@@ -1618,6 +1641,7 @@ function setTool(t) {
     redrawAllStrokes();
     canvasWrap.style.cursor = t === 'pan' ? 'grab' : 'default';
   }
+  drawVectorControls();
 }
 document.getElementById('tool-select').onclick = () => setTool('select');
 document.getElementById('tool-pan').onclick = () => setTool('pan');
@@ -2023,6 +2047,14 @@ function treeBounds() {
     const el = document.getElementById(n.id);
     const r=itemRect(n); include(r.x,r.y,r.w,r.h);
   }
+  for(const w of wires){
+    if(!visibleWire(w))continue;
+    const path=document.getElementById('w'+w.id);
+    if(!path)continue;
+    const b=path.getBBox(), pad=(w.width||1.5)/2;
+    include(b.x-pad,b.y-pad,b.width+pad*2,b.height+pad*2);
+    if(w.label){const p=path.getPointAtLength(path.getTotalLength()/2);include(p.x-w.label.length*7,p.y-12,w.label.length*14,24)}
+  }
   for (const f of frameBoxes()) include(f.x,f.y,f.w,f.h);
   for (const img of bgImages.filter(visibleNode)) { const r=itemRect(img); include(r.x,r.y,r.w,r.h); }
   for (const stroke of pencilDrawings.filter(visibleNode)) {
@@ -2229,16 +2261,14 @@ function renderExportTile(canvas,minX,minY,scale) {
     // Draw wires
     wires.forEach(w => {
       if (layer !== shownLayers[0]) return;
-      const p1 = getPortPos(w.from, w.fromSide);
-      const p2 = getPortPos(w.to, w.toSide);
-      if (!p1 || !p2) return;
+      if (!visibleWire(w)) return;
       const path = document.getElementById('w' + w.id);
       if (!path) return;
       ctx.save();
       ctx.translate(ox, oy);
       ctx.scale(scale, scale);
-      ctx.strokeStyle = '#c8c8d8';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = w.color || '#c8c8d8';
+      ctx.lineWidth = w.width || 1.5;
       if (w.dashed) ctx.setLineDash([7,5]);
       ctx.stroke(new Path2D(path.getAttribute('d')));
       ctx.setLineDash([]);
@@ -3646,6 +3676,7 @@ function selectedConnections() {
 }
 function syncWireTools() {
   const targets=selectedConnections();
+  syncVectorStyle(targets);
   document.getElementById('wire-count').textContent=targets.length;
   for (const button of wireTools.querySelectorAll('[data-property]')) {
     const key=button.dataset.property;
@@ -3680,6 +3711,7 @@ function updateStatus() {
       applyTransform();
     }
   }
+  drawVectorControls();
   if (showWires) syncWireTools();
   if (alignable) syncAlignment();
   syncItalic();
@@ -4253,6 +4285,7 @@ const linkOptions = [
   ['route', '', 'Linha curva', 'M3 19C3 4 21 20 21 5'],
   ['route', 'line', 'Linha reta', 'M4 20L20 4'],
   ['route', 'orthogonal', 'Linha ortogonal (90°)', 'M3 19V12H21V5'],
+  ['route','smart','Desviar de obstáculos','M3 17H7V5H17V17H21M10 13H14V17H10Z'],
   ['dashed', true, 'Alternar linha tracejada', 'M2 12h4m4 0h4m4 0h4']
 ];
 function previewLink() {
@@ -4288,7 +4321,7 @@ linkOptions.forEach(([key,value,title,d], i) => {
     if (!targets.some(w=>(w[key] || '')!==(next || ''))) return;
     saveUndo();
     for (const w of targets) w[key]=next;
-    rememberTool('wire',{[key]:next});
+    rememberVectorStyle(targets,{[key]:next});
     renderWires();
     syncWireTools();
     scheduleDraft();
@@ -4350,7 +4383,7 @@ linkDialog.addEventListener('beforetoggle', e => {
   if (wire && ['label','direction','route','dashed'].some(k => (wire[k] || '') !== (linkPreview[k] || ''))) {
     saveUndo();
     Object.assign(wire, linkPreview);
-    rememberTool('wire',wireStyle(wire));
+    rememberVectorStyle([wire],wireStyle(wire));
     scheduleDraft();
   }
   linkPreview = null;
@@ -4393,15 +4426,16 @@ function decorateLink(w, path, ctx) {
   function arrow(end, near) {
     const p = point(end), q = point(near);
     const angle = Math.atan2(p.y-q.y,p.x-q.x);
-    const d = 'M0 0 L-11 -5 L-11 5 Z';
+    const size=Math.max(11,(w.width||1.5)*1.8);
+    const d = 'M0 0 L-'+size+' -'+size/2+' L-'+size+' '+size/2+' Z';
     if (ctx) {
       ctx.save();
       ctx.translate(p.x,p.y);
       ctx.rotate(angle);
-      ctx.fillStyle = '#c8c8d8';
+      ctx.fillStyle = w.color || '#c8c8d8';
       ctx.fill(new Path2D(d));
       ctx.restore();
-    } else svg('path',{d,fill:'var(--wire)',transform:'translate('+p.x+' '+p.y+') rotate('+angle*180/Math.PI+')'});
+    } else svg('path',{d,fill:w.color||'var(--wire)',transform:'translate('+p.x+' '+p.y+') rotate('+angle*180/Math.PI+')'});
   }
   const step = Math.min(8,length/2);
   if (['both','start'].includes(w.direction)) arrow(0,step);

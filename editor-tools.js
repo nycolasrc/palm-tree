@@ -158,7 +158,7 @@ const commands = {
   },'pencil-subtool-erase'],
   eraser:['Borracha universal',['Shift+E'],()=>setTool('eraser'),'tool-eraser'],
   laser:['Laser',['L'],()=>setTool('laser'),'tool-laser'],
-  all:['Selecionar tudo',['Ctrl+A'],()=>selectMembers(allItems())],
+  all:['Selecionar tudo',['Ctrl+A'],()=>selectMembers([...allItems(),...wires.filter(w=>w.free)])],
   copy:['Copiar',['Ctrl+C'],copySelected],
   paste:['Colar',['Ctrl+V'],()=>pasteClipboard()],
   duplicate:['Duplicar',['Ctrl+D'],duplicateSelected,'btn-duplicate'],

@@ -1,6 +1,6 @@
 # Plano de entregas do Palm Tree
 
-A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13 e 0.14 foram entregues. A v0.15 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
+A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14 e 0.15 foram entregues. A v0.16 aguarda aprovação. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação
 
@@ -34,12 +34,14 @@ Entregue. Consulte [Tipografia e estilos](../README.md#tipografia-e-estilos) e o
 
 ## v0.15 · Conexões e vetores
 
-Aguardando aprovação.
+Entregue. Consulte o [guia de uso](../README.md#conexões-e-vetores) e os [testes de vetores](../tests/e2e/vectors.spec.ts).
 
-- Rotas inteligentes com segmentos e pontos intermediários editáveis. Linhas independentes retas, curvas ou ortogonais, setas simples e duplas, tracejado, espessura e cor (83).
-- Caneta vetorial Bézier (94). Validar edição, seleção e exportação de caminhos sem objetos nas extremidades.
+- Linhas independentes, setas, tracejado, espessura, cor e edição de pontos e segmentos (83). O desvio automático usa rotas ortogonais candidatas. Em áreas densas pode ser preciso ajustar manualmente.
+- Caneta Bézier com alças editáveis (94). A Tree pode conter apenas caminhos. O editor inclui essas linhas nas camadas, na seleção e nas exportações. Grupos e frames de linhas livres ficam para uma revisão posterior.
 
 ## v0.16 · Criação e estudo
+
+Aguardando aprovação.
 
 - Cartas de tamanho livre para escrever e desenhar. Virar com animação para ocultar ou revelar o conteúdo (3). Definir o tratamento do verso nas exportações.
 - Marca-texto independente com transparência, cores, ponta redonda ou quadrada, reta com Shift e controle de sobreposição (81).

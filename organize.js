@@ -31,7 +31,7 @@ let isolated = null;
 const layerIndex = n => layers.findIndex(l => l.id === n.layer);
 const visibleNode = n => !!n && !layers[layerIndex(n)]?.hidden;
 const wireEndpoint = id => nodes[id] || bgImages.find(img=>img.id===id);
-const visibleWire = w => visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
+const visibleWire = w => w.free ? visibleNode(w) : visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
 const sizeWatcher = new ResizeObserver(() => syncFrames());
 
 function styleLayer(n,el) {
@@ -89,13 +89,15 @@ function selectMembers(members, individual = false) {
   if (individual) isolated = members[0];
   for (const n of members) {
     if (!visibleNode(n) || n.locked) continue;
-    if (n.points) selectedStrokeIds.add(pencilDrawings.indexOf(n));
+    if (n.free) selectedWireIds.add(n.id);
+    else if (n.points) selectedStrokeIds.add(pencilDrawings.indexOf(n));
     else if (n.src) {
       selectedBgImageIds.add(n.id);
       document.getElementById(n.id)?.classList.add('img-selected');
       selectedBgImageId = n.id;
     } else markNode(n.id);
   }
+  if(selectedWireIds.size)renderWires();
   if (members.length === 1 && selectedBgImageId) showImgPanel(selectedBgImageId);
   redrawAllStrokes();
   updateStatus();
@@ -173,13 +175,14 @@ function scheduleOrganization() {
 function updateOrganization() {
   if (panel.hidden) return;
   const chosen = selection();
+  const movable = [...chosen,...selectedConnections().filter(w=>w.free)];
   const all = allItems();
   layerList.replaceChildren();
   for (const [i,l] of layers.entries()) {
     const row = document.createElement('div');
     row.className = 'layer-row';
     row.classList.toggle('active',l.id === activeLayer);
-    const members = all.filter(n => n.layer === l.id);
+    const members = [...all,...wires.filter(w=>w.free)].filter(n => n.layer === l.id);
     action(row,l.id === activeLayer ? '●' : '○','Ativar '+l.name,() => organizeChange(() => {
       activeLayer = l.id;
       l.hidden = false;
@@ -199,16 +202,16 @@ function updateOrganization() {
       }),!layers[i+offset]);
     }
     action(row,'↳','Mover seleção para '+l.name,() => organizeChange(() => {
-      for (const n of chosen) n.layer = l.id;
+      for (const n of movable) n.layer = l.id;
       activeLayer = l.id;
-    }),l.hidden || !chosen.some(n => n.layer !== l.id));
+    }),l.hidden || !movable.some(n => n.layer !== l.id));
     action(row,'×','Remover camada vazia',() => organizeChange(() => {
       layers.splice(i,1);
       if (activeLayer === l.id) activeLayer = layers.find(other => !other.hidden).id;
     }),members.length > 0 || !layers.some(other => other !== l && !other.hidden));
     layerList.prepend(row);
   }
-  document.getElementById('selection-count').textContent = chosen.length ? chosen.length+' na seleção' : 'Selecione no quadro';
+  document.getElementById('selection-count').textContent = movable.length ? movable.length+' na seleção' : 'Selecione no quadro';
   document.getElementById('make-group').disabled = chosen.length < 2;
   document.getElementById('split-group').disabled = !chosen.some(n => n.group);
   document.getElementById('make-frame').disabled = !chosen.length;

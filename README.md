@@ -2,7 +2,18 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.14.0
+## Estado atual · v0.15.0
+
+### Conexões e vetores
+
+Abra **Linhas e caneta vetorial** ao lado de Formas. Para criar uma linha independente, escolha reta, ortogonal ou curva e arraste entre duas posições no quadro. Para conectar elementos, continue arrastando de um ponto de conexão até outro.
+
+- **Caneta Bézier** — Clique para marcar âncoras ou arraste ao marcar uma âncora para definir a direção das alças. Backspace retira a última âncora. Enter ou dois cliques concluem o caminho. Esc cancela.
+- **Editar** — Selecione uma linha. Arraste a extremidade de uma linha livre, o ponto central de um trecho ou as alças verdes de uma curva. Clique com o botão direito num ponto intermediário para removê-lo. Arraste o corpo de uma linha livre para deslocá-la. Use ↺ para remover ajustes manuais e recalcular o trajeto.
+- **Desviar de obstáculos** — Na barra de uma conexão, escolha o ícone de desvio para procurar uma rota com cantos de 90° ao redor de nós, formas e imagens visíveis. O cálculo compara um conjunto limitado de trajetos. Em áreas densas ainda pode haver cruzamentos. Ajustes manuais têm prioridade até restaurar o trajeto.
+- **Estilo** — Selecione uma ou várias linhas para alterar cor, espessura, tracejado, setas e tipo de trajeto. O contador continua selecionando apenas linhas visíveis na tela. Dê dois cliques numa linha para escrever um rótulo.
+
+Linhas livres participam da seleção, duplicação, camadas, histórico, JSON, PNG e PDF mesmo numa Tree sem nós. As alças aparecem apenas no editor. A miniatura da biblioteca simplifica os desvios. Caminhos livres ainda não participam de grupos e frames.
 
 ### Tipografia e estilos
 
@@ -99,15 +110,14 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.15 aguardando aprovação
+## Próximos passos · v0.16 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta inclui rotas inteligentes, linhas independentes, setas e curvas Bézier. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima proposta inclui cartas animadas, marca-texto, notas adesivas, ícones e novas formas. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.15 | Rotas, linhas livres e curvas vetoriais |
 | 0.16 | Cartas, marca-texto, notas adesivas, formas e ícones |
 | 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
 | 0.18 | Minimapa, visão global, mapas mentais e foco por ramo |
@@ -119,6 +129,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.15.0 | Linhas livres, caneta Bézier, desvio de obstáculos, pontos e segmentos editáveis, cor e espessura por linha. |
 | 0.14.0 | Formatação parcial, estilos e paletas, memória por ferramenta, recuperação ao recarregar, ponto com o lápis e cancelamento com Esc. |
 | 0.13.0 | Painel de precisão, guias, régua, dimensões, rotação, espelhamento, alinhamento, distribuição e Alt com arraste. |
 | 0.12.0 | Monitor opcional, renderização por área visível, cache de traços, reutilização de imagens no salvamento e teste de desempenho. |
@@ -180,7 +191,7 @@ Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra h
 
 Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
-## Desenvolvimento · v0.14
+## Desenvolvimento · v0.15
 
 O núcleo está em TypeScript. A interface continua em JavaScript e carrega o arquivo gerado `core.js`. Para usar o editor com o servidor acima, basta ter os arquivos do repositório.
 
@@ -193,6 +204,7 @@ Para desenvolver, use Node.js 22.12 ou mais recente da série 22, ou Node.js 24 
 
 5. Com o servidor ligado, rode `PALM_URL=http://127.0.0.1:8000 npm run test:perf` para medir o desempenho em um perfil temporário.
 
+- `vectors.js` calcula caminhos vetoriais e gerencia a caneta, as alças de edição e os estilos de linha.
 - `typography.js` gerencia trechos, estilos, preferências e desenho de texto formatado nas exportações.
 - `precision.js` integra o painel e os gestos ao editor. `src/core/precision.ts` calcula giros, limites, alinhamento, distribuição e encaixes.
 - `performance.js` contém o monitor, a detecção da área visível e o cache de contornos.
@@ -251,7 +263,7 @@ Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito
 
 **Edição em lote** — Clique em uma conexão e use Shift + clique para incluir ou remover outras. Também pode arrastar uma área que contenha o meio das linhas. Na barra superior, o botão com o contador seleciona apenas as conexões com algum trecho na tela, considerando o zoom e a posição atual do quadro. Escolha o traçado, as setas ou o tracejado. Cada clique altera apenas essa propriedade e mantém os rótulos. Ctrl+Z desfaz a alteração em todo o lote.
 
-Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, escolher linha curva, reta ou **ortogonal (90°)** e ativar o tracejado. Para ligar dois elementos por baixo, conecte os dois pontos inferiores e escolha a linha ortogonal. Os cantos acompanham o movimento dos elementos e os pontos escolhidos ficam fixos. A barra flutuante mostra o resultado na hora. Passe o mouse sobre os ícones para ver as dicas. Clique em ✓, pressione Enter no campo ou clique fora para confirmar. Use × ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
+Dê dois cliques na linha ou use **Editar conexão** no menu de contexto. Você pode escrever um rótulo de até 40 caracteres, escolher as pontas com seta, escolher linha curva, reta, **ortogonal (90°)** ou com desvio de obstáculos e ativar o tracejado. Para ligar dois elementos por baixo, conecte os dois pontos inferiores e escolha a linha ortogonal. Os cantos acompanham o movimento dos elementos e os pontos escolhidos ficam fixos. A barra flutuante mostra o resultado na hora. Passe o mouse sobre os ícones para ver as dicas. Clique em ✓, pressione Enter no campo ou clique fora para confirmar. Use × ou Esc para cancelar. Para apagar, selecione a linha e use Delete. Trees antigas mantêm as linhas originais.
 
 ## Camadas, grupos e frames · revisão v0.7
 

@@ -1661,3 +1661,23 @@ body.zen #precision-panel { display:none }
 #type-menu :is(.type-tool,label,select){grid-column:span 3}
 #type-menu label {display:flex;gap:4px;align-items:center;justify-content:space-between;font-size:11px;margin:4px}
 .style-brush .node,.style-brush .node * {cursor:copy!important}
+
+/* Free paths and Bézier editing */
+#vector-menu {
+  position:fixed;inset:auto;margin:0;width:196px;padding:6px;background:var(--bg2);
+  color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 35px #0006
+}
+#vector-menu button {display:flex;align-items:center;gap:10px;background:none;color:inherit;border:0;padding:9px 12px;width:100%;border-radius:7px;font:12px Poppins,sans-serif;cursor:pointer}
+#vector-menu button:hover {background:var(--bg3);color:var(--accent)}
+#vector-menu svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+#vector-hint {position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:1010;background:var(--bg2);color:var(--text);border:1px solid var(--border);padding:7px 14px;border-radius:14px;font-size:12px;pointer-events:none}
+#canvas-wrap.vector-mode,#canvas-wrap.vector-mode * {cursor:crosshair!important}
+#wire-width,#wire-color {background:var(--bg3);color:var(--text);border:1px solid var(--border);height:26px;border-radius:6px;font:11px Poppins,sans-serif;cursor:pointer}
+#wire-color {width:26px;padding:2px}
+.wire.selected {filter:drop-shadow(0 0 3px var(--accent3))}
+.vector-guide,.vector-grip {vector-effect:non-scaling-stroke;stroke:#72dfb6;stroke-width:1.5}
+.vector-guide {stroke-dasharray:4 3;pointer-events:none}
+.vector-grip {fill:#292933;pointer-events:all;cursor:grab}
+.vector-grip:is(.in,.out) {fill:#87eac6}
+.vector-grip:is(.insert,.segment) {fill:#292933;stroke:#a4bafb;cursor:move}
+.vector-grip:hover {fill:white}

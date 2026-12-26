@@ -85,8 +85,20 @@ export function validateTree(state:unknown, figures:object) {
   }
   const endpoints = new Set([...Object.keys(nodes), ...state.bgImages.map(img=>img.id)])
   for (const wire of wires) {
-    check(typeof wire.from==='string' && typeof wire.to==='string')
-    check(endpoints.has(wire.from) && endpoints.has(wire.to));
+    if (wire.free != null) {
+      check(Array.isArray(wire.free) && wire.free.length===2 && wire.free.every(validPosition))
+      check(wire.from==null && wire.to==null && layers.some(l=>l.id===wire.layer))
+    } else {
+      check(typeof wire.from==='string' && typeof wire.to==='string')
+      check(endpoints.has(wire.from) && endpoints.has(wire.to))
+    }
+    if(wire.via!=null) check(Array.isArray(wire.via) && wire.via.every(validPosition))
+    if(wire.handles!=null) {
+      records(wire.handles)
+      for(const pair of wire.handles) for(const k of ['in','out']) check(pair[k]==null || validPosition(pair[k]))
+    }
+    check(wire.width==null || (finite(wire.width) && wire.width>0 && wire.width<=32))
+    check(wire.color==null || wire.color==='transparent' || (typeof wire.color==='string' && /^#[0-9a-f]{6}$/i.test(wire.color)))
     check(wire.label == null || (typeof wire.label === 'string' && wire.label.length <= 40));
     register('wireIdCounter', wire.id);
   }

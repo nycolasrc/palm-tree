@@ -878,6 +878,18 @@ async function drawMiniature(canvas,state) {
     const b=strokeBBox(stroke);
     bounds(b.minX,b.minY,b.maxX,b.maxY);
   }
+  const paths=state.wires.filter(w=>w.free && visible.has(w.layer));
+  for(const w of paths){
+    const pts=anchors(w);
+    for(const [i,p] of pts.entries()){
+      bounds(p.x,p.y,p.x,p.y);
+      if(!w.route)for(const k of ['in','out']){
+        if(k==='in'?!i:i===pts.length-1)continue;
+        const c=tangent(w,pts,i,k);
+        bounds(c.x,c.y,c.x,c.y);
+      }
+    }
+  }
   if (!Number.isFinite(x)) return;
   const zoom=Math.min(2,432/(right-x),214/(bottom-y));
   ctx.translate(250-(right+x)*zoom/2,135-(bottom+y)*zoom/2);
@@ -885,6 +897,13 @@ async function drawMiniature(canvas,state) {
   const byId=new Map([...cards,...pictures].map(n=>[n.id,n]));
   ctx.strokeStyle='#8798b0';
   ctx.lineWidth=2/zoom;
+  for(const w of paths){
+    ctx.save();ctx.strokeStyle=w.color||'#c8c8d8';ctx.lineWidth=Math.max(w.width||1.5,1/zoom);
+    if(w.dashed)ctx.setLineDash([7,5]);
+    // The miniature must never consult obstacles from another open Tree.
+    ctx.stroke(new Path2D(vectorPath(w.route==='smart'?{...w,route:'orthogonal'}:w)));
+    ctx.restore();
+  }
   for(const w of state.wires) {
     const a=byId.get(w.from),b=byId.get(w.to);
     if(!a || !b) continue;

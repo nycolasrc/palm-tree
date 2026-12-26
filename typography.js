@@ -10,7 +10,7 @@ function rememberTool(kind,patch){
   typeStore[kind]={...toolPrefs(kind),...patch};
   try { localStorage.setItem('palm.styles.14',JSON.stringify(typeStore)); } catch {}
 }
-function wireStyle(w){return {direction:w.direction,route:w.route,dashed:w.dashed}}
+function wireStyle(w){return {direction:w.direction,route:w.route,dashed:w.dashed,width:w.width,color:w.color}}
 function fieldOf(el){return el?.closest?.('.node-text,.node-title')}
 function richSelection(caret=false){
   const sel=getSelection();
