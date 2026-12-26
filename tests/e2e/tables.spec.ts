@@ -148,13 +148,14 @@ test('barra flutuante e escrita coexistem sem sobreposição',async({page:p})=>{
   await p.click('#type-toggle')
   await expect(bar.locator('input')).toHaveValue('Planejamento')
   await p.click('#type-toggle')
-  for(const width of [1280,390]){
+  for(const width of [1280,960,768,390]){
     await p.setViewportSize({width,height:800})
-    const [gap,right]=await p.evaluate(()=>{
+    const [gap,right,offset]=await p.evaluate(()=>{
       const tools=document.querySelector('#context-bar')!.getBoundingClientRect()
       const bar=document.querySelector('#cell-bar')!.getBoundingClientRect()
-      return [bar.top-tools.bottom,bar.right]
+      return [bar.left-tools.right,bar.right,Math.abs(bar.top+bar.height/2-tools.top-tools.height/2)]
     })
+    expect(offset).toBeLessThan(1)
     expect(gap).toBeGreaterThanOrEqual(0)
     expect(right).toBeLessThanOrEqual(width)
   }

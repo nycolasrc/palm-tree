@@ -76,7 +76,7 @@ Correção 0.17.2 — filtro de modelos por Tree, objetos novos com estilo padr�
 
 Revisão da tabela em 0.17.2 — cabeçalho opcional, eixos fixos, arraste, cópia tabulada e navegação pelo teclado. Tabelas anteriores sem o campo header mantêm a primeira linha comum.
 
-Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, duplo clique para opções avançadas, colagem e histórico. As barras de seleção e escrita coexistem em duas linhas. A barra não avalia fórmulas.
+Edição direta em 0.17.2 — clique simples no quadro, barra superior sincronizada, duplo clique para opções avançadas, colagem e histórico. As barras de seleção e escrita ficam lado a lado, com rolagem horizontal dos controles em telas estreitas. A barra não avalia fórmulas.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 

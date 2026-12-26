@@ -35,10 +35,20 @@
 .node:has(.sheet-preview){border-radius:9px}
 @media(prefers-reduced-motion:no-preference){#sheet[open]{animation:parts-in .18s ease-out}#sheet button{transition:background .16s}}
 #context-row #cell-bar:not([hidden]){display:flex;align-items:center;gap:6px;padding:5px;width:min(680px,96vw);pointer-events:auto;color:#eee;font:12px Poppins,sans-serif}
-#context-row:has(> #cell-bar:not([hidden])){flex-direction:column;align-items:center;gap:6px}
-#context-row[data-align=left]:has(> #cell-bar:not([hidden])){align-items:flex-start}
-#context-row[data-align=right]:has(> #cell-bar:not([hidden])){align-items:flex-end}
-#context-row #cell-bar{order:1}
+#context-row:has(> #cell-bar:not([hidden])){flex-flow:row nowrap;align-items:center;gap:6px}
+#context-row #cell-bar{order:1;flex:0 1 520px}
+#context-row:has(> #cell-bar:not([hidden])) #context-bar{flex:none}
+@media(max-width:940px){
+  #context-row #cell-bar:not([hidden]){flex:0 0 clamp(212px,42vw,360px);gap:3px}
+  #context-row #cell-bar b{min-width:30px}
+  #context-row #cell-bar button{padding:7px}
+  #context-row #cell-bar [data-more]{font-size:0}
+  #cell-bar [data-more]::before{content:"•••";font-size:12px}
+  #context-row:has(> #cell-bar:not([hidden])) #context-bar{
+    flex:0 1 auto;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin
+  }
+  #context-row:has(> #cell-bar:not([hidden])) #context-bar>.tb-group{flex-wrap:nowrap;max-width:none}
+}
 #context-row #cell-bar[hidden]{display:none}
 #cell-bar b,#sheet-entry b{color:#79ddb6;min-width:42px;text-align:center;font-weight:500}
 #cell-bar input,#sheet #sheet-entry input{flex:1;min-width:0;background:#181a21;border:1px solid #41454e;color:#f3f5fa;border-radius:6px;font:13px Poppins,sans-serif;padding:6px 10px}
