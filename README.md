@@ -16,6 +16,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 - **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira é vermelha e os pontos da grade ganharam contraste.
 
 ### Controles do quadro
+**Itálico** — Use o botão *I* ao lado de **B** ou Ctrl+I (Cmd+I no Mac) para alternar o itálico no texto inteiro de cada elemento selecionado. Funciona em nós, formas e textos livres e pode ser combinado com negrito.
 
 **Conexões de imagens** — Passe o mouse sobre uma imagem desbloqueada ou selecione-a para ver os quatro pontos de conexão. Arraste de um ponto até o de outra imagem, nó ou forma. O fio acompanha a imagem ao mover, redimensionar ou recortar.
 

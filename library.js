@@ -828,7 +828,7 @@ async function drawMiniature(canvas,state) {
         if (!n.figure) {ctx.fillStyle=n.bar || '#66c798';ctx.fillRect(n.x,n.y,n.w,3);}
       }
       ctx.fillStyle=n.fontColor || '#dee5ec';
-      ctx.font='bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
+      ctx.font=(n.italic?'italic ':'')+'bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
       ctx.textAlign='center';
       ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h/2+4,n.w*.9);
     }

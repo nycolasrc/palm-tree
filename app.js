@@ -260,7 +260,7 @@ const measureTextContext = document.createElement('canvas').getContext('2d');
 function fitFreeText(el,n) {
   const field = el.querySelector('.node-text');
   const style = getComputedStyle(field);
-  measureTextContext.font = style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+  measureTextContext.font = style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
   const lines = (n.text || '').split('\n');
   const width = lines.reduce((w,line)=>Math.max(w,measureTextContext.measureText(line).width), 0);
   n.w = Math.ceil(width)+15;
@@ -399,7 +399,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale) {
   const style = getComputedStyle(field);
   const size = parseFloat(style.fontSize);
   ctx.scale(scale, scale);
-  ctx.font = style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
+  ctx.font = style.fontStyle+' '+style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;
   ctx.textBaseline = 'middle';
   ctx.textAlign = n.figure === 'text' ? horizontalAlignment(n) : 'center';
@@ -453,12 +453,12 @@ function renderNode(id) {
     <div class="node-header" style="background:${n.headerColor || 'var(--node-header)'}">
       <div class="node-green-bar" style="background:${n.bar}"></div>
       <div class="node-title" contenteditable="true" spellcheck="false"
-        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
+        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-style:${n.italic ? 'italic' : 'normal'};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px;border-radius:4px 4px 0 0"></div>`}
     <div class="node-body">
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
-        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-weight:${nodes[id].bold ? '700' : '400'}"
+        style="font-family:${n.fontFamily || defaultText.fontFamily};font-size:${n.fontSize || defaultText.fontSize}px;color:${n.fontColor || defaultText.fontColor};font-style:${n.italic ? 'italic' : 'normal'};font-weight:${nodes[id].bold ? '700' : '400'}"
       ></div>
     </div>
     ${portsHTML(id)}
@@ -1598,6 +1598,7 @@ document.addEventListener('mousedown', e => {
     return;
   }
   const field = document.activeElement;
+  if (field.matches('.node .node-text,.node .node-title') && e.target.closest('#btn-italic')) e.preventDefault();
   if (!field.matches('.node[data-figure="text"] .node-text')) return;
   if (e.target.closest('#font-size,#cp-hex-input')) rememberTextRange(field);
   else if (e.target.closest('#font-color,#cp-popup')) e.preventDefault();
@@ -1621,6 +1622,19 @@ document.getElementById('btn-bold').addEventListener('click', () => {
   applyTextProperty('bold',fontBold);
   resumeText();
 });
+
+const italicButton=document.getElementById('btn-italic');
+function syncItalic() {
+  const targets=[...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type!=='junction');
+  const active=targets.length>0 && targets.every(n=>n.italic);
+  italicButton.classList.toggle('active',active);
+  italicButton.setAttribute('aria-pressed',String(active));
+}
+italicButton.onclick=()=>{
+  applyTextProperty('italic',!italicButton.classList.contains('active'));
+  syncItalic();
+  resumeText();
+};
 
 // Toolbar values describe the current selection, never the fallback for other nodes.
 function syncTextControls(n = defaultText) {
@@ -1733,6 +1747,11 @@ function applyTextProperty(key, value) {
     const n=nodes[id];
     n[key] = value;
     const el=document.getElementById(id);
+    if (key==='italic' && el) {
+      el.querySelectorAll('.node-title,.node-text').forEach(field=>field.style.fontStyle=value?'italic':'normal');
+      if (n.autoWidth) fitFreeText(el,n);
+      continue;
+    }
     if (n.figure!=='text' || !el) {
       renderNode(id);
       continue;
@@ -2215,7 +2234,7 @@ function renderExportTile(canvas,minX,minY,scale) {
       const fs = (n.fontSize || defaultText.fontSize) * scale;
       if (n.showTitle !== false && n.title) {
         ctx.fillStyle = fc;
-        ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
+        ctx.font = `${n.italic ? 'italic ' : ''}${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(n.title, nx + nw/2, ny + headerH/2);
@@ -2226,7 +2245,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         const bodyTextEl = el.querySelector('.node-text');
         const computedColor = bodyTextEl ? getComputedStyle(bodyTextEl).color : fc;
         ctx.fillStyle = computedColor;
-        ctx.font = `${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
+        ctx.font = `${n.italic ? 'italic ' : ''}${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
         ctx.textAlign = n.textAlign || 'center';
         ctx.textBaseline = 'middle';
         const maxW = bodyTextEl.offsetWidth * scale;
@@ -3561,6 +3580,7 @@ function updateStatus() {
     }
   }
   if (alignable) syncAlignment();
+  syncItalic();
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;

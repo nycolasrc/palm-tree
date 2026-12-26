@@ -162,6 +162,7 @@ const commands = {
   copy:['Copiar',['Ctrl+C'],copySelected],
   paste:['Colar',['Ctrl+V'],()=>pasteClipboard()],
   duplicate:['Duplicar',['Ctrl+D'],duplicateSelected,'btn-duplicate'],
+  italic:['Itálico',['Ctrl+I'],()=>libEl('btn-italic').click(),'btn-italic'],
   bold:['Negrito',['Ctrl+B'],()=>libEl('btn-bold').click(),'btn-bold'],
   group:['Agrupar',['Ctrl+G'],()=>membership('group',false),'make-group'],
   ungroup:['Desagrupar',['Ctrl+Shift+G'],()=>membership('group',true),'split-group'],
@@ -264,7 +265,7 @@ document.addEventListener('keydown',e=>{
   if (gesture || cropImageId || pencilIsDrawing || isDragging || isResizing) return;
   const key=combo(e);
   let id=keyAction(key);
-  if(e.target.isContentEditable && !(id==='search' && (e.ctrlKey||e.metaKey)))return;
+  if(e.target.isContentEditable && !(id==='italic' && (e.ctrlKey||e.metaKey||e.altKey) && e.target.closest('.node')) && !(id==='search' && (e.ctrlKey||e.metaKey)))return;
   if(!id && e.shiftKey && panDirections.has(keyAction(combo(e,true)))) id=keyAction(combo(e,true));
   fastPan=e.shiftKey;
   if ((id==='copy' && key==='Ctrl+C') || (id==='paste' && key==='Ctrl+V'))return;
