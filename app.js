@@ -295,7 +295,7 @@ function decorateFigure(el, n, field) {
     if (e.key === 'Escape') field.blur();
   };
   field.onblur = e => {
-    if (n.figure==='text' && e.relatedTarget?.id==='font-size') rememberTextRange(field);
+    if (n.figure==='text' && e.relatedTarget?.matches('#font-size,#cp-hex-input')) rememberTextRange(field);
     field.contentEditable = 'false';
     el.classList.remove('typing');
     if (n.autoWidth) fitFreeText(el,n);
@@ -1591,7 +1591,8 @@ document.addEventListener('mousedown', e => {
   }
   const field = document.activeElement;
   if (!field.matches('.node[data-figure="text"] .node-text')) return;
-  if (e.target.closest('#font-size,#font-color')) rememberTextRange(field);
+  if (e.target.closest('#font-size,#cp-hex-input')) rememberTextRange(field);
+  else if (e.target.closest('#font-color,#cp-popup')) e.preventDefault();
   else if (e.target.closest('#font-picker,#btn-bold,#size-toggle,#size-options')) e.preventDefault();
 },true);
 const sizeInput = document.getElementById('font-size');
@@ -4033,6 +4034,18 @@ savedState = _snapshotNow();
     if (e.target.classList.contains('cp-swatch')) return;
     closePicker();
   }, true);
+
+  // Keep typing in the same field, committing a custom color first.
+  document.addEventListener('beforeinput', e=>{
+    if (editingFreeText() && e.target.matches('.node-text')) closePicker();
+  },true);
+  document.addEventListener('keydown', e=>{
+    if (!editingFreeText() || !e.target.matches('.node-text')) return;
+    if (e.key!=='Escape' && e.key!=='Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    closePicker(e.key==='Escape');
+  },true);
 
   // Also close on Escape globally
   document.addEventListener('keydown', e => {
