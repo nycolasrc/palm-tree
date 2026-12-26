@@ -14,12 +14,14 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 
 ## O que funciona hoje
 
-O editor roda no navegador. Você pode conectar ideias, desenhar à mão livre, adicionar imagens e exportar em PNG. Para continuar editando depois, **salve a Tree em JSON antes de fechar a aba**. A versão atual usa o Google Fonts para carregar as fontes quando há conexão.
+O editor roda no navegador. Você pode conectar ideias, desenhar à mão livre, adicionar imagens e exportar em PNG. O Palm Tree salva a última Tree automaticamente no IndexedDB do navegador, incluindo posição e zoom. Aguarde **Salvo neste navegador** antes de sair. Ao voltar ao mesmo endereço no mesmo perfil, o editor recupera a sessão. A versão atual usa o Google Fonts para carregar as fontes quando há conexão.
+
+**Guarde uma cópia em JSON** antes de abrir outra Tree, limpar os dados do site ou trocar de navegador. Há apenas uma sessão por endereço e perfil. A cópia local pode desaparecer ao encerrar a navegação privada. Se outra aba salvar primeiro ou o armazenamento falhar, baixe o JSON da aba atual para preservar suas edições.
 
 ## Prioridades de desenvolvimento
 
 1. **Agora** — melhorar as ferramentas e a experiência de criação no editor web.
-2. **Armazenamento local** — desenvolver uma biblioteca de Trees com busca e miniaturas, salvamento automático e recuperação de trabalhos.
+2. **Armazenamento local** — desenvolver uma biblioteca de Trees com busca, miniaturas e histórico de versões.
 3. **Aplicativo instalável** — em uma etapa posterior, incluir um launcher e os recursos necessários para trabalhar totalmente offline.
 
 ## Executar

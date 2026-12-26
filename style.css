@@ -937,3 +937,29 @@
   #cp-eyedropper:hover { background: var(--panel2) !important; color: var(--text) !important; }
   #cp-eyedropper.cp-eyedropper-active { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
 
+
+#draft-status {
+  position: fixed;
+  bottom: 14px;
+  right: 16px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: #22252cf2;
+  color: #d4d9e1;
+  font: 500 11px 'Poppins', sans-serif;
+  pointer-events: none;
+}
+#draft-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e5ba65;
+}
+#draft-status[data-state="ok"]::before { background: #62d39d; }
+#draft-status[data-state="error"]::before { background: #ff7979; }

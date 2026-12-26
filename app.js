@@ -1653,7 +1653,7 @@ function hasChanges() {
   return _snapshotNow() !== savedState;
 }
 window.addEventListener('beforeunload', event => {
-  if (!hasChanges()) return;
+  if (!hasChanges() || (draftDB && !writing && _snapshotNow() === draftState)) return;
   event.preventDefault();
   event.returnValue = true;
 });
@@ -1744,6 +1744,7 @@ document.getElementById('file-input').addEventListener('change', async function(
     updatePencilHistoryBtns();
     treeName = file.name.replace(/\.json$/i, '') || 'Palm Tree';
     savedState = _snapshotNow();
+    writeDraft();
   } catch {
     alert('Não foi possível abrir a Tree. Verifique o arquivo JSON e as imagens.');
   }
@@ -2482,6 +2483,7 @@ function addBgImage(src, x, y, w, h) {
       bgImages.push({ id, src, x: x || 0, y: y || 0, w: iw, h: ih, borderRadius: 0, opacity: 100, zIndex: maxZ + 1, locked: false });
       renderBgImage(id);
       selectBgImage(id);
+      scheduleDraft();
     };
     tmpImg.src = src;
   } else {
@@ -2596,6 +2598,7 @@ function bindBgImageEvents(el, id) {
       bgImgAspectRatio = img.w / img.h;
       bgImgShiftResize = e.shiftKey;
       selectBgImage(id);
+      scheduleDraft();
       return;
     }
     if (e.target.tagName === 'IMG' || e.target === el) {
@@ -3192,6 +3195,7 @@ function _applyCrop() {
       obj.y   = elPos.y + savedR.y;
     }
     renderBgImage(savedId);
+    scheduleDraft();
   };
   tmp.src = imgObj.originalSrc;
 }
@@ -3579,3 +3583,130 @@ savedState = _snapshotNow();
   drawHueThumb();
 })();
 
+
+// One recovery slot per browser origin. Keep the JSON export baseline separate.
+const draftIndicator = document.getElementById('draft-status');
+let draftDB, draftState, draftView, draftName, draftTimer, draftDeadline;
+let revision = 0, writing = false, queued = false;
+function draftStatus(message, state = 'pending') {
+  draftIndicator.textContent = message;
+  draftIndicator.dataset.state = state;
+}
+function currentView() {
+  return [viewX, viewY, viewScale];
+}
+function scheduleDraft() {
+  if (!draftDB) return;
+  if (draftIndicator.dataset.state !== "error") draftStatus("Verificando alterações…");
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(writeDraft, 450);
+  draftDeadline ??= setTimeout(writeDraft, 3000);
+}
+
+function writeDraft() {
+  clearTimeout(draftTimer);
+  clearTimeout(draftDeadline);
+  draftDeadline = null;
+  if (!draftDB) return;
+  if (writing) { queued = true; return; }
+  const data = _snapshotNow();
+  const view = currentView();
+  if (draftState === data && treeName === draftName &&
+      view.every((v, i) => v === draftView[i])) {
+    draftStatus(revision ? "Salvo neste navegador" : "Salvamento automático ativo", "ok");
+    return;
+  }
+  const entry = { data, view, name: treeName, revision: revision + 1 };
+  writing = true;
+  draftStatus('Salvando…');
+  function failed() {
+    writing = false;
+    draftStatus('Falha ao salvar · Baixe o JSON', 'error');
+  }
+  try {
+    // Compare and write in one transaction so stale tabs cannot overwrite edits.
+    const tx = draftDB.transaction('session', 'readwrite');
+    const store = tx.objectStore('session');
+    const read = store.get('revision');
+    tx.onabort = failed;
+    read.onsuccess = () => {
+      if ((read.result ?? 0) !== revision) {
+        tx.onabort = null;
+        tx.abort();
+        draftDB.close();
+        draftDB = null;
+        writing = false;
+        draftStatus('Outra aba salvou · Baixe o JSON', 'error');
+        return;
+      }
+      store.put(entry, 'latest');
+      store.put(entry.revision, 'revision');
+    };
+    tx.oncomplete = () => {
+      revision = entry.revision;
+      draftState = data;
+      draftView = view;
+      draftName = entry.name;
+      writing = false;
+      if (draftDeadline == null) draftStatus("Salvo neste navegador", "ok");
+      if (queued) { queued = false; writeDraft(); }
+    };
+  } catch { failed(); }
+}
+
+async function restoreDraft() {
+  const initial = savedState;
+  let db;
+  try {
+    const entry = await new Promise((resolve, reject) => {
+      const open = indexedDB.open('palm-tree', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('session');
+      open.onerror = open.onblocked = reject;
+      open.onsuccess = () => {
+        db = open.result;
+        const read = db.transaction('session').objectStore('session').get('latest');
+        read.onerror = reject;
+        read.onsuccess = () => resolve(read.result);
+      };
+    });
+    if (entry) {
+      const tree = validateTree(JSON.parse(entry.data));
+      if (_snapshotNow() !== initial || savedState !== initial) {
+        throw new Error('Editor já alterado');
+      }
+      try {
+        clearSelection();
+        loadState(tree);
+        [viewX, viewY, viewScale] = entry.view;
+        applyTransform();
+      } catch (error) {
+        loadState(JSON.parse(initial));
+        fitView();
+        throw error;
+      }
+      revision = entry.revision;
+      treeName = entry.name;
+      draftState = _snapshotNow();
+      draftStatus('Tree recuperada', 'ok');
+    } else {
+      draftState = initial;
+      draftStatus('Salvamento automático ativo', 'ok');
+    }
+    draftName = treeName;
+    draftView = currentView();
+    draftDB = db;
+    if (!entry && _snapshotNow() !== initial) writeDraft();
+  } catch {
+    db?.close();
+    draftStatus('Recuperação indisponível · Baixe o JSON', 'error');
+  }
+}
+
+for (const event of ['input', 'change', 'click', 'pointerup', 'keyup', 'wheel', 'paste', 'drop']) {
+  document.addEventListener(event, scheduleDraft, {capture: true, passive: true});
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) writeDraft();
+});
+window.addEventListener('pagehide', writeDraft);
+restoreDraft();
