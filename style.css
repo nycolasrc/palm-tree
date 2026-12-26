@@ -1570,3 +1570,17 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #canvas-wrap.eraser-mode:not(.panning) * {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='18' fill='none' stroke='white' stroke-opacity='.7' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3C/svg%3E") 20 20, default !important;
 }
+
+#toolbar #size-toggle { width:18px; height:26px; margin-left:-4px; padding:0; }
+#size-options {
+  position:fixed; inset:auto; margin:0; padding:6px; width:150px;
+  max-height:65vh; border:1px solid var(--border); border-radius:8px;
+  background:var(--panel); box-shadow:0 5px 16px #0005;
+}
+#size-options:popover-open { display:grid; grid-template-columns:repeat(3,1fr); gap:2px; }
+#size-options button {
+  cursor:pointer; background:transparent; color:var(--text); border:0;
+  font:500 12px Poppins,sans-serif; border-radius:4px; padding:5px 0;
+}
+#size-options button:hover { background:var(--bg3); }
+#size-options button[aria-pressed=true] { color:var(--accent2); background:var(--bg3); }

@@ -1592,13 +1592,13 @@ document.addEventListener('mousedown', e => {
   const field = document.activeElement;
   if (!field.matches('.node[data-figure="text"] .node-text')) return;
   if (e.target.closest('#font-size,#font-color')) rememberTextRange(field);
-  else if (e.target.closest('#font-picker,#btn-bold')) e.preventDefault();
+  else if (e.target.closest('#font-picker,#btn-bold,#size-toggle,#size-options')) e.preventDefault();
 },true);
 const sizeInput = document.getElementById('font-size');
 sizeInput.addEventListener('keydown', e=>{
   if (e.key!=='Enter' && e.key!=='Escape') return;
   e.preventDefault();
-  if (e.key==='Escape') sizeInput.value=fontSize;
+  if (e.key==='Escape') { sizeInput.value=fontSize; previewSize(null); }
   sizeInput.blur();
   resumeText();
 });
@@ -1728,10 +1728,52 @@ function applyTextProperty(key, value) {
   renderWires();
   scheduleDraft();
 }
-document.getElementById('font-size').onchange = function() {
-  if (!this.value || !this.validity.valid) { this.value = fontSize; return; }
-  fontSize = Number(this.value);
-  applyTextProperty('fontSize', fontSize);
+// Preview without changing the saved dimensions or adding undo entries.
+function previewSize(size) {
+  for (const id of selectedNodeIds) {
+    const n=nodes[id], el=document.getElementById(id);
+    if (!el || !n || n.type==='junction') continue;
+    const px=size || n.fontSize || defaultText.fontSize;
+    el.querySelectorAll('.node-title,.node-text').forEach(t=>t.style.fontSize=px+'px');
+    if (n.autoWidth) fitFreeText(el,{...n});
+  }
+}
+function commitSize(size) {
+  previewSize(null);
+  sizeInput.value=fontSize=size;
+  if ([...selectedNodeIds].some(id=>nodes[id]?.fontSize!==size))
+    applyTextProperty('fontSize',size);
+}
+sizeInput.oninput=()=>previewSize(sizeInput.validity.valid ? sizeInput.valueAsNumber : null);
+sizeInput.onchange=()=>{
+  if (!sizeInput.value || !sizeInput.validity.valid) {
+    sizeInput.value=fontSize;
+    previewSize(null);
+    return;
+  }
+  commitSize(sizeInput.valueAsNumber);
+};
+const sizeOptions=document.getElementById('size-options');
+const sizeToggle=document.getElementById('size-toggle');
+for (const size of [8,10,12,14,16,18,20,24,28,32,36,40,48,56,64,72,96,128]) {
+  const option=document.createElement('button');
+  option.textContent=size;
+  option.onmouseenter=()=>previewSize(size);
+  option.onmouseleave=()=>previewSize(null);
+  option.onclick=()=>{
+    commitSize(size);
+    sizeOptions.hidePopover();
+    resumeText();
+  };
+  sizeOptions.append(option);
+}
+sizeOptions.onbeforetoggle=e=>{
+  if (e.newState==='closed') { previewSize(null); return; }
+  const rect=sizeToggle.getBoundingClientRect();
+  sizeOptions.style.left=Math.max(4,Math.min(innerWidth-154,rect.right-150))+'px';
+  sizeOptions.style.top=rect.bottom+5+'px';
+  for (const button of sizeOptions.children)
+    button.setAttribute('aria-pressed',Number(button.textContent)===fontSize);
 };
 document.getElementById('font-select').onchange = function() {
   fontFamily = this.value;
