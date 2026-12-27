@@ -92,6 +92,8 @@ Entregue em 0.17.2.2 B — referências coloridas na barra e alças na grade dur
 
 Entregue em 0.17.2.2 C — botão fx e sugestões nas células e barras de ambos os editores. A busca local por prefixo ignora acentos e cobre as 12 funções existentes. A lista mostra a assinatura e a descrição. Não há consulta externa nem avaliação de novas funções. Testes em tests/e2e/formulas.spec.ts.
 
+Revisão 0.17.2.2 C.1 — os eixos da tabela no quadro permitem inserir antes ou depois de cada linha ou coluna. Mantêm o limite de 50 por eixo e bloqueiam inserções que dividiriam células mescladas. As alças de referências têm prioridade sobre os cantos e portas da tabela. Testes de arraste, inserção, referências e histórico em tests/e2e/tables.spec.ts.
+
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.

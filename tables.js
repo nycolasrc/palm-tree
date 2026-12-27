@@ -151,6 +151,7 @@ const Sheets=(()=>{
     closeFx();
     live.el.querySelectorAll('.ref-box').forEach(el=>el.remove());
     colorFormula([]);
+    live.el.querySelectorAll('.sheet-axis .current').forEach(label=>label.classList.remove('current'));
     live.overlay?.remove();
     live.field.remove();
     live=null;
@@ -428,6 +429,8 @@ const Sheets=(()=>{
     const address=ref(a,b);
     live={field,n,el,canvas,a,b,v,original:v.text,wasFormula:v.calc,changed:false};
     bar.hidden=false;
+    el.querySelector('.sheet-cols').children[b].classList.add('current');
+    el.querySelector('.sheet-rows').children[a].classList.add('current');
     bar.querySelector('b').textContent=address;
     formula.value=v.text;
     field.value=v.calc?GridMath.calculate(t.rows)[a][b]:v.text;
@@ -561,6 +564,44 @@ const Sheets=(()=>{
   bar.querySelector('[data-more]').onclick=advanced;
   bar.querySelector('[data-done]').onclick=finish;
 
+  function mountAxes(el,n){
+    const t=n.sheet;
+    for(const row of [false,true]){
+      const axis=row?t.h:t.w;
+      const strip=document.createElement('div');
+      strip.className='sheet-axis '+(row?'sheet-rows':'sheet-cols');
+      strip.onmousedown=e=>{e.stopPropagation();e.preventDefault()};
+      strip.ondblclick=e=>e.stopPropagation();
+      axis.forEach((size,index)=>{
+        const name=row?String(index+1):letter(index);
+        const label=document.createElement('span');
+        label.textContent=name;
+        label.style.flex=size+' 1 0';
+        const add=document.createElement('button');
+        add.type='button';add.textContent='+';
+        const title=row?'Adicionar linha abaixo de '+name:'Adicionar coluna à direita de '+name;
+        add.setAttribute('aria-label',title);
+        add.title=axis.length>=limit?'Limite de 50':title+(row?' · Shift para inserir acima':' · Shift para inserir à esquerda');
+        add.disabled=axis.length>=limit;
+        add.onclick=e=>{
+          e.stopPropagation();
+          if(currentTool!=='select'||nodes[n.id]!==n)return;
+          const at=index+(e.shiftKey?0:1);
+          const next=structuredClone(t);
+          const error=changeAxis(next,row,at,false);
+          if(error){alert(error);return}
+          finish();saveUndo();
+          if(row)n.h*=sum(next.h)/sum(t.h);
+          else n.w*=sum(next.w)/sum(t.w);
+          n.sheet=next;
+          clearSelection();renderNode(n.id);selectNode(n.id);
+          renderWires();syncFrames();scheduleDraft();
+        };
+        label.append(add);strip.append(label);
+      });
+      el.append(strip);
+    }
+  }
   function mount(el,n){
     for(const item of el.querySelectorAll('.node-body,.node-header,.node-green-bar'))item.style.display='none';
     const canvas=document.createElement('canvas');
@@ -578,7 +619,7 @@ const Sheets=(()=>{
     grip.className='sheet-grip';
     grip.title='Arraste para mover a tabela';
     grip.setAttribute('aria-label',grip.title);
-    el.append(grip);
+    el.append(grip);mountAxes(el,n);
     canvas.onclick=e=>{
       if(!down||currentTool!=='select'||e.shiftKey||e.altKey||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
       const t=n.sheet;
@@ -855,17 +896,20 @@ const Sheets=(()=>{
   align.onchange=()=>style('align',align.value);
   width.onchange=()=>{if(width.value&&width.checkValidity())s.w[c]=+width.value;draw()};
   height.onchange=()=>{if(height.value&&height.checkValidity())s.h[r]=+height.value;draw()};
-  function resize(row,remove){
-    const axis=row?s.h:s.w, pos=row?r:c, index=row?0:1;
-    if(remove?axis.length===1:axis.length===limit)return msg.textContent='Limite de 1 a 50 por dimensão.';
-    const at=remove?pos:pos+1;
+  function changeAxis(s,row,at,remove){
+    const axis=row?s.h:s.w,index=row?0:1;
+    if(remove?axis.length===1:axis.length>=limit)return 'Limite de 1 a 50 por dimensão.';
     if(s.spans.some(a=>a[index]<=at&&a[index+2]>=at&&(remove||a[index]<at)))
-      return msg.textContent='Separe as células afetadas primeiro.';
+      return 'Separe as células afetadas primeiro.';
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
     GridMath.shift(s.rows,row,at,remove);
     axis.splice(at,+remove,...remove?[]:[row?36:120]);
     if(row)s.rows.splice(at,+remove,...remove?[]:[s.w.map(cell)]);
     else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[cell()]);
+  }
+  function resize(row,remove){
+    const error=changeAxis(s,row,(row?r:c)+(remove?0:1),remove);
+    if(error){msg.textContent=error;return}
     r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
     draw();
   }
