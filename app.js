@@ -2288,6 +2288,7 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
       const iy = (img.y - minY + pad) * scale;
       const iw = img.w * scale;
       const ih = img.h * scale;
+      window.pageEditor?.clipCanvas(ctx,img,ox,oy,scale);
       poseCanvas(ctx,img,ix+iw/2,iy+ih/2);
       ctx.globalAlpha = img.opacity / 100;
       clipCreativeImage(ctx,img,ix,iy,iw,ih);
@@ -2333,7 +2334,8 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
       ctx.strokeStyle = w.color || '#c8c8d8';
       ctx.lineWidth = w.width || 1.5;
       ctx.setLineDash(path.shaftPattern || (w.dashed?[7,5]:[]));
-      ctx.stroke(new Path2D(path.getAttribute('d')));
+      if(options.vector) options.vector.path(ctx,path.getAttribute('d'));
+      else ctx.stroke(new Path2D(path.getAttribute('d')));
       ctx.setLineDash([]);
       decorateLink(w, path, ctx);
       ctx.restore();
@@ -2354,6 +2356,7 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
       const ny = (n.y - minY + pad) * exportScale;
       const r = (parseFloat(getComputedStyle(el).borderTopLeftRadius)||5)*scale;
       ctx.save();
+      window.pageEditor?.clipCanvas(ctx,n,ox,oy,exportScale);
       poseCanvas(ctx,n,nx+nw/2,ny+nh/2);
       try {
       if (n.type === 'junction') {
@@ -2446,7 +2449,12 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
     }
 
     const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
-    for (const stroke of pencilDrawings) if ((!options.only || options.only.has(stroke)) && stroke.layer === layer.id) renderStroke(ctx, stroke, project, scale);
+    for (const stroke of pencilDrawings) if ((!options.only || options.only.has(stroke)) && stroke.layer === layer.id) {
+      ctx.save();
+      window.pageEditor?.clipCanvas(ctx,stroke,ox,oy,scale);
+      renderStroke(ctx, stroke, project, scale);
+      ctx.restore();
+    }
   }
 
 }
