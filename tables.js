@@ -46,7 +46,8 @@ const Sheets=(()=>{
   function paint(ctx,t,x,y,w,h,scale=1){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
-    const results=GridMath.calculate(t.rows);
+    const errors=new Map(),results=GridMath.calculate(t.rows,errors);
+    if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
     each(t,(v,i,j,k,l)=>{
       const x=sum(t.w.slice(0,j))*sx,y=sum(t.h.slice(0,i))*sy;
@@ -59,6 +60,10 @@ const Sheets=(()=>{
       ctx.lineWidth=thickness;
       ctx.strokeStyle=custom?v.border:'#777e923e';
       ctx.strokeRect(x+thickness/2,y+thickness/2,w-thickness,h-thickness);
+      if(errors.has(v)){
+        ctx.fillStyle='#ff706e';ctx.beginPath();
+        ctx.moveTo(x+w-2,y+2);ctx.lineTo(x+w-11,y+2);ctx.lineTo(x+w-2,y+11);ctx.fill();
+      }
       const result=results[i][j];
       if(!result)return;
       ctx.save();ctx.beginPath();ctx.rect(x+2,y+1,Math.max(0,w-4),Math.max(0,h-2));ctx.clip();
@@ -88,6 +93,7 @@ const Sheets=(()=>{
     const ratio=Math.min(2,4096/w,4096/h);
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio);
+    if(live?.canvas===canvas)markError(live.field,canvas.sheetErrors.get(n.sheet.rows[live.a][live.b]));
   }
   function current(){
     if(live)return appearance(live.n.sheet,live.v,live.a);
@@ -160,6 +166,7 @@ const Sheets=(()=>{
     live.el.querySelectorAll('.ref-box').forEach(el=>el.remove());
     colorFormula([]);
     live.el.querySelectorAll('.sheet-axis .current').forEach(label=>label.classList.remove('current'));
+    live.el.querySelector('.fill-grip')?.remove();
     live.overlay?.remove();
     live.field.remove();
     live=null;
@@ -210,6 +217,7 @@ const Sheets=(()=>{
       left:100*sum(t.w.slice(0,x))/sum(t.w)+'%',top:100*sum(t.h.slice(0,y))/sum(t.h)+'%',
       width:100*sum(t.w.slice(x,endX+1))/sum(t.w)+'%',height:100*sum(t.h.slice(y,endY+1))/sum(t.h)+'%'
     });
+    fillHandle(false);
     bar.querySelector('b').textContent=ref(y,x)+':'+ref(endY,endX);
   }
   // Keep quoted text out of both highlighting and F4, including unfinished strings.
@@ -277,18 +285,8 @@ const Sheets=(()=>{
   function dragReference(e,input,token,t,surface,resize){
     if(e.button!==0)return;
     e.preventDefault();e.stopPropagation();
-    const source=input.value,rect=surface.getBoundingClientRect();
+    const source=input.value,position=gridPoint(surface,t,live?.n);
     const [a,b=a]=token.points;
-    const angle=surface===area?0:(live.n.angle||0)*Math.PI/180;
-    const cos=Math.cos(angle),sin=Math.sin(angle);
-    const scale=rect.width/(Math.abs(cos)*surface.clientWidth+Math.abs(sin)*surface.clientHeight);
-    function position(ev){
-      const x=ev.clientX-rect.left,y=ev.clientY-rect.top;
-      if(surface===area)return [y+area.scrollTop-29,x+area.scrollLeft-35];
-      const dx=x-rect.width/2,dy=y-rect.height/2;
-      return [(.5+(dy*cos-dx*sin)/(scale*surface.clientHeight)*(live.n.flipY?-1:1))*sum(t.h),
-        (.5+(dx*cos+dy*sin)/(scale*surface.clientWidth)*(live.n.flipX?-1:1))*sum(t.w)];
-    }
     const [startY,startX]=position(e);
     const ri=Math.min(a.i,b.i),cj=Math.min(a.j,b.j);
     const originY=sum(t.h.slice(0,ri))+t.h[ri]/2,originX=sum(t.w.slice(0,cj))+t.w[cj]/2;
@@ -459,7 +457,8 @@ const Sheets=(()=>{
       background:background(t,v,a),color:ink(background(t,v,a)),textAlign:v.align,
       fontWeight:t.header&&a===0?'600':'400'
     });
-    el.append(field);sync();
+    el.append(field);sync();fillHandle(false);
+    markError(field,canvas.sheetErrors?.get(v));
     bindRange(field,canvas,el,n);
     field.oncopy=e=>{
       if(!live||live.editing&&!live.box)return;
@@ -581,6 +580,203 @@ const Sheets=(()=>{
   bar.querySelector('[data-more]').onclick=advanced;
   bar.querySelector('[data-done]').onclick=finish;
 
+  // Map pointer positions into sheet units, including rotated or mirrored tables.
+  function gridPoint(surface,t,n){
+    if(surface===area)return ev=>{
+      const rect=area.getBoundingClientRect();
+      return [ev.clientY-rect.top+area.scrollTop-29,ev.clientX-rect.left+area.scrollLeft-35];
+    };
+    const rect=surface.getBoundingClientRect(),angle=(n.angle||0)*Math.PI/180;
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    const scale=rect.width/(Math.abs(cos)*surface.clientWidth+Math.abs(sin)*surface.clientHeight);
+    return ev=>{
+      const dx=ev.clientX-rect.left-rect.width/2,dy=ev.clientY-rect.top-rect.height/2;
+      return [(.5+(dy*cos-dx*sin)/(scale*surface.clientHeight)*(n.flipY?-1:1))*sum(t.h),
+        (.5+(dx*cos+dy*sin)/(scale*surface.clientWidth)*(n.flipX?-1:1))*sum(t.w)];
+    };
+  }
+  function dragSheet(e,move,done){
+    e.preventDefault();e.stopPropagation();
+    const handle=e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    function end(ev){
+      if(ev.type==='keydown'&&ev.key!=='Escape')return;
+      if(ev.type==='keydown'){ev.preventDefault();ev.stopPropagation()}
+      handle.removeEventListener('pointermove',move);
+      for(const name of ['pointerup','lostpointercapture','pointercancel'])handle.removeEventListener(name,end);
+      window.removeEventListener('keydown',end,true);
+      window.removeEventListener('blur',end);
+      if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);
+      done(ev.type==='pointerup'&&handle.isConnected);
+    }
+    handle.addEventListener('pointermove',move);
+    for(const name of ['pointerup','lostpointercapture','pointercancel'])handle.addEventListener(name,end);
+    window.addEventListener('keydown',end,true);
+    window.addEventListener('blur',end);
+  }
+  function applyGrid(n,t){
+    if(!n){s=t;draw();showSample();return}
+    finish();saveUndo();
+    n.w*=sum(t.w)/sum(n.sheet.w);
+    n.h*=sum(t.h)/sum(n.sheet.h);
+    n.sheet=t;
+    renderNode(n.id);renderWires();syncFrames();scheduleDraft();
+  }
+  function fitAxis(t,row,index,n){
+    const ctx=document.createElement('canvas').getContext('2d');
+    const values=GridMath.calculate(t.rows);
+    const ratio=n?(row?sum(t.h)/(n.h-2):sum(t.w)/(n.w-2)):1;
+    let required=0;
+    each(t,(v,i,j,k,l)=>{
+      if(row?i!==index||k!==i+1:j!==index||l!==j+1)return;
+      const p=appearance(t,v,i),lines=values[i][j].split('\n');
+      ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+p.fontSize+'px '+p.fontFamily;
+      ctx.letterSpacing=p.letterSpacing+'px';
+      if(row)required=Math.max(required,lines.length*p.fontSize*p.lineHeight+12);
+      else for(const line of lines)required=Math.max(required,ctx.measureText(line).width+22);
+    });
+    return Math.ceil(required*ratio);
+  }
+  function axisSizer(label,row,index,n){
+    const grip=document.createElement('i');
+    grip.className='axis-sizer '+(row?'size-row':'size-col');
+    grip.title='Arraste para redimensionar · Duplo clique para ajustar ao conteúdo';
+    label.append(grip);
+    const canUse=()=>!n||currentTool==='select'&&nodes[n.id]===n;
+    const clamp=value=>Math.max(row?28:48,Math.min(row?240:480,Math.round(value)));
+    function commit(value){
+      const t=n?n.sheet:s,key=row?'h':'w';
+      if(t[key][index]===clamp(value))return;
+      const next=structuredClone(t);
+      next[key][index]=clamp(value);
+      applyGrid(n,next);
+    }
+    grip.ondblclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      if(canUse())commit(fitAxis(n?n.sheet:s,row,index,n));
+    };
+    grip.onpointerdown=e=>{
+      if(e.button!==0||!canUse())return;
+      const surface=n?label.closest('.node').querySelector('.sheet-preview'):area;
+      const t=n?n.sheet:s,axis=row?t.h:t.w,dim=row?0:1;
+      const position=gridPoint(surface,t,n),start=position(e)[dim];
+      let value=axis[index];
+      const ratio=n?(row?surface.clientHeight:surface.clientWidth)/sum(axis):1;
+      dragSheet(e,ev=>{
+        value=clamp(axis[index]+position(ev)[dim]-start);
+        grip.dataset.px=value+' px';
+        grip.style.transform=(row?'translateY(':'translateX(')+(value-axis[index])*ratio+'px)';
+      },ok=>{
+        delete grip.dataset.px;grip.style.transform='';
+        if(ok)commit(value);
+      });
+    };
+  }
+
+  const errorText={'#DIV/0!':'Divisão por zero','#CIRC!':'Referência circular','#REF!':'Referência fora da tabela',
+    '#VALOR!':'Valor ou argumento inválido','#NOME?':'Função desconhecida','#NÚM!':'Número inválido',
+    '#LIMITE!':'Limite de cálculo excedido','#ERRO!':'Confira a sintaxe da fórmula'};
+  function markError(field,code){
+    field.classList.toggle('formula-error',!!code);
+    field.title=errorText[code]||'';
+    field.setAttribute('aria-invalid',String(!!code));
+  }
+  function notice(n,text){
+    if(!n){msg.textContent=text;return}
+    formula.setCustomValidity(text);formula.reportValidity();formula.setCustomValidity('');
+  }
+  function autoSum(full){
+    if(!full&&!live)return;
+    const n=full?null:live.n,t=structuredClone(full?s:n.sheet);
+    let [a,b,d,f]=full?range():live.box||[live.a,live.b,live.a,live.b];
+    let y=d,x=f;
+    if(a===d&&b===f&&!t.rows[a][b].text){
+      const values=GridMath.calculate(t.rows);
+      const numeric=(i,j)=>/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)%?$/.test(values[i]?.[j]?.trim()||'');
+      if(numeric(a-1,b)){
+        d--;while(numeric(a-1,b))a--;
+      }else if(numeric(a,b-1)){
+        f--;while(numeric(a,b-1))b--;
+      }else return notice(n,'Selecione os valores ou uma célula vazia logo abaixo ou à direita deles.');
+    }else{
+      const horizontal=a===d&&b!==f;
+      if(horizontal){if(t.rows[a][f].text)x++;else f--}
+      else {x=b;if(d>a&&b===f&&!t.rows[d][b].text)d--;else y++}
+    }
+    if(y>=limit||x>=limit)return notice(n,'Sem espaço para o total na tabela.');
+    if(t.rows[y]?.[x]?.text)return notice(n,'A célula '+ref(y,x)+' já tem conteúdo. Escolha um destino vazio.');
+    if(t.spans.some(span=>inside(span,y,x)))return notice(n,'Escolha um destino sem mescla.');
+    if(y===t.h.length){t.h.push(36);t.rows.push(t.w.map(cell))}
+    if(x===t.w.length){t.w.push(120);t.rows.forEach(line=>line.push(cell()))}
+    GridMath.set(t.rows[y][x],'=SOMA('+ref(a,b)+':'+ref(d,f)+')');
+    if(full){r=endR=y;c=endC=x}
+    applyGrid(n,t);
+    if(n){
+      const el=document.getElementById(n.id);
+      edit(el,n,el.querySelector('.sheet-preview'),y,x);
+    }else area.querySelector('.anchor').focus();
+  }
+  function addSum(input,full){
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='auto-sum';btn.textContent='Σ';
+    btn.title='AutoSoma';btn.setAttribute('aria-label',btn.title);
+    btn.onmousedown=e=>e.preventDefault();
+    btn.onclick=e=>{e.preventDefault();autoSum(full)};
+    input.parentElement.prepend(btn);
+  }
+
+  function placeBox(el,t,[a,b,d,f],full,corner=false){
+    const top=sum(t.h.slice(0,corner?d+1:a)),left=sum(t.w.slice(0,corner?f+1:b));
+    const x=v=>full?v+'px':100*v/sum(t.w)+'%';
+    const y=v=>full?v+'px':100*v/sum(t.h)+'%';
+    el.style.top=y(top+(full?28:0));el.style.left=x(left+(full?34:0));
+    if(!corner){
+      el.style.width=x(sum(t.w.slice(b,f+1)));el.style.height=y(sum(t.h.slice(a,d+1)));
+    }
+  }
+  function fillHandle(full){
+    const n=full?null:live.n,t=full?s:n.sheet;
+    const host=full?area:live.el,box=full?range():live.box||[live.a,live.b,live.a,live.b];
+    host.querySelector('.fill-grip')?.remove();
+    if(t.spans.some(span=>overlaps(span,box)))return;
+    const grip=document.createElement('span');
+    grip.className='fill-grip';grip.title='Arraste para preencher · Esc cancela';
+    placeBox(grip,t,box,full,true);
+    host.append(grip);
+    grip.onpointerdown=e=>{
+      if(e.button!==0||n&&currentTool!=='select')return;
+      const point=gridPoint(full?area:live.canvas,t,n);
+      const [a,b,d,f]=box;
+      const preview=document.createElement('span');
+      preview.className='fill-preview';host.append(preview);
+      let target=null;
+      dragSheet(e,ev=>{
+        const [y,x]=point(ev),i=locate(t.h,y),j=locate(t.w,x);
+        const dy=Math.max(a-i,i-d,0),dx=Math.max(b-j,j-f,0);
+        target=dy===0&&dx===0?null:dy>=dx?[Math.min(a,i),b,Math.max(d,i),f]:[a,Math.min(b,j),d,Math.max(f,j)];
+        preview.hidden=!target;
+        if(target)placeBox(preview,t,target,full);
+      },ok=>{
+        preview.remove();
+        if(!ok||!target)return;
+        if(t.spans.some(span=>overlaps(span,target)))return notice(n,'Separe as células mescladas antes de preencher.');
+        const next=structuredClone(t);
+        const repeat=(v,len)=>(v%len+len)%len;
+        for(let i=target[0];i<=target[2];i++)for(let j=target[1];j<=target[3];j++){
+          if(inside(box,i,j))continue;
+          const u=a+repeat(i-a,d-a+1),v=b+repeat(j-b,f-b+1);
+          replicate(next.rows[i][j],t.rows[u][v],i-u,j-v);
+        }
+        if(full)[r,c,endR,endC]=target;
+        applyGrid(n,next);
+        if(n){
+          const el=document.getElementById(n.id);
+          edit(el,n,el.querySelector('.sheet-preview'),target[0],target[1]);
+          selectRange(target[2],target[3]);
+        }
+      });
+    };
+  }
   function bindAxis(label,row,index,select){
     label.title='Dois cliques para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index));
     label.style.cursor='pointer';
@@ -609,6 +805,7 @@ const Sheets=(()=>{
           selectRange(row?i:t.h.length-1,row?t.w.length-1:j);
           el.querySelector(row?'.sheet-cols .current':'.sheet-rows .current')?.classList.remove('current');
         });
+        axisSizer(label,row,index,n);
         label.style.flex=size+' 1 0';
         const add=document.createElement('button');
         add.type='button';add.textContent='+';
@@ -660,6 +857,12 @@ const Sheets=(()=>{
     };
 
     canvas.ondblclick=e=>{e.stopPropagation();if(live?.n===n)beginEdit()};
+    const help=canvas.title;
+    canvas.onmousemove=e=>{
+      const t=n.sheet;
+      const i=locate(t.h,e.offsetY*sum(t.h)/canvas.clientHeight),j=locate(t.w,e.offsetX*sum(t.w)/canvas.clientWidth);
+      canvas.title=errorText[canvas.sheetErrors?.get(t.rows[i][j])]||help;
+    };
     el.prepend(canvas);
     redraw(canvas,n);
     el.sheetObserver?.disconnect();
@@ -831,6 +1034,7 @@ const Sheets=(()=>{
   }
   const closeFx=setupFx(formula,bar);
   setupFx(entry,dialog);
+  addSum(formula,false);addSum(entry,true);
   const colorFormula=mirror(formula),colorEntry=mirror(entry);
   new ResizeObserver(()=>{if(live)showReferences(false)}).observe(formula);
   new ResizeObserver(()=>{if(dialog.open)showReferences(true)}).observe(entry);
@@ -846,6 +1050,7 @@ const Sheets=(()=>{
     draw();dialog.showModal();showSample();area.querySelector('.anchor').focus();
   }
   function highlight(){
+    fillHandle(true);
     msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
     const [a,b,d,e]=range();
     dialog.querySelector('#grid-ref').textContent=ref(a,b)+(a===d&&b===e?'':'–'+ref(d,e));
@@ -862,9 +1067,10 @@ const Sheets=(()=>{
   }
   function refreshResults(){
     showReferences(true);
-    const values=GridMath.calculate(s.rows);
+    const errors=new Map(),values=GridMath.calculate(s.rows,errors);
     for(const field of area.querySelectorAll('textarea')){
       const i=+field.dataset.i,j=+field.dataset.j;
+      markError(field,errors.get(s.rows[i][j]));
       if(field!==document.activeElement)field.value=values[i][j];
     }
   }
@@ -883,6 +1089,7 @@ const Sheets=(()=>{
         [r,c,endR,endC]=box;
         highlight();
       });
+      if(i>=0||j>=0)axisSizer(el,i>=0,Math.max(i,j),null);
       area.append(el);
     }
     heading(-1,-1,'');

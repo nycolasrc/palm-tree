@@ -105,7 +105,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 /* Keep the table's corner targets outside the grid while editing references. */
 .node:has(.ref-box) .resize-handle{pointer-events:none;visibility:hidden}
 .node:has(.ref-box) .port{pointer-events:none;opacity:0}
-.node .ref-box{z-index:22}
+.node .ref-box{z-index:25}
 .node .ref-resize{bottom:1px;right:1px;width:12px;height:12px}
 .sheet-axis{position:absolute;display:flex;z-index:8;font:12px Poppins,sans-serif;color:#afb2bf;user-select:none}
 .sheet-cols{bottom:100%;left:0;width:100%;padding-bottom:6px}
@@ -121,3 +121,21 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .sheet-axis button:hover{background:#78d9a9;color:#12221b}
 .sheet-axis button:disabled{display:none}
 .node .sheet-grip{left:-21px;bottom:calc(100% + 6px);height:23px}
+
+/* Sheet tools stay outside the editable text. */
+#cell-bar .auto-sum,#sheet .auto-sum{background:transparent;color:#86e7bf;font:600 16px sans-serif;padding:3px;border:0;cursor:pointer}
+#cell-bar .auto-sum:hover,#sheet .auto-sum:hover{background:#29493f}
+.sheet-cols button{right:8px}
+.axis-sizer{position:absolute;z-index:5;touch-action:none;user-select:none}
+.size-col{right:-4px;top:0;height:100%;width:9px;cursor:col-resize}
+.size-row{bottom:-4px;left:0;width:100%;height:9px;cursor:row-resize}
+.axis-sizer::before{content:"";position:absolute;inset:15% 4px;background:#747c9388}
+.size-row::before{inset:4px 15%}
+.axis-sizer:hover::before,.axis-sizer[data-px]::before{background:#76efb1}
+.axis-sizer[data-px]::after{content:attr(data-px);position:absolute;top:0;left:8px;white-space:nowrap;background:#184237;color:#caffdf;padding:3px 6px;border-radius:5px;font:11px Poppins,sans-serif;pointer-events:none}
+.sheet-axis>span:has(.axis-sizer[data-px]),#sheet section div:has(.axis-sizer[data-px]){z-index:6}
+.node .fill-grip,#sheet section .fill-grip{position:absolute;transform:translate(-100%,-100%);height:11px;width:11px;box-sizing:border-box;background:#75e9ad;border:1px solid #183328;border-radius:2px;cursor:crosshair;z-index:24;touch-action:none}
+#sheet section .fill-grip{z-index:1}
+.node .fill-preview,#sheet section .fill-preview{position:absolute;z-index:1;pointer-events:none;background:#65dca21c;border:2px dashed #75e9ad;box-sizing:border-box}
+.node .fill-preview{z-index:25}
+#sheet section textarea.formula-error,.node textarea.formula-error{background-image:linear-gradient(45deg,transparent 50%,#ff706e 50%)!important;background-size:10px 10px!important;background-position:right 2px top 2px!important;background-repeat:no-repeat!important}

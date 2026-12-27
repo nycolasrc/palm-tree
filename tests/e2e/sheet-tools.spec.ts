@@ -1,0 +1,54 @@
+import {test, expect, type Locator, type Page} from '@playwright/test'
+
+test.beforeEach(async ({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/')
+  await page.click('#lib-close')
+  await page.click('#new-table')
+})
+
+async function drag(page:Page,item:Locator,x:number,y:number){
+  await item.hover()
+  const b=(await item.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(b.x+b.width/2+x,b.y+b.height/2+y,{steps:6})
+  await page.mouse.up()
+}
+
+test('AutoSoma, preenchimento relativo e aviso de divisão por zero',async ({page})=>{
+  const cells=page.locator('#sheet section textarea')
+  await cells.nth(0).fill('10')
+  await cells.nth(3).fill('20')
+  await cells.nth(6).click()
+  await page.click('#sheet .auto-sum')
+  await expect(page.locator('#sheet-entry textarea')).toHaveValue('=SOMA(A1:A2)')
+  await cells.nth(1).fill('=A1+$A$1')
+  await drag(page,page.locator('#sheet .fill-grip'),0,58)
+  await expect(cells.nth(7)).toHaveValue('40')
+  await cells.nth(7).click()
+  await expect(cells.nth(7)).toHaveValue('=A3+$A$1')
+  await cells.nth(2).fill('=1/0')
+  await expect(cells.nth(2)).toHaveAttribute('aria-invalid','true')
+  await cells.nth(2).fill('=1/2')
+  await expect(cells.nth(2)).not.toHaveAttribute('aria-invalid','true')
+})
+
+test('Ajuste pelo eixo no editor e no quadro, arraste de fórmula no quadro',async ({page})=>{
+  await page.locator('#sheet section textarea').first().fill('12345')
+  await page.locator('#sheet .size-col').first().dblclick()
+  await page.click('#sheet [data-op=apply]')
+  const sizes=()=>page.evaluate<{w:number[],h:number[],rows:{text:string}[][]}>('nodes.n2.sheet')
+  expect((await sizes()).w[0]).toBeLessThan(120)
+  await drag(page,page.locator('.sheet-cols .size-col').first(),30,0)
+  const wide=(await sizes()).w[0]
+  await page.locator('.sheet-cols .size-col').first().dblclick()
+  expect((await sizes()).w[0]).toBe(wide-30)
+  await drag(page,page.locator('.sheet-rows .size-row').first(),0,22)
+  expect((await sizes()).h[0]).toBe(62)
+  await page.locator(".sheet-rows .size-row").first().dblclick()
+  expect((await sizes()).h[0]).toBeLessThan(62)
+  await page.locator('.sheet-preview').click({position:{x:100,y:24}})
+  await page.fill('#cell-bar textarea','=A1+2')
+  await drag(page,page.locator('.node .fill-grip'),0,60)
+  expect((await sizes()).rows[2][1].text).toBe('=A3+2')
+})

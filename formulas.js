@@ -129,7 +129,7 @@ const GridMath=(()=>{
     if(pos!==tokens.length)fail();
     return result();
   }
-  function calculate(rows){
+  function calculate(rows,errors){
     const cache=new Map(),active=new Set();
     let budget=250000;
     function read(i,j){
@@ -157,7 +157,11 @@ const GridMath=(()=>{
         const value=read(i,j);
         if(/^=\s*hoje\s*\(\s*\)\s*$/i.test(v.text))return new Date().toLocaleDateString('pt-BR');
         return text(value??0);
-      }catch(e){return e.message.startsWith('#')?e.message:'#LIMITE!'}
+      }catch(e){
+        const code=e.message.startsWith('#')?e.message:'#LIMITE!';
+        errors?.set(v,code);
+        return code;
+      }
     }));
   }
   function set(v,value){
