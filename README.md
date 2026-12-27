@@ -2,18 +2,22 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## v0.19.0 em desenvolvimento · Folhas e apresentações
+## v0.19.0 · Folhas e apresentações
 
 Na barra superior, abra **Folhas e apresentações** ao lado de Links. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
 
-- Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens e traços.
+- Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
 - Clique numa miniatura para navegar. Ctrl ou Cmd permite combinar Folhas. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
 - Em **Apresentações**, crie uma sequência usando a seleção ou todas as Folhas. Abra um slide para configurar notas, tempo, efeito e destino alternativo. Use setas para navegar e Esc para sair. A apresentação usa capturas e preserva a câmera do editor.
 - Em **Exportar**, escolha a origem, a escala e o formato. Intervalos aceitam `1–5, 8, 12`. Imagens em lote vão em ZIP. O PDF pode reunir formatos de página diferentes. O HTML leva uma cópia das imagens e do reprodutor e funciona sem rede.
 
-### Limitações desta prévia
+### Comportamento e limites das Folhas
 
-A validação em navegador e a compilação estão pendentes. O SVG é híbrido, com conexões e título de exportação vetoriais e outros elementos rasterizados. O recorte no editor não cobre conexões e precisa de revisão em rotações e sobreposições. Em Folhas sobrepostas, o mesmo objeto pode participar de mais de uma Folha. Os slides não atualizam durante a reprodução. O HTML não inclui notas nem a visão geral da Tree. A estimativa de exportação usa a primeira imagem. O limite por imagem é de 32 megapixels e 16.384 px por lado. O PDF combinado aceita até 64 megapixels no total.
+- A posição dos elementos determina a participação em uma Folha. Em áreas sobrepostas, confira a seleção antes de excluir o conteúdo. Para manter os objetos, escolha **Preservar conteúdo**. A grade mantém as Folhas aninhadas nos contêineres. A duplicação coloca as cópias à direita das Folhas existentes.
+- A apresentação carrega as capturas conforme você navega e mantém até quatro em memória, além da visão geral. Use **Ir ↗** para seguir o atalho do slide. O botão **Tree** pausa o avanço e mostra o quadro. Esc fecha a apresentação sem gravar o laser ou o lápis.
+- O HTML não leva as notas. Ao exportar uma apresentação, marque **Incluir Tree inteira no HTML** apenas se quiser compartilhar também a visão geral, inclusive áreas fora dos slides. Essa opção habilita o panorama completo no arquivo offline.
+- O SVG combina caminhos vetoriais de conexões, formas e ícones com camadas rasterizadas para textos do quadro, desenhos, imagens, tabelas, gráficos e outros detalhes. O título de exportação é vetorial.
+- A estimativa de exportação usa a primeira imagem. O limite por imagem é de 32 megapixels e 16.384 px por lado. O PDF combinado aceita até 64 megapixels no total.
 
 ## v0.17.9 · Tabelas, destaques e gráficos
 
@@ -361,7 +365,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-Validar a v0.19.0 em navegador antes da publicação. O [plano de entregas](docs/ROADMAP.md) lista as etapas seguintes.
+A próxima etapa proposta é a v0.19.5, sujeita a aprovação. O [plano de entregas](docs/ROADMAP.md) lista as etapas seguintes.
 
 ### Planos futuros
 
@@ -369,7 +373,6 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19 | Folhas, gerenciamento, exportações e apresentações. Preservar Frames existentes. |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
 | 1.0 | Uso offline, launcher e preparação para abertura do código |
@@ -378,7 +381,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.0 · prévia | Folhas, apresentações e exportação por região. |
+| 0.19.0 | Folhas, apresentações e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
@@ -439,7 +442,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 ## Como retomar o desenvolvimento
 
 1. Leia [AGENTS.md](AGENTS.md), confira a branch e as alterações locais com `git status -sb` e compare os últimos commits da `main` com este histórico. A versão do pacote está em [package.json](package.json).
-2. Para editar a interface, comece por [index.html](index.html) e [style.css](style.css). Consulte [app.js](app.js) para câmera, [editor-tools.js](editor-tools.js) para gestos e atalhos, [export.js](export.js) para PNG e PDF, [organize.js](organize.js) para grupos e frames e [library.js](library.js) para biblioteca e Links. A lógica de vínculos fica em [portals.ts](src/core/portals.ts).
+2. Para editar a interface, comece por [index.html](index.html) e [style.css](style.css). Consulte [app.js](app.js) para câmera, [editor-tools.js](editor-tools.js) para gestos e atalhos, [export.js](export.js) para PNG e PDF, [pages.js](pages.js) e [pages-ui.js](pages-ui.js) para Folhas, apresentações e exportações por região, [organize.js](organize.js) para grupos e frames e [library.js](library.js) para biblioteca e Links. A lógica de vínculos fica em [portals.ts](src/core/portals.ts).
 3. Siga a seção **Desenvolvimento** para compilar e testar. Use um perfil de teste separado da biblioteca pessoal. Verifique se uma Tree antiga abre, salva e volta a abrir com as conexões intactas.
 4. Em cada entrega, atualize o estado atual, o histórico e os próximos passos neste README. Registre limitações pendentes, confirme o commit publicado na `main` e inclua o link da prévia privada na resposta de entrega.
 

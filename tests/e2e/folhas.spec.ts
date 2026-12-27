@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test'
 test('Folhas: criação, histórico, exportação e retorno da apresentação', async ({page}) => {
   const errors: string[] = []
   page.on('pageerror', err => errors.push(err.message))
+  await page.route('https://**',route=>route.abort())
   await page.goto('/')
   await page.locator('#lib-new').click()
   await page.getByRole('button',{name:'Criar e abrir'}).click()
@@ -17,9 +18,9 @@ test('Folhas: criação, histórico, exportação e retorno da apresentação', 
   await expect(page.locator('.pt-tag')).toHaveCount(1)
   await page.evaluate('redo()')
   await expect(page.locator('.pt-tag')).toHaveCount(2)
-  await panel.getByText('Exportar',{exact:true}).click()
+  await panel.locator('summary').filter({hasText:'Exportar'}).click()
   await panel.getByLabel('Origem').selectOption({label:'Todas'})
-  await panel.getByLabel('Formato').selectOption({label:'PDF'})
+  await panel.getByLabel('Formato de saída').selectOption({label:'PDF'})
   const download=page.waitForEvent('download')
   await action('Exportar')
   expect((await download).suggestedFilename()).toMatch(/\.pdf$/)
@@ -30,7 +31,128 @@ test('Folhas: criação, histórico, exportação e retorno da apresentação', 
   await panel.getByRole('button',{name:'Prévia',exact:true}).first().click()
   await expect(page.getByRole('button',{name:'Laser',exact:true}).last()).toBeVisible()
   await page.keyboard.press('ArrowRight')
+  await expect(page.locator('nav').filter({hasText:'Laser'})).toContainText('2 / 2')
   await page.keyboard.press('Escape')
   expect(await page.evaluate('currentView()')).toEqual(camera)
   expect(errors).toEqual([])
+})
+
+test('Arraste, recorte, movimento, biblioteca e exclusão sem perder linhas externas',async({page:p})=>{
+  await p.route('https://**',route=>route.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#pt-open')
+  const panel=p.locator('aside.pt-pages')
+  await panel.getByText('＋ Desenhar').click()
+  const drag=async(x:number,y:number,a:number,b:number)=>{
+    await p.mouse.move(x,y)
+    await p.mouse.down()
+    await p.mouse.move(a,b,{steps:5})
+    await p.mouse.up()
+  }
+  await drag(415,150,920,540)
+  await expect(p.locator('.pt-tag')).toHaveCount(1)
+  await p.evaluate(`{
+    const {x,y}=pageBook.pages[0];
+    createNode(x+20,y+20);
+    const node=Object.values(nodes).at(-1);
+    node.angle=45;poseElement(document.getElementById(node.id),node);
+    pencilDrawings.push({layer:activeLayer,points:[[x+20,y+30],[x+50,y+70]],size:3,color:'#ffffff'});
+    for(const offset of [0,700])wires.push({id:wireIdCounter++,layer:activeLayer,free:[{x:x-50+offset,y:y+60},{x:x+150+offset,y:y+60}]});
+    renderWires();
+  }`)
+  await panel.getByLabel('Modo').selectOption('Recorte')
+  await expect(p.locator('[data-page-clip].node').last()).toHaveCSS('clip-path',/polygon/)
+  await expect(p.locator('.wire').first().locator('..')).toHaveCSS('clip-path',/xywh|inset/)
+  const origin=await p.evaluate('pageBook.pages[0].x') as number
+  const offset=await p.evaluate('Object.values(nodes).at(-1).x-pageBook.pages[0].x') as number
+  const tag=await p.locator('.pt-tag').boundingBox()
+  await drag(tag!.x+8,tag!.y+8,tag!.x+58,tag!.y+58)
+  expect(await p.evaluate('Object.values(nodes).at(-1).x-pageBook.pages[0].x')).toBeCloseTo(offset)
+  expect(await p.evaluate('pageBook.pages[0].x')).toBeCloseTo(origin+50)
+  await p.waitForFunction('JSON.parse(draftState).pageBook?.pages[0].mode==="Recorte"')
+  await p.reload()
+  await p.click('#lib-close')
+  await expect(p.locator('.pt-tag')).toHaveCount(1)
+  await p.click('#pt-open')
+  await p.click('.pt-list button')
+  await panel.getByText('Excluir',{exact:true}).click()
+  await p.locator('dialog.pt-pages button').getByText('Excluir conteúdo').click()
+  await expect(p.locator('.wire')).toHaveCount(1)
+  await p.keyboard.press('Control+z')
+  await expect(p.locator('.wire')).toHaveCount(2)
+})
+
+test('Baixa e abre imagens, ZIP, PDF, SVG e HTML offline',async({page:p})=>{
+  const {readFile}=await import('node:fs/promises')
+  await p.route('https://**',route=>route.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#pt-open')
+  const panel=p.locator('aside.pt-pages')
+  await panel.getByText('Criar',{exact:true}).click()
+  await panel.locator('summary').filter({hasText:'Exportar'}).click()
+  await p.evaluate(`{const {x,y}=pageBook.pages[0];const id=createNode(x+100,y+100);Object.assign(nodes[id],{figure:'rect',w:100,h:60});renderNode(id)}`)
+  await panel.getByLabel('Largura (px)').fill('400')
+  for(const fmt of ['PNG','JPG','WEBP','SVG','ZIP','PDF','HTML']){
+    await panel.getByLabel('Formato de saída').selectOption(fmt)
+    const download=p.waitForEvent('download',{timeout:5000})
+    await panel.getByRole('button',{name:'Exportar',exact:true}).click()
+    const file=await (await download).path()
+    const bytes=await readFile(file)
+    if(fmt==='ZIP')expect(bytes.subarray(0,2).toString()).toBe('PK')
+    else if(fmt==='PDF')expect(bytes.subarray(0,4).toString()).toBe('%PDF')
+    else if(fmt==='HTML'){
+      await p.context().setOffline(true)
+      await p.setContent(bytes.toString())
+      await expect(p.locator('nav')).toContainText('1 / 1')
+    }else{
+      if(fmt==='SVG')expect(bytes.toString()).toContain('<path')
+      const mime=fmt==='SVG'?'svg+xml':fmt==='JPG'?'jpeg':fmt.toLowerCase()
+      expect(await p.evaluate(async src=>{
+        const img=new Image()
+        img.src=src
+        await img.decode()
+        return [img.naturalWidth,img.naturalHeight]
+      },'data:image/'+mime+';base64,'+bytes.toString('base64'))).toEqual([400,300])
+    }
+  }
+})
+
+test('Sequências independentes, atalho, tela cheia e anotações temporárias',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#pt-open')
+  const panel=p.locator('aside.pt-pages')
+  const click=(name:string)=>panel.getByRole('button',{name,exact:true}).click()
+  await click('Criar')
+  await click('Duplicar')
+  await panel.getByText('Apresentações',{exact:true}).click()
+  p.once('dialog',d=>d.accept('Curta'))
+  await click('＋ Apresentação')
+  await p.locator('.pt-list button').first().click({modifiers:['Control']})
+  p.once('dialog',d=>d.accept('Completa'))
+  await click('＋ Apresentação')
+  expect(await p.evaluate('pageBook.shows.map(d=>d.slides.length)')).toEqual([1,2])
+  await panel.locator('summary').filter({hasText:/^1 ·/}).click()
+  await panel.getByLabel('Atalho para').first().selectOption({index:2})
+  const state=await p.evaluate('_snapshotNow()')
+  await click('▶ Apresentar')
+  await p.waitForFunction('!!document.fullscreenElement')
+  const nav=p.getByRole('navigation',{name:'Controles da apresentação'})
+  await nav.getByText('Ir ↗').click()
+  await expect(nav).toContainText('2 / 2')
+  await nav.getByText('Laser').click()
+  await p.mouse.move(540,300)
+  await nav.getByText('Lápis').click()
+  await p.mouse.move(600,300)
+  await p.mouse.down()
+  await p.mouse.move(680,350,{steps:5})
+  await p.mouse.up()
+  await nav.getByText('Limpar').click()
+  await p.keyboard.press('Escape')
+  await expect(nav).toHaveCount(0)
+  await p.waitForFunction('!document.fullscreenElement')
+  expect(await p.evaluate('_snapshotNow()')).toEqual(state)
 })

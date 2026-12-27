@@ -170,21 +170,26 @@ Manter o limite de quatro séries, a proteção de áreas descontínuas e a comp
 
 ## Próximas etapas
 
-A v0.19.0 está em desenvolvimento e reúne as quatro etapas de Folhas.
+A v0.19.0 reúne as quatro etapas de Folhas. A v0.19.5 aguarda aprovação.
 
-Adiados — v0.18, minimapa e Kanban.
+Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 
-## v0.19.0 · Folhas e apresentações em desenvolvimento
+## v0.19.0 · Folhas e apresentações · entregue
 
-Antes da publicação, validar no navegador a criação, a reabertura da Tree, o histórico, o recorte, as exportações, a navegação e a saída da tela cheia. Manter a v0.19.5 separada.
+A suíte de Chromium em `tests/e2e/folhas.spec.ts` cobre criação, histórico, reabertura da Tree, recorte, formatos de exportação, navegação e tela cheia. O SVG ainda usa camadas rasterizadas. No HTML, a visão geral do quadro exige inclusão explícita.
 
-As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Preservar os Frames e os documentos antigos.
+As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Documentos antigos podem omitir o livro de Folhas.
+
+Validação local da v0.19.0 no Cloud com Chromium 156 — compilação TypeScript, 18 testes unitários e 172 testes Playwright aprovados. O ensaio isolado de desempenho com 400 nós, conexões, traços e imagens abriu em 451 ms e registrou 10 fps durante a navegação. A inserção de conexões em lote reduziu o tempo de abertura. A fluidez de Trees densas ainda precisa melhorar. Os tempos variam conforme a máquina e a carga.
 
 - 0.19.1 — criação de Folhas.
 - 0.19.2 — gerenciamento e organização de Folhas.
 - 0.19.3 — exportação individual e coletiva.
-- 0.19.4 — apresentações, transições e movimentação da câmera. Validar navegação pelas setas e restauração da câmera ao sair.
-- 0.19.5 — blocos, documentos, propriedades e bancos de dados inspirados no Notion.
+- 0.19.4 — apresentações, transições e movimentação da câmera. A navegação pelas setas preserva a câmera do editor.
+
+## v0.19.5 · Planejada
+
+- Blocos, documentos, propriedades e bancos de dados inspirados no Notion.
 
 ## v0.20 · Arquitetura e portabilidade
 

@@ -398,27 +398,28 @@ var PalmCore = (function(exports) {
     const finite = (v) => typeof v === "number" && Number.isFinite(v);
     const validPosition = (item) => object(item) && finite(item.x) && finite(item.y);
     if (state.pageBook != null) {
-      const {pages, shows} = state.pageBook;
+      check(object(state.pageBook));
+      const { pages, shows } = state.pageBook;
       records(pages);
       records(shows);
-      const ids = new Set();
+      const ids = /* @__PURE__ */ new Set();
       for (const p of pages) {
-        check(validPosition(p) && finite(p.width) && finite(p.height) && p.width > 0 && p.height > 0);
-        check(finite(p.x+p.width) && finite(p.y+p.height));
-        check(typeof p.id === 'string' && p.id && !ids.has(p.id));
+        check(finite(p.x) && finite(p.y) && finite(p.width) && finite(p.height) && p.width > 0 && p.height > 0);
+        check(finite(p.x + p.width) && finite(p.y + p.height));
+        check(typeof p.id === "string" && p.id && !ids.has(p.id));
         ids.add(p.id);
-        check(typeof p.name === 'string' && p.name.trim() && (!p.section || typeof p.section === 'string'));
-        check(['Livre','Contêiner','Recorte'].includes(p.mode));
-        check(/^#[0-9a-f]{6}$/i.test(p.border) && (p.fill === 'transparent' || /^#[0-9a-f]{6}$/i.test(p.fill)));
+        check(typeof p.name === "string" && p.name.trim() && (!p.section || typeof p.section === "string"));
+        check(typeof p.mode === "string" && ["Livre", "Contêiner", "Recorte"].includes(p.mode));
+        check(typeof p.fill === "string" && typeof p.border === "string" && /^#[0-9a-f]{6}$/i.test(p.border) && (p.fill === "transparent" || /^#[0-9a-f]{6}$/i.test(p.fill)));
       }
       for (const show of shows) {
-        check(typeof show.id === 'string' && typeof show.name === 'string');
+        check(typeof show.id === "string" && typeof show.name === "string");
         records(show.slides);
-        check(finite(show.duration) && show.duration >= 0 && show.duration <= 30000);
-        check(['ease-in-out','linear','ease-in','ease-out'].includes(show.easing));
+        check(finite(show.duration) && show.duration >= 0 && show.duration <= 3e4);
+        check(typeof show.easing === "string" && ["ease-in-out", "linear", "ease-in", "ease-out"].includes(show.easing));
         for (const slide of show.slides) {
           check(ids.has(slide.page) && finite(slide.seconds) && slide.seconds > 0);
-          check(!slide.notes || typeof slide.notes === 'string');
+          check(!slide.notes || typeof slide.notes === "string");
         }
       }
     }

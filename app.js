@@ -407,7 +407,7 @@ canvasWrap.addEventListener('mousedown', event => {
   window.addEventListener('keyup', modifier);
 }, true);
 
-function exportFigure(ctx, n, el, x, y, width, height, scale) {
+function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   ctx.save();
   ctx.translate(x, y);
   if (n.figure !== 'text') {
@@ -420,13 +420,23 @@ function exportFigure(ctx, n, el, x, y, width, height, scale) {
     if(icon){
       ctx.strokeStyle=n.color;ctx.lineWidth=(n.iconWeight||2)*scale;
       ctx.lineJoin=ctx.lineCap='round';
-    }else{
-      if(n.figure==='sticky' && n.shadow!==false){
-        ctx.shadowColor='#0006';ctx.shadowBlur=9*scale;ctx.shadowOffsetY=5*scale;
-      }
-      ctx.fill(path);ctx.shadowColor='transparent';
     }
-    ctx.stroke(path);
+    if(vector&&n.figure!=='sticky'){
+      ctx.save();
+      ctx.scale(width/units,height/units);
+      vector.path(ctx,creativePath(n),region,{fill:icon?'none':ctx.fillStyle,
+        'stroke-width':ctx.lineWidth,'vector-effect':'non-scaling-stroke',
+        'stroke-linecap':ctx.lineCap,'stroke-linejoin':ctx.lineJoin});
+      ctx.restore();
+    }else{
+      if(!icon){
+        if(n.figure==='sticky' && n.shadow!==false){
+          ctx.shadowColor='#0006';ctx.shadowBlur=9*scale;ctx.shadowOffsetY=5*scale;
+        }
+        ctx.fill(path);ctx.shadowColor='transparent';
+      }
+      ctx.stroke(path);
+    }
     exportCreative(ctx,n,el.querySelector('.face-photo'),width,height);
   }
   const field = el.querySelector('.node-text');
@@ -940,7 +950,10 @@ let linkPreview = null;
 function renderWires() {
   syncFrames();
   wireWatcher.disconnect();
-  wiresGroup.innerHTML = '';
+  // Calcule todas as rotas antes de inserir o SVG. Medir as portas entre
+  // inserções força o navegador a recalcular o layout a cada conexão.
+  const fragment=document.createDocumentFragment();
+  const pending=[];
   wires.forEach(w => {
     if (!visibleWire(w)) return;
     if (linkPreview?.id === w.id) w = linkPreview;
@@ -1002,10 +1015,15 @@ function renderWires() {
     });
     const group=document.createElementNS(path.namespaceURI,'g');
     group.append(path,hitPath);
-    wiresGroup.appendChild(group);
-    wireWatcher.observe(group);
-    decorateLink(w, path);
+    fragment.appendChild(group);
+    pending.push({w,path,group});
   });
+  wiresGroup.replaceChildren(fragment);
+  for(const {w,path,group} of pending){
+    wireWatcher.observe(group);
+    decorateLink(w,path);
+    window.pageEditor?.clipWire(w,group);
+  }
   drawVectorControls();
   document.getElementById('st-wires').textContent = wires.length;
 }
@@ -2334,7 +2352,8 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
       ctx.strokeStyle = w.color || '#c8c8d8';
       ctx.lineWidth = w.width || 1.5;
       ctx.setLineDash(path.shaftPattern || (w.dashed?[7,5]:[]));
-      if(options.vector) options.vector.path(ctx,path.getAttribute('d'));
+      const region=window.pageEditor?.clipCanvas(ctx,w,0,0,1);
+      if(options.vector) options.vector.path(ctx,path.getAttribute('d'),region,{},!!(w.direction||w.label));
       else ctx.stroke(new Path2D(path.getAttribute('d')));
       ctx.setLineDash([]);
       decorateLink(w, path, ctx);
@@ -2356,7 +2375,7 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
       const ny = (n.y - minY + pad) * exportScale;
       const r = (parseFloat(getComputedStyle(el).borderTopLeftRadius)||5)*scale;
       ctx.save();
-      window.pageEditor?.clipCanvas(ctx,n,ox,oy,exportScale);
+      const region=window.pageEditor?.clipCanvas(ctx,n,ox,oy,exportScale);
       poseCanvas(ctx,n,nx+nw/2,ny+nh/2);
       try {
       if (n.type === 'junction') {
@@ -2373,7 +2392,7 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
 
       if(n.chart)return TreeCharts.paint(ctx,n,nx,ny,nw,nh);
       if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh,scale);
-      if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
+      if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale,options.vector,region);
       // Match the CSS border box and clip header paint to its inner curve.
       const inset=scale/2;
       ctx.beginPath();ctx.roundRect(nx+inset,ny+inset,nw-scale,nh-scale,r-inset);
@@ -4362,6 +4381,7 @@ function currentView() {
   return [viewX, viewY, viewScale];
 }
 function scheduleDraft() {
+  window.pageEditor?.changed();
   Sheets.refreshLinks();
   if (!draftDB || library.open) return;
   if (draftIndicator.dataset.state !== "error") draftStatus("Verificando alterações…");
