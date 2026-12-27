@@ -2,7 +2,9 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.2 C.2 · Controles da tabela
+## Estado atual · v0.17.2.2 C.3 · Controles da tabela
+
+Dê **dois cliques no número** para selecionar a linha inteira ou **dois cliques na letra** para selecionar a coluna inteira. Funciona no quadro e em **Editar tabela**.
 
 As letras flutuam acima das colunas e os números à esquerda das linhas, mesmo com a tabela desmarcada. Passe o mouse sobre a tabela ou selecione-a para mostrar os controles de inserção. A célula ativa destaca os dois eixos. Use o **+** no fim de cada eixo para acrescentar uma linha ou coluna. Para inserir no meio, passe o mouse sobre uma letra ou número e clique no **+** que aparece. O clique insere à direita ou abaixo. **Shift + clique** insere à esquerda ou acima. Cada inserção pode ser desfeita com Ctrl+Z.
 
@@ -30,7 +32,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.C.2.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.C.3.
 
 ### Checklists
 
@@ -201,6 +203,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |
 | 0.17.2.2 C.2 | Letras e números flutuantes sempre visíveis no quadro. |
 | 0.17.2.2 C.1 | Alças de referências isoladas, eixos e inserção de linhas e colunas pelo quadro. |
 | 0.17.2.2 C | Barra fx com sugestões locais, argumentos e navegação por teclado. |

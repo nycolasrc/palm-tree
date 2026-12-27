@@ -175,9 +175,7 @@ const Sheets=(()=>{
     const bottom=endY===t.h.length-1,right=endX===t.w.length-1;
     return [!y&&!x,!y&&right,bottom&&right,bottom&&!x].map(edge=>edge?'8px':'0').join(' ');
   }
-  function selectRange(i,j){
-    const {a,b,n,el}=live,t=n.sheet;
-    let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
+  function expandMerged(t,box){
     // Include merged cells in full, even when the drag crosses just one edge.
     let expand=true;
     while(expand){
@@ -188,6 +186,12 @@ const Sheets=(()=>{
         if(next.some((x,k)=>x!==box[k])){box=next;expand=true}
       }
     }
+    return box;
+  }
+  function selectRange(i,j){
+    const {a,b,n,el}=live,t=n.sheet;
+    let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
+    box=expandMerged(t,box);
     const [y,x,endY,endX]=box;
     live.box=box;
     const overlay=live.overlay??=document.createElement('div');
@@ -564,6 +568,15 @@ const Sheets=(()=>{
   bar.querySelector('[data-more]').onclick=advanced;
   bar.querySelector('[data-done]').onclick=finish;
 
+  function bindAxis(label,row,index,select){
+    label.title='Dois cliques para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index));
+    label.style.cursor='pointer';
+    label.ondblclick=e=>{
+      if(e.button!==0||e.target.closest('button'))return;
+      e.preventDefault();e.stopPropagation();
+      select(row?index:0,row?0:index);
+    };
+  }
   function mountAxes(el,n){
     const t=n.sheet;
     for(const row of [false,true]){
@@ -576,6 +589,13 @@ const Sheets=(()=>{
         const name=row?String(index+1):letter(index);
         const label=document.createElement('span');
         label.textContent=name;
+        bindAxis(label,row,index,(i,j)=>{
+          if(currentTool!=='select'||nodes[n.id]!==n)return;
+          clearSelection();selectNode(n.id);
+          edit(el,n,el.querySelector('.sheet-preview'),i,j);
+          selectRange(row?i:t.h.length-1,row?t.w.length-1:j);
+          el.querySelector(row?'.sheet-cols .current':'.sheet-rows .current')?.classList.remove('current');
+        });
         label.style.flex=size+' 1 0';
         const add=document.createElement('button');
         add.type='button';add.textContent='+';
@@ -844,6 +864,12 @@ const Sheets=(()=>{
       el.className=i<0?'column':'line';
       el.style.gridArea=(i+2)+' / '+(j+2);
       el.textContent=text;
+      if(i>=0||j>=0)bindAxis(el,i>=0,Math.max(i,j),(y,x)=>{
+        const box=expandMerged(s,[y,x,i>=0?y:s.h.length-1,j>=0?x:s.w.length-1]);
+        area.querySelector('textarea[data-i="'+box[0]+'"][data-j="'+box[1]+'"]').focus({preventScroll:true});
+        [r,c,endR,endC]=box;
+        highlight();
+      });
       area.append(el);
     }
     heading(-1,-1,'');
