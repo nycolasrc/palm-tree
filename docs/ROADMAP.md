@@ -137,6 +137,8 @@ Testar em tests/e2e/advanced-data.spec.ts e tests/e2e/data.spec.ts. A edição m
 
 Correção 0.17.2.6 — edição direta, números, letras e barra de fórmulas continuam disponíveis na visão filtrada e ordenada. A posição visível é mapeada para o endereço original. A edição mantém a linha no lugar até a confirmação. Validar na suíte data.spec.ts a navegação, a colagem que pula colunas ocultas, a edição de um valor filtrado e a abertura explícita do editor. Na revisão 0.17.9 avaliar arraste sobre intervalos não contíguos e alça de preenchimento com filtros.
 
+Revisão de interface 0.17.2.6 — barra contextual com seis atalhos. A galeria usa uma camada temporária sobre o quadro e só grava ao confirmar. O filtro rápido compara o valor exibido. A visão filtrada usa as alças de axisSizer com índices originais, medidas visíveis e ajuste ao conteúdo. Conferir em tests/e2e/quick.spec.ts a prévia, Esc, desfazer, filtros, vínculos em tela estreita e redimensionamento com eixos ocultos.
+
 A próxima etapa é a 0.17.2.7. Cada etapa requer aprovação.
 
 - 0.17.2.7 — gráficos e visualização de dados.

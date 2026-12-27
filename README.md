@@ -2,7 +2,16 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.6 · Correção da edição com filtros
+## Estado atual · v0.17.2.6 · Atalhos e prévias de tabela
+
+Selecione uma célula no quadro. Ao lado da barra de fórmulas, os seis atalhos oferecem ordenação crescente e decrescente, filtro por valor, destaques, organização e vínculo. Em telas estreitas, deslize horizontalmente a barra de ferramentas para ver os demais controles.
+
+- Passe o mouse sobre uma ordenação, valor do filtro ou estilo para ver a prévia na própria tabela. Saia da opção ou pressione Esc para cancelar. Clique para aplicar. A prévia é temporária e não entra no histórico.
+- Selecione um intervalo para comparar as escalas, as barras, os ícones e os duplicados. Um destaque rápido entra como primeira regra da seleção. O botão **Condições, fórmulas e prioridades** abre o gerenciador completo.
+- **Organizar** permite ocultar ou reexibir eixos e fixar o cabeçalho. A remoção de duplicatas passa pela revisão antes de excluir linhas. **Vincular célula** mostra exemplos com o valor atual e meta inicial 100. Escolha um modo para definir a meta e o destino antes de confirmar.
+- Com filtros, ordenação ou colunas ocultas, arraste as divisórias entre letras ou números para redimensionar. Duplo clique ajusta ao conteúdo visível. Shift atua nos eixos visíveis e Esc cancela o arraste.
+
+### v0.17.2.6 · Correção da edição com filtros
 
 Ao filtrar, ordenar ou ocultar linhas e colunas, a tabela mantém os eixos e a barra de fórmulas no quadro. Clique para selecionar, digite para substituir ou use duplo clique ou F2 para editar. Tab e Enter seguem a ordem visível. A tabela preserva o endereço original, então a linha 3 continua sendo a linha 3 quando a linha 2 está oculta. O filtro e a ordenação são reaplicados ao confirmar a edição.
 
@@ -326,6 +335,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.6 · atalhos | Galeria de prévias, filtro por valor e redimensionamento na visão filtrada. |
 | 0.17.2.6 · correção | Edição direta, eixos, barra e navegação com filtros e ordenação. |
 | 0.17.2.6 A–D | Regras por prioridade, escalas e barras, duplicatas, ocultação, cabeçalho fixo e indicadores vinculados. |
 | 0.17.2.6 | Destaques condicionais, filtros combinados, ordenação e exportação da visão ativa. |

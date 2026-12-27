@@ -268,3 +268,37 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .node .cell-link{padding:6px 9px;text-align:center;border-radius:7px;font:600 14px Poppins,sans-serif;overflow-wrap:anywhere;pointer-events:none}
 .node:has(.cell-link) .node-text:empty:not(:focus){min-height:0;height:0;padding:0}
 .node:has(.cell-link) .node-text:empty:not(:focus)::before{content:none}
+#context-row:has(> #cell-bar:not([hidden])) #context-bar{flex:0 1 auto;min-width:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:thin}
+#context-row:has(> #cell-bar:not([hidden])) #context-bar>.tb-group{flex-wrap:nowrap;max-width:none}
+#context-row #cell-bar:not([hidden]){flex-shrink:0;flex-basis:clamp(330px,34vw,485px)}
+#sheet-quick{display:flex;gap:2px;padding:0 5px 0 1px;border-right:1px solid var(--border2);flex:none}
+#sheet-quick button{display:flex;align-items:center;justify-content:center;border:0;background:none;color:#cbd1dd;border-radius:6px;cursor:pointer;font:500 12px Poppins,sans-serif}
+#sheet-quick>button{width:28px;height:28px;padding:5px}
+#sheet-quick svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sheet-quick [data-quick=rule]{color:#83ddbc}
+#sheet-quick button:is(:hover,:focus-visible,.on,[aria-expanded=true]){background:#28473e;color:#90efc6}
+#sheet-quick button:disabled{opacity:.32;cursor:default}
+#quick-gallery{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(268px,96vw);padding:10px;border:1px solid #404453;border-radius:13px;background:#20212a;color:#f1f3f6;box-shadow:0 14px 34px #0007;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
+#quick-gallery strong{display:block;padding:2px 6px 8px;font:600 12px Poppins,sans-serif}
+#quick-gallery .quick-options{display:grid;gap:3px;max-height:240px;overflow:auto;scrollbar-width:thin}
+#quick-gallery[data-kind=rule] .quick-options{grid-template-columns:1fr 1fr}
+#sheet-quick #quick-gallery button{width:100%;justify-content:flex-start;text-align:left;gap:7px;padding:7px;overflow-wrap:anywhere}
+#sheet-quick #quick-gallery[data-kind=rule] .quick-options button{flex-direction:column;align-items:flex-start;font-size:11px}
+#sheet-quick #quick-gallery .quick-more{margin-top:5px;color:#89e3bf;border-top:1px solid #373945}
+.quick-sample{display:inline-grid;place-items:center;color:#9cdbff;border-radius:4px;font:600 12px Poppins,sans-serif}
+[data-kind=rule] .quick-sample{width:100%;height:20px;background:#30323e;letter-spacing:2px}
+[data-action=heat] .quick-sample{background:linear-gradient(90deg,#4286e6,#ffe282,#ef5047)}
+[data-action=scale] .quick-sample{background:linear-gradient(90deg,#e1f7e6,#6ccd93,#0f694c)}
+[data-action=bars] .quick-sample{background:linear-gradient(#4ab889 0 0) 0 0/85% 26% no-repeat,linear-gradient(#4ab889 0 0) 0 50%/43% 26% no-repeat,linear-gradient(#4ab889 0 0) 0 100%/65% 26% no-repeat,#30323e}
+[data-action=duplicate] .quick-sample{background:#924546;color:white}
+[data-action=empty] .quick-sample{background:#855c25;color:white}
+.node .quick-layer{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;z-index:26;pointer-events:none}
+.node.quick-previewing :is(.cell-editor,.sheet-range,.fill-grip){opacity:0}
+@media(prefers-reduced-motion:no-preference){body:not(.motion-off) #quick-gallery:popover-open{animation:data-in .14s ease-out}#sheet-quick button{transition:background .12s,color .12s}}
+@media(max-width:940px){#context-row #cell-bar:not([hidden]){flex-basis:clamp(212px,42vw,360px)}#sheet-quick>button{width:25px;padding:4px}}
+#quick-gallery[data-kind=rule]{width:min(326px,96vw)}
+#quick-gallery[data-kind=rule] .quick-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sheet-quick #quick-gallery[data-kind=rule] .quick-options button{padding:6px;font-size:10.5px}
+#quick-gallery [data-action=remove]{grid-column:1/-1}
+#quick-gallery .link-sample{min-width:0;width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;padding:4px;border-radius:5px;background:#30333e;color:#e3fff3}
+#quick-gallery small{display:block;font:10px Poppins,sans-serif;color:#b4bbcc;margin:6px 5px}
