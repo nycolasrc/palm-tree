@@ -185,7 +185,7 @@ const Sheets=(()=>{
   }
   const bar=document.querySelector('#cell-bar'), formula=bar.querySelector('textarea');
   let live=null;
-  function finish(){
+  function releaseCell(){
     // Commit deferred controls while the original cell range is still active.
     if(live)bar.dispatchEvent(new Event('sheet-before-finish'));
     if(previewNode)preview(null,null);
@@ -198,9 +198,14 @@ const Sheets=(()=>{
     live.overlay?.remove();
     live.field.remove();
     live=null;
+  }
+  function finish(){
+    if(!live)return;
+    releaseCell();
     bar.hidden=true;syncWrap();
   }
   document.addEventListener('mousedown',e=>{
+    if(live&&e.target===live.canvas&&e.button===0&&currentTool==='select'&&!e.shiftKey&&!e.altKey)return;
     if(live&&e.target!==live.field&&!e.target.closest('#number-menu,#btn-delete,#context-row,#cp-popup,#type-menu,.alignment-options,#size-options'))finish();
   },true);
   for(const name of ['mousedown','click','dblclick','copy','cut','paste'])bar.addEventListener(name,e=>e.stopPropagation());
@@ -430,7 +435,7 @@ const Sheets=(()=>{
     redraw(canvas,n);scheduleDraft();finish();
   }
   function bindRange(surface,canvas,el,n){
-    let start,write;
+    let start,write,dragging;
     const point=e=>{
       const t=n.sheet;
       const x=e.offsetX+(surface===canvas?0:surface.offsetLeft+surface.clientLeft);
@@ -439,6 +444,7 @@ const Sheets=(()=>{
     };
     surface.onpointerdown=e=>{
       if(e.button!==0||currentTool!=='select'||e.shiftKey||e.altKey)return;
+      dragging=false;
       start=point(e);
       write=null;
       if(surface===canvas&&live?.n===n&&live.editing){
@@ -466,8 +472,11 @@ const Sheets=(()=>{
       if(!start||!(e.buttons&1))return;
       if(write)return write(point(e));
       const [i,j]=point(e);
-      if(!live?.box&&i===start[0]&&j===start[1])return;
-      if(!live||live.n!==n)edit(el,n,canvas,...start);
+      if(!dragging){
+        if(i===start[0]&&j===start[1])return;
+        if(surface===canvas||live?.n!==n)edit(el,n,canvas,...start);
+        dragging=true;
+      }
       selectRange(i,j);
       live.field.focus({preventScroll:true});
     };
@@ -477,14 +486,14 @@ const Sheets=(()=>{
     },true);
   }
   function edit(el,n,canvas,i,j){
-    finish();
+    releaseCell();
     const t=n.sheet;
     const [a,b,d,f]=t.spans.find(span=>inside(span,i,j))||[i,j,i,j];
     const v=t.rows[a][b],field=document.createElement('textarea');
     const w=sum(t.w),h=sum(t.h);
     const address=ref(a,b);
     live={field,n,el,canvas,a,b,v,original:v.text,wasFormula:v.calc,changed:false};
-    bar.hidden=false;
+    if(bar.hidden)bar.hidden=false;
     el.querySelector('.sheet-cols').children[b].classList.add('current');
     el.querySelector('.sheet-rows').children[a].classList.add('current');
     bar.querySelector('b').textContent=address;
@@ -1021,7 +1030,7 @@ const Sheets=(()=>{
           highlight(row);
         }
       }
-      if(n){clearSelection();selectNode(n.id)}
+      if(n&&live?.n!==n){clearSelection();selectNode(n.id)}
       select(index);
       dragSheet(e,ev=>select(locate(axis,point(ev)[row?0:1])),ok=>{
         if(!ok&&label.isConnected)select(index);
@@ -1078,7 +1087,7 @@ const Sheets=(()=>{
       down=null;
       if(e.button!==0||currentTool!=='select'||e.shiftKey||e.altKey)return;
       e.stopPropagation();e.preventDefault();
-      clearSelection();selectNode(n.id);
+      if(live?.n!==n){clearSelection();selectNode(n.id)}
       down=[e.clientX,e.clientY];
     };
     const grip=document.createElement('div');

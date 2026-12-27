@@ -78,7 +78,7 @@ Selecione um nó ou uma nota adesiva e clique em **Adicionar tarefa** na barra s
 
 ### Tabelas
 
-Clique em **Nova tabela** (grade na barra superior, ao lado do checklist). A barra de escrita fica à esquerda da barra flutuante na mesma linha e ambas seguem o alinhamento escolhido em Mais opções. Em telas estreitas, deslize os controles de formatação na horizontal e use ••• para editar a tabela. Clique uma vez na célula para digitar no quadro ou na barra superior, que mostra o endereço e o conteúdo da célula ativa. Tab e Enter confirmam e avançam. Esc restaura o valor inicial da célula. Clique em ✓ ou fora para concluir. Cole intervalos tabulados diretamente na célula para expandir a grade. Clique e arraste sobre as células para selecionar um intervalo diretamente no quadro. Ctrl + C copia os valores e Delete limpa o conteúdo. Para mover a tabela, arraste os seis pontos acima da tabela. Passe o mouse nos cantos para exibir as alças de redimensionamento.
+Clique em **Nova tabela** (grade na barra superior, ao lado do checklist). A barra de escrita fica à esquerda da barra flutuante na mesma linha e ambas seguem o alinhamento escolhido em Mais opções. Em telas estreitas, deslize os controles de formatação na horizontal e use ••• para editar a tabela. Clique uma vez na célula para digitar no quadro ou na barra superior, que mostra o endereço e o conteúdo da célula ativa. A barra de fórmulas permanece aberta ao trocar de célula na mesma tabela. Tab e Enter confirmam e avançam. Esc restaura o valor inicial da célula. Clique em ✓ ou fora para concluir. Cole intervalos tabulados diretamente na célula para expandir a grade. Clique e arraste sobre as células para selecionar um intervalo diretamente no quadro. Ctrl + C copia os valores e Delete limpa o conteúdo. Para mover a tabela, arraste os seis pontos acima da tabela. Passe o mouse nos cantos para exibir as alças de redimensionamento.
 
 Passe o mouse sobre fontes, tamanhos, alinhamentos ou cores para experimentar a aparência na seleção. Saia da opção para restaurar ou clique para confirmar. No editor completo, abra **Prévia no quadro** para acompanhar o resultado enquanto ajusta conteúdo, cores e dimensões. **Cancelar** descarta as mudanças do editor.
 
@@ -241,7 +241,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. |
+| 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |

@@ -267,3 +267,28 @@ test('Shift uniformiza no arraste e ajusta cada dimensão pelo conteúdo',async(
   await page.keyboard.press('Control+z')
   expect((await sheet()).w).toEqual(w)
 })
+
+test('Barra de fórmulas permanece aberta entre células, intervalos e cabeçalhos',async({page})=>{
+  await page.locator('#sheet section textarea').nth(1).fill('=2+3')
+  await page.click('#sheet [data-op=apply]')
+  const canvas=page.locator('.sheet-preview'),bar=page.locator('#cell-bar')
+  await canvas.click({position:{x:40,y:18}})
+  await bar.evaluate(el=>{
+    new MutationObserver(()=>el.setAttribute('data-toggled','yes')).observe(el,{attributes:true,attributeFilter:['hidden']})
+  })
+  await canvas.click({position:{x:210,y:18}})
+  await expect(bar.locator('textarea')).toHaveValue('=2+3')
+  for(const key of ['Tab','Enter','ArrowLeft'])await page.keyboard.press(key)
+  await expect(bar.locator('b')).toHaveText('B2')
+  const rect=(await canvas.boundingBox())!
+  await page.mouse.move(rect.x+50,rect.y+16)
+  await page.mouse.down()
+  await page.mouse.move(rect.x+370,rect.y+22,{steps:6})
+  await page.mouse.up()
+  await expect(bar.locator('b')).toHaveText('A1:C1')
+  await page.locator('.sheet-cols>span').last().click()
+  await expect(bar.locator('b')).toHaveText('C1:C3')
+  await expect(bar).not.toHaveAttribute('data-toggled','yes')
+  await page.mouse.click(90,320)
+  await expect(bar).toBeHidden()
+})
