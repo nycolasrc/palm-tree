@@ -704,9 +704,12 @@ const Sheets=(()=>{
   function fitAxis(t,row,index,n,values=GridMath.calculate(t.rows)){
     const ctx=document.createElement('canvas').getContext('2d');
     const ratio=n?(row?sum(t.h)/(n.h-2):sum(t.w)/(n.w-2)):1;
-    let required=0;
+    const sizes=(row?t.h:t.w).map(()=>0);
     each(t,(v,i,j,k,l)=>{
-      if(row?i!==index||k!==i+1:j!==index||l!==j+1)return;
+      const pos=row?i:j;
+      if(index!==null&&pos!==index)return;
+      if(row?k!==i+1:l!==j+1)return;
+      let required=sizes[pos];
       const p=appearance(t,v,i);
       ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+p.fontSize+'px '+p.fontFamily;
       ctx.letterSpacing=p.letterSpacing+'px';
@@ -714,8 +717,9 @@ const Sheets=(()=>{
       const lines=textLines(ctx,values[i][j],row&&v.wrap?available:null);
       if(row)required=Math.max(required,lines.length*p.fontSize*p.lineHeight+12);
       else for(const line of lines)required=Math.max(required,ctx.measureText(line).width+22);
+      sizes[pos]=required;
     });
-    return Math.ceil(required*ratio);
+    return index===null?sizes.map(v=>Math.ceil(v*ratio)):Math.ceil(sizes[index]*ratio);
   }
   function axisSizer(label,row,index,n){
     const grip=document.createElement('i');
@@ -724,35 +728,48 @@ const Sheets=(()=>{
     label.append(grip);
     const canUse=()=>!n||currentTool==='select'&&nodes[n.id]===n;
     const clamp=value=>Math.max(row?28:48,Math.round(value));
-    function commit(value){
-      const t=n?n.sheet:s,key=row?'h':'w';
-      if(t[key][index]===clamp(value))return;
+    const key=row?'h':'w';
+    grip.title+=' · Shift para ajustar todas as '+(row?'linhas':'colunas');
+    function commit(t,sizes){
+      if(sizes.every((size,i)=>size===t[key][i]))return;
       const next=structuredClone(t);
-      next[key][index]=clamp(value);
+      next[key]=sizes;
       applyGrid(n,next);
     }
     grip.ondblclick=e=>{
       e.preventDefault();e.stopPropagation();
-      if(canUse())commit(fitAxis(n?n.sheet:s,row,index,n));
+      if(!canUse())return;
+      const t=n?n.sheet:s;
+      if(e.shiftKey)return commit(t,fitAxis(t,row,null,n).map(clamp));
+      const sizes=t[key].slice();
+      sizes[index]=clamp(fitAxis(t,row,index,n));
+      commit(t,sizes);
     };
     grip.onpointerdown=e=>{
       if(e.button!==0||!canUse())return;
       const surface=n?label.closest('.node').querySelector('.sheet-preview'):area;
       const t=n?n.sheet:s,axis=row?t.h:t.w,dim=row?0:1;
-      const position=gridPoint(surface,t,n),start=position(e)[dim];
+      const position=n?gridPoint(surface,t,n):ev=>[ev.clientY,ev.clientX];
+      const start=position(e)[dim];
       let value=axis[index];
       const host=n?surface.closest('.node'):area;
-      const prop=row?'height':'width',key=row?'h':'w';
+      const prop=row?'height':'width',all=e.shiftKey;
+      const labels=n&&all?[...label.parentElement.children]:null;
+      const prefix=sum(axis.slice(0,index+1));
+      function grow(sizes){
+        if(labels)labels.forEach((item,i)=>item.style.flexGrow=sizes[i]);
+        else label.style.flexGrow=sizes[index];
+      }
       const grid=row?'gridTemplateRows':'gridTemplateColumns';
       const original=host.style[n?prop:grid];
       const preview={...t,[key]:axis.slice()};
-      let frame=0,shown=axis[index],cached;
+      let frame=0,shown=null,cached,moved=false;
       function renderSize(){
         frame=0;
         if(shown===value)return;
         shown=value;
         host.classList.add('axis-dragging');
-        preview[key][index]=value;
+        if(all)preview[key].fill(value);else preview[key][index]=value;
         if(!n){
           area.style[grid]=(row?'28px ':'34px ')+preview[key].map(v=>v+'px').join(' ');
           return;
@@ -763,11 +780,15 @@ const Sheets=(()=>{
           cached={errors,results:GridMath.calculate(t.rows,errors)};
         }
         host.style[prop]=n[key]*sum(preview[key])/sum(axis)+'px';
-        label.style.flexGrow=value;
+        grow(preview[key]);
         redraw(surface,{...n,sheet:preview},cached);
       }
       dragSheet(e,ev=>{
-        value=clamp(axis[index]+position(ev)[dim]-start);
+        const delta=position(ev)[dim]-start;
+        if(!moved&&Math.abs(delta)<1)return;
+        moved=true;
+        // The dragged boundary spans all preceding cells when sizes are equal.
+        value=clamp(all?(prefix+delta)/(index+1):axis[index]+delta);
         grip.dataset.px=value+' px';
         if(!frame)frame=requestAnimationFrame(renderSize);
       },ok=>{
@@ -776,10 +797,14 @@ const Sheets=(()=>{
         host.classList.remove('axis-dragging');
         host.style[n?prop:grid]=original;
         if(n){
-          label.style.flexGrow=axis[index];
+          grow(axis);
           if(cached&&(!ok||value===axis[index]))redraw(surface,n,cached);
         }
-        if(ok)commit(value);
+        if(ok&&moved){
+          const sizes=axis.slice();
+          if(all)sizes.fill(value);else sizes[index]=value;
+          commit(t,sizes);
+        }
       });
     };
   }
@@ -897,6 +922,7 @@ const Sheets=(()=>{
     label.onpointerdown=e=>{
       if(e.button!==0||e.target.closest('button,.axis-sizer'))return;
       if(n&&(currentTool!=='select'||nodes[n.id]!==n))return;
+      if(e.shiftKey)return label.querySelector('.axis-sizer').onpointerdown(e);
       const el=n?label.closest('.node'):area;
       const surface=n?el.querySelector('.sheet-preview'):area;
       const t=n?n.sheet:s,axis=row?t.h:t.w;

@@ -10,6 +10,8 @@ Ao clicar em **+**, a nova coluna ou linha herda a dimensão e a formatação de
 
 No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar a largura da coluna ou a borda inferior de um número para mudar a altura da linha. A tabela acompanha o ponteiro durante o arraste. Solte para confirmar ou pressione **Esc** para cancelar. Dê dois cliques nessa borda para ajustar ao conteúdo. Clique no centro para selecionar e arraste para ampliar a seleção.
 
+Com **Shift**, arraste uma letra ou sua borda para igualar a largura de todas as colunas. Arraste um número ou sua borda para igualar a altura de todas as linhas. **Shift + duplo clique** na borda ajusta cada coluna ou linha ao próprio conteúdo.
+
 - **Σ AutoSoma** procura uma sequência de números acima da célula vazia e depois à esquerda. Também aceita um intervalo selecionado e protege o destino ocupado.
 - **Alça verde** no canto inferior direito da seleção repete o conteúdo ao arrastar. Referências relativas acompanham o deslocamento e referências absolutas continuam fixas.
 - **Triângulo vermelho** indica erro na fórmula. Passe o ponteiro sobre a célula para ler a explicação.
@@ -225,7 +227,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática junto aos ícones de texto e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. |
+| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática junto aos ícones de texto e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |
