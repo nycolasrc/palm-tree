@@ -1,6 +1,6 @@
 // Folhas: o livro pertence ao snapshot da Tree, a seleção pertence à sessão.
 (() => {
-  const pages=()=>pageBook.pages, uid=()=>crypto.randomUUID();
+  const pages=()=>pageBook.pages, uid=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const chosen=new Set(), selected=()=>pages().filter(p=>chosen.has(p.id));
   let active, drawing=false, limits=true, showId, timer;
   const presets={
@@ -209,7 +209,7 @@
       ...pencilDrawings.filter((n,i)=>selectedStrokeIds.has(i)),...wires.filter(w=>selectedWireIds.has(w.id)||ids.has(w.from)&&ids.has(w.to))]);
   }
   function members(ps){
-    const set=new Set(items().filter(n=>!n.locked&&ps.some(p=>contains(p,n))));
+    const set=new Set(items().filter(n=>!n.locked&&visibleNode(n)&&!layers.find(l=>l.id===n.layer)?.locked&&ps.some(p=>contains(p,n))));
     const ids=new Set([...set].filter(n=>!n.free).map(n=>n.id));
     for(const w of wires)if(!w.free&&ids.has(w.from)&&ids.has(w.to))set.add(w);
     return set;
@@ -227,12 +227,13 @@
   }
   function duplicate(){
     const ps=selected();if(!ps.length)return;
+    const groups=ps.map(p=>members([p]));
     const prev=clipboard;
     change(()=>{
       chosen.clear();
       try{
-        for(const p of ps){
-          const set=members([p]),dx=p.width+40;
+        for(const [index,p] of ps.entries()){
+          const set=groups[index],dx=p.width+40;
           clipboard={nodes:Object.values(nodes).filter(n=>set.has(n)),images:bgImages.filter(n=>set.has(n)),
             strokes:pencilDrawings.filter(n=>set.has(n)),wires:wires.filter(n=>set.has(n))};
           if(set.size)pasteClipboard(false,0,{x:dx,y:0},false);
@@ -244,9 +245,16 @@
   }
   function remove(){
     const ps=selected().filter(p=>!p.locked);if(!ps.length)return;
-    const answer=prompt('Digite 1 para preservar o conteúdo ou 2 para excluir também os elementos internos desbloqueados.','1');
-    if(!['1','2'].includes(answer))return;
-    const set=answer==='2'?members(ps):new Set();
+    const dialog=el(document.body,'dialog',null,'pt-pages');
+    el(dialog,'strong','Excluir '+ps.length+' Folha(s)?');
+    el(dialog,'p','Preservar mantém os elementos no quadro. Excluir conteúdo afeta os elementos desbloqueados cujo centro está na área, inclusive em sobreposições.');
+    const actions=row(dialog);
+    btn(actions,'Cancelar',()=>dialog.close());
+    btn(actions,'Preservar conteúdo',()=>{dialog.close();erase(ps,new Set())});
+    btn(actions,'Excluir conteúdo',()=>{dialog.close();erase(ps,members(ps))});
+    dialog.onclose=()=>dialog.remove();dialog.showModal();
+  }
+  function erase(ps,set){
     change(()=>{
       pageBook.pages=pages().filter(p=>!ps.includes(p));
       for(const show of pageBook.shows)show.slides=show.slides.filter(s=>!ps.some(p=>p.id===s.page));
@@ -285,8 +293,9 @@
     for(const n of [...Object.values(nodes),...bgImages]){
       const e=document.getElementById(n.id);if(!e)continue;
       const p=clips.filter(p=>contains(p,n)).sort((a,b)=>a.width*a.height-b.width*b.height)[0];
-      if(!p){if(e.dataset.pageClip){e.style.clipPath='';delete e.dataset.pageClip}continue}
+      if(!p){if(e.dataset.pageClip){e.style.clipPath=e.dataset.previousClip||'';delete e.dataset.pageClip;delete e.dataset.previousClip}continue}
       const r=itemRect(n);
+      if(!e.dataset.pageClip)e.dataset.previousClip=e.style.clipPath;
       e.dataset.pageClip='1';
       e.style.clipPath='inset('+[p.y-r.y,r.x+r.w-p.x-p.width,r.y+r.h-p.y-p.height,p.x-r.x].map(v=>Math.max(0,v)+'px').join(' ')+')';
     }
@@ -422,6 +431,7 @@
     const doc=root.ownerDocument,win=doc.defaultView;
     const make=(tag,parent=root)=>parent.appendChild(doc.createElement(tag));
     root.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111219;color:white;font:14px system-ui;overflow:hidden;z-index:100000;touch-action:none';
+    root.onwheel=e=>e.stopPropagation();
     const image=make('img');
     image.style.cssText='max-width:100%;max-height:100%;position:absolute;user-select:none;pointer-events:none';
     const ink=make('canvas');
@@ -642,6 +652,15 @@
   const titles=field(downloads,'Títulos','checkbox',false);
   const reverse=field(downloads,'Ordem inversa','checkbox',false);
   const separate=field(downloads,'Separar PDFs','checkbox',false);
+  function options(){
+    numbers.parentElement.hidden=scope.value!=='Intervalo';
+    quality.parentElement.hidden=!['JPG','WEBP'].includes(format.value);
+    separate.parentElement.hidden=format.value!=='PDF';
+    transparent.parentElement.hidden=['PDF','JPG'].includes(format.value);
+    density.disabled=+pixels.value>0;
+  }
+  scope.onchange=format.onchange=pixels.oninput=options;
+  options();
   const preview=el(downloads,'canvas');preview.hidden=true;
   const controls=row(downloads);
   btn(controls,'Prévia',()=>output(true));
