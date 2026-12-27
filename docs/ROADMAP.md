@@ -183,9 +183,9 @@ Folhas e Apresentações têm botões próprios na barra superior e usam os diá
 Validação local da v0.19.0 no Cloud com Chromium 156 — compilação TypeScript, 18 testes unitários e 172 testes Playwright aprovados. O ensaio isolado de desempenho com 400 nós, conexões, traços e imagens abriu em 451 ms e registrou 10 fps durante a navegação. A inserção de conexões em lote reduziu o tempo de abertura. A fluidez de Trees densas ainda precisa melhorar. Os tempos variam conforme a máquina e a carga.
 
 - 0.19.1 — criação de Folhas.
-- 0.19.2 — gerenciamento e organização de Folhas.
+- 0.19.2 — gerenciamento de Folhas com miniaturas, dimensões, busca, caixas de seleção e ações em lote.
 - 0.19.3 — exportação individual e coletiva.
-- 0.19.4 — apresentações, transições e movimentação da câmera. A navegação pelas setas preserva a câmera do editor.
+- 0.19.4 — apresentações, transições e movimentação da câmera. A sequência de miniaturas aceita arraste e mantém a ordem das Folhas. Há slides em branco, cópias independentes, notas, início no slide atual e tela preta. A navegação pelas setas preserva a câmera do editor.
 
 ## v0.19.5 · Planejada
 

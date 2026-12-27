@@ -4,12 +4,15 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## v0.19.0 · Folhas e apresentações
 
-Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
+Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. Ao desenhar no formato Livre, o arraste define o tamanho. Nos demais formatos, o arraste define a posição.
 
 - Em **Propriedades**, clique nas amostras de **Borda** ou **Fundo** para usar a paleta do editor. Experimente uma cor e use Esc para cancelar a prévia. Para retirar o fundo, escolha **Transparente** na paleta.
 - Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
-- Clique numa miniatura para navegar. Ctrl ou Cmd permite combinar Folhas. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
-- Em **Apresentações**, crie uma sequência usando a seleção ou todas as Folhas. Abra um slide para configurar notas, tempo, efeito e destino alternativo. Use setas para navegar e Esc para sair. A apresentação usa capturas e preserva a câmera do editor.
+- Clique numa miniatura para navegar. Marque as caixas para combinar Folhas ou use Ctrl ou Cmd. A busca aparece a partir de três Folhas. **Selecionar todas** acrescenta os resultados da busca à seleção. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
+- Em **Apresentações**, comece com a seleção, todas as Folhas ou um slide em branco. Use **＋** ao lado do nome para criar outra sequência. Arraste as miniaturas ou use as setas do painel para reordenar apenas os slides.
+- **Novo slide** cria uma Folha HD em branco. **Inserir Folhas** reutiliza as originais. **Duplicar** cria uma cópia independente da Folha e de seus conteúdos desbloqueados. **Remover** retira o slide da sequência e mantém a Folha na Tree.
+- Clique na miniatura para enquadrar a Folha no quadro. Edite as notas e a transição abaixo da lista. Em **Tempo, visibilidade e links**, defina segundos, oculte o slide ou escolha um destino alternativo. **Configurar apresentação** reúne a transição global, a reprodução automática e a repetição.
+- Com o painel de apresentações aberto, use **F5** para começar do início ou **Shift + F5** para começar no slide selecionado. Durante a apresentação, use as setas para navegar, **B** para alternar a tela preta e **Esc** para sair. A apresentação preserva a câmera do editor. As notas abertas aparecem na mesma tela, inclusive quando compartilhada.
 - Em **Exportar**, escolha a origem, a escala e o formato. Intervalos aceitam `1–5, 8, 12`. Imagens em lote vão em ZIP. O PDF pode reunir formatos de página diferentes. O HTML leva uma cópia das imagens e do reprodutor e funciona sem rede.
 
 ### Comportamento e limites das Folhas
@@ -382,7 +385,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.0 | Folhas e Apresentações com botões separados, paleta compartilhada, diálogos do editor e exportação por região. |
+| 0.19.0 | Folhas com seleção por caixas, sequência visual de slides, notas, atalhos de apresentação e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
