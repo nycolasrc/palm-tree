@@ -320,3 +320,22 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
   #context-row #cell-bar button{padding-inline:1px}
 }
 .sheet-axis .axis-add::before{content:'+'}
+.node:has(>.tree-chart)>:is(.node-green-bar,.node-header,.node-body){display:none}
+.tree-chart{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;cursor:move}
+#chart-editor{box-sizing:border-box;width:min(450px,96vw);border-radius:16px;background:#252633;color:#eceef7;border:1px solid #414358;padding:15px;font:13px Poppins,sans-serif;box-shadow:0 16px 64px #0006}
+#chart-editor::backdrop{background:#080b1666}
+#chart-editor form{display:grid;gap:10px}
+#chart-editor :is(header,footer,nav,label,button){display:flex;align-items:center;gap:6px}
+#chart-editor :is(header,footer){justify-content:space-between}
+#chart-editor button,#chart-editor input[maxlength]{border:1px solid #414358;background:#303241;color:inherit;padding:7px 10px;border-radius:7px;font:inherit;min-width:0}
+#chart-editor button{cursor:pointer;justify-content:center}
+#chart-editor nav button{flex:1;padding:7px 2px;font-size:12px}
+#chart-editor button:is(:hover,[aria-pressed=true]){color:#87ebc7;background:#25453e;border-color:#458e78}
+#chart-editor svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+#chart-editor canvas{width:100%;border-radius:10px}
+#chart-editor small{color:#b9bfd2}
+#chart-editor input{accent-color:#65dca2}
+#chart-editor button[type=submit]{background:#65dca2;color:#10231d;font-weight:600}
+#chart-editor button:disabled{opacity:.45;cursor:default}
+@media(prefers-reduced-motion:no-preference){body:not(.motion-off) #chart-editor[open]{animation:data-in .15s ease-out}}
+@media(max-width:370px){#context-row #sheet-quick>button{width:16px}}

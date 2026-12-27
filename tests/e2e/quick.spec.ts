@@ -120,7 +120,7 @@ test('intervalo A1:C2 mantém os atalhos sem corte ou rolagem',async({page:p})=>
   for(const width of [1651,1200,960,390,320,1280]){
     await p.setViewportSize({width,height:750})
     await expect(bar.locator('#sheet-format-toggle')).toHaveCount(width<1200?1:0)
-    await expect(bar.locator('#sheet-quick>button:visible')).toHaveCount(6)
+    await expect(bar.locator('#sheet-quick>button:visible')).toHaveCount(7)
     await expect.poll(()=>bar.evaluate(el=>{
       const r=el.getBoundingClientRect()
       const style=getComputedStyle(el)

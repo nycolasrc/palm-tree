@@ -2,9 +2,17 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.6 · Atalhos e prévias de tabela
+## Estado atual · v0.17.2.7 · Gráficos vinculados
 
-Selecione uma célula no quadro. Ao lado da barra de fórmulas, os seis atalhos oferecem ordenação crescente e decrescente, filtro por valor, destaques, organização e vínculo. A barra de fórmulas e os atalhos ficam na mesma linha, sem rolagem. Em telas estreitas, clique em **Aa** para acessar a formatação.
+Selecione uma célula para usar a tabela inteira ou arraste sobre um intervalo. Na barra da tabela, clique no ícone **Criar gráfico**. Escolha colunas, linhas ou rosca, ajuste título, rótulos e cabeçalho e confira a prévia antes de inserir. Esc cancela. No quadro, arraste o gráfico para mover, use os cantos para redimensionar proporcionalmente e dê duplo clique para editar.
+
+O gráfico acompanha fórmulas, filtros e ordem da tabela. O intervalo usa os endereços originais entre os extremos selecionados. Linhas que voltam a aparecer dentro desse intervalo também entram no gráfico. Ao duplicar tabela e gráfico juntos, a cópia acompanha a nova tabela. Se apagar a origem, o gráfico avisa que a tabela está indisponível. Desfazer restaura o vínculo.
+
+Colunas e linhas exibem até quatro séries numéricas. A rosca usa a primeira série, exige valores não negativos com total positivo e mostra até oito rótulos na legenda. Passe o cursor sobre o gráfico para consultar os valores. Gráficos entram na exportação do quadro.
+
+### v0.17.2.6 · Atalhos e prévias de tabela
+
+Selecione uma célula no quadro. Ao lado da barra de fórmulas, os sete atalhos oferecem ordenação crescente e decrescente, filtro por valor, destaques, organização, vínculo e gráficos. A barra de fórmulas e os atalhos ficam na mesma linha, sem rolagem. Em telas estreitas, clique em **Aa** para acessar a formatação.
 
 - Passe o mouse sobre uma ordenação, valor do filtro ou estilo para ver a prévia na própria tabela. Saia da opção ou pressione Esc para cancelar. Clique para aplicar. A prévia é temporária e não entra no histórico.
 - Selecione um intervalo para comparar as escalas, as barras, os ícones e os duplicados. Um destaque rápido entra como primeira regra da seleção. O botão **Condições, fórmulas e prioridades** abre o gerenciador completo.
@@ -316,9 +324,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.7 aguardando aprovação
+## Próximos passos · v0.17.9 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui gráficos e visualização de dados. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta revisa desempenho, compatibilidade, exportação e edição de tabelas. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -327,7 +335,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 | Versão proposta | Foco |
 | --- | --- |
 | 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
-| 0.17.2.7 e 0.17.9 | Gráficos, revisão e otimização das tabelas |
+| 0.17.9 | Revisão e otimização das tabelas |
 | 0.19 | Folhas, gerenciamento, exportações e apresentações. Preservar Frames existentes. |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
@@ -337,6 +345,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.7 | Gráficos vinculados de colunas, linhas e rosca com prévia, edição e exportação. |
 | 0.17.2.6 · atalhos | Galeria de prévias, filtro por valor e redimensionamento na visão filtrada. |
 | 0.17.2.6 · correção | Edição direta, eixos, barra e navegação com filtros e ordenação. |
 | 0.17.2.6 A–D | Regras por prioridade, escalas e barras, duplicatas, ocultação, cabeçalho fixo e indicadores vinculados. |

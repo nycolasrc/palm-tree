@@ -501,6 +501,7 @@ function renderNode(id) {
 
   el.classList.toggle('selected', selectedNodeIds.has(id));
 
+  if(n.chart)TreeCharts.mount(el,n);
   if (Sheets.valid(n.sheet)) Sheets.mount(el,n);
   if (n.portal) mountPortal(el,n);
   // Bind title/text edit
@@ -689,6 +690,13 @@ function pasteClipboard(duplicate = false, distance=30, placement=null) {
     newIds.push(nid);
   });
 
+  for(const id of newIds){
+    const chart=nodes[id]?.chart;
+    if(chart&&Object.hasOwn(idMap,chart.source)){
+      chart.source=idMap[chart.source];
+      renderNode(id);
+    }
+  }
   // Paste strokes
   clipboard.strokes.forEach(s => {
     const copy = JSON.parse(JSON.stringify(s));
@@ -1234,6 +1242,10 @@ document.addEventListener('mousemove', e => {
     const width = resizeOrigW + dw;
     let newW = Math.max(n.figure ? minSize : 100, (e.ctrlKey||e.metaKey)?width:shape ? shapeSnap(width) : snap(width));
     let newH = Math.max(minSize, resizeOrigH + dh);
+    if(n.chart){
+      newW=Math.max(220,440*(resizeOrigW*440+resizeOrigH*270+dw*440+dh*270)/(440**2+270**2));
+      newH=newW*270/440;
+    }
 
     if (n.figure === 'text') {
       const initial = resizeOrigFontSize || defaultText.fontSize;
@@ -2338,6 +2350,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         return;
       }
 
+      if(n.chart)return TreeCharts.paint(ctx,n,nx,ny,nw,nh);
       if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh,scale);
       if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
       // Node background

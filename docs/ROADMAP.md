@@ -143,9 +143,16 @@ Correção da 0.17.2.6 — Cabeçalhos compartilhados com a grade filtrada, inse
 
 Correção da 0.17.2.6 — Selecionar um intervalo mantém os atalhos alinhados e visíveis, sem barra de rolagem. Em janelas menores, o botão **Aa** reúne os controles de formatação.
 
-A próxima etapa é a 0.17.2.7. Cada etapa requer aprovação.
+## 0.17.2.7 · Gráficos e visualização de dados · entregue
 
-- 0.17.2.7 — gráficos e visualização de dados.
+- O atalho de gráfico usa a tabela inteira ou o intervalo selecionado. Colunas e linhas aceitam até quatro séries. A rosca usa a primeira série não negativa e exibe até oito itens na legenda.
+- charts.js desenha a prévia, o nó e a exportação. A propriedade chart guarda origem, intervalo e opções. Sheets.chartGrid fornece os valores calculados e a visão filtrada. A edição é por duplo clique.
+- Validar em tests/e2e/charts.spec.ts a atualização por fórmula e filtro, histórico, restauração, cancelamento e exportação. Conferir a barra compacta em quick.spec.ts.
+
+## Próximas etapas
+
+A próxima etapa é a 0.17.9. Cada etapa requer aprovação.
+
 - 0.17.9 — revisão, otimização e finalização das tabelas.
 
 Adiados — v0.18, minimapa e Kanban.

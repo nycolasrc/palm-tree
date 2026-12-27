@@ -60,8 +60,12 @@ const Sheets=(()=>{
   function refreshLinks(){
     clearTimeout(refreshTimer);
     refreshTimer=setTimeout(()=>{
-      const cache=new Map();
+      const cache=new Map(),charts=new Map();
       for(const n of Object.values(nodes)){
+        if(n.chart){
+          const plot=document.getElementById(n.id)?.querySelector('.tree-chart');
+          if(plot)TreeCharts.render(plot,n.chart,charts);
+        }
         if(n.cellLink)displayLink(document.getElementById(n.id),n,cache);
         const canvas=n.sheet&&document.getElementById(n.id)?.querySelector('.sheet-preview');
         if(canvas&&valid(n.sheet)&&n.sheet.rows.some(row=>row.some(v=>v.calc&&v.text.includes('!')||v.rule&&stackOf(v).some(rule=>rule.op==='formula'&&String(rule.value).includes('!')))))redraw(canvas,n);
@@ -1240,6 +1244,7 @@ const Sheets=(()=>{
   gallery.id='quick-gallery';gallery.popover='manual';
   quick.append(gallery);
   const quickIcons={
+    chart:'M3 3v18h19M7 17V9h2v8zm5 0V4h2v13zm5 0v-5h2v5z',
     asc:'M5 19V4m-4 4 4-4 4 4M12 5h3m-3 5h6m-6 5h9',
     desc:'M5 4v15m-4-4 4 4 4-4M12 5h9m-9 5h6m-6 5h3',
     view:'M2 4h20l-8 9v6l-4 2v-8Z',
@@ -1406,11 +1411,18 @@ const Sheets=(()=>{
     }
     gallery.style.left=left+'px';gallery.style.top=top+'px';
   }
-  for(const [key,title] of Object.entries({asc:'Ordenar crescente',desc:'Ordenar decrescente',view:'Filtrar coluna',rule:'Destaques',organize:'Organizar',link:'Vincular célula'})){
+  for(const [key,title] of Object.entries({asc:'Ordenar crescente',desc:'Ordenar decrescente',view:'Filtrar coluna',rule:'Destaques',organize:'Organizar',link:'Vincular célula',chart:'Criar gráfico'})){
     const btn=document.createElement('button');btn.type='button';
     btn.title=title;btn.setAttribute('aria-label',title);btn.dataset.quick=key;
     btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+quickIcons[key]+'"/></svg>';
-    if(key==='asc'||key==='desc'){
+    if(key==='chart'){
+      btn.onclick=()=>{
+        if(!live)return;
+        const {n,box}=live;
+        const range=box&&(box[0]!==box[2]||box[1]!==box[3])?box:null;
+        finish();TreeCharts.open(n,range);
+      };
+    }else if(key==='asc'||key==='desc'){
       btn.onmouseenter=btn.onfocus=()=>{if(!btn.disabled&&!gallery.matches(':popover-open'))previewQuick(key,title)};
       btn.onmouseleave=btn.onblur=clearQuickPreview;
       btn.onclick=()=>runQuick(key);
@@ -1480,7 +1492,7 @@ const Sheets=(()=>{
     const {n,b}=live,t=n.sheet;
     for(const btn of quick.querySelectorAll('[data-quick]')){
       const key=btn.dataset.quick;
-      btn.disabled=!!t.spans.length&&!['link','rule'].includes(key);
+      btn.disabled=!!t.spans.length&&!['link','rule','chart'].includes(key);
       btn.classList.toggle('on',key==='view'?!!t.view?.filters.some(f=>f.col===b):key==='rule'?!!live.v.rule:
         key==='organize'?!!(t.freeze||t.view?.rows?.length||t.view?.cols?.length):key===t.view?.order?.dir&&b===t.view.order.col);
     }
@@ -2549,6 +2561,7 @@ const Sheets=(()=>{
   }
   function shiftLinks(node,grid,changes){
     if(node&&changes.length)for(const item of Object.values(nodes)){
+      if(item.chart?.source===node.id)TreeCharts.shift(item.chart,changes);
       const link=item.cellLink;
       if(link?.source!==node.id)continue;
       for(const [row,at,remove] of changes){
@@ -2906,5 +2919,14 @@ const Sheets=(()=>{
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };
   document.querySelector('#new-table').onclick=()=>open(null);
-  return {displayLink,paintLink,refreshLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  function chartGrid(t,cache=new Map()){
+    if(!valid(t))return;
+    if(!cache.has(t)){
+      const text=calculate(t.rows),view=project(t,text);
+      cache.set(t,{text,raw:view.raw||calculate(t.rows,null,true),rows:view.indices,
+        cols:t.w.map((_,i)=>i).filter(i=>view.grid.w[i])});
+    }
+    return cache.get(t);
+  }
+  return {chartGrid,displayLink,paintLink,refreshLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();
