@@ -148,6 +148,7 @@ const Sheets=(()=>{
   function finish(){
     if(previewNode)preview(null,null);
     if(!live)return;
+    closeFx();
     live.el.querySelectorAll('.ref-box').forEach(el=>el.remove());
     colorFormula([]);
     live.overlay?.remove();
@@ -611,6 +612,151 @@ const Sheets=(()=>{
   let dialogWrite;
   document.addEventListener('mouseup',()=>dialogWrite=null);
   const entry=dialog.querySelector('#sheet-entry textarea');
+  const functions=[
+    ['SOMA','valor; …','Soma valores ou intervalos'],
+    ['MÉDIA','valor; …','Calcula a média aritmética'],
+    ['MÁXIMO','valor; …','Retorna o maior número'],
+    ['MÍNIMO','valor; …','Retorna o menor número'],
+    ['CONT.NÚM','valor; …','Conta valores numéricos'],
+    ['CONT.VALORES','valor; …','Conta células preenchidas'],
+    ['CONT.SE','intervalo; critério','Conta valores que atendem ao critério'],
+    ['SOMASE','intervalo; critério; [soma]','Soma valores que atendem ao critério'],
+    ['SE','teste; se_sim; [se_não]','Escolhe um valor conforme a condição'],
+    ['SEERRO','expressão; alternativa','Substitui um resultado com erro'],
+    ['ARRED','número; casas','Arredonda para o número de casas decimais'],
+    ['HOJE','','Retorna a data atual']
+  ];
+  const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
+  function setupFx(input,host){
+    const button=document.createElement('button'),list=document.createElement('div');
+    const id=input.parentElement.id+'-functions';
+    button.type='button';button.className='fx-toggle';button.textContent='fx';
+    button.title='Inserir função';button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-controls',id);button.setAttribute('aria-expanded','false');
+    input.parentElement.prepend(button);
+    list.id=id;list.className='fx-list';list.popover='manual';
+    list.setAttribute('role','listbox');list.setAttribute('aria-label','Funções');
+    host.append(list);
+    let editor,active=0;
+    function close(){
+      if(!editor)return;
+      list.hidePopover();
+      button.setAttribute('aria-expanded','false');
+      editor.removeAttribute('aria-activedescendant');
+      editor.removeAttribute('aria-controls');
+      editor=null;
+    }
+    function select(index){
+      const items=list.children;
+      active=(index+items.length)%items.length;
+      for(const item of items)item.setAttribute('aria-selected',String(item===items[active]));
+      editor.setAttribute('aria-activedescendant',items[active].id);
+      items[active].scrollIntoView({block:'nearest'});
+    }
+    function suggest(field,manual=false){
+      close();
+      const value=field.value,from=field.selectionStart,to=field.selectionEnd;
+      const before=value.slice(0,from);
+      const match=value.startsWith('=')&&before.split('"').length%2===1&&
+        before.match(/(?:^=|[+*/^&(;=<>-])\s*([\p{L}.]+)$/u);
+      if(!manual&&(!match||from!==to))return;
+      const prefix=match?fold(match[1]):'';
+      const filtered=functions.filter(([name])=>fold(name).startsWith(prefix));
+      const choices=manual&&!filtered.length?functions:filtered;
+      if(!choices.length)return;
+      editor=field;
+      list.replaceChildren();
+      function insert(name){
+        close();
+        let start=from,end=to,argument='',leading='';
+        if(match){
+          start-=match[1].length;
+          end+=value.slice(end).match(/^[\p{L}.]*/u)[0].length;
+        }else if(!value.startsWith('=')){
+          start=0;end=value.length;leading='=';
+          argument=/^[+-]?\d+(?:[.,]\d+)?$/.test(value)?value:value?'"'+value.replaceAll('"','""')+'"':'';
+        }else if(from!==to){
+          start=Math.max(1,from);argument=value.slice(start,end);
+        }else if(!/[=+*/^&(;<>-]\s*$/.test(before)){
+          start=1;end=value.length;argument=value.slice(1);
+        }
+        // A zero-argument function cannot wrap an existing expression.
+        if(name==='HOJE'&&argument){
+          start=end=value.length;
+          leading=value.startsWith('=')?'+':'='+argument+'+';
+          if(!value.startsWith('='))start=0;
+          argument='';
+        }
+        const existing=match&&value[end]==='(';
+        const open=leading+name+'(';
+        const replacement=existing?name:open+(name==='HOJE'?'':argument)+')';
+        field.focus({preventScroll:true});
+        field.setRangeText(replacement,start,end,'end');
+        const pos=start+(existing?name.length+1:name==='HOJE'||argument?replacement.length:open.length);
+        field.setSelectionRange(pos,pos);
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      for(const [name,args,description] of choices){
+        const item=document.createElement('div'),label=document.createElement('strong'),help=document.createElement('small');
+        item.id=id+'-'+list.childElementCount;item.setAttribute('role','option');
+        label.textContent=name;help.textContent=description;
+        item.append(label,'('+args+')',help);
+        item.onmousedown=e=>e.preventDefault();
+        item.onclick=e=>{e.stopPropagation();insert(name)};
+        list.append(item);
+      }
+      const rect=input.getBoundingClientRect();
+      list.showPopover();
+      const above=innerHeight-rect.bottom<200&&rect.top>innerHeight-rect.bottom;
+      list.style.maxHeight=Math.min(260,(above?rect.top:innerHeight-rect.bottom)-12)+'px';
+      list.style.left=Math.max(4,Math.min(rect.left,innerWidth-list.offsetWidth-6))+'px';
+      list.style.top=(above?rect.top-list.offsetHeight-5:rect.bottom+5)+'px';
+      list.scrollTop=0;
+      button.setAttribute('aria-expanded','true');
+      field.setAttribute('aria-controls',id);
+      select(0);
+    }
+    const owns=field=>field===input||(host===bar?field===live?.field:area.contains(field)&&field.tagName==='TEXTAREA');
+    button.onmousedown=e=>e.preventDefault();
+    button.onclick=e=>{
+      e.preventDefault();
+      if(editor){close();return}
+      const current=document.activeElement;
+      if(owns(current)&&current!==input&&current.value===input.value)
+        input.setSelectionRange(current.selectionStart,current.selectionEnd);
+      input.focus({preventScroll:true});suggest(input,true);
+    };
+    document.addEventListener('input',e=>{
+      if(owns(e.target)&&!e.isComposing)suggest(e.target);
+    });
+    document.addEventListener('keydown',e=>{
+      if(e.isComposing||!owns(e.target))return;
+      if(e.key===')'&&e.target.value.slice(0,e.target.selectionStart).split('"').length%2===1&&e.target.value.startsWith('=')&&e.target.selectionStart===e.target.selectionEnd&&e.target.value[e.target.selectionStart]===')'){
+        const next=e.target.selectionStart+1;
+        e.preventDefault();e.stopPropagation();e.target.setSelectionRange(next,next);return;
+      }
+      if(e.target!==editor)return;
+      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey){close();return}
+      if(!['ArrowUp','ArrowDown','Tab','Enter','Escape'].includes(e.key)){
+        if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))close();
+        return;
+      }
+      e.preventDefault();e.stopPropagation();
+      if(e.key==='Escape')close();
+      else if(e.key==='ArrowDown'||e.key==='ArrowUp')select(active+(e.key==='ArrowDown'?1:-1));
+      else list.children[active].click();
+    },true);
+    document.addEventListener('pointerdown',e=>{
+      if(!list.contains(e.target)&&e.target!==button)close();
+    },true);
+    document.addEventListener('focusout',e=>{if(e.target===editor)close()});
+    dialog.addEventListener('scroll',close);
+    window.addEventListener('resize',close);
+    dialog.addEventListener('close',close);
+    return close;
+  }
+  const closeFx=setupFx(formula,bar);
+  setupFx(entry,dialog);
   const colorFormula=mirror(formula),colorEntry=mirror(entry);
   new ResizeObserver(()=>{if(live)showReferences(false)}).observe(formula);
   new ResizeObserver(()=>{if(dialog.open)showReferences(true)}).observe(entry);

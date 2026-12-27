@@ -92,3 +92,12 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .ref-box>span{position:absolute;pointer-events:auto;touch-action:none;background:currentColor}
 .ref-move{top:-2px;left:calc(50% - 12px);width:24px;height:6px;border-radius:3px;cursor:move}
 .ref-resize{bottom:-2px;right:-2px;width:10px;height:10px;border-radius:2px;cursor:nwse-resize}
+
+#cell-bar .fx-toggle,#sheet .fx-toggle{padding:2px 5px;background:transparent;color:#83e6b8;border:0;font:italic 600 17px Georgia,serif;cursor:pointer;border-radius:5px}
+#cell-bar .fx-toggle:is(:hover,[aria-expanded=true]),#sheet .fx-toggle:is(:hover,[aria-expanded=true]){background:#29493f}
+.fx-list{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(330px,96vw);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px;border:1px solid #41454e;border-radius:10px;background:#22232d;color:#aeb2c7;box-shadow:0 8px 28px #0006;font:12px/1.45 Poppins,sans-serif;pointer-events:auto}
+.fx-list [role=option]{padding:6px 10px;border-radius:6px;cursor:pointer}
+.fx-list [aria-selected=true]{background:#29493f}
+.fx-list [role=option]:hover{box-shadow:inset 0 0 0 1px #65dca2}
+.fx-list strong{color:#86e7bf;font:600 12px Poppins,sans-serif}
+.fx-list small{display:block;color:#d2d5e3;font:11px Poppins,sans-serif}
