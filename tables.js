@@ -38,6 +38,7 @@ const Sheets=(()=>{
   }
   function decorate(field,p){
     Object.assign(field.style,{
+      border:hex(p.border)?'2px solid '+p.border:'',outlineOffset:hex(p.border)?'-4px':'',
       lineHeight:String(p.lineHeight),fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
       fontStyle:p.italic?'italic':'normal',color:p.fontColor,textAlign:p.textAlign,background:p.color,
       letterSpacing:p.letterSpacing+'px',textDecoration:[p.underline?'underline':'',p.strike?'line-through':''].join(' ').trim()||'none'});
@@ -52,7 +53,12 @@ const Sheets=(()=>{
       const w=sum(t.w.slice(j,l))*sx,h=sum(t.h.slice(i,k))*sy;
       const p=appearance(t,v,i);
       ctx.fillStyle=p.color;ctx.fillRect(x,y,w,h);
-      ctx.strokeStyle=hex(v.border)?v.border:'#777e923e';ctx.strokeRect(x,y,w,h);
+      // Keep each stroke inside its cell so the next fill cannot cover it.
+      const custom=hex(v.border);
+      const thickness=Math.min(w,h,custom?2:0.5);
+      ctx.lineWidth=thickness;
+      ctx.strokeStyle=custom?v.border:'#777e923e';
+      ctx.strokeRect(x+thickness/2,y+thickness/2,w-thickness,h-thickness);
       const result=results[i][j];
       if(!result)return;
       ctx.save();ctx.beginPath();ctx.rect(x+2,y+1,Math.max(0,w-4),Math.max(0,h-2));ctx.clip();
@@ -367,19 +373,22 @@ const Sheets=(()=>{
     field.focus({preventScroll:true});showReferences(false);
     field.setSelectionRange(field.value.length,field.value.length);
   }
+  function replicate(dest,source,di,dj){
+    if(!source.calc){dest.text=source.text;delete dest.calc;return}
+    let value=source.text;
+    if(di||dj){
+      for(const token of references(value).reverse()){
+        const points=token.points.map(p=>({...p,i:p.i+(p.row?0:di),j:p.j+(p.col?0:dj)}));
+        const adjusted=points.some(p=>p.i<0||p.j<0||p.i>=limit||p.j>=limit)?'#REF!':points.map(addressOf).join(':');
+        value=value.slice(0,token.start)+adjusted+value.slice(token.end);
+      }
+    }
+    GridMath.set(dest,value);
+  }
   function fillCells(rows,box,a,b){
     const source=rows[a][b];
-    const value=source.text;
     rows.forEach((row,i)=>row.forEach((v,j)=>{
-      if(!inside(box,i,j)||v===source)return;
-      if(!source.calc){v.text=value;delete v.calc;return}
-      const adjusted=value.replace(/"(?:[^"]|"")*"|(\$?)([a-z]{1,2})(\$?)([1-9]\d*)/gi,(match,fixX,name,fixY,num)=>{
-        if(match.startsWith('"'))return match;
-        const x=[...name.toUpperCase()].reduce((n,ch)=>26*n+ch.charCodeAt(0)-64,0)-1+(fixX?0:j-b);
-        const y=+num-1+(fixY?0:i-a);
-        return x<0||y<0||x>=limit||y>=limit?'#REF!':fixX+letter(x)+fixY+(y+1);
-      });
-      GridMath.set(v,adjusted);
+      if(inside(box,i,j)&&v!==source)replicate(v,source,i-a,j-b);
     }));
   }
   function fillBlock(){
@@ -453,9 +462,8 @@ const Sheets=(()=>{
     el.append(field);sync();
     bindRange(field,canvas,el,n);
     field.oncopy=e=>{
-      if(!live?.box)return;
-      e.preventDefault();
-      e.clipboardData.setData('text/plain',selectedRows().map(row=>row.map(v=>v.text).join('\t')).join('\n'));
+      if(!live||live.editing&&!live.box)return;
+      copyGrid(e,n.sheet,live.box||[a,b,a,b]);
     };
     field.oninput=update;
     field.onkeydown=keys;
@@ -547,15 +555,18 @@ const Sheets=(()=>{
   }
   function pasteGrid(e){
     e.stopPropagation();
-    const raw=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n$/,'');
-    if(!live||!/[\t\n]/.test(raw))return;
+    if(!live)return;
+    const {n,a,b,box}=live;
+    const clip=readGrid(e,!!box);
+    if(!clip)return;
+    if(!box&&live.editing&&clip.rows.length===1&&clip.rows[0].length===1)return;
     e.preventDefault();
-    const {n,a,b}=live,t=structuredClone(n.sheet);
-    const error=insertValues(t,a,b,raw);
+    const t=structuredClone(n.sheet);
+    const error=insertValues(t,box||[a,b,a,b],clip);
     if(error){formula.setCustomValidity(error);formula.reportValidity();formula.setCustomValidity('');return}
     saveUndo();finish();
-    if(t.w.length!==n.sheet.w.length)n.w=sum(t.w);
-    if(t.h.length!==n.sheet.h.length)n.h=sum(t.h);
+    if(t.w.length!==n.sheet.w.length)n.w*=sum(t.w)/sum(n.sheet.w);
+    if(t.h.length!==n.sheet.h.length)n.h*=sum(t.h)/sum(n.sheet.h);
     n.sheet=t;renderNode(n.id);syncFrames();renderWires();scheduleDraft();
   }
   function advanced(){
@@ -952,10 +963,9 @@ const Sheets=(()=>{
   }
   dialog.oncopy=e=>{
     e.stopPropagation();
-    if(!area.contains(e.target)||r===endR&&c===endC)return;
-    e.preventDefault();
-    const [a,b,d,f]=range();
-    e.clipboardData.setData('text/plain',s.rows.slice(a,d+1).map(row=>row.slice(b,f+1).map(v=>v.text).join('\t')).join('\n'));
+    if(!area.contains(e.target))return;
+    if(r===endR&&c===endC&&e.target.selectionStart!==e.target.selectionEnd)return;
+    copyGrid(e,s,range());
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
@@ -964,6 +974,9 @@ const Sheets=(()=>{
       e.preventDefault();
       e.target.setRangeText('\n',e.target.selectionStart,e.target.selectionEnd,'end');
       e.target.dispatchEvent(new Event('input',{bubbles:true}));return;
+    }
+    if(e.target===entry&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
+      e.preventDefault();fillCells(s.rows,range(),r,c);draw();return;
     }
     if(e.target===entry&&e.key==='Enter')area.querySelector('.anchor').focus();
     else if(!area.contains(e.target)||e.isComposing)return;
@@ -1002,21 +1015,58 @@ const Sheets=(()=>{
   };
   dialog.onpaste=e=>{
     e.stopPropagation();
-    const raw=e.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n').replace(/\n$/,'');
-    if((!area.contains(e.target)&&e.target!==entry)||!/[\t\n]/.test(raw))return;
+    if(!area.contains(e.target)&&e.target!==entry)return;
+    const block=r!==endR||c!==endC;
+    const clip=readGrid(e,block);
+    if(!clip||e.target===entry&&!block&&clip.rows.length===1&&clip.rows[0].length===1)return;
     e.preventDefault();
-    const error=insertValues(s,r,c,raw);
+    const error=insertValues(s,range(),clip);
     if(error)return msg.textContent=error;
-      draw();area.querySelector('textarea.anchor')?.focus();
+    draw();area.querySelector('textarea.anchor')?.focus();
   };
-  function insertValues(s,r,c,raw){
-    const rows=raw.split('\n').map(line=>line.split('\t'));
-    const h=r+rows.length,w=c+rows.reduce((max,row)=>Math.max(max,row.length),0);
-    if(h>limit||w>limit)return 'A colagem excede 50 × 50.';
-    if(s.spans.some(a=>overlaps(a,[r,c,h-1,w-1])))return 'Separe as células antes de colar.';
-    while(s.w.length<w){s.w.push(120);s.rows.forEach(row=>row.push(cell()))}
-    while(s.h.length<h){s.h.push(36);s.rows.push(s.w.map(cell))}
-    rows.forEach((row,i)=>row.forEach((text,j)=>GridMath.set(s.rows[r+i][c+j],text)));
+  const gridMime='application/x-palmtree-cells';
+  const tabText=rows=>rows.map(row=>row.map(v=>v.text).join('\t')).join('\n');
+  function copyGrid(e,t,[a,b,d,f]){
+    const rows=t.rows.slice(a,d+1).map(row=>row.slice(b,f+1).map(v=>({text:v.text,calc:!!v.calc})));
+    e.preventDefault();
+    e.clipboardData.setData('text/plain',tabText(rows));
+    e.clipboardData.setData(gridMime,JSON.stringify({a,b,rows}));
+  }
+  function readGrid(e,block){
+    const data=e.clipboardData;
+    const plain=data.getData('text/plain').replace(/\r\n?/g,'\n');
+    const internal=data.getData(gridMime);
+    if(internal){
+      try{
+        const {a,b,rows}=JSON.parse(internal);
+        if([a,b].every(n=>Number.isInteger(n)&&n>=0&&n<limit)&&
+          Array.isArray(rows)&&rows.length&&rows.length+a<=limit&&
+          rows.every(row=>Array.isArray(row)&&row.length&&row.length===rows[0].length&&row.length+b<=limit&&
+            row.every(v=>typeof v?.text==='string'&&typeof v.calc==='boolean'))&&tabText(rows)===plain)
+          return {a,b,rows};
+      }catch{ /* Fall back to the visible clipboard text. */ }
+    }
+    const raw=plain.replace(/\n$/,'');
+    if(!block&&!/[\t\n]/.test(raw)||!plain)return;
+    const rows=raw.split('\n').map(line=>line.split('\t').map(text=>({text,calc:text.startsWith('=')})));
+    return {rows};
+  }
+  function insertValues(t,[a,b,d,f],clip){
+    const {rows}=clip;
+    const height=rows.length,width=Math.max(...rows.map(row=>row.length));
+    const block=d>a||f>b;
+    const h=block?d-a+1:height,w=block?f-b+1:width;
+    if(a+h>limit||b+w>limit)return 'A colagem excede 50 × 50.';
+    if(h%height||w%width)return 'Selecione uma célula ou um intervalo múltiplo do bloco copiado.';
+    if(t.spans.some(span=>overlaps(span,[a,b,a+h-1,b+w-1])))return 'Separe as células antes de colar.';
+    while(t.w.length<b+w){t.w.push(120);t.rows.forEach(row=>row.push(cell()))}
+    while(t.h.length<a+h){t.h.push(36);t.rows.push(t.w.map(cell))}
+    for(let i=0;i<h;i++)for(let j=0;j<w;j++){
+      const y=i%height,x=j%width,source=rows[y][x];
+      if(!source)continue;
+      const originY=clip.a??a,originX=clip.b??b;
+      replicate(t.rows[a+i][b+j],source,a+i-originY-y,b+j-originX-x);
+    }
   }
   dialog.onclick=e=>{
     const op=e.target.dataset.op;

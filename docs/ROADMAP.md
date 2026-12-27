@@ -100,6 +100,8 @@ Revisão 0.17.2.2 C.3 — duplo clique no número seleciona a linha inteira e na
 
 Revisão 0.17.2.2 C.4 — confirma a cor e o tamanho antes de encerrar a seleção. As transformações de texto percorrem o intervalo e ignoram fórmulas. O espaçamento entre linhas é aplicado às células selecionadas. Testes em tests/e2e/tables.spec.ts cobrem clique fora, histórico e estilos.
 
+Revisão 0.17.2.2 C.5 — cópia interna com coordenadas de origem e texto tabulado para outros programas. A colagem externa usa a primeira célula do destino como origem quando faltam coordenadas. Intervalos incompatíveis ou que cruzam mesclas são recusados antes de alterar os valores. As bordas são desenhadas dentro das células. Testes de cópia horizontal e vertical e de pixels em tests/e2e/tables.spec.ts.
+
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.

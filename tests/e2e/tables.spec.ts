@@ -407,3 +407,61 @@ test('estilos e transformações se limitam à linha selecionada e preservam fó
   for(const cell of after[1])expect(cell).toMatchObject({italic:true,underline:true,align:'right',fontFamily:expect.stringContaining('Arial'),lineHeight:2})
   expect(after[1].map((v:{text:string})=>v.text)).toEqual(['UM','DOIS','="três"'])
 })
+
+for(const full of [false,true])test('replica fórmulas e cola um valor no intervalo '+(full?'no editor':'no quadro'),async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#new-table')
+  const cells=p.locator('#sheet section textarea')
+  await cells.nth(1).fill('=A1+$A$1&"A1"')
+  await cells.nth(2).fill('=99')
+  if(!full)await p.click('#sheet [data-op=apply]')
+  const col=(j:number)=>p.locator(full?'#sheet section .column':'.sheet-cols>span').nth(full?j+1:j)
+  const row=(i:number)=>p.locator(full?'#sheet section .line':'.sheet-rows>span').nth(i)
+  const copy=()=>p.evaluate("window.gridCopy=new DataTransfer();document.activeElement.dispatchEvent(new ClipboardEvent('copy',{clipboardData:gridCopy,bubbles:true,cancelable:true}))")
+  const paste=()=>p.evaluate("document.activeElement.dispatchEvent(new ClipboardEvent('paste',{clipboardData:gridCopy,bubbles:true,cancelable:true}))")
+  await col(1).dblclick()
+  await copy()
+  await col(2).dblclick()
+  await paste()
+  await row(0).dblclick()
+  await copy()
+  await row(2).dblclick()
+  await paste()
+  await row(1).dblclick()
+  await p.evaluate("window.gridCopy=new DataTransfer();gridCopy.setData('text/plain','Texto')")
+  await paste()
+  if(full)await p.click('#sheet [data-op=apply]')
+  expect(await p.evaluate('nodes.n2.sheet.rows.map(row=>row.map(v=>v.text))')).toEqual([
+    ['','=A1+$A$1&"A1"','=B1+$A$1&"A1"'],
+    ['Texto','Texto','Texto'],
+    ['','=A3+$A$1&"A1"','=B3+$A$1&"A1"']
+  ])
+  if(!full){
+    await p.keyboard.press('Control+z')
+    expect(await p.evaluate('nodes.n2.sheet.rows[1].map(v=>v.text)')).toEqual(['','',''])
+  }
+})
+
+test('as quatro bordas da coluna permanecem pintadas após desenhar vizinhas',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#new-table')
+  await p.click('#sheet [data-op=apply]')
+  await p.locator('.sheet-cols>span').nth(1).dblclick()
+  await p.click('#node-border-color')
+  await p.fill('#cp-hex-input','#FF0055')
+  await p.mouse.click(60,320)
+  const edges=await p.locator('.sheet-preview').evaluate((el:HTMLCanvasElement)=>{
+    const ctx=el.getContext('2d')!
+    const x=el.width/3,w=el.width/3
+    return [[0,40],[40,76],[76,112]].flatMap(([a,b])=>{
+      const y=a*el.height/112,h=(b-a)*el.height/112
+      return [[x+1,y+h/2],[x+w-2,y+h/2],[x+w/2,y+1],[x+w/2,y+h-2]]
+        .map(([i,j])=>Array.from(ctx.getImageData(i,j,1,1).data))
+    })
+  })
+  expect(edges).toEqual(Array(12).fill([255,0,85,255]))
+})
