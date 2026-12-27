@@ -715,9 +715,43 @@ const Sheets=(()=>{
     sync();scheduleDraft();
     if(fmt)numberMenu.hidePopover();
   };
+  const mergeButton=document.querySelector('#merge-cells');
+  function mergeTarget(n){
+    const t=n.sheet;
+    const box=live?live.box||[live.a,live.b,live.a,live.b]:[0,0,t.h.length-1,t.w.length-1];
+    const split=t.spans.some(span=>overlaps(span,box));
+    return {box,split,disabled:!split&&box[0]===box[2]&&box[1]===box[3]};
+  }
+  mergeButton.onmousedown=e=>e.preventDefault();
+  mergeButton.onclick=()=>{
+    const target=wrapTarget();
+    if(!target)return;
+    const {n}=target,{box,split,disabled}=mergeTarget(n);
+    if(disabled)return;
+    const editing=!!live;
+    releaseCell();
+    saveUndo();
+    if(split)n.sheet.spans=n.sheet.spans.filter(span=>!overlaps(span,box));
+    else n.sheet.spans.push(box.slice());
+    const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
+    redraw(canvas,n);
+    if(editing){
+      edit(el,n,canvas,box[0],box[1]);
+      if(split)selectRange(box[2],box[3]);
+    }
+    syncWrap();scheduleDraft();
+  };
   function syncWrap(){
     const target=wrapTarget();
     syncNumbers(target?.cells);
+    mergeButton.hidden=!target;
+    if(target){
+      const {split,disabled}=mergeTarget(target.n);
+      mergeButton.disabled=disabled;
+      mergeButton.dataset.tip=split?'Separar células':'Mesclar células';
+      mergeButton.setAttribute('aria-label',mergeButton.dataset.tip);
+      mergeButton.classList.toggle('active',split);
+    }
     wrapButton.hidden=!target;
     wrapButton.setAttribute('aria-pressed',target?.state||'false');
   }

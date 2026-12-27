@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=series1">
+<link rel="stylesheet" href="tables.css?v=series2">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -232,6 +232,12 @@
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3h7M3 15h7M11.5 3l-5 12"/></svg>
     </button>
     <button class="tb-btn" hidden data-wrap data-tip="Quebra automática de linha" aria-label="Quebra automática de linha" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 18h4"/></svg></button>
+    <button class="tb-btn" id="merge-cells" hidden aria-label="Mesclar células" data-tip="Mesclar células">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7V4h18v3M3 17v3h18v-3M12 4v3m0 10v3"/>
+        <path class="merge-arrows" d="M2 12h7m-3-3 3 3-3 3m16-3h-7m3-3-3 3 3 3"/>
+      </svg>
+    </button>
     <button class="tb-btn" id="number-button" hidden data-tip="Formato numérico" aria-label="Formato numérico" popovertarget="number-menu">123</button>
     <button class="tb-btn" id="type-toggle" title="Tipografia e estilos" aria-label="Tipografia e estilos" popovertarget="type-menu">A⁺</button>
     <div class="cp-swatch" id="font-color" data-value="#d4d4e0" style="background:#d4d4e0;width:28px;height:28px" title="Cor do Texto"></div>
@@ -616,7 +622,7 @@
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
 <script src="formulas.js?v=4"></script>
-<script src="tables.js?v=series1"></script>
+<script src="tables.js?v=series2"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=grid12"></script>
 <script src="library.js?v=0172c"></script>

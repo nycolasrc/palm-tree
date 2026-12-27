@@ -4,6 +4,8 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2.4 · Preenchimento e resumos
 
+Na barra flutuante, selecione duas ou mais células e clique em **Mesclar células**, ao lado da quebra de linha. A mescla exibe o conteúdo superior esquerdo. Clique em **Separar células** no mesmo lugar para revelar os demais valores e fórmulas.
+
 Selecione um ou mais exemplos e arraste a alça verde em qualquer direção. A prévia mostra o último valor da extensão. Um número sozinho avança de um em um. Com `5` e `10`, o próximo será `15`. Datas avançam em dias. Também funcionam meses, dias da semana em português e textos como `Item 01`.
 
 | Gesto | Ação |
@@ -257,7 +259,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.4 | Séries, prévia de preenchimento, atalhos e resumo da seleção. |
+| 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo da seleção e mesclagem pela barra flutuante. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |

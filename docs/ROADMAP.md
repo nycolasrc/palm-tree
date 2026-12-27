@@ -114,7 +114,7 @@ Revisão 0.17.2.3 — formatos por célula no menu 123, aplicáveis a intervalos
 
 Limites — convenção pt-BR, datas em dias desde 30/12/1899 e horários em frações de dia. A moeda selecionada define o símbolo sem conversão cambial. Texto simples desativa a interpretação de fórmulas. Entradas literais iniciadas por igual continuam literais ao mudar de formato até serem editadas.
 
-Revisão 0.17.2.4 — séries por arraste, Ctrl para repetir, prévia, duplo clique até o último vizinho contíguo, Ctrl+D, Ctrl+R e resumo de seleção no quadro e no editor.
+Revisão 0.17.2.4 — séries por arraste, Ctrl para repetir, prévia, duplo clique até o último vizinho contíguo, Ctrl+D, Ctrl+R e resumo de seleção no quadro e no editor. A barra flutuante permite mesclar e separar células, preservando os dados ocultos.
 
 Limites — progressões de passo constante, datas em dias, nomes de meses e dias da semana em português e sufixos numéricos. Padrões desconhecidos são repetidos. A extensão permanece dentro da tabela e evita mesclas. O resumo utiliza os valores internos sem converter moedas.
 

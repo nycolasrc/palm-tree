@@ -159,3 +159,5 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .selection-stats{position:absolute;top:calc(100% + 5px);left:0;width:max-content;max-width:min(92vw,100%);overflow-wrap:anywhere}
 .selection-stats:empty,.fill-tip[hidden]{display:none}
 .fill-tip{position:fixed;z-index:10000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+#merge-cells:disabled{opacity:.4;cursor:default}
+#merge-cells.active .merge-arrows{d:path("M9 12H2m3-3-3 3 3 3m10-3h7m-3-3 3 3-3 3")}
