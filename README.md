@@ -6,6 +6,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
 
+- Em **Propriedades**, clique nas amostras de **Borda** ou **Fundo** para usar a paleta do editor. Experimente uma cor e use Esc para cancelar a prévia. Para retirar o fundo, escolha **Transparente** na paleta.
 - Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
 - Clique numa miniatura para navegar. Ctrl ou Cmd permite combinar Folhas. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
 - Em **Apresentações**, crie uma sequência usando a seleção ou todas as Folhas. Abra um slide para configurar notas, tempo, efeito e destino alternativo. Use setas para navegar e Esc para sair. A apresentação usa capturas e preserva a câmera do editor.
@@ -14,7 +15,7 @@ Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações*
 ### Comportamento e limites das Folhas
 
 - A posição dos elementos determina a participação em uma Folha. Em áreas sobrepostas, confira a seleção antes de excluir o conteúdo. Para manter os objetos, escolha **Preservar conteúdo**. A grade mantém as Folhas aninhadas nos contêineres. A duplicação coloca as cópias à direita das Folhas existentes.
-- A apresentação carrega as capturas conforme você navega e mantém até quatro em memória, além da visão geral. Use **Ir ↗** para seguir o atalho do slide. O botão **Tree** pausa o avanço e mostra o quadro. Esc fecha a apresentação sem gravar o laser ou o lápis.
+- A apresentação carrega as capturas conforme você navega e mantém até quatro em memória, além da visão geral. Use **Ir ↗** para seguir o atalho do slide. O botão **Notas** pausa o avanço e mostra as anotações na própria tela da apresentação. Esc fecha as notas primeiro. O botão **Tree** pausa o avanço e mostra o quadro. Esc fecha a apresentação sem gravar o laser ou o lápis.
 - O HTML não leva as notas. Ao exportar uma apresentação, marque **Incluir Tree inteira no HTML** apenas se quiser compartilhar também a visão geral, inclusive áreas fora dos slides. Essa opção habilita o panorama completo no arquivo offline.
 - O SVG combina caminhos vetoriais de conexões, formas e ícones com camadas rasterizadas para textos do quadro, desenhos, imagens, tabelas, gráficos e outros detalhes. O título de exportação é vetorial.
 - A estimativa de exportação usa a primeira imagem. O limite por imagem é de 32 megapixels e 16.384 px por lado. O PDF combinado aceita até 64 megapixels no total.
@@ -381,7 +382,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.0 | Folhas e Apresentações com botões separados, nomes acima das bordas e exportação por região. |
+| 0.19.0 | Folhas e Apresentações com botões separados, paleta compartilhada, diálogos do editor e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |

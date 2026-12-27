@@ -4043,7 +4043,11 @@ savedState = _snapshotNow();
     return currentTarget?.id==='font-color' && selectedNodeIds.size>0 &&
       (!!richSelection() || [...selectedNodeIds].every(id=>nodes[id]?.figure==='text'));
   }
+  function deferColorCommit() {
+    return !!currentTarget?.previewColor || editingFreeText();
+  }
   function previewTextColor(color) {
+    if(currentTarget?.previewColor)return currentTarget.previewColor(color);
     const key=({'font-color':'fontColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar','node-header-color':'headerColor'})[currentTarget?.id];
     if(key&&key!=='bar')TreeCharts.preview(key,color);
     else TreeCharts.previewColor(currentTarget,color);
@@ -4064,7 +4068,7 @@ savedState = _snapshotNow();
     ev.preventDefault();
     setHex(color);
     applyColor(color);
-    if (editingFreeText()) closePicker();
+    if (deferColorCommit()) closePicker();
     else if (!recent) addRecent(color);
   }
 
@@ -4176,7 +4180,7 @@ savedState = _snapshotNow();
   }
 
   function applyColor(color = hsvToHex(hue, sat, val).toUpperCase()) {
-    if (editingFreeText()) {
+    if (deferColorCommit()) {
       pendingColor=color;
       showColor(color);
       previewTextColor(color);
@@ -4250,7 +4254,7 @@ savedState = _snapshotNow();
     if (!v.startsWith('#')) v = '#' + v;
     this.value = v.toUpperCase();
     if (/^#[0-9a-f]{6}$/i.test(v)) { setHex(v); applyColor(v.toUpperCase()); }
-    else if (editingFreeText()) { pendingColor=null; previewTextColor(null); }
+    else if (deferColorCommit()) { pendingColor=null; previewTextColor(null); }
   });
   hexInput.addEventListener('keydown', e => {
     e.stopPropagation();
@@ -4277,7 +4281,7 @@ savedState = _snapshotNow();
         const hex = result.sRGBHex.toUpperCase();
         setHex(hex);
         applyColor();
-        if (editingFreeText()) closePicker();
+        if (deferColorCommit()) closePicker();
         else addRecent(hex);
       } catch (_) {
         // User cancelled — no action needed
@@ -4294,6 +4298,7 @@ savedState = _snapshotNow();
     closePicker();
     recorded = false;
     currentTarget = swatchEl;
+    transparent.hidden=swatchEl.dataset.opaque==='true';
     const color = swatchEl.dataset.value || '#ffffff';
     if (color === 'transparent') showColor(color);
     else setHex(color);
@@ -4317,13 +4322,16 @@ savedState = _snapshotNow();
     popup.style.top = y/ratio + 'px';
   }
 
-  // Attach click to all swatches
-  function attachSwatches() {
-    document.querySelectorAll('.cp-swatch').forEach(el => {
-      el.addEventListener('click', e => { e.stopPropagation(); openPicker(el); });
-    });
-  }
-  attachSwatches();
+  // Os painéis podem criar amostras depois da inicialização do editor.
+  window.cpBindSwatch = el => {
+    el.addEventListener('click', e => { e.stopPropagation(); openPicker(el); });
+  };
+  document.querySelectorAll('.cp-swatch').forEach(window.cpBindSwatch);
+  window.cpCancelWithin = container => {
+    if(!currentTarget||!container.contains(currentTarget))return false;
+    closePicker(true);
+    return true;
+  };
 
   document.getElementById('cell-bar').addEventListener('sheet-before-finish',()=>{
     if(document.activeElement===sizeInput)sizeInput.blur();

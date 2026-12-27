@@ -20,6 +20,8 @@
   }
   function btn(parent,text,fn,title=text){
     const b=el(parent,'button',text); b.type='button';b.title=title;b.ariaLabel=title;
+    if(['Criar','＋ Apresentação','▶ Apresentar','Exportar'].includes(text))b.classList.add('pt-primary');
+    if(['Excluir','Excluir apresentação','Remover'].includes(text))b.classList.add('pt-danger');
     b.onclick=fn;return b;
   }
   function field(parent,text,type,value,change){
@@ -32,16 +34,34 @@
     return input;
   }
   const style=el(document.head,'style',`
-  .pt-pages{position:fixed;top:68px;left:12px;width:min(310px,94vw);max-height:calc(100dvh - 90px);overflow:auto;background:#24252f;color:#e7e8f4;box-shadow:0 12px 40px #0005;border:1px solid #444759;border-radius:14px;padding:14px;z-index:8000;font:12px Poppins,sans-serif;color-scheme:dark}
+  .pt-pages{position:fixed;top:68px;left:12px;width:min(302px,100vw - 24px);max-height:calc(100dvh - 90px);overflow:auto;background:var(--panel);color:var(--text);box-shadow:0 12px 36px #0006;border:1px solid var(--border2);border-radius:14px;padding:10px;z-index:102;font:12px var(--ui-font);color-scheme:dark}
   .pt-pages *{box-sizing:border-box}
   .pt-pages header,.pt-row,.pt-pages label{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
   .pt-pages header,.pt-pages label{justify-content:space-between}
-  .pt-pages button,.pt-pages select,.pt-pages input,.pt-tag{font:inherit;background:#303240;color:inherit;border:1px solid #444759;border-radius:7px;padding:5px 8px;max-width:100%;min-width:0}
+  .pt-pages button,.pt-pages select,.pt-pages input,.pt-tag{font:inherit;background:var(--bg3);color:inherit;border:1px solid var(--border);border-radius:7px;padding:5px 8px;max-width:100%;min-width:0}
   .pt-pages input:not([type=checkbox]),.pt-pages select{width:62%}
-  .pt-pages input[type=color]{padding:1px;height:28px}
+  .pt-pages label:has(select,input:not([type=checkbox])){font-size:11px}
+  .pt-pages label :is(input,select){font-size:12px}
+  #lib-detail .pt-value{display:grid;gap:6px;font-size:12px;color:var(--text)}
+  #lib-detail .pt-value input{width:100%;box-sizing:border-box;font-size:13px}
+  #lib-detail .pt-value input:focus{outline:1px solid var(--accent)}
+  body.zen aside.pt-pages{display:none}
+  .pt-pages header{font-size:13px;padding-left:4px;margin:0 0 8px}
+  .pt-pages header button{font-size:18px;line-height:1;background:transparent;border:0}
+  .pt-pages :is(input,select){background:var(--bg);border-color:var(--border2)}
+  .pt-pages :focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+  .pt-pages input[type=checkbox]{accent-color:var(--accent)}
+  .pt-pages .pt-row>button{flex:auto;min-height:26px;padding:3px 6px}
+  .pt-pages .pt-primary{color:#87dcb0;font-weight:500}
+  .pt-pages .pt-danger{color:#ff9c9c}
+  .pt-pages p,.pt-pages output{font-size:11px;color:var(--text2);line-height:1.5}
+  .pt-pages .pt-colors{display:flex;gap:22px;justify-content:flex-end}
+  .pt-pages button.cp-swatch{padding:0;border-radius:4px;border-color:var(--border2)}
+  .pt-pages summary::marker{color:var(--text2)}
+  .pt-pages{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
   .pt-pages button,.pt-tag{cursor:pointer}
   .pt-pages button:hover,.pt-pages .on,.pt-tag:hover{background:#245547;color:#9ff7cc;border-color:#60d59f}
-  .pt-pages details{border-top:1px solid #404253;padding:8px 0;margin-top:7px}
+  .pt-pages details{border-top:1px solid var(--border2);padding:8px 0;margin-top:7px}
   .pt-pages summary{cursor:pointer;font-weight:600}
   .pt-list{max-height:30vh;overflow:auto}
   .pt-list button{display:flex;text-align:left;align-items:center;width:100%;gap:7px;overflow-wrap:anywhere;margin:3px 0}
@@ -64,6 +84,7 @@
   let currentPanel=null;
   function closePanel(){setPanel(null)}
   function setPanel(button){
+    cpCancelWithin(panel);
     drawing=false;
     currentPanel=button;
     panel.hidden=!button;
@@ -83,11 +104,12 @@
   for(const button of [toggle,presentToggle])
     button.onclick=()=>setPanel(currentPanel===button?null:button);
   for(const type of ['keydown','keyup','mousedown','wheel','pointerdown','click'])panel.addEventListener(type,e=>{
-    if(type==='keydown'&&e.key==='Escape'){closePanel();e.stopPropagation();return}
+    if(type==='keydown'&&e.key==='Escape'){if(!cpCancelWithin(panel))closePanel();e.stopPropagation();return}
     if(type==='keydown'&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)&&!e.target.matches('input,textarea'))return;
     e.stopPropagation();
   });
-  const preset=field(panel,'Formato da Folha',Object.keys(presets),'Livre');
+  const preset=field(panel,'Formato',Object.keys(presets),'Livre');
+  preset.ariaLabel='Formato da Folha';
   const add=row(panel);
   const pen=btn(add,'＋ Desenhar',()=>{drawing=!drawing;outline()},'Arraste no quadro. Esc cancela');
   btn(add,'Criar',()=>{
@@ -98,7 +120,7 @@
   btn(add,'Da seleção',()=>{
     const chosenItems=selection();
     const b=bounds([...chosenItems]);
-    if(!b)return alert('Selecione elementos no quadro.');
+    if(!b)return notice('Selecione elementos no quadro.');
     make(b.x-20,b.y-20,b.width+40,b.height+40);
   });
   const search=field(panel,'Buscar','search','');search.oninput=list;
@@ -159,6 +181,7 @@
     if(!listBox.childElementCount)el(listBox,'p',pages().length?'Nenhuma Folha encontrada.':'Arraste no quadro ou use uma seleção.');
   }
   function properties(){
+    cpCancelWithin(props);
     props.replaceChildren();edit.hidden=!active||currentPanel!==toggle;if(edit.hidden)return;
     const p=active;
     const set=(key,v)=>{
@@ -173,9 +196,21 @@
     field(props,'Modo',['Contêiner','Livre','Recorte'],p.mode,v=>set('mode',v));
     for(const [k,label] of [['width','Largura'],['height','Altura']])
       field(props,label,'number',p[k],v=>Number.isFinite(v)&&v>=1?set(k,v):properties()).min=1;
-    field(props,'Borda','color',p.border,v=>set('border',v));
-    field(props,'Fundo','color',p.fill==='transparent'?'#1c1c22':p.fill,v=>set('fill',v));
-    btn(props,'Fundo transparente',()=>set('fill','transparent'));
+    const colors=el(props,'div',null,'pt-colors');
+    for(const [key,label] of [['border','Borda'],['fill','Fundo']]){
+      const swatch=btn(el(colors,'label',label),'',null,label);
+      swatch.className='cp-swatch';
+      swatch.dataset.opaque=String(key==='border');
+      swatch.style.background=p[key];
+      swatch.dataset.value=p[key];
+      swatch.previewColor=color=>outline(p,key,color);
+      swatch.addEventListener('cp-change',e=>{
+        // O seletor compartilhado já registrou o estado anterior.
+        p[key]=e.detail;
+        list();scheduleDraft();
+      });
+      cpBindSwatch(swatch);
+    }
     el(props,'p','Arraste pelo nome. Alt move só a Folha. Ctrl seleciona várias.');
   }
   function transform(){
@@ -189,18 +224,19 @@
     }
   }
   function rect(box,p){Object.assign(box.style,{left:p.x+'px',top:p.y+'px',width:p.width+'px',height:p.height+'px'})}
-  function outline(){
+  function outline(target,key,color){
     plane.replaceChildren();pen.classList.toggle('on',drawing);
     canvasWrap.style.cursor=drawing?'crosshair':'';
     transformRoot.querySelectorAll('.pt-fill').forEach(n=>n.remove());
     for(const p of pages()){
-      if(p.fill!=='transparent'){
+      const background=p===target&&key==='fill'&&color?color:p.fill;
+      if(background!=='transparent'){
         const fill=el(transformRoot,'div',null,'pt-fill pt-outline');
-        fill.style.background=p.fill;fill.style.zIndex='-1';rect(fill,p);
+        fill.style.background=background;fill.style.zIndex='-1';rect(fill,p);
       }
       if(!limits)continue;
       const box=el(plane,'div',null,'pt-outline');rect(box,p);
-      box.style.border='1px '+(chosen.has(p.id)?'solid':'dashed')+' '+p.border;
+      box.style.border='1px '+(chosen.has(p.id)?'solid':'dashed')+' '+(p===target&&key==='border'&&color?color:p.border);
       const tag=btn(box,(p.locked?'🔒 ':'')+p.name,()=>{},p.name);tag.className='pt-tag';
       tag.onpointerdown=e=>drag(e,p,false);
       if(chosen.has(p.id)&&!p.locked){
@@ -308,14 +344,33 @@
   }
   function remove(){
     const ps=selected().filter(p=>!p.locked);if(!ps.length)return;
-    const dialog=el(document.body,'dialog',null,'pt-pages');
-    el(dialog,'strong','Excluir '+ps.length+' Folha(s)?');
-    el(dialog,'p','Preservar mantém os elementos no quadro. Excluir conteúdo afeta os elementos desbloqueados cujo centro está na área, inclusive em sobreposições.');
-    const actions=row(dialog);
-    btn(actions,'Cancelar',()=>dialog.close());
-    btn(actions,'Preservar conteúdo',()=>{dialog.close();erase(ps,new Set())});
-    btn(actions,'Excluir conteúdo',()=>{dialog.close();erase(ps,members(ps))});
-    dialog.onclose=()=>dialog.remove();dialog.showModal();
+    showDetail('Excluir '+ps.length+' Folha(s)?');
+    el(detailBody,'p','Preservar mantém os elementos no quadro. Excluir conteúdo remove os elementos desbloqueados com centro na área, inclusive nas sobreposições.');
+    btn(detailBody,'Preservar conteúdo',()=>{detail.close();erase(ps,new Set())}).className='lib-primary';
+    btn(detailBody,'Excluir conteúdo',()=>{detail.close();erase(ps,members(ps))}).className='folder-danger';
+    btn(detailBody,'Cancelar',()=>detail.close()).focus();
+  }
+  function requestValue(title,label,initial,action,accept){
+    showDetail(title);
+    const input=field(detailBody,label,typeof initial==='number'?'number':'text',initial);
+    input.parentElement.className='pt-value';
+    input.required=true;
+    if(input.type==='number'){input.min='0';input.step='any'}
+    else input.pattern='.*\\S.*';
+    const ok=el(detailBody,'button',action,'lib-primary');
+    ok.type='submit';
+    btn(detailBody,'Cancelar',()=>detail.close());
+    detail.querySelector('form').onsubmit=e=>{
+      e.preventDefault();
+      detail.close();
+      accept(input.type==='number'?input.valueAsNumber:input.value.trim());
+    };
+    input.focus();input.select();
+  }
+  function notice(text){
+    showDetail(heading.textContent);
+    el(detailBody,'p',text);
+    btn(detailBody,'OK',()=>detail.close()).className='lib-primary';
   }
   function erase(ps,set){
     change(()=>{
@@ -341,8 +396,9 @@
     const ps=candidates.filter(q=>!candidates.some(p=>p.mode!=='Livre'&&nested(p,q)));
     const children=ps.map(p=>p.mode==='Livre'?[]:pages().filter(q=>!q.locked&&nested(p,q)));
     if(!ps.length)return;
-    const value=prompt('Espaçamento em pixels','64'),gap=Number(value);
-    if(value===null||!Number.isFinite(gap)||gap<0)return;
+    requestValue('Organizar em grade','Espaçamento (px)',64,'Organizar',gap=>arrange(ps,children,gap));
+  }
+  function arrange(ps,children,gap){
     const cols=Math.ceil(Math.sqrt(ps.length)),x=ps[0].x,y=ps[0].y;
     const w=Math.max(...ps.map(p=>p.width))+gap,h=Math.max(...ps.map(p=>p.height))+gap;
     const used=new Set(), groups=ps.map(p=>{
@@ -440,14 +496,12 @@
   function configure(){
     config.replaceChildren();
     const d=current();
-    btn(config,'＋ Apresentação',()=>{
-      const name=prompt('Nome da apresentação','Apresentação '+(pageBook.shows.length+1))?.trim();
-      if(!name)return;
+    btn(config,'＋ Apresentação',()=>requestValue('Nova apresentação','Nome da apresentação','Apresentação '+(pageBook.shows.length+1),'Criar',name=>{
       change(()=>{
         showId=uid();
         pageBook.shows.push({id:showId,name,effect:'Câmera',duration:600,easing:'ease-in-out',slides:(chosen.size?selected():pages()).map(p=>({page:p.id,seconds:5}))});
       });
-    });
+    }));
     if(!d)return;
     const list=el(config,'select');
     for(const s of pageBook.shows)list.add(new Option(s.name,s.id));
@@ -465,7 +519,12 @@
     const controls=row(config);
     btn(controls,'＋ Seleção',()=>change(()=>{for(const p of selected())d.slides.push({page:p.id,seconds:5})}));
     btn(controls,'Prévia',()=>present(d,false));btn(controls,'▶ Apresentar',()=>present(d,true));
-    btn(controls,'Excluir apresentação',()=>{if(confirm('Excluir apenas esta apresentação?'))change(()=>pageBook.shows=pageBook.shows.filter(s=>s!==d))});
+    btn(controls,'Excluir apresentação',()=>{
+      showDetail('Excluir apresentação?');
+      el(detailBody,'p','As Folhas de “'+d.name+'” serão mantidas na Tree.');
+      btn(detailBody,'Excluir',()=>{detail.close();change(()=>pageBook.shows=pageBook.shows.filter(s=>s!==d))}).className='folder-danger';
+      btn(detailBody,'Cancelar',()=>detail.close()).focus();
+    });
     d.slides.forEach((s,i)=>{
       const block=section(config,(i+1)+' · '+(pageFor(s.page)?.name||'Ausente')+(s.hidden?' · oculta':''));
       const controls=row(block);
@@ -516,14 +575,14 @@
       });
       const overview=snapshot(whole(),1600);
       player(el(document.body,'div'),deck,{...d,overview,region:whole(),full});
-    }catch(e){alert(e.message)}
+    }catch(e){notice(e.message)}
   }
 
   // Executado também no HTML portátil. Sem dependências do editor.
   function player(root,deck,options){
     const doc=root.ownerDocument,win=doc.defaultView;
     const make=(tag,parent=root)=>parent.appendChild(doc.createElement(tag));
-    root.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111219;color:white;font:14px system-ui;overflow:hidden;z-index:100000;touch-action:none';
+    root.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#111219;color:white;font:14px var(--ui-font,system-ui);overflow:hidden;z-index:100000;touch-action:none';
     root.onwheel=e=>e.stopPropagation();
     const image=make('img');
     image.style.cssText='max-width:100%;max-height:100%;position:absolute;user-select:none;pointer-events:none';
@@ -534,7 +593,7 @@
     bar.style.cssText='position:absolute;bottom:12px;background:#23262fee;padding:6px;border-radius:12px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center;max-width:95%';
     const button=(label,fn)=>{
       const b=make('button',bar);b.textContent=label;b.onclick=fn;
-      b.style.cssText='border:0;background:#383b47;color:white;padding:7px 10px;border-radius:7px;cursor:pointer';
+      b.style.cssText='font:inherit;border:0;background:var(--panel2,#383b47);color:white;padding:7px 10px;border-radius:7px;cursor:pointer';
       return b;
     };
     let i=0,auto=options.auto,mode='',zoom=1,clock=Date.now(),next,closed=false,last,fade,raf,transition;
@@ -555,7 +614,7 @@
       const s=deck[i];zoom=1;image.style.transform='';image.style.transformOrigin='center';image.src=s.src;
       image.style.width='100%';image.style.height='100%';image.style.objectFit='contain';resize();
       count.textContent=(i+1)+' / '+deck.length;
-      jump.hidden=!deck.some(t=>t.id===s.jump);notes.hidden=!s.notes;
+      jump.hidden=!deck.some(t=>t.id===s.jump);notes.hidden=!s.notes;note.hidden=true;
       const effect=s.effect||options.effect;
       const dx=(prev.x-s.x)/Math.max(1,s.width)*100,dy=(prev.y-s.y)/Math.max(1,s.height)*100;
       const start={
@@ -595,7 +654,7 @@
       e.stopImmediatePropagation();
       if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key))go(i+1);
       if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key))go(i-1);
-      if(e.key==='Escape')close();
+      if(e.key==='Escape'){if(note.hidden)close();else note.hidden=true}
       if(e.key==='Home')go(0);if(e.key==='End')go(deck.length-1);
       e.preventDefault();
     }
@@ -604,7 +663,13 @@
     const play=button(auto?'Ⅱ':'▶',()=>{auto=!auto;play.textContent=auto?'Ⅱ':'▶';schedule()});
     button('›',()=>go(i+1));
     const jump=button('Ir ↗',()=>go(deck.findIndex(s=>s.id===deck[i].jump)));
-    const notes=button('Notas',()=>win.alert(deck[i].notes));
+    const note=make('div');
+    note.style.cssText='position:absolute;top:16px;right:16px;max-width:min(400px,80vw);max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel,#252530);padding:14px;border-radius:12px';
+    note.hidden=true;
+    const notes=button('Notas',()=>{
+      note.textContent=deck[i].notes;note.hidden=!note.hidden;
+      if(!note.hidden){auto=false;play.textContent='▶';clearTimeout(next)}
+    });
     if(options.overview)button('Tree',()=>{transition?.remove();auto=false;play.textContent='▶';zoom=1;clearTimeout(next);image.src=options.overview;image.style.transform='';resize()});
     for(const tool of ['Laser','Lápis']){
       const b=button(tool,()=>{mode=mode===tool?'':tool;resize();ink.style.cursor=mode?'crosshair':'';for(const x of bar.children)if(['Laser','Lápis'].includes(x.textContent))x.style.color=x.textContent===mode?'#67e8b5':'white'});
