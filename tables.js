@@ -1446,6 +1446,9 @@ const Sheets=(()=>{
   };
   function open(n,i=0,j=0){
     target=n;
+    readId++;
+    dialog.querySelector('#sheet-title').textContent=n?'Editar tabela':'Nova tabela';
+    dialog.querySelector('[data-op=apply]').textContent=n?'Aplicar':'Criar tabela';
     s=n?structuredClone(n.sheet):{rows:Array.from({length:3},()=>Array.from({length:3},cell)),w:[162,162,162],h:[40,36,36],header:true,spans:[]};
     r=endR=i;c=endC=j;
     draw();dialog.showModal();showSample();area.querySelector('.anchor').focus();
@@ -1588,6 +1591,131 @@ const Sheets=(()=>{
     r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
     draw();
   }
+  const picker=document.querySelector('#csv-file'),review=document.querySelector('#csv-review');
+  const separator=review.querySelector('#csv-delimiter'),destination=review.querySelector('#csv-mode');
+  const sampleGrid=review.querySelector('#csv-sample'),status=review.querySelector('#csv-status');
+  const headerCheck=review.querySelector('input'),confirmFile=review.querySelector('#csv-confirm');
+  let fileText='',pendingGrid=null,readId=0;
+  function detectSeparator(text){
+    const counts=new Map([[';',0],[',',0],['\t',0]]);
+    let quoted=false;
+    for(const ch of text){
+      if(ch==='"')quoted=!quoted;
+      if(!quoted&&ch==='\n')break;
+      if(!quoted&&counts.has(ch))counts.set(ch,counts.get(ch)+1);
+    }
+    return [...counts].sort((a,b)=>b[1]-a[1])[0][0];
+  }
+  function parseCSV(text,sep){
+    const rows=[];
+    let row=[],value='',quoted=false,closed=false;
+    for(let i=0;i<=text.length;i++){
+      const ch=text[i];
+      if(quoted){
+        if(ch===undefined)throw Error('Há um campo com aspas abertas. Confira o arquivo.');
+        if(ch!=='"')value+=ch;
+        else if(text[i+1]==='"'){value+='"';i++}
+        else{quoted=false;closed=true}
+      }else if(ch===sep||ch==='\n'||ch===undefined){
+        if(ch===undefined&&!value&&!row.length&&!closed)break;
+        row.push(value);value='';closed=false;
+        if(row.length>limit)throw Error('O arquivo excede o limite de 50 colunas.');
+        if(ch!==sep){
+          rows.push(row);row=[];
+          if(rows.length>limit)throw Error('O arquivo excede o limite de 50 linhas.');
+        }
+      }else if(closed){
+        if(!/\s/.test(ch))throw Error('Confira as aspas ou escolha outro separador.');
+      }else if(ch==='"'&&!value)quoted=true;
+      else value+=ch;
+    }
+    if(!rows.some(line=>line.some(v=>v.trim())))throw Error('O arquivo está vazio.');
+    return rows;
+  }
+  function previewFile(){
+    pendingGrid=null;confirmFile.disabled=true;sampleGrid.replaceChildren();
+    const replace=destination.value==='replace';
+    review.querySelector('#csv-heading').hidden=!replace;
+    const note=review.querySelector('#csv-note');
+    note.textContent='';
+    try{
+      const sep=separator.value==='tab'?'\t':separator.value||detectSeparator(fileText);
+      const rows=parseCSV(fileText,sep),w=Math.max(...rows.map(line=>line.length));
+      const table=document.createElement('table');
+      for(const line of rows){
+        const tr=table.insertRow();
+        for(let j=0;j<w;j++)tr.insertCell().textContent=line[j]??'';
+      }
+      sampleGrid.append(table);
+      sampleGrid.classList.toggle('heading',replace&&headerCheck.checked);
+      const h=rows.length;
+      const next=replace?{header:headerCheck.checked,spans:[],w:Array(w).fill(162),h:Array(h).fill(36),
+        rows:rows.map(()=>Array.from({length:w},cell))}:structuredClone(s);
+      if(replace&&next.header)next.h[0]=40;
+      const y=replace?0:r,x=replace?0:c;
+      const clip={rows:rows.map(line=>Array.from({length:w},(_,j)=>({text:line[j]??'',calc:false})))};
+      const error=insertValues(next,[y,x,y,x],clip);
+      if(error)throw Error(error.replace('A colagem','A importação').replace('colar','importar'));
+      status.classList.remove('error');
+      status.textContent=h+' × '+w+' · '+({';':'Ponto e vírgula',',':'Vírgula','\t':'Tabulação'})[sep];
+      note.textContent=(replace?'Substitui toda a tabela':('Sobrescreve '+ref(y,x)+' até '+ref(y+h-1,x+w-1)))+
+        ' no editor. Confirme no quadro com “'+dialog.querySelector('[data-op=apply]').textContent+'”.';
+      pendingGrid=next;confirmFile.disabled=false;
+    }catch(error){status.classList.add('error');status.textContent=error.message}
+  }
+  async function readCSV(file){
+    if(!file)return;
+    const id=++readId;
+    try{
+      if(!/\.(csv|tsv)$/i.test(file.name))throw Error('No Excel, use Salvar como → CSV UTF-8.');
+      if(file.size>5*1024*1024)throw Error('Escolha um CSV de até 5 MB.');
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(id!==readId||!dialog.open)return;
+      let text;
+      if(bytes[0]===255&&bytes[1]===254)text=new TextDecoder('utf-16le').decode(bytes);
+      else try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+      catch{text=new TextDecoder('windows-1252').decode(bytes)}
+      if(text.includes('\0'))throw Error('Exporte a planilha como CSV UTF-8.');
+      fileText=text.replace(/\r\n?/g,'\n');
+      const hint=/^sep=([;,\t])\n/i.exec(fileText);
+      if(hint)fileText=fileText.slice(hint[0].length);
+      separator.value=hint?(hint[1]==='\t'?'tab':hint[1]):file.name.toLowerCase().endsWith('.tsv')?'tab':'';
+      destination.options[1].textContent='A partir de '+ref(r,c);
+      destination.value=target||s.rows.some(line=>line.some(v=>v.text))?'insert':'replace';
+      headerCheck.checked=true;
+      review.querySelector('#csv-name').textContent=file.name;
+      previewFile();if(!review.open)review.showModal();
+    }catch(error){
+      if(review.open)review.close();
+      msg.textContent=error.message;
+    }
+  }
+  dialog.querySelector('#csv-open').onclick=review.querySelector('#csv-again').onclick=()=>picker.click();
+  picker.onchange=()=>{readCSV(picker.files[0]);picker.value=''};
+  for(const control of [separator,destination,headerCheck])control.onchange=previewFile;
+  review.querySelector('#csv-back').onclick=()=>review.close();
+  review.onkeydown=e=>e.stopPropagation();
+  review.onclose=()=>{readId++;pendingGrid=null;fileText='';sampleGrid.replaceChildren()};
+  confirmFile.onclick=()=>{
+    if(!pendingGrid)return;
+    const replace=destination.value==='replace';
+    s=pendingGrid;
+    if(replace)r=c=0;
+    endR=r;endC=c;
+    review.close();draw();showSample();
+    if(replace)area.scrollTo(0,0);
+    area.querySelector('.anchor').focus();
+  };
+  dialog.ondragover=e=>{
+    if(!e.dataTransfer.types.includes('Files'))return;
+    e.preventDefault();e.stopPropagation();dialog.classList.add('csv-hover');
+  };
+  dialog.ondragleave=e=>{if(!dialog.contains(e.relatedTarget))dialog.classList.remove('csv-hover')};
+  dialog.ondrop=e=>{
+    if(!e.dataTransfer.files.length)return;
+    e.preventDefault();e.stopPropagation();dialog.classList.remove('csv-hover');
+    readCSV(e.dataTransfer.files[0]);
+  };
   function csv(){
     const data=GridMath.calculate(s.rows).map(row=>row.map(text=>{
       const safe=/^\s*[=+@-]/.test(text)&&!/^[-+]\d+([.,]\d+)?$/.test(text)?"'"+text:text;

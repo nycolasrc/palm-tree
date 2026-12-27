@@ -4,6 +4,17 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2.4 · Preenchimento e resumos
 
+### Importar uma planilha do Excel
+
+No Excel, use **Salvar como → CSV UTF-8** para exportar a aba desejada. Em **Nova tabela** ou **Editar tabela**, clique em **Importar CSV** ou arraste o arquivo para o editor. Confira a prévia e ajuste o separador se necessário.
+
+- **Substituir tabela** usa as dimensões do arquivo e permite definir a primeira linha como cabeçalho.
+- **A partir de uma célula** sobrescreve apenas o intervalo indicado e preserva a formatação existente. Selecione a célula inicial antes de importar.
+
+Clique em **Importar** para atualizar o rascunho e em **Criar tabela** ou **Aplicar** para confirmar no quadro. Os arquivos ficam no computador. São aceitos CSV e TSV de até 5 MB e 50 × 50 células. A importação lê valores, ignora estilos do Excel e mantém expressões como texto.
+
+### Edição de células
+
 Na barra flutuante, selecione duas ou mais células e clique em **Mesclar células**, ao lado da quebra de linha. A mescla exibe o conteúdo superior esquerdo. Clique em **Separar células** no mesmo lugar para revelar os demais valores e fórmulas.
 
 Selecione um ou mais exemplos e arraste a alça verde em qualquer direção. A prévia mostra o último valor da extensão. Um número sozinho avança de um em um. Com `5` e `10`, o próximo será `15`. Datas avançam em dias. Também funcionam meses, dias da semana em português e textos como `Item 01`.
@@ -259,7 +270,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo da seleção e mesclagem pela barra flutuante. |
+| 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo da seleção, mesclagem pela barra flutuante e editor com importação CSV. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |

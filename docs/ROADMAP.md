@@ -116,6 +116,8 @@ Limites — convenção pt-BR, datas em dias desde 30/12/1899 e horários em fra
 
 Revisão 0.17.2.4 — séries por arraste, Ctrl para repetir, prévia, duplo clique até o último vizinho contíguo, Ctrl+D, Ctrl+R e resumo de seleção no quadro e no editor. A barra flutuante permite mesclar e separar células, preservando os dados ocultos.
 
+O editor de tabelas organiza arquivos, formatação e estrutura em grupos. Importação local de CSV e TSV com prévia, detecção de separador e destino por célula ou substituição integral. Limites de 5 MB, 50 linhas e 50 colunas. Para arquivos XLSX, exporte a aba no Excel como CSV UTF-8. A importação não executa fórmulas.
+
 Limites — progressões de passo constante, datas em dias, nomes de meses e dias da semana em português e sufixos numéricos. Padrões desconhecidos são repetidos. A extensão permanece dentro da tabela e evita mesclas. O resumo utiliza os valores internos sem converter moedas.
 
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
