@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=calc2d4">
+<link rel="stylesheet" href="tables.css?v=calc2d5">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -165,7 +165,6 @@
   <div id="context-row" data-align="center">
   <div id="cell-bar" role="group" aria-label="Edição da tabela" hidden>
     <b></b><textarea rows="1" aria-label="Conteúdo da célula" autocomplete="off" spellcheck="false"></textarea>
-    <button data-wrap title="Quebra automática de linha" aria-label="Quebra automática de linha" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 18h4"/></svg></button>
     <button data-done title="Concluir edição" aria-label="Concluir edição">✓</button>
     <button data-more aria-label="Editar tabela" title="Formatar, inserir e remover linhas e colunas">Editar tabela</button>
   </div>
@@ -232,6 +231,7 @@
     <button class="tb-btn" id="btn-italic" data-tip="Itálico (Ctrl+I)" aria-label="Itálico" aria-pressed="false" style="width:28px;height:28px">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3h7M3 15h7M11.5 3l-5 12"/></svg>
     </button>
+    <button class="tb-btn" data-wrap data-tip="Quebra automática de linha" aria-label="Quebra automática de linha" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 18h4"/></svg></button>
     <button class="tb-btn" id="type-toggle" title="Tipografia e estilos" aria-label="Tipografia e estilos" popovertarget="type-menu">A⁺</button>
     <div class="cp-swatch" id="font-color" data-value="#d4d4e0" style="background:#d4d4e0;width:28px;height:28px" title="Cor do Texto"></div>
   </div>
@@ -602,7 +602,7 @@
 <p><b id="grid-ref"></b><output role="status"></output></p><details><summary>Prévia no quadro</summary><canvas aria-label="Prévia da tabela"></canvas></details><footer><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
 </dialog>
 <script src="formulas.js?v=3"></script>
-<script src="tables.js?v=calc2d4"></script>
+<script src="tables.js?v=calc2d5"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=grid10"></script>
 <script src="library.js?v=0172c"></script>

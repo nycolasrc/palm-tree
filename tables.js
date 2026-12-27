@@ -125,7 +125,7 @@ const Sheets=(()=>{
     if(!p)return;
     if(live){
       decorate(live.field,p);
-      bar.querySelector('[data-wrap]').setAttribute('aria-pressed',String(p.wrap));
+      wrapButton.setAttribute('aria-pressed',String(p.wrap));
       const field=live.field;
       let lines=field.value.split('\n').length;
       if(p.wrap){
@@ -607,7 +607,7 @@ const Sheets=(()=>{
   formula.onkeydown=keys;
   formula.onpaste=pasteGrid;
   bar.querySelector('[data-more]').onclick=advanced;
-  const wrapButton=bar.querySelector('[data-wrap]');
+  const wrapButton=document.querySelector('[data-wrap]');
   wrapButton.onmousedown=e=>e.preventDefault();
   wrapButton.onclick=()=>{
     if(!live)return;
