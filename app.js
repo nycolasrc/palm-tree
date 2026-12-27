@@ -9,6 +9,7 @@ let wireIdCounter = 1;
 let selectedNodeIds = new Set();
 let selectedWireIds = new Set();
 
+let pageBook = {pages:[], shows:[]};
 let viewX = 0, viewY = 0, viewScale = 1;
 let isPanning = false, panButtonMask = 0, panStartX = 0, panStartY = 0;
 let isSelecting = false, selStartX = 0, selStartY = 0;
@@ -121,6 +122,7 @@ function applyTransform() {
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
+  window.pageEditor?.transform();
   drawVectorControls();
   zoomLabel.textContent = Math.round(viewScale * 100) + '%';
   drawGrid();
@@ -653,9 +655,9 @@ function copySelected() {
   clipboard = { nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
-function pasteClipboard(duplicate = false, distance=30, placement=null) {
+function pasteClipboard(duplicate = false, distance=30, placement=null, record=true) {
   if (!clipboard) return;
-  saveUndo();
+  if(record) saveUndo();
 
   let offsetX = distance, offsetY = distance;
   if (placement) { offsetX=placement.x; offsetY=placement.y; }
@@ -1592,7 +1594,7 @@ document.getElementById('ctx-clear').onclick = () => {
     protectTree('Limpeza do quadro');
     saveUndo();
     clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
-    nodes = {}; wires = []; treeGuides=[];drawCustomGuides();
+    nodes = {}; wires = []; pageBook={pages:[],shows:[]}; window.pageEditor?.reset(); treeGuides=[];drawCustomGuides();
     transformRoot.replaceChildren(bgImagesLayer); renderWires(); updateStatus();
     pencilDrawings = []; pencilRedoStack = [];
     redrawAllStrokes(); updatePencilHistoryBtns();
@@ -2105,6 +2107,7 @@ function treeBounds() {
     include(b.x-pad,b.y-pad,b.width+pad*2,b.height+pad*2);
     if(w.label){const p=path.getPointAtLength(path.getTotalLength()/2);include(p.x-w.label.length*7,p.y-12,w.label.length*14,24)}
   }
+  for (const p of pageBook.pages) include(p.x,p.y,p.width,p.height);
   for (const f of frameBoxes()) include(f.x,f.y,f.w,f.h);
   for (const img of bgImages.filter(visibleNode)) { const r=itemRect(img); include(r.x,r.y,r.w,r.h); }
   for (const stroke of pencilDrawings.filter(visibleNode)) {
@@ -2135,7 +2138,7 @@ function fitView() {
 // ═══════════════════════════════════════════════
 function snapshotFields() {
   return {
-    nodes, layers, activeLayer, ...(treeGuides.length?{guides:treeGuides}:{}),
+    nodes, layers, activeLayer, ...(pageBook.pages.length || pageBook.shows.length ? {pageBook} : {}), ...(treeGuides.length?{guides:treeGuides}:{}),
     wires,
     nodeIdCounter, wireIdCounter,
     bgImages,
@@ -2155,6 +2158,8 @@ function redo() {
   if (editorHistory.canRedo) loadState(JSON.parse(editorHistory.redo(_snapshotNow())));
 }
 function loadState(state) {
+  pageBook=state.pageBook || {pages:[],shows:[]};
+  window.pageEditor?.reset();
   treeGuides=state.guides||[];drawCustomGuides();endPrecisionGesture();setMeasure(false);
   clearSelection();
   layers = state.layers || defaultLayers();
@@ -2249,25 +2254,32 @@ document.getElementById('btn-load').onclick = loadJSON;
 
 
 // Draw a viewport of the Tree at export resolution, independent of screen zoom.
-function renderExportTile(canvas,minX,minY,scale) {
-  const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id])).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
+function renderExportTile(canvas,minX,minY,scale,options={}) {
+  const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id]) && (!options.only || options.only.has(nodes[id]))).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
   const pad = 0;
   const ctx = canvas.getContext('2d',{willReadFrequently:true});
   if (!ctx) throw new Error('Memória insuficiente para renderizar a Tree.');
 
   // Background
-  ctx.fillStyle = '#1c1c22';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if(!options.transparent){
+    ctx.fillStyle = options.background || '#1c1c22';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  if(!options.only) for(const page of pageBook.pages){
+    if(!page.fill || page.fill==='transparent' || page.id===options.skipFill) continue;
+    ctx.fillStyle=page.fill;
+    ctx.fillRect((page.x-minX)*scale,(page.y-minY)*scale,page.width*scale,page.height*scale);
+  }
 
   const ox = (pad - minX) * scale;
   const oy = (pad - minY) * scale;
   const step = gridSize * scale;
-  paintGrid(ctx, canvas.width, canvas.height, step, (ox % step + step) % step, (oy % step + step) % step);
+  if(options.grid!==false) paintGrid(ctx, canvas.width, canvas.height, step, (ox % step + step) % step, (oy % step + step) % step);
 
   const shownLayers = layers.filter(l => !l.hidden);
   for (const layer of shownLayers) {
     // Draw background images (sorted by zIndex)
-    const sortedBgImgs = bgImages.filter(n => n.layer === layer.id).sort((a, b) => a.zIndex - b.zIndex);
+    const sortedBgImgs = bgImages.filter(n => (!options.only || options.only.has(n)) && n.layer === layer.id).sort((a, b) => a.zIndex - b.zIndex);
     for (const img of sortedBgImgs) {
       const tmpImg = document.getElementById(img.id)?.querySelector('img');
       if (!tmpImg?.naturalWidth) throw new Error('Aguarde o carregamento das imagens antes de exportar.');
@@ -2301,7 +2313,7 @@ function renderExportTile(canvas,minX,minY,scale) {
     ctx.save();
     ctx.translate(ox,oy);
     ctx.scale(scale,scale);
-    if (layer === shownLayers[0]) for (const f of frameBoxes()) {
+    if (!options.only && layer === shownLayers[0]) for (const f of frameBoxes()) {
       ctx.strokeStyle = '#579e86';
       ctx.strokeRect(f.x,f.y,f.w,f.h);
       ctx.fillStyle = '#8adbb7';
@@ -2312,7 +2324,7 @@ function renderExportTile(canvas,minX,minY,scale) {
     // Draw wires
     wires.forEach(w => {
       if (layer !== shownLayers[0]) return;
-      if (!visibleWire(w)) return;
+      if ((options.only && !options.only.has(w)) || !visibleWire(w)) return;
       const path = document.getElementById('w' + w.id);
       if (!path) return;
       ctx.save();
@@ -2434,7 +2446,7 @@ function renderExportTile(canvas,minX,minY,scale) {
     }
 
     const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
-    for (const stroke of pencilDrawings) if (stroke.layer === layer.id) renderStroke(ctx, stroke, project, scale);
+    for (const stroke of pencilDrawings) if ((!options.only || options.only.has(stroke)) && stroke.layer === layer.id) renderStroke(ctx, stroke, project, scale);
   }
 
 }
