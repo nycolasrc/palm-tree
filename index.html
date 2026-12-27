@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=calc175ab">
+<link rel="stylesheet" href="tables.css?v=grid176">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -165,7 +165,7 @@
   <div id="context-row" data-align="center">
   <div id="cell-bar" role="group" aria-label="Edição da tabela" hidden>
     <b></b><textarea rows="1" aria-label="Conteúdo da célula" autocomplete="off" spellcheck="false"></textarea>
-    <button data-done title="Concluir edição" aria-label="Concluir edição">✓</button>
+    <button id="cell-data" title="Filtrar, ordenar e destacar" aria-label="Dados da tabela">⇅</button><button data-done title="Concluir edição" aria-label="Concluir edição">✓</button>
     <button data-more aria-label="Editar tabela" title="Formatar, inserir e remover linhas e colunas">Editar tabela</button>
   </div>
   <div id="context-bar" role="group" aria-label="Opções da seleção">
@@ -590,6 +590,26 @@
 <script src="typography.js?v=grid7"></script>
 <script src="vectors.js?v=0172c"></script>
 <script src="creative.js?v=0172c"></script>
+<dialog id="sheet-data" aria-labelledby="data-title">
+  <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
+  <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button></div>
+  <div id="view-settings">
+    <label>Coluna<select id="view-column"></select></label>
+    <label>Ordem<select id="view-order"><option value="">Original</option><option value="asc">↑ Crescente</option><option value="desc">↓ Decrescente</option></select></label>
+    <label>Filtrar<select id="view-op"></select></label>
+    <input id="view-value" aria-label="Valor do filtro" placeholder="Valor ou texto" maxlength="160">
+    <small id="view-info"></small>
+  </div>
+  <div id="rule-settings" hidden>
+    <small id="rule-range"></small>
+    <label>Condição<select id="rule-op"></select></label>
+    <input id="rule-value" aria-label="Valor da condição" placeholder="Valor ou texto" maxlength="160">
+    <label>Fundo<input id="rule-color" type="color" value="#236449"></label>
+  </div>
+  <canvas aria-label="Prévia dos dados"></canvas>
+  <small id="data-note" role="status"></small>
+  <footer><button id="data-clear">Limpar visão</button><button id="data-back">Cancelar</button><button id="data-save">Aplicar</button></footer>
+</dialog>
 <dialog id="sheet" aria-labelledby="sheet-title">
 <header>
   <svg class="grid-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg>
@@ -605,6 +625,7 @@
 <div><button data-op="merge" title="Mesclar seleção">Mesclar</button><button data-op="split" title="Separar células mescladas">Separar</button></div>
 </nav>
 <nav aria-label="Estrutura da tabela">
+<button id="grid-data" title="Filtrar, ordenar e destacar">⇅ Dados</button>
 <div><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
 <div><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
 <label>Largura<input aria-label="Largura da coluna" type="number" min="48"></label>
@@ -643,10 +664,10 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=calc175ab"></script>
-<script src="tables.js?v=calc175ab"></script>
+<script src="formulas.js?v=grid176"></script>
+<script src="tables.js?v=grid176"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=calc175ab"></script>
+<script src="app.js?v=grid176"></script>
 <script src="library.js?v=0172c"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>

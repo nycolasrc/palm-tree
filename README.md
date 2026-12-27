@@ -2,7 +2,17 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.5 A e B · Referências e assistente de fórmulas
+## Estado atual · v0.17.2.6 · Dados da tabela
+
+Selecione uma célula ou intervalo e clique em **⇅** na barra de fórmulas ou em **⇅ Dados** no editor completo. Confira a prévia e a contagem de linhas. No editor completo, confirme também em **Aplicar** ou **Criar tabela** para salvar na Tree.
+
+- **Filtro e ordem** permite ordenar uma coluna em ordem crescente ou decrescente e combinar um filtro por coluna. Selecione outra coluna para acrescentar uma condição. A linha de cabeçalho fica fixa. Números e resultados numéricos usam o valor antes do arredondamento. Na ordenação, células vazias ficam por último.
+- **Destacar células** aplica uma condição e uma cor de fundo por célula da seleção. O destaque acompanha o valor calculado e preserva a formatação de base. Para remover a regra, selecione as células e clique em **Remover destaque**.
+- **Limpar visão** restaura todas as linhas na ordem original. Para remover só um filtro, selecione a coluna e escolha **Todos**.
+
+O quadro, as imagens exportadas e o CSV mostram as linhas visíveis na ordem escolhida. Fórmulas continuam usando os endereços originais, inclusive nas linhas ocultas. O JSON preserva os dados completos, os filtros e as regras. Com a visão ativa, clique em uma linha para abrir a célula original no editor completo ou em ⇅ acima da tabela para ajustar a visão. Limpe a visão para voltar à edição direta e à seleção de referências pelo mouse. Para filtrar ou ordenar uma tabela com mesclas, separe as células primeiro.
+
+### v0.17.2.5 A e B · Referências e assistente de fórmulas
 
 No quadro, deixe a tabela de origem nomeada e visível. Em outra tabela, digite `=SOMA(`, arraste sobre as células da origem, feche o parêntese e confirme com Enter. As cores da barra correspondem aos contornos nas tabelas. Para trabalhar com uma tabela fora da tela ou no editor completo, digite o começo do nome, confirme a sugestão com Tab e complete o endereço após `!`.
 
@@ -119,7 +129,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED, HOJE, PROCX, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas na mesma Tree. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-5.AB.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-6.
 
 ### Checklists
 
@@ -272,9 +282,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.6 aguardando aprovação
+## Próximos passos · v0.17.2.7 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui formatação condicional, filtros, ordenação e integração. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui gráficos e visualização de dados. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -293,6 +303,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.6 | Destaques condicionais, filtros combinados, ordenação e exportação da visão ativa. |
 | 0.17.2.5 A e B | Seleção externa no quadro, cores, ajustes estruturais, sugestões de tabelas e assistente de fórmulas. |
 | 0.17.2.5 | Tabelas nomeadas na mesma Tree, referências e oito funções adicionais. |
 | 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo no canto inferior direito, mesclagem pela barra flutuante e editor com importação CSV. |

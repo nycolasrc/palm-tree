@@ -99,16 +99,164 @@ const Sheets=(()=>{
       return out;
     });
   }
+  function validView(t){
+    const column=item=>Number.isInteger(item?.col)&&item.col>=0&&item.col<t.w.length;
+    return Array.isArray(t.view?.filters)&&t.view.filters.length<=t.w.length&&
+      t.view.filters.every(item=>column(item)&&Object.hasOwn(comparisons,item.op))&&
+      (!t.view.order||column(t.view.order)&&['asc','desc'].includes(t.view.order.dir));
+  }
+  const hasView=t=>!t.spans.length&&validView(t)&&!!(t.view.order||t.view.filters.length);
+  const collator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+  const comparisons={contains:'Contém',eq:'Igual a',ne:'Diferente de',gt:'Maior que',ge:'Maior ou igual',lt:'Menor que',le:'Menor ou igual',empty:'Em branco',filled:'Preenchido'};
+  function matches(value,rule,display){
+    const blank=value==null||value==='';
+    if(rule.op==='empty')return blank;
+    if(rule.op==='filled')return !blank;
+    const term=String(rule.value??'').trim();
+    if(rule.op==='contains')return fold(String(display)).includes(fold(term));
+    const number=Number(term.replace(',','.'));
+    const numeric=typeof value==='number'&&Number.isFinite(number);
+    const cmp=numeric?value-number:collator.compare(String(display),term);
+    if(rule.op==='eq')return cmp===0;
+    if(rule.op==='ne')return cmp!==0;
+    if(blank||(!numeric&&Number.isFinite(number)))return false;
+    return {gt:cmp>0,ge:cmp>=0,lt:cmp<0,le:cmp<=0}[rule.op]||false;
+  }
+  function conditional(p,v,raw,text){
+    if(hex(v.rule?.color)&&matches(raw,v.rule,text)){
+      p.color=v.rule.color;p.fontColor=ink(p.color);
+    }
+    return p;
+  }
+  // Project already calculated values. Never move cells or rewrite formula coordinates.
+  function project(t,text){
+    const active=hasView(t);
+    const raw=active||t.rows.some(row=>row.some(v=>v.rule))?calculate(t.rows,null,true):null;
+    let indices=t.rows.map((_,i)=>i);
+    if(active){
+      const {filters,order}=t.view;
+      if(t.header)indices.shift();
+      if(Array.isArray(filters))indices=indices.filter(i=>filters.every(f=>
+        !f||!Number.isInteger(f.col)||!t.w[f.col]||matches(raw[i][f.col],f,text[i][f.col])));
+      if(order&&Number.isInteger(order.col)&&t.w[order.col])indices.sort((i,k)=>{
+        const a=raw[i][order.col],b=raw[k][order.col];
+        const empty=x=>x==null||x==='';
+        if(empty(a)||empty(b))return +empty(a)- +empty(b);
+        const cmp=typeof a==='number'&&typeof b==='number'?a-b:collator.compare(String(a),String(b));
+        return order.dir==='desc'?-cmp:cmp;
+      });
+      if(t.header)indices.unshift(0);
+    }
+    return {indices,raw,grid:active?{...t,rows:indices.map(i=>t.rows[i]),h:indices.map(i=>t.h[i])}:t};
+  }
+  const dataDialog=document.querySelector('#sheet-data');
+  const dataEl=id=>dataDialog.querySelector('#'+id);
+  const viewColumn=dataEl('view-column'),orderField=dataEl('view-order');
+  const previewData=dataDialog.querySelector('canvas');
+  for(const prefix of ['view','rule']){
+    const select=dataEl(prefix+'-op');
+    select.add(new Option(prefix==='view'?'Todos':'Sem destaque',''));
+    for(const [op,label] of Object.entries(comparisons))select.add(new Option(label,op));
+  }
+  function configure(n,box){
+    const original=n?n.sheet:s;
+    const draft=structuredClone(original);
+    const [a,b,d,f]=box;
+    const values=calculate(original.rows);
+    const view=draft.view=validView(original)?structuredClone(original.view):{filters:[]};
+    const rule=draft.rows[a][b].rule;
+    let mode='view',ruleChanged=false;
+    viewColumn.replaceChildren();
+    draft.w.forEach((_,j)=>viewColumn.add(new Option(letter(j)+(draft.header?' · '+values[0][j].slice(0,24):''),j)));
+    viewColumn.value=String(view.order?.col??view.filters[0]?.col??b);
+    dataEl('rule-range').textContent='Seleção original · '+ref(a,b)+(a===d&&b===f?'':' até '+ref(d,f));
+    dataEl('rule-op').value=rule?.op||'';
+    dataEl('rule-value').value=rule?.value||'';
+    dataEl('rule-color').value=hex(rule?.color)?rule.color:'#236449';
+    function loadColumn(){
+      const filter=view.filters.find(x=>x.col===+viewColumn.value);
+      dataEl('view-op').value=filter?.op||'';
+      dataEl('view-value').value=filter?.value||'';
+      orderField.value=view.order?.col===+viewColumn.value?view.order.dir:'';
+    }
+    function refresh(){
+      const col=+viewColumn.value;
+      const op=dataEl(mode+'-op').value;
+      const input=dataEl(mode+'-value');
+      input.disabled=!op||op==='empty'||op==='filled';
+      const value=input.value.trim();
+      const incomplete=!input.disabled&&!value;
+      dataEl('data-save').disabled=incomplete;
+      if(mode==='view'){
+        view.filters=view.filters.filter(x=>x.col!==col);
+        if(op&&!incomplete)view.filters.push({op,value,col});
+      }else if(ruleChanged){
+        for(let i=a;i<=d;i++)for(let j=b;j<=f;j++){
+          if(op&&!incomplete)draft.rows[i][j].rule={op,value,color:dataEl('rule-color').value};
+          else delete draft.rows[i][j].rule;
+        }
+      }
+      dataEl('view-info').textContent=[view.order?'Ordem em '+letter(view.order.col):'',view.filters.length?'Filtros em '+view.filters.map(x=>letter(x.col)).join(', '):''].filter(Boolean).join(' · ');
+      const count=project(draft,values).indices.length;
+      dataEl('data-count').textContent=(count-Number(draft.header===true))+' de '+(draft.h.length-Number(draft.header===true))+' linhas';
+      dataEl('data-note').textContent=incomplete?'Informe um valor.':draft.spans.length?'Separe as células mescladas para filtrar ou ordenar.':'O quadro e o CSV usam esta visão. A grade de edição mantém a ordem original.';
+      const scale=Math.min(360/sum(draft.w),150/sum(draft.h));
+      previewData.width=Math.ceil(sum(draft.w)*scale*2);
+      previewData.height=Math.ceil(sum(draft.h)*scale*2);
+      previewData.style.width=previewData.width/2+'px';
+      paint(previewData.getContext('2d'),draft,0,0,previewData.width,previewData.height,2);
+    }
+    function tab(next){
+      mode=next;
+      for(const key of ['view','rule']){
+        dataEl(key+'-settings').hidden=key!==mode;
+        dataEl(key+'-tab').setAttribute('aria-pressed',String(key===mode));
+      }
+      dataEl('data-clear').textContent=mode==='view'?'Limpar visão':'Remover destaque';
+      refresh();
+    }
+    dataDialog.onkeydown=e=>e.stopPropagation();
+    dataEl('view-tab').disabled=!!draft.spans.length;
+    dataEl('view-tab').onclick=()=>tab('view');
+    dataEl('rule-tab').onclick=()=>tab('rule');
+    dataDialog.oninput=e=>{
+      if(mode==='rule')ruleChanged=true;
+      if(e.target===viewColumn)loadColumn();
+      if(e.target===orderField)view.order=orderField.value?{col:+viewColumn.value,dir:orderField.value}:null;
+      refresh();
+    };
+    dataEl('data-clear').onclick=()=>{
+      if(mode==='view'){view.filters=[];view.order=null;loadColumn()}
+      else{ruleChanged=true;dataEl('rule-op').value=''}
+      refresh();
+    };
+    dataEl('data-back').onclick=()=>dataDialog.close();
+    dataEl('data-save').onclick=()=>{
+      if(!hasView(draft))delete draft.view;
+      dataDialog.close();
+      applyGrid(n,draft);
+    };
+    loadColumn();tab(draft.spans.length?'rule':'view');dataDialog.showModal();
+  }
   function paint(ctx,t,x,y,w,h,scale=1,cached){
+    const errors=cached?.errors||new Map(),results=cached?.results||calculate(t.rows,errors);
+    const {indices,grid,raw}=project(t,results);
+    if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.viewRows=indices;
+    t=grid;
+    if(!indices.length){
+      ctx.save();ctx.fillStyle='#24262e';ctx.fillRect(x,y,w,h);
+      ctx.fillStyle='#bec4d5';ctx.textAlign='center';ctx.font=12*scale+'px Poppins';
+      ctx.fillText('Sem resultados',x+w/2,y+h/2,w);ctx.restore();return;
+    }
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
-    const errors=cached?.errors||new Map(),results=cached?.results||calculate(t.rows,errors);
     if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
     each(t,(v,i,j,k,l)=>{
       const x=sum(t.w.slice(0,j))*sx,y=sum(t.h.slice(0,i))*sy;
       const w=sum(t.w.slice(j,l))*sx,h=sum(t.h.slice(i,k))*sy;
-      const p=appearance(t,v,i);
+      const source=indices[i];
+      const p=conditional(appearance(t,v,i),v,raw?.[source][j],results[source][j]);
       ctx.fillStyle=p.color;ctx.fillRect(x,y,w,h);
       // Keep each stroke inside its cell so the next fill cannot cover it.
       const custom=hex(v.border);
@@ -120,7 +268,7 @@ const Sheets=(()=>{
         ctx.fillStyle='#ff706e';ctx.beginPath();
         ctx.moveTo(x+w-2,y+2);ctx.lineTo(x+w-11,y+2);ctx.lineTo(x+w-2,y+11);ctx.fill();
       }
-      const result=results[i][j];
+      const result=results[source][j];
       if(!result)return;
       ctx.save();ctx.beginPath();ctx.rect(x+2,y+1,Math.max(0,w-4),Math.max(0,h-2));ctx.clip();
       const size=p.fontSize*(p.script ? .75 : 1);
@@ -149,11 +297,17 @@ const Sheets=(()=>{
     const ratio=Math.min(2,4096/w,4096/h);
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio,cached);
+    if(live?.canvas===canvas&&live.v.rule)decorate(live.field,current());
     if(live?.canvas===canvas&&live.box)summarize(false);
     if(live?.canvas===canvas)markError(live.field,canvas.sheetErrors.get(n.sheet.rows[live.a][live.b]));
   }
   function current(){
-    if(live)return appearance(live.n.sheet,live.v,live.a);
+    if(live){
+      const {n,v,a,b}=live;
+      const p=appearance(n.sheet,v,a);
+      if(!v.rule)return p;
+      return conditional(p,v,calculate(n.sheet.rows,null,true)[a][b],calculate(n.sheet.rows)[a][b]);
+    }
     const n=selectedNodeIds.size===1&&nodes[[...selectedNodeIds][0]];
     return n?.sheet&&document.getElementById(n.id)?.querySelector(".sheet-preview")?appearance(n.sheet,n.sheet.rows[0][0],0):null;
   }
@@ -411,6 +565,7 @@ const Sheets=(()=>{
       const remote=token.external&&named().find(n=>n.sheet.name.toUpperCase()===token.external.toUpperCase());
       const dest=token.external?(!full&&remote&&document.getElementById(remote.id)):host;
       const t=remote?remote.sheet:full?s:live.n.sheet;
+      if(remote&&hasView(remote.sheet))continue;
       if(!dest||seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
       seen.add(token.key);
       const i=Math.min(a.i,b.i),j=Math.min(a.j,b.j);
@@ -714,6 +869,13 @@ const Sheets=(()=>{
   formula.onkeydown=keys;
   formula.onpaste=pasteGrid;
   bar.querySelector('[data-more]').onclick=advanced;
+  document.querySelector('#cell-data').onclick=()=>{
+    if(!live)return;
+    const {n,a,b,box}=live;
+    const selection=box||[a,b,a,b];
+    finish();configure(n,selection);
+  };
+  document.querySelector('#grid-data').onclick=()=>configure(null,range());
   const wrapButton=document.querySelector('[data-wrap]');
   function wrapTarget(){
     if(!current())return null;
@@ -1300,7 +1462,17 @@ const Sheets=(()=>{
     const canvas=document.createElement('canvas');
     canvas.className='sheet-preview';canvas.title=(n.sheet.name?n.sheet.name+' · ':'')+'Clique para digitar · Arraste para selecionar · Duplo clique para editar';
     let down;
-    bindRange(canvas,canvas,el,n);
+    const viewed=hasView(n.sheet);
+    if(!viewed)bindRange(canvas,canvas,el,n);
+    else{
+      canvas.title='Clique para editar a linha original · ⇅ para mudar a visão';
+      canvas.onpointerdown=e=>{
+        if(live?.editing&&live.n!==n&&live.v.text.startsWith('=')){
+          e.preventDefault();e.stopPropagation();
+          notice(live.n,'Use o endereço original ou limpe a visão da tabela de origem.');
+        }
+      };
+    }
     canvas.onmousedown=e=>{
       down=null;
       if(e.button!==0||currentTool!=='select'||e.shiftKey||e.altKey)return;
@@ -1312,10 +1484,24 @@ const Sheets=(()=>{
     grip.className='sheet-grip';
     grip.title='Arraste para mover a tabela';
     grip.setAttribute('aria-label',grip.title);
-    el.append(grip);mountAxes(el,n);
+    el.append(grip);
+    if(!viewed)mountAxes(el,n);
+    else{
+      const badge=document.createElement('button');
+      badge.className='view-badge';badge.title='Editar filtros e ordenação';
+      badge.textContent='⇅ '+(n.sheet.view.order?.dir==='desc'?'↓':n.sheet.view.order?'↑':'')+' '+n.sheet.view.filters.map(x=>letter(x.col)).join(' · ');
+      badge.onmousedown=e=>e.stopPropagation();
+      badge.onclick=e=>{e.stopPropagation();configure(n,[0,0,0,0])};
+      el.append(badge);
+    }
     canvas.onclick=e=>{
       if(!down||currentTool!=='select'||e.shiftKey||e.altKey||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;
       const t=n.sheet;
+      if(viewed){
+        const rows=canvas.viewRows,heights=rows.map(i=>t.h[i]);
+        const i=rows.length?rows[locate(heights,e.offsetY*sum(heights)/canvas.clientHeight)]:0;
+        open(n,i,locate(t.w,e.offsetX*sum(t.w)/canvas.clientWidth));return;
+      }
       edit(el,n,canvas,locate(t.h,e.offsetY*sum(t.h)/canvas.clientHeight),locate(t.w,e.offsetX*sum(t.w)/canvas.clientWidth));
     };
 
@@ -1324,6 +1510,7 @@ const Sheets=(()=>{
     canvas.onmousemove=e=>{
       const t=n.sheet;
       const i=locate(t.h,e.offsetY*sum(t.h)/canvas.clientHeight),j=locate(t.w,e.offsetX*sum(t.w)/canvas.clientWidth);
+      if(viewed)return;
       canvas.title=errorText[canvas.sheetErrors?.get(t.rows[i][j])]||help;
     };
     el.prepend(canvas);
@@ -1610,7 +1797,8 @@ const Sheets=(()=>{
       const offset=axis?0:1;
       for(let k=(axis?r:c);k<=(axis?endR:endC);k++)labels[k+offset].classList.add('current');
     }
-    msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
+    dialog.querySelector('#grid-data').setAttribute('aria-pressed',String(hasView(s)));
+    msg.textContent=hasView(s)?'Visão ativa · você está editando a ordem original.':'Arraste para selecionar · Tab e Enter para navegar';
     fillHandle(true);
     const [a,b,d,e]=range();
     dialog.querySelector('#grid-ref').textContent=ref(a,b)+(a===d&&b===e?'':'–'+ref(d,e));
@@ -1629,9 +1817,12 @@ const Sheets=(()=>{
     summarize(true);
     showReferences(true);
     const errors=new Map(),values=calculate(s.rows,errors);
+    const raw=s.rows.some(row=>row.some(v=>v.rule))?calculate(s.rows,null,true):null;
     for(const field of area.querySelectorAll('textarea')){
       const i=+field.dataset.i,j=+field.dataset.j;
-      markError(field,errors.get(s.rows[i][j]));
+      const cell=s.rows[i][j];
+      if(cell.rule)decorate(field,conditional(appearance(s,cell,i),cell,raw[i][j],values[i][j]));
+      markError(field,errors.get(cell));
       if(field!==document.activeElement)field.value=values[i][j];
     }
   }
@@ -1723,6 +1914,17 @@ const Sheets=(()=>{
     if(s.spans.some(a=>a[index]<=at&&a[index+2]>=at&&(remove||a[index]<at)))
       return 'Separe as células afetadas primeiro.';
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
+    if(s.view&&!validView(s))delete s.view;
+    if(!row&&s.view){
+      const keep=item=>{
+        if(remove&&item.col===at)return false;
+        if(item.col>=at)item.col+=remove?-1:1;
+        return true;
+      };
+      s.view.filters=s.view.filters.filter(keep);
+      if(s.view.order&&!keep(s.view.order))s.view.order=null;
+      if(!hasView(s))delete s.view;
+    }
     GridMath.shift(s.rows,row,at,remove);
     axis.splice(at,+remove,...remove?[]:[axis[source]]);
     if(row)s.rows.splice(at,+remove,...remove?[]:[s.rows[source].map(emptyLike)]);
@@ -1873,7 +2075,8 @@ const Sheets=(()=>{
     readCSV(e.dataTransfer.files[0]);
   };
   function csv(){
-    const data=calculate(s.rows).map(row=>row.map(text=>{
+    const textRows=calculate(s.rows);
+    const data=project(s,textRows).indices.map(i=>textRows[i].map(text=>{
       const safe=/^\s*[=+@-]/.test(text)&&!/^[-+]\d+([.,]\d+)?$/.test(text)?"'"+text:text;
       return '"'+safe.replaceAll('"','""')+'"';
     }).join(',')).join('\r\n');
@@ -1998,6 +2201,7 @@ const Sheets=(()=>{
     if(op==='cancel')return dialog.close();
     if(op==='csv')return csv();
     if(op==='merge'){
+      if(hasView(s))return msg.textContent='Limpe a visão em Dados antes de mesclar.';
       const box=range();
       if(r===endR&&c===endC)return msg.textContent='Selecione mais células com Shift + clique.';
       if(s.spans.some(a=>overlaps(a,box)))return msg.textContent='Separe as células antes de mesclar.';

@@ -122,11 +122,12 @@ Limites — progressões de passo constante, datas em dias, nomes de meses e dia
 
 Revisão 0.17.2.5 — nomes opcionais e únicos por Tree, referências como `Vendas!B2:B10`, renomeação e diagnóstico de ciclos. PROCX exato, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Testar renomeação, persistência, referências ausentes e ciclos.
 
-Revisão 0.17.2.5 A e B — seleção de intervalos externos no quadro, cores por origem, sugestões de nomes, ajustes de linhas e colunas, exemplos no fx, argumentos ativos, mensagens de erro e barra expansível. Validar seleção sem perda de foco, cancelar e desfazer mudanças estruturais, fórmulas aninhadas e edição longa. No editor modal, usar as sugestões ou digitar referências externas. A próxima etapa é a 0.17.2.6, aguardando autorização.
+Revisão 0.17.2.5 A e B — seleção de intervalos externos no quadro, cores por origem, sugestões de nomes, ajustes de linhas e colunas, exemplos no fx, argumentos ativos, mensagens de erro e barra expansível. Validar seleção sem perda de foco, cancelar e desfazer mudanças estruturais, fórmulas aninhadas e edição longa. No editor modal, usar as sugestões ou digitar referências externas.
 
-Cada etapa requer aprovação.
+Revisão 0.17.2.6 — painel Dados com prévia, regras de destaque por célula, filtros combinados por coluna e ordenação por uma coluna. A visão não altera a grade original. O quadro e o CSV seguem a projeção de linhas de project() em tables.js. Verificar recálculo, cabeçalho, células vazias, persistência, desfazer, exportação e clique na linha original em tests/e2e/data.spec.ts. Mesclas impedem filtrar e ordenar. A visão ativa direciona a edição para a grade completa. Avaliar edição direta sob filtros na revisão 0.17.9.
 
-- 0.17.2.6 — formatação condicional, filtros, ordenação e integração.
+A próxima etapa é a 0.17.2.7. Cada etapa requer aprovação.
+
 - 0.17.2.7 — gráficos e visualização de dados.
 - 0.17.9 — revisão, otimização e finalização das tabelas.
 
