@@ -139,3 +139,4 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 .node .fill-preview,#sheet section .fill-preview{position:absolute;z-index:1;pointer-events:none;background:#65dca21c;border:2px dashed #75e9ad;box-sizing:border-box}
 .node .fill-preview{z-index:25}
 #sheet section textarea.formula-error,.node textarea.formula-error{background-image:linear-gradient(45deg,transparent 50%,#ff706e 50%)!important;background-size:10px 10px!important;background-position:right 2px top 2px!important;background-repeat:no-repeat!important}
+.axis-dragging>:is(.sheet-range,.cell-editor,.ref-box,.fill-grip){visibility:hidden}

@@ -43,10 +43,10 @@ const Sheets=(()=>{
       fontStyle:p.italic?'italic':'normal',color:p.fontColor,textAlign:p.textAlign,background:p.color,
       letterSpacing:p.letterSpacing+'px',textDecoration:[p.underline?'underline':'',p.strike?'line-through':''].join(' ').trim()||'none'});
   }
-  function paint(ctx,t,x,y,w,h,scale=1){
+  function paint(ctx,t,x,y,w,h,scale=1,cached){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
-    const errors=new Map(),results=GridMath.calculate(t.rows,errors);
+    const errors=cached?.errors||new Map(),results=cached?.results||GridMath.calculate(t.rows,errors);
     if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
     each(t,(v,i,j,k,l)=>{
@@ -87,12 +87,12 @@ const Sheets=(()=>{
     });
     ctx.restore();
   }
-  function redraw(canvas,n){
+  function redraw(canvas,n,cached){
     if(!canvas)return;
     const w=canvas.clientWidth||n.w,h=canvas.clientHeight||n.h;
     const ratio=Math.min(2,4096/w,4096/h);
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
-    paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio);
+    paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio,cached);
     if(live?.canvas===canvas)markError(live.field,canvas.sheetErrors.get(n.sheet.rows[live.a][live.b]));
   }
   function current(){
@@ -588,11 +588,12 @@ const Sheets=(()=>{
     };
     const rect=surface.getBoundingClientRect(),angle=(n.angle||0)*Math.PI/180;
     const cos=Math.cos(angle),sin=Math.sin(angle);
-    const scale=rect.width/(Math.abs(cos)*surface.clientWidth+Math.abs(sin)*surface.clientHeight);
+    const {clientWidth,clientHeight}=surface;
+    const scale=rect.width/(Math.abs(cos)*clientWidth+Math.abs(sin)*clientHeight);
     return ev=>{
       const dx=ev.clientX-rect.left-rect.width/2,dy=ev.clientY-rect.top-rect.height/2;
-      return [(.5+(dy*cos-dx*sin)/(scale*surface.clientHeight)*(n.flipY?-1:1))*sum(t.h),
-        (.5+(dx*cos+dy*sin)/(scale*surface.clientWidth)*(n.flipX?-1:1))*sum(t.w)];
+      return [(.5+(dy*cos-dx*sin)/(scale*clientHeight)*(n.flipY?-1:1))*sum(t.h),
+        (.5+(dx*cos+dy*sin)/(scale*clientWidth)*(n.flipX?-1:1))*sum(t.w)];
     };
   }
   function dragSheet(e,move,done){
@@ -661,13 +662,44 @@ const Sheets=(()=>{
       const t=n?n.sheet:s,axis=row?t.h:t.w,dim=row?0:1;
       const position=gridPoint(surface,t,n),start=position(e)[dim];
       let value=axis[index];
-      const ratio=n?(row?surface.clientHeight:surface.clientWidth)/sum(axis):1;
+      const host=n?surface.closest('.node'):area;
+      const prop=row?'height':'width',key=row?'h':'w';
+      const grid=row?'gridTemplateRows':'gridTemplateColumns';
+      const original=host.style[n?prop:grid];
+      const preview={...t,[key]:axis.slice()};
+      let frame=0,shown=axis[index],cached;
+      function renderSize(){
+        frame=0;
+        if(shown===value)return;
+        shown=value;
+        host.classList.add('axis-dragging');
+        preview[key][index]=value;
+        if(!n){
+          area.style[grid]=(row?'28px ':'34px ')+preview[key].map(v=>v+'px').join(' ');
+          return;
+        }
+        // Keep the saved sheet unchanged until release. Formulas are independent of geometry.
+        if(!cached){
+          const errors=new Map();
+          cached={errors,results:GridMath.calculate(t.rows,errors)};
+        }
+        host.style[prop]=n[key]*sum(preview[key])/sum(axis)+'px';
+        label.style.flexGrow=value;
+        redraw(surface,{...n,sheet:preview},cached);
+      }
       dragSheet(e,ev=>{
         value=clamp(axis[index]+position(ev)[dim]-start);
         grip.dataset.px=value+' px';
-        grip.style.transform=(row?'translateY(':'translateX(')+(value-axis[index])*ratio+'px)';
+        if(!frame)frame=requestAnimationFrame(renderSize);
       },ok=>{
-        delete grip.dataset.px;grip.style.transform='';
+        cancelAnimationFrame(frame);
+        delete grip.dataset.px;
+        host.classList.remove('axis-dragging');
+        host.style[n?prop:grid]=original;
+        if(n){
+          label.style.flexGrow=axis[index];
+          if(cached&&(!ok||value===axis[index]))redraw(surface,n,cached);
+        }
         if(ok)commit(value);
       });
     };

@@ -52,3 +52,34 @@ test('Ajuste pelo eixo no editor e no quadro, arraste de fórmula no quadro',asy
   await drag(page,page.locator('.node .fill-grip'),0,60)
   expect((await sizes()).rows[2][1].text).toBe('=A3+2')
 })
+
+test('Redimensiona antes de soltar e restaura com Escape',async ({page})=>{
+  const col=page.locator('#sheet .size-col').first()
+  const cell=page.locator('#sheet section textarea').first()
+  const initial=(await cell.boundingBox())!.width
+  await col.hover()
+  const b=(await col.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(b.x+b.width/2+50,b.y+b.height/2,{steps:5})
+  await expect.poll(async()=>(await cell.boundingBox())!.width).toBe(initial+50)
+  await page.mouse.up()
+  await page.click('#sheet [data-op=apply]')
+  const canvas=page.locator('.sheet-preview')
+  const grip=page.locator('.sheet-cols .size-col').first()
+  await grip.hover()
+  const start=(await canvas.boundingBox())!.width
+  const rect=(await grip.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(rect.x+rect.width/2+60,rect.y+rect.height/2,{steps:8})
+  await expect.poll(async()=>(await canvas.boundingBox())!.width).toBeCloseTo(start+60,0)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect.poll(async()=>(await canvas.boundingBox())!.width).toBe(start)
+  await page.evaluate('viewScale=0.75; applyTransform()')
+  await grip.hover()
+  const scaled=(await canvas.boundingBox())!.width
+  await drag(page,grip,45,0)
+  await expect.poll(async()=>(await canvas.boundingBox())!.width).toBeCloseTo(scaled+45,0)
+  await page.keyboard.press('Control+z')
+  await expect.poll(async()=>(await canvas.boundingBox())!.width).toBeCloseTo(scaled,0)
+})

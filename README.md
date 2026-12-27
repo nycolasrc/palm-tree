@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2.2 D · Ferramentas de tabela
 
-No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar a largura da coluna ou a borda inferior de um número para mudar a altura da linha. Dê dois cliques nessa borda para ajustar ao conteúdo. Dois cliques no centro da letra ou do número selecionam o eixo inteiro.
+No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar a largura da coluna ou a borda inferior de um número para mudar a altura da linha. A tabela acompanha o ponteiro durante o arraste. Solte para confirmar ou pressione **Esc** para cancelar. Dê dois cliques nessa borda para ajustar ao conteúdo. Dois cliques no centro da letra ou do número selecionam o eixo inteiro.
 
 - **Σ AutoSoma** procura uma sequência de números acima da célula vazia e depois à esquerda. Também aceita um intervalo selecionado e protege o destino ocupado.
 - **Alça verde** no canto inferior direito da seleção repete o conteúdo ao arrastar. Referências relativas acompanham o deslocamento e referências absolutas continuam fixas.
@@ -221,7 +221,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual ou automático pelos eixos. |
+| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |

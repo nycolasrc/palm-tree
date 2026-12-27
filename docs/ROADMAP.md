@@ -102,7 +102,7 @@ Revisão 0.17.2.2 C.4 — confirma a cor e o tamanho antes de encerrar a seleç�
 
 Revisão 0.17.2.2 C.5 — cópia interna com coordenadas de origem e texto tabulado para outros programas. A colagem externa usa a primeira célula do destino como origem quando faltam coordenadas. Intervalos incompatíveis ou que cruzam mesclas são recusados antes de alterar os valores. As bordas são desenhadas dentro das células. Testes de cópia horizontal e vertical e de pixels em tests/e2e/tables.spec.ts.
 
-Revisão 0.17.2.2 D — AutoSoma, preenchimento por arraste com referências relativas e absolutas, indicadores de erro e ajuste manual ou automático pelas bordas das letras e dos números no quadro e no editor.
+Revisão 0.17.2.2 D — AutoSoma, preenchimento por arraste com referências relativas e absolutas, indicadores de erro e ajuste manual ou automático pelas bordas das letras e dos números no quadro e no editor. Durante o arraste, a grade acompanha o ponteiro. Esc cancela e a confirmação no quadro cria uma única etapa para desfazer.
 
 Limites — largura de 48 a 480 px e altura de 28 a 240 px na escala da tabela. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
 
