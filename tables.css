@@ -347,3 +347,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #quick-gallery[data-kind=sets] strong{grid-column:1/-1;border-top:1px solid #414456;padding:6px 5px 2px;color:#cbd3e4;font-size:11px}
 #sheet-quick #quick-gallery:is([data-kind=sets],[data-kind=scales]) .quick-options button{justify-content:center;padding:5px}
 #quick-gallery canvas{max-width:100%;object-fit:contain}
+#chart-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:116px;overflow:auto}
+#chart-colors:empty{display:none}
+#chart-colors label{overflow:hidden;white-space:nowrap;font-size:11px;color:#d8dbea;background:#303241;border-radius:6px;padding:4px 7px}
+#chart-colors input{cursor:pointer;flex:none;padding:0;width:25px;height:21px;border:none;background:none}

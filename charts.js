@@ -9,6 +9,7 @@ const TreeCharts=(()=>{
     <header><strong>Gráfico</strong><button type="button" aria-label="Fechar">×</button></header>
     <nav></nav>
     <canvas width="880" height="540" role="img"></canvas>
+    <div id="chart-colors"></div>
     <input maxlength="80" aria-label="Título do gráfico" placeholder="Título do gráfico">
     <label><input type="checkbox"> Primeira coluna como rótulo</label>
     <label><input type="checkbox"> Primeira linha como cabeçalho</label>
@@ -42,18 +43,74 @@ const TreeCharts=(()=>{
     if(!series.length)return {error:'Selecione dados numéricos visíveis'};
     const names=series.map(j=>config.header&&text[a]?.[j]||'Série '+(xs.indexOf(j)+1));
     const points=ys.map(i=>({
-      label:config.labels?text[i][b]||String(i+1):String(i+1),
+      row:i,label:config.labels?text[i][b]||String(i+1):String(i+1),
       values:series.map(j=>Number.isFinite(raw[i][j])?raw[i][j]:null),
       display:series.map(j=>text[i][j])
     })).filter(p=>p.values.some(v=>v!==null));
     if(config.type==='ring'&&(points.some(p=>p.values[0]<0)||!points.some(p=>p.values[0]>0)))
       return {error:'A rosca requer valores positivos, sem negativos'};
-    return {names,points};
+    // Stable source coordinates keep colors attached across sorting and filtering.
+    const numericCols=raw[0].map((_,j)=>j).filter(j=>j>=b+Number(config.labels)&&j<=f&&
+      raw.some((line,i)=>i>=a+Number(config.header)&&i<=d&&Number.isFinite(line[j])));
+    const numericRows=raw.map((_,i)=>i).filter(i=>i>=a+Number(config.header)&&i<=d&&Number.isFinite(raw[i][series[0]]));
+    const entries=config.type==='ring'?points.map(p=>({key:'r'+p.row,name:p.label,rank:numericRows.indexOf(p.row)})):
+      series.map((j,i)=>({key:'c'+j,name:names[i],rank:numericCols.indexOf(j)}));
+    return {names,points,entries};
+  }
+  function colorOf(config,entry,style){
+    return config.colors?.[entry.key]??(entry.rank===0&&style?.bar||defaults[entry.rank%defaults.length]);
+  }
+  const first=document.getElementById('node-bar-color');
+  const buttons=[first];
+  for(let i=2;i<=4;i++){
+    const box=first.parentElement.cloneNode(true),btn=box.querySelector('.cp-swatch');
+    btn.id='chart-color-'+i;
+    box.style.display='none';
+    buttons.at(-1).parentElement.after(box);
+    buttons.push(btn);
+    btn.addEventListener('cp-change',e=>setColor(nodes[[...selectedNodeIds][0]],i-1,e.detail));
+  }
+  function entriesOf(n){
+    return n?.chart&&document.getElementById(n.id)?.querySelector('.tree-chart')?.chartModel?.entries;
+  }
+  function syncButtons(n){
+    const entries=entriesOf(n);
+    buttons.forEach((btn,i)=>{
+      const entry=entries?.[i];
+      if(i)btn.parentElement.style.display=entry?'flex':'none';
+      if(!entry&&i)return;
+      const name=n?.chart?.type==='ring'?'Fatia':'Série';
+      btn.previousElementSibling.textContent=entry?name+' '+(i+1):'Barra';
+      btn.title=entry?name+' '+(i+1)+' · '+entry.name:'Cor da Barra';
+      btn.setAttribute('aria-label',btn.title);
+      if(entry){
+        btn.dataset.value=colorOf(n.chart,entry,n);
+        btn.style.background=btn.dataset.value;
+      }
+    });
+  }
+  function setColor(n,index,color){
+    const entry=entriesOf(n)?.[index];
+    if(!entry)return;
+    (n.chart.colors??={})[entry.key]=color;
+    const canvas=document.getElementById(n.id).querySelector('.tree-chart');
+    render(canvas,n.chart,undefined,n);scheduleDraft();
+  }
+  function previewColor(btn,color){
+    const index=buttons.indexOf(btn);
+    if(index<0)return;
+    for(const id of selectedNodeIds){
+      const n=nodes[id],entry=entriesOf(n)?.[index];
+      if(!entry)continue;
+      const canvas=document.getElementById(id).querySelector('.tree-chart');
+      const config=color==null?n.chart:{...n.chart,colors:{...n.chart.colors,[entry.key]:color}};
+      draw(canvas.getContext('2d'),config,canvas.chartModel,0,0,canvas.width,canvas.height,n);
+    }
   }
   function draw(ctx,config,model,x,y,w,h,style={}){
     if(ctx.canvas.classList.contains("tree-chart")||ctx.canvas===find("canvas"))ctx.clearRect(0,0,w,h);
     ctx.save();ctx.translate(x,y);ctx.scale(w/440,h/270);
-    const palette=[style.bar||defaults[0],...defaults.slice(1)];
+    const palette=model.entries?.map(entry=>colorOf(config,entry,style));
     ctx.fillStyle=style.color||'#20212c';ctx.beginPath();ctx.roundRect(.5,.5,439,269,8);ctx.fill();
     ctx.strokeStyle=style.border||'#3b4052';ctx.lineWidth=1;ctx.stroke();ctx.clip();
     const base=Math.max(6,Number(style.fontSize)||12);
@@ -93,11 +150,11 @@ const TreeCharts=(()=>{
       let start=-Math.PI/2;
       points.forEach((p,i)=>{
         const end=start+2*Math.PI*p.values[0]/total;
-        ctx.strokeStyle=palette[i%6];ctx.lineWidth=28;
+        ctx.strokeStyle=palette[i];ctx.lineWidth=28;
         ctx.beginPath();ctx.arc(121,150,78,start,end);ctx.stroke();
         start=end;
         if(i<8){
-          dot(242,64+23*i,4,palette[i%6]);
+          dot(242,64+23*i,4,palette[i]);
           label(p.label,252,68+23*i,106);
           label(Math.round(p.values[0]*1000/total)/10+'%',421,68+23*i,55,'#eef1ff',11,'right');
         }
@@ -151,6 +208,7 @@ const TreeCharts=(()=>{
   function render(canvas,config,cache,style){
     const model=data(config,cache);
     canvas.chartModel=model;
+    if(style?.id&&selectedNodeIds.size===1&&selectedNodeIds.has(style.id)&&canvas.classList.contains('tree-chart'))syncButtons(style);
     draw(canvas.getContext('2d'),config,model,0,0,canvas.width,canvas.height,style);
     const summary=model.error||model.points.map(p=>p.label+' · '+p.display.join(' / ')).join('\n');
     canvas.setAttribute('aria-label',(config.title||types[config.type])+' · '+summary);
@@ -170,6 +228,20 @@ const TreeCharts=(()=>{
       Object.assign(draft,{title:title.value.trim(),labels:labels.checked,header:header.checked});
       for(const btn of panel.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.type===draft.type));
       const model=render(find('canvas'),draft,undefined,item||defaultText);
+      const colors=find('#chart-colors');
+      colors.replaceChildren();
+      for(const entry of model.entries||[]){
+        const label=document.createElement('label'),input=document.createElement('input');
+        input.type='color';input.value=colorOf(draft,entry,item);
+        input.oninput=e=>{
+          e.stopPropagation();
+          (draft.colors??={})[entry.key]=input.value;
+          render(find('canvas'),draft,undefined,item||defaultText);
+        };
+        label.title=entry.name;
+        label.append(input,entry.name);
+        colors.append(label);
+      }
       submit.disabled=!!model.error;
       find('small').textContent=model.error|| (draft.type==='ring'?'Primeira série numérica':'Até 4 séries')+' · '+model.points.length+' categorias';
     }
@@ -198,6 +270,15 @@ const TreeCharts=(()=>{
     el.append(canvas);render(canvas,n.chart,undefined,n);
   }
   function shift(config,changes){
+    if(config.colors)for(const [row,at,remove] of changes){
+      const shifted={};
+      for(const [key,color] of Object.entries(config.colors)){
+        const i=Number(key.slice(1));
+        if(key[0]!== (row?'r':'c')||i<at)shifted[key]=color;
+        else if(!remove||i!==at)shifted[key[0]+(i+(remove?-1:1))]=color;
+      }
+      config.colors=shifted;
+    }
     if(!Array.isArray(config.range))return;
     const r=config.range;
     for(const [row,at,remove] of changes){
@@ -214,5 +295,5 @@ const TreeCharts=(()=>{
       if(canvas?.chartModel)draw(canvas.getContext("2d"),n.chart,canvas.chartModel,0,0,canvas.width,canvas.height,value==null?n:{...n,[key]:value});
     }
   }
-  return {mount,open,shift,render,preview,typeName:key=>types[key],paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect,n)};
+  return {mount,open,shift,render,preview,syncButtons,setColor,previewColor,typeName:key=>types[key],paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect,n)};
 })();

@@ -12,7 +12,7 @@ As escalas usam o mínimo e o máximo numéricos do intervalo. Nas paletas de tr
 
 Selecione uma célula para usar a tabela inteira ou arraste sobre um intervalo. Na barra da tabela, clique no ícone **Criar gráfico**. Escolha colunas, linhas ou rosca, ajuste título, rótulos e cabeçalho e confira a prévia antes de inserir. Esc cancela. No quadro, arraste o gráfico para mover, use os cantos para redimensionar proporcionalmente e dê duplo clique para editar.
 
-Selecione o gráfico no quadro para ajustar fonte, tamanho, negrito, itálico e cor do texto. O alinhamento posiciona o título. **Título** colore a faixa do título, **Exibir** alterna sua visibilidade e **Série** colore a primeira série ou fatia. Fundo e borda também acompanham a exportação. Para evitar sobreposição, os rótulos usam até 17 px e o título até 34 px antes da escala do gráfico.
+Selecione o gráfico no quadro para ajustar fonte, tamanho, negrito, itálico e cor do texto. O alinhamento posiciona o título. **Título** colore a faixa do título, **Exibir** alterna sua visibilidade e os botões **Série 1** a **Série 4** aparecem conforme os dados visíveis. Passe o cursor sobre cada cor para identificar a série. Na rosca, a barra mostra as quatro primeiras fatias. Dê duplo clique para editar todas as cores pelos nomes, inclusive as demais fatias. As cores acompanham a coluna ou linha original ao filtrar e ordenar. Fundo e borda também acompanham a exportação. Para evitar sobreposição, os rótulos usam até 17 px e o título até 34 px antes da escala do gráfico.
 
 O gráfico acompanha fórmulas, filtros e ordem da tabela. O intervalo usa os endereços originais entre os extremos selecionados. Linhas que voltam a aparecer dentro desse intervalo também entram no gráfico. Ao duplicar tabela e gráfico juntos, a cópia acompanha a nova tabela. Se apagar a origem, o gráfico avisa que a tabela está indisponível. Desfazer restaura o vínculo.
 
@@ -353,6 +353,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.7 · gráficos | Seletores de cor por série e fatia no quadro e no editor. |
 | 0.17.2.7 · destaques | Galerias de escalas e ícones com prévia, aplicação combinada e limpeza da seleção. |
 | 0.17.2.7 · correção | A barra de formatação edita gráficos inseridos e preserva os estilos na prévia e na exportação. |
 | 0.17.2.7 | Gráficos vinculados de colunas, linhas e rosca com prévia, edição e exportação. |

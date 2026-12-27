@@ -1967,7 +1967,7 @@ function updateNodeColorPickers() {
     cpSetSwatch('node-bg-color',     n.color  || '#282832');
     cpSetSwatch('node-header-color', n.headerColor || '#2f2f3d');
     cpSetSwatch('node-border-color', n.border || '#3a3a50');
-    cpSetSwatch('node-bar-color',    n.bar    || '#4caf7d');
+    if(n.chart)TreeCharts.syncButtons(n);else cpSetSwatch('node-bar-color',n.bar||'#4caf7d');
     const showT = n.chart?!n.chart.hideTitle:n.showTitle !== false;
     document.getElementById('toggle-title').classList.toggle('active', showT);
     syncTextControls(Sheets.current()||n);
@@ -1981,6 +1981,7 @@ function updateNodeColorPickers() {
       if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
       if (pid === 'node-bg-color') nodes[id].color = color;
       if (pid === 'node-border-color') nodes[id].border = color;
+      if(pid==='node-bar-color'&&nodes[id].chart)return TreeCharts.setColor(nodes[id],0,color);
       if (pid === 'node-bar-color') nodes[id].bar = color;
       if (pid === 'node-header-color') nodes[id].headerColor = color;
       renderNode(id);
@@ -3757,10 +3758,7 @@ function updateStatus() {
   const alignable = cards.some(canAlign);
   const formatted=cards.some(n=>!iconKinds.has(n.figure));
   syncCreative(cards.length===1?cards[0]:null);
-  const chartOnly=cards.length>0&&cards.every(n=>n.chart);
-  const swatch=document.getElementById('node-bar-color');
-  swatch.previousElementSibling.textContent=chartOnly?'Série':'Barra';
-  swatch.title=chartOnly?'Cor da primeira série ou fatia':'Cor da Barra';
+  TreeCharts.syncButtons(cards.length===1?cards[0]:null);
   const plain = cards.some(n=>!n.figure);
   const appearance = cards.some(n=>n.figure !== 'text');
   const title = document.getElementById('toggle-title').parentElement;
@@ -4015,7 +4013,8 @@ savedState = _snapshotNow();
   }
   function previewTextColor(color) {
     const key=({'font-color':'fontColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar','node-header-color':'headerColor'})[currentTarget?.id];
-    if(key)TreeCharts.preview(key,color);
+    if(key&&key!=='bar')TreeCharts.preview(key,color);
+    else TreeCharts.previewColor(currentTarget,color);
     if(sheetColorKey()&&Sheets.preview(sheetColorKey(),color))return;
     if (!editingFreeText()) return;
     if (previewRich('fontColor',color)) return;
