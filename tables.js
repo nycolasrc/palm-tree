@@ -1417,7 +1417,52 @@ const Sheets=(()=>{
     else if(!quick.contains(e.target)&&e.key!=='Tab')closeQuick();
   },true);
   window.addEventListener('resize',closeQuick);
+  // Keep the original controls and their listeners when space is limited.
+  const tools=quick.parentElement,formatGroups=[...tools.querySelectorAll(':scope > .tb-format,:scope > #node-alignment,:scope > .tb-node')];
+  const formatPanel=document.createElement('div'),formatToggle=document.createElement('button');
+  formatPanel.id='sheet-format-panel';
+  formatToggle.id='sheet-format-toggle';formatToggle.type='button';
+  formatToggle.className='tb-group';formatToggle.textContent='Aa';
+  formatToggle.title='Formatação da tabela';
+  formatToggle.setAttribute('aria-label',formatToggle.title);
+  formatToggle.setAttribute('aria-controls',formatPanel.id);
+  function showFormats(open){
+    formatPanel.hidden=!open;
+    formatToggle.setAttribute('aria-expanded',String(open));
+    if(open){
+      const row=tools.parentElement.getBoundingClientRect();
+      formatPanel.style.left=Math.max(0,Math.min(tools.getBoundingClientRect().left-row.left,row.width-formatPanel.offsetWidth))+'px';
+    }
+  }
+  formatToggle.onmousedown=e=>e.preventDefault();
+  formatToggle.onclick=()=>showFormats(formatPanel.hidden);
+  document.addEventListener('pointerdown',e=>{
+    if(!formatPanel.hidden&&!formatPanel.contains(e.target)&&e.target!==formatToggle&&
+       !e.target.closest('#number-menu,#type-menu,#cp-popup,.alignment-options,#size-options'))showFormats(false);
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!formatPanel.hidden&&!document.querySelector(':popover-open')){
+      e.preventDefault();e.stopImmediatePropagation();showFormats(false);live?.field.focus({preventScroll:true});
+    }
+  },true);
+  const narrow=matchMedia('(max-width:1199px)');
+  function fitToolbar(){
+    const compact=!!live&&narrow.matches;
+    if(compact!==formatPanel.isConnected){
+      showFormats(false);
+      if(compact){
+        formatGroups[0].before(formatToggle,formatPanel);
+        formatPanel.append(...formatGroups);
+      }else{
+        formatPanel.before(...formatGroups);
+        formatPanel.remove();formatToggle.remove();
+      }
+    }
+  }
+  showFormats(false);
+  window.addEventListener('resize',()=>{showFormats(false);fitToolbar()});
   function syncQuick(){
+    fitToolbar();
     quick.hidden=!live;
     if(!live)return;
     const {n,b}=live,t=n.sheet;

@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2.6 · Atalhos e prévias de tabela
 
-Selecione uma célula no quadro. Ao lado da barra de fórmulas, os seis atalhos oferecem ordenação crescente e decrescente, filtro por valor, destaques, organização e vínculo. Em telas estreitas, deslize horizontalmente a barra de ferramentas para ver os demais controles.
+Selecione uma célula no quadro. Ao lado da barra de fórmulas, os seis atalhos oferecem ordenação crescente e decrescente, filtro por valor, destaques, organização e vínculo. A barra de fórmulas e os atalhos ficam na mesma linha, sem rolagem. Em telas estreitas, clique em **Aa** para acessar a formatação.
 
 - Passe o mouse sobre uma ordenação, valor do filtro ou estilo para ver a prévia na própria tabela. Saia da opção ou pressione Esc para cancelar. Clique para aplicar. A prévia é temporária e não entra no histórico.
 - Selecione um intervalo para comparar as escalas, as barras, os ícones e os duplicados. Um destaque rápido entra como primeira regra da seleção. O botão **Condições, fórmulas e prioridades** abre o gerenciador completo.

@@ -108,3 +108,33 @@ test('alças com filtro e coluna oculta alteram somente eixos visíveis',async({
   await expect(p.locator('#cell-bar')).toBeVisible()
   await expect(p.locator('.sheet-rows>span')).toHaveText(['1','3'])
 })
+
+test('intervalo A1:C2 mantém os atalhos sem corte ou rolagem',async({page:p})=>{
+  const box=(await p.locator('.sheet-preview').boundingBox())!
+  await p.mouse.move(box.x+380,box.y+55)
+  await p.mouse.down()
+  await p.mouse.move(box.x+20,box.y+15,{steps:6})
+  await p.mouse.up()
+  await expect(p.locator('#cell-bar b')).toHaveText('A1:C2')
+  const bar=p.locator('#context-bar')
+  for(const width of [1651,1200,960,390,320,1280]){
+    await p.setViewportSize({width,height:750})
+    await expect(bar.locator('#sheet-format-toggle')).toHaveCount(width<1200?1:0)
+    await expect(bar.locator('#sheet-quick>button:visible')).toHaveCount(6)
+    await expect.poll(()=>bar.evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      const style=getComputedStyle(el)
+      return r.right<=innerWidth && !/auto|scroll/.test(style.overflow) &&
+        [...el.querySelectorAll('button,select')].every(btn=>{
+          const b=btn.getBoundingClientRect()
+          return !b.width || (b.top>=r.top && b.bottom<=r.bottom && b.right<=r.right && b.left>=r.left)
+        })
+    })).toBe(true)
+    if(width===320){
+      await p.click('#sheet-format-toggle')
+      await expect(p.locator('#sheet-format-panel .tb-format').first()).toBeVisible()
+      await p.keyboard.press('Escape')
+      await expect(p.locator('#sheet-format-panel')).toBeHidden()
+    }
+  }
+})
