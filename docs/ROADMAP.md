@@ -104,7 +104,7 @@ Revisão 0.17.2.2 C.5 — cópia interna com coordenadas de origem e texto tabul
 
 Revisão 0.17.2.2 D — AutoSoma, preenchimento por arraste com referências relativas e absolutas, indicadores de erro e ajuste manual ou automático pelas bordas das letras e dos números no quadro e no editor. Durante o arraste, a grade acompanha o ponteiro. Esc cancela e a confirmação no quadro cria uma única etapa para desfazer. O botão + e os comandos de inserção no editor copiam a dimensão e os estilos da origem, sem duplicar dados ou fórmulas.
 
-Limites — largura de 48 a 480 px e altura de 28 a 240 px na escala da tabela. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
+Limites — largura mínima de 48 px e altura mínima de 28 px, sem máximo fixo no editor. A quebra automática por célula considera a largura disponível e amplia a linha ao ser ativada. Dimensões muito grandes dependem da capacidade de renderização do navegador. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
 
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 

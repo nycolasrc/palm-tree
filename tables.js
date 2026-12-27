@@ -7,8 +7,8 @@ const Sheets=(()=>{
   const limit=50;
   let s,target,r,c,endR,endC;
   function valid(t){
-    const axis=(a,min,max)=>Array.isArray(a)&&a.length&&a.length<=limit&&a.every(v=>Number.isInteger(v)&&v>=min&&v<=max);
-    return t&&axis(t.w,48,480)&&axis(t.h,28,240)&&Array.isArray(t.rows)&&t.rows.length===t.h.length&&
+    const axis=(a,min)=>Array.isArray(a)&&a.length&&a.length<=limit&&a.every(v=>Number.isSafeInteger(v)&&v>=min);
+    return t&&axis(t.w,48)&&axis(t.h,28)&&Array.isArray(t.rows)&&t.rows.length===t.h.length&&
       t.rows.every(row=>Array.isArray(row)&&row.length===t.w.length&&row.every(v=>v&&typeof v.text==='string'&&hex(v.bg)&&['left','center','right'].includes(v.align)))&&
       Array.isArray(t.spans)&&t.spans.length<=1250&&t.spans.every(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isInteger)&&a[0]>=0&&a[1]>=0&&a[2]>=a[0]&&a[3]>=a[1]&&a[2]<t.h.length&&a[3]<t.w.length);
   }
@@ -30,7 +30,7 @@ const Sheets=(()=>{
   const ref=(i,j)=>letter(j)+(i+1);
   function appearance(t,v,i){
     const bg=background(t,v,i);
-    return {lineHeight:Math.min(3,Math.max(1,Number(v.lineHeight)||1.25)),border:v.border,fontSize:Math.min(512,Math.max(8,Number(v.fontSize)||13)),
+    return {wrap:!!v.wrap,lineHeight:Math.min(3,Math.max(1,Number(v.lineHeight)||1.25)),border:v.border,fontSize:Math.min(512,Math.max(8,Number(v.fontSize)||13)),
       fontFamily:typeof v.fontFamily==='string'?v.fontFamily:'Poppins,sans-serif',
       bold:v.bold??(!!t.header&&i===0),italic:!!v.italic,underline:!!v.underline,strike:!!v.strike,
       letterSpacing:Number(v.letterSpacing)||0,highlight:v.highlight||'',script:v.script||'',
@@ -38,10 +38,30 @@ const Sheets=(()=>{
   }
   function decorate(field,p){
     Object.assign(field.style,{
+      whiteSpace:p.wrap?"pre-wrap":"pre",overflowWrap:"anywhere",
       border:hex(p.border)?'2px solid '+p.border:'',outlineOffset:hex(p.border)?'-4px':'',
       lineHeight:String(p.lineHeight),fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
       fontStyle:p.italic?'italic':'normal',color:p.fontColor,textAlign:p.textAlign,background:p.color,
       letterSpacing:p.letterSpacing+'px',textDecoration:[p.underline?'underline':'',p.strike?'line-through':''].join(' ').trim()||'none'});
+  }
+  function textLines(ctx,text,width){
+    const lines=text.split('\n');
+    if(width==null)return lines;
+    return lines.flatMap(line=>{
+      const out=[];
+      let current='';
+      for(const word of line.match(/\S+|\s+/gu)||[]){
+        if(ctx.measureText(current+word).width<=width){current+=word;continue}
+        if(current){out.push(current.trimEnd());current=''}
+        if(!word.trim())continue;
+        for(const ch of word){
+          if(current&&ctx.measureText(current+ch).width>width){out.push(current);current=''}
+          current+=ch;
+        }
+      }
+      if(current||!out.length)out.push(current);
+      return out;
+    });
   }
   function paint(ctx,t,x,y,w,h,scale=1,cached){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
@@ -70,7 +90,7 @@ const Sheets=(()=>{
       const size=p.fontSize*(p.script ? .75 : 1);
       ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+size+'px '+p.fontFamily;
       ctx.letterSpacing=p.letterSpacing+'px';
-      const lines=result.split('\n');
+      const lines=textLines(ctx,result,v.wrap?w-18:null);
       const leading=size*p.lineHeight;
       lines.forEach((line,index)=>{
       const length=ctx.measureText(line).width;
@@ -105,7 +125,16 @@ const Sheets=(()=>{
     if(!p)return;
     if(live){
       decorate(live.field,p);
-      const pad=Math.max(0,live.field.clientHeight-p.fontSize*p.lineHeight-4);
+      bar.querySelector('[data-wrap]').setAttribute('aria-pressed',String(p.wrap));
+      const field=live.field;
+      let lines=field.value.split('\n').length;
+      if(p.wrap){
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.font=getComputedStyle(field).font;
+        ctx.letterSpacing=p.letterSpacing+'px';
+        lines=textLines(ctx,field.value,field.clientWidth-14).length;
+      }
+      const pad=Math.max(0,field.clientHeight-lines*p.fontSize*p.lineHeight-4);
       live.field.style.paddingBottom=p.verticalAlign==='top'?pad+'px':'0px';
       live.field.style.paddingTop=(p.verticalAlign==='bottom'?pad:p.verticalAlign==='middle'?pad/2:0)+'px';
     }
@@ -578,6 +607,23 @@ const Sheets=(()=>{
   formula.onkeydown=keys;
   formula.onpaste=pasteGrid;
   bar.querySelector('[data-more]').onclick=advanced;
+  const wrapButton=bar.querySelector('[data-wrap]');
+  wrapButton.onmousedown=e=>e.preventDefault();
+  wrapButton.onclick=()=>{
+    if(!live)return;
+    const {n,a,b,box,v}=live;
+    const [y,x,d,f]=box||[a,b,a,b];
+    const next=structuredClone(n.sheet),enabled=!v.wrap;
+    const values=GridMath.calculate(next.rows);
+    for(let i=y;i<=d;i++){
+      for(let j=x;j<=f;j++)next.rows[i][j].wrap=enabled;
+      if(enabled)next.h[i]=Math.max(next.h[i],fitAxis({...next,h:n.sheet.h},true,i,n,values));
+    }
+    applyGrid(n,next);
+    const el=document.getElementById(n.id);
+    edit(el,n,el.querySelector('.sheet-preview'),a,b);
+    if(box)selectRange(a===y?d:y,b===x?f:x);
+  };
   bar.querySelector('[data-done]').onclick=finish;
 
   // Map pointer positions into sheet units, including rotated or mirrored tables.
@@ -623,16 +669,17 @@ const Sheets=(()=>{
     n.sheet=t;
     renderNode(n.id);renderWires();syncFrames();scheduleDraft();
   }
-  function fitAxis(t,row,index,n){
+  function fitAxis(t,row,index,n,values=GridMath.calculate(t.rows)){
     const ctx=document.createElement('canvas').getContext('2d');
-    const values=GridMath.calculate(t.rows);
     const ratio=n?(row?sum(t.h)/(n.h-2):sum(t.w)/(n.w-2)):1;
     let required=0;
     each(t,(v,i,j,k,l)=>{
       if(row?i!==index||k!==i+1:j!==index||l!==j+1)return;
-      const p=appearance(t,v,i),lines=values[i][j].split('\n');
+      const p=appearance(t,v,i);
       ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+p.fontSize+'px '+p.fontFamily;
       ctx.letterSpacing=p.letterSpacing+'px';
+      const available=sum(t.w.slice(j,l))*(n?(n.w-2)/sum(t.w):1)-18;
+      const lines=textLines(ctx,values[i][j],row&&v.wrap?available:null);
       if(row)required=Math.max(required,lines.length*p.fontSize*p.lineHeight+12);
       else for(const line of lines)required=Math.max(required,ctx.measureText(line).width+22);
     });
@@ -644,7 +691,7 @@ const Sheets=(()=>{
     grip.title='Arraste para redimensionar · Duplo clique para ajustar ao conteúdo';
     label.append(grip);
     const canUse=()=>!n||currentTool==='select'&&nodes[n.id]===n;
-    const clamp=value=>Math.max(row?28:48,Math.min(row?240:480,Math.round(value)));
+    const clamp=value=>Math.max(row?28:48,Math.round(value));
     function commit(value){
       const t=n?n.sheet:s,key=row?'h':'w';
       if(t[key][index]===clamp(value))return;
@@ -1326,6 +1373,7 @@ const Sheets=(()=>{
     }else if(op==='split'){
       s.spans=s.spans.filter(a=>!overlaps(a,range()));draw();
     }else if(op==='apply'){
+      if(!valid(s))return msg.textContent='Confira as dimensões da tabela.';
       const w=target&&sum(target.sheet.w)===sum(s.w)?target.w:sum(s.w),h=target&&sum(target.sheet.h)===sum(s.h)?target.h:sum(s.h);
       const p=screenToWorld(canvasWrap.clientWidth/2,canvasWrap.clientHeight/2);
       if(target)saveUndo();

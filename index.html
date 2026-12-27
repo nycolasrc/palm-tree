@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=calc2d1">
+<link rel="stylesheet" href="tables.css?v=calc2d3">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -165,6 +165,7 @@
   <div id="context-row" data-align="center">
   <div id="cell-bar" role="group" aria-label="Edição da tabela" hidden>
     <b></b><textarea rows="1" aria-label="Conteúdo da célula" autocomplete="off" spellcheck="false"></textarea>
+    <button data-wrap title="Quebra automática de linha" aria-label="Quebra automática de linha" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 11h14a4 4 0 0 1 0 8h-5m3-3-3 3 3 3M3 18h4"/></svg></button>
     <button data-done title="Concluir edição" aria-label="Concluir edição">✓</button>
     <button data-more aria-label="Editar tabela" title="Formatar, inserir e remover linhas e colunas">Editar tabela</button>
   </div>
@@ -593,15 +594,15 @@
 <nav aria-label="Estrutura da tabela">
 <div><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
 <div><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
-<label title="Largura da coluna">↔ <input aria-label="Largura da coluna" type="number" min="48" max="480"></label>
-<label title="Altura da linha">↕ <input aria-label="Altura da linha" type="number" min="28" max="240"></label>
+<label title="Largura da coluna">↔ <input aria-label="Largura da coluna" type="number" min="48"></label>
+<label title="Altura da linha">↕ <input aria-label="Altura da linha" type="number" min="28"></label>
 </nav>
 <label id="sheet-entry"><b></b><textarea rows="1" aria-label="Valor da célula selecionada" placeholder="Valor ou fórmula, como =SOMA(A1:A3)"></textarea></label>
 <section></section>
 <p><b id="grid-ref"></b><output role="status"></output></p><details><summary>Prévia no quadro</summary><canvas aria-label="Prévia da tabela"></canvas></details><footer><button data-op="cancel">Cancelar</button><button data-op="apply">Aplicar</button></footer>
 </dialog>
 <script src="formulas.js?v=3"></script>
-<script src="tables.js?v=calc2d2"></script>
+<script src="tables.js?v=calc2d3"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=grid10"></script>
 <script src="library.js?v=0172c"></script>
