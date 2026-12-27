@@ -11,8 +11,11 @@ const TreeCharts=(()=>{
     <canvas width="880" height="540" role="img"></canvas>
     <div id="chart-colors"></div>
     <input maxlength="80" aria-label="Título do gráfico" placeholder="Título do gráfico">
-    <label><input type="checkbox"> Primeira coluna como rótulo</label>
-    <label><input type="checkbox"> Primeira linha como cabeçalho</label>
+    <div id="chart-detection">
+      <button type="button" id="chart-auto" title="Detectar rótulos e cabeçalhos pelo intervalo">Auto</button>
+      <label><input type="checkbox"> Rótulos <span></span></label>
+      <label><input type="checkbox"> Cabeçalho <span></span></label>
+    </div>
     <details id="chart-settings"><summary>Dados e aparência</summary>
       <label>Intervalo<input id="chart-range" placeholder="Tabela inteira · A1:C8"></label>
       <label><input id="chart-transpose" type="checkbox"> Inverter linhas e colunas</label>
@@ -44,6 +47,35 @@ const TreeCharts=(()=>{
   find('header button').onclick=()=>panel.close();
   panel.addEventListener('keydown',e=>e.stopPropagation());
 
+  function layout(grid,config){
+    const transpose=!!config.transpose;
+    const flip=matrix=>matrix[0].map((_,j)=>matrix.map(row=>row[j]));
+    const raw=transpose?flip(grid.raw):grid.raw,text=transpose?flip(grid.text):grid.text;
+    const rows=transpose?grid.cols:grid.rows,cols=transpose?grid.rows:grid.cols;
+    const range=config.range||[0,0,49,49];
+    const [a,b,d,f]=transpose?[range[1],range[0],range[3],range[2]]:range;
+    return {raw,text,rows,cols,a,b,d,f,transpose};
+  }
+  function detect(grid,config){
+    const {raw,text,rows,cols,a,b,d,f,transpose}=layout(grid,config);
+    const xs=cols.filter(j=>j>=b&&j<=f);
+    const body=rows.filter(i=>i>a&&i<=d);
+    const number=(i,j)=>Number.isFinite(raw[i][j]);
+    const filled=(i,j)=>!!text[i]?.[j]?.trim();
+    const metrics=xs.filter(j=>body.some(i=>number(i,j)));
+    // A numeric first observation is data, even when the table has a styled header.
+    const header=metrics.some(j=>filled(a,j)&&!number(a,j))&&
+      !metrics.some(j=>number(a,j));
+    const ys=rows.filter(i=>i>=a+Number(header)&&i<=d);
+    const values=ys.filter(i=>filled(i,b));
+    const key=header?text[a][b].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''):'';
+    const category=/^(ano|mes|dia|data|semana|trimestre|periodo|hora|id|codigo|categoria|produto|nome|item|year|month|date|x)$/.test(key);
+    const years=values.length>=2&&values.every(i=>Number.isInteger(raw[i][b])&&raw[i][b]>=1900&&raw[i][b]<=2100);
+    const other=xs.some(j=>j!==b&&ys.some(i=>number(i,j)));
+    const labels=xs.includes(b)&&other&&values.length>0&&(config.type==='scatter'||category||
+      (years&&!key)||values.every(i=>!number(i,b)));
+    return {header,labels};
+  }
   function data(config,cache){
     if(config.range!=null&&(!Array.isArray(config.range)||config.range.length!==4||!config.range.every(Number.isInteger)))
       return {error:'Intervalo inválido'};
@@ -51,12 +83,7 @@ const TreeCharts=(()=>{
     if(!source?.sheet)return {error:'Tabela de origem indisponível'};
     const grid=Sheets.chartGrid(source.sheet,cache);
     if(!grid)return {error:'Tabela inválida'};
-    const transpose=!!config.transpose;
-    const flip=matrix=>matrix[0].map((_,j)=>matrix.map(row=>row[j]));
-    const raw=transpose?flip(grid.raw):grid.raw,text=transpose?flip(grid.text):grid.text;
-    const rows=transpose?grid.cols:grid.rows,cols=transpose?grid.rows:grid.cols;
-    const range=config.range||[0,0,49,49];
-    const [a,b,d,f]=transpose?[range[1],range[0],range[3],range[2]]:range;
+    const {raw,text,rows,cols,a,b,d,f,transpose}=layout(grid,config);
     const ys=rows.filter(i=>i>=a&&i<=d&&!(config.header&&i===a));
     const numericCols=raw[0].map((_,j)=>j).filter(j=>j>=b+Number(!!config.labels)&&j<=f&&
       raw.some((line,i)=>i>=a+Number(!!config.header)&&i<=d&&Number.isFinite(line[j])));
@@ -421,8 +448,20 @@ const TreeCharts=(()=>{
       if(b<0||d<a||f<b||d>=sheet.h.length)return false;
       draft.range=[a,b,d,f];return true;
     }
+    let automatic=!item;
+    const auto=find('#chart-auto');
+    auto.onclick=()=>{automatic=true;refresh()};
     function refresh(){
       if(!readControls()){submit.disabled=true;find('small').textContent='Intervalo inválido · use A1:C8';return}
+      const grid=sheet&&Sheets.chartGrid(sheet,cache);
+      if(grid&&automatic){
+        const guess=detect(grid,draft);
+        if(guess.labels!==draft.labels||guess.header!==draft.header)resetSeries();
+        labels.checked=guess.labels;header.checked=guess.header;
+      }
+      auto.setAttribute('aria-pressed',String(automatic));
+      labels.parentElement.querySelector('span').textContent=draft.transpose?'1ª linha':'1ª coluna';
+      header.parentElement.querySelector('span').textContent=draft.transpose?'1ª coluna':'1ª linha';
       Object.assign(draft,{title:title.value.trim(),labels:labels.checked,header:header.checked});
       for(const btn of panel.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.type===draft.type));
       const model=render(find('canvas'),draft,cache,item||defaultText);
@@ -455,6 +494,7 @@ const TreeCharts=(()=>{
       if(btn){draft.type=btn.dataset.type;refresh()}
     };
     panel.oninput=e=>{
+      if(e.target===labels||e.target===header)automatic=false;
       if([address,labels,header,find('#chart-transpose')].includes(e.target))resetSeries();
       if(e.target===find('#chart-values'))draft.values=e.target.checked;
       refresh();

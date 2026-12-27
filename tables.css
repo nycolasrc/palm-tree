@@ -390,3 +390,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #chart-editor footer{background:#252633;box-shadow:0 15px #252633,0 -7px 12px -10px #0009}
 #sheet-data #rule-custom{column-gap:14px}
 #rule-settings label:has(#rule-op){grid-column:1/-1}
+#chart-detection{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#chart-detection label{font-size:12px;cursor:pointer;gap:4px}
+#chart-detection span{font-size:10px;color:#acafc3}
+#chart-detection button{font-size:12px;padding:5px 9px}

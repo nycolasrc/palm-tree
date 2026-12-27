@@ -4,6 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.9 · Tabelas, destaques e gráficos
 
+- **Rótulos e cabeçalhos inteligentes** — ao criar um gráfico, **Auto** considera o conteúdo do intervalo. Em “Mês, Vendas, Lucro”, os meses identificam os pontos e os outros dois títulos nomeiam as séries. Selecione apenas os valores de vendas e lucro para comparar ambas as medidas sem perder a primeira linha. Em dispersão, a primeira coluna numérica serve de eixo X. Trocar o intervalo ou inverter linhas e colunas atualiza a sugestão. Marcar ou desmarcar qualquer opção desliga o Auto. Clique em **Auto** para recalcular a sugestão. O gráfico salvo mantém as opções escolhidas.
 - **Seleção** — Shift amplia a seleção. Ctrl ou Cmd com clique ou arraste acrescenta áreas separadas. Clique com o botão direito para copiar, recortar, colar só valores, fórmulas ou estilo, usar o pincel ou ajustar dimensões. A colagem especial usa o último bloco copiado dentro do editor.
 - **Filtros** — use o controle no cabeçalho da coluna. O indicador mostra quantas linhas ficaram visíveis. A cópia de fórmulas respeita os endereços de origem e o preenchimento segue a ordem visível. Se houver lacunas, o editor avançado abre na célula ativa para evitar editar dados ocultos.
 - **Destaques** — em Mais regras, escolha Toda a tabela para localizar uma regra. É possível duplicar, desativar, mover para outro intervalo, mudar prioridades e parar na primeira correspondência. O painel aceita regras de maiores, menores e média, limites por valor, porcentagem ou percentil, ícones por faixa e cores para barras negativas.
@@ -365,6 +366,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
 | 0.17.2.7 · gráficos | Seletores de cor por série e fatia no quadro e no editor. |

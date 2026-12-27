@@ -157,6 +157,8 @@ Correção de formatação — O desenho usa a tipografia, o alinhamento e as co
 
 ## 0.17.9 · Revisão das tabelas e gráficos · entregue
 
+Complemento de gráficos · O editor inicia em Auto na criação. A detecção usa valores calculados e textos da seleção, inclusive após transposição. Reconhece categorias de texto, títulos como Ano e Código e anos entre 1900 e 2100 sem título. Valores ambíguos podem exigir ajuste manual. Salvar mantém os campos labels e header e reabrir preserva a interpretação. Validar intervalos parciais, dispersão e edição em tests/e2e/charts.spec.ts.
+
 - A · Correções de dados. As referências relativas na área de transferência usam as posições originais. Ctrl+D segue a ordem visual. O editor protege intervalos descontínuos e o histórico funciona depois de limpar filtros.
 - B · Edição. Seleção com Shift, Ctrl ou Cmd, filtros nos cabeçalhos, menu contextual, colagem especial, pincel e ajuste de dimensões.
 - C · Formatação condicional. Limites por valor, percentual ou percentil, faixas e ícones personalizáveis, barras negativas e regras estatísticas. O gerenciador permite consultar a tabela, reordenar, duplicar, desativar e mudar o intervalo. Preservar os IDs compartilhados pelas células de uma regra.
