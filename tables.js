@@ -30,7 +30,7 @@ const Sheets=(()=>{
   const ref=(i,j)=>letter(j)+(i+1);
   function appearance(t,v,i){
     const bg=background(t,v,i);
-    return {border:v.border,fontSize:Math.min(512,Math.max(8,Number(v.fontSize)||13)),
+    return {lineHeight:Math.min(3,Math.max(1,Number(v.lineHeight)||1.25)),border:v.border,fontSize:Math.min(512,Math.max(8,Number(v.fontSize)||13)),
       fontFamily:typeof v.fontFamily==='string'?v.fontFamily:'Poppins,sans-serif',
       bold:v.bold??(!!t.header&&i===0),italic:!!v.italic,underline:!!v.underline,strike:!!v.strike,
       letterSpacing:Number(v.letterSpacing)||0,highlight:v.highlight||'',script:v.script||'',
@@ -38,7 +38,7 @@ const Sheets=(()=>{
   }
   function decorate(field,p){
     Object.assign(field.style,{
-      fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
+      lineHeight:String(p.lineHeight),fontSize:p.fontSize+'px',fontFamily:p.fontFamily,fontWeight:p.bold?'700':'400',
       fontStyle:p.italic?'italic':'normal',color:p.fontColor,textAlign:p.textAlign,background:p.color,
       letterSpacing:p.letterSpacing+'px',textDecoration:[p.underline?'underline':'',p.strike?'line-through':''].join(' ').trim()||'none'});
   }
@@ -60,7 +60,7 @@ const Sheets=(()=>{
       ctx.font=(p.italic?'italic ':'')+(p.bold?'700 ':'400 ')+size+'px '+p.fontFamily;
       ctx.letterSpacing=p.letterSpacing+'px';
       const lines=result.split('\n');
-      const leading=size*1.25;
+      const leading=size*p.lineHeight;
       lines.forEach((line,index)=>{
       const length=ctx.measureText(line).width;
       const left=x+(v.align==='left'?7:v.align==='right'?w-7-length:(w-length)/2);
@@ -93,7 +93,7 @@ const Sheets=(()=>{
     if(!p)return;
     if(live){
       decorate(live.field,p);
-      const pad=Math.max(0,live.field.clientHeight-p.fontSize*1.25-4);
+      const pad=Math.max(0,live.field.clientHeight-p.fontSize*p.lineHeight-4);
       live.field.style.paddingBottom=p.verticalAlign==='top'?pad+'px':'0px';
       live.field.style.paddingTop=(p.verticalAlign==='bottom'?pad:p.verticalAlign==='middle'?pad/2:0)+'px';
     }
@@ -129,16 +129,16 @@ const Sheets=(()=>{
     previewNode=null;
     if(record)saveUndo();
     const cells=live?.box?selectedRows().flat():live?[live.v]:n.sheet.rows.flat();
-    if(live&&patch.transform){
-      live.field.value=formula.value=live.v.text=patch.transform(live.v.text);
-      showReferences(false);
-    }
     for(const v of cells){
-      for(const key of ['bold','italic','underline','strike','fontSize','fontFamily','fontColor','letterSpacing','highlight','script','verticalAlign','border'])
+      for(const key of ['bold','italic','underline','strike','fontSize','fontFamily','fontColor','letterSpacing','lineHeight','highlight','script','verticalAlign','border'])
         if(key in patch)v[key]=patch[key];
-      if(!live&&patch.transform)v.text=patch.transform(v.text);
+      if(patch.transform&&!v.calc)v.text=patch.transform(v.text);
       if(hex(patch.color))v.bg=patch.color;
       if(patch.textAlign)v.align=patch.textAlign;
+    }
+    if(live&&patch.transform&&!live.v.calc){
+      live.field.value=formula.value=live.v.text;
+      showReferences(false);
     }
     redraw(document.getElementById(n.id).querySelector('.sheet-preview'),n);
     sync();scheduleDraft();return true;
@@ -146,6 +146,8 @@ const Sheets=(()=>{
   const bar=document.querySelector('#cell-bar'), formula=bar.querySelector('textarea');
   let live=null;
   function finish(){
+    // Commit deferred controls while the original cell range is still active.
+    if(live)bar.dispatchEvent(new Event('sheet-before-finish'));
     if(previewNode)preview(null,null);
     if(!live)return;
     closeFx();

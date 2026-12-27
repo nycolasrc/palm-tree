@@ -2,7 +2,11 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.2 C.3 · Controles da tabela
+## Estado atual · v0.17.2.2 C.4 · Formatação das células
+
+Selecione uma célula ou intervalo antes de formatar. Clicar fora da paleta ou do campo de tamanho confirma a alteração na seleção original. Com apenas a tabela selecionada, a formatação vale para toda a grade. Maiúsculas, minúsculas e listas preservam as fórmulas.
+
+### Controles da tabela
 
 Dê **dois cliques no número** para selecionar a linha inteira ou **dois cliques na letra** para selecionar a coluna inteira. Funciona no quadro e em **Editar tabela**.
 
@@ -32,7 +36,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.C.3.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.C.4.
 
 ### Checklists
 
@@ -203,6 +207,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |
 | 0.17.2.2 C.2 | Letras e números flutuantes sempre visíveis no quadro. |
 | 0.17.2.2 C.1 | Alças de referências isoladas, eixos e inserção de linhas e colunas pelo quadro. |

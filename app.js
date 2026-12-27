@@ -4135,7 +4135,8 @@ savedState = _snapshotNow();
         cpSetSwatch('font-color',color);
         return;
       }
-      if (currentTarget.dataset.value === color) return;
+      // A mixed range can already have this color in its first cell.
+      if (currentTarget.dataset.value === color && !(sheetColorKey()&&Sheets.current())) return;
       if (!['pencil-color','laser-color','marker-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();
         recorded = true;
@@ -4266,6 +4267,11 @@ savedState = _snapshotNow();
     });
   }
   attachSwatches();
+
+  document.getElementById('cell-bar').addEventListener('sheet-before-finish',()=>{
+    if(document.activeElement===sizeInput)sizeInput.blur();
+    if(sheetColorKey())closePicker();
+  });
 
   // Close when clicking outside (mousedown so it fires before any other handler)
   document.addEventListener('mousedown', e => {

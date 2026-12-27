@@ -98,6 +98,8 @@ Revisão 0.17.2.2 C.2 — identificadores flutuantes sem fundo, visíveis no qua
 
 Revisão 0.17.2.2 C.3 — duplo clique no número seleciona a linha inteira e na letra seleciona a coluna inteira em ambos os editores. A seleção se expande para incluir células mescladas por inteiro.
 
+Revisão 0.17.2.2 C.4 — confirma a cor e o tamanho antes de encerrar a seleção. As transformações de texto percorrem o intervalo e ignoram fórmulas. O espaçamento entre linhas é aplicado às células selecionadas. Testes em tests/e2e/tables.spec.ts cobrem clique fora, histórico e estilos.
+
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.2 D AutoSoma, preenchimento por arraste e erros visuais. 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
