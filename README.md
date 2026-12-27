@@ -2,7 +2,23 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.3 · Formatos numéricos
+## Estado atual · v0.17.2.4 · Preenchimento e resumos
+
+Selecione um ou mais exemplos e arraste a alça verde em qualquer direção. A prévia mostra o último valor da extensão. Um número sozinho avança de um em um. Com `5` e `10`, o próximo será `15`. Datas avançam em dias. Também funcionam meses, dias da semana em português e textos como `Item 01`.
+
+| Gesto | Ação |
+| --- | --- |
+| Ctrl + arraste | Repete a origem em vez de prolongar a série. |
+| Duplo clique na alça | Preenche para baixo até o fim do trecho contínuo da coluna vizinha mais longa. |
+| Ctrl+D | Copia a primeira linha da seleção para baixo. |
+| Ctrl+R | Copia a primeira coluna da seleção para a direita. |
+| Esc durante o arraste | Cancela o preenchimento. |
+
+Em uma célula isolada, os atalhos copiam da célula acima ou à esquerda. As fórmulas ajustam referências relativas. O preenchimento substitui o conteúdo de destino e mantém sua formatação. No quadro, Ctrl+Z desfaz o preenchimento.
+
+O resumo aparece ao selecionar várias células. A quantidade conta células preenchidas. Soma, média, mínimo e máximo consideram apenas valores numéricos, inclusive resultados de fórmulas, antes do arredondamento de exibição.
+
+### Formatos numéricos
 
 Selecione uma célula, intervalo, linha, coluna ou a tabela pelos seis pontos. Abra **123** na barra flutuante e escolha o formato. A barra de fórmulas mantém a entrada original. Os cálculos usam o valor antes do arredondamento.
 
@@ -27,7 +43,7 @@ No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar
 Com **Shift**, arraste uma letra ou sua borda para igualar a largura de todas as colunas. Arraste um número ou sua borda para igualar a altura de todas as linhas. **Shift + duplo clique** na borda ajusta cada coluna ou linha ao próprio conteúdo.
 
 - **Σ AutoSoma** procura uma sequência de números acima da célula vazia e depois à esquerda. Também aceita um intervalo selecionado e protege o destino ocupado.
-- **Alça verde** no canto inferior direito da seleção repete o conteúdo ao arrastar. Referências relativas acompanham o deslocamento e referências absolutas continuam fixas.
+- **Alça verde** no canto inferior direito da seleção continua séries ou repete o conteúdo ao arrastar. Referências relativas acompanham o deslocamento e referências absolutas continuam fixas.
 - **Triângulo vermelho** indica erro na fórmula. Passe o ponteiro sobre a célula para ler a explicação.
 
 ### Cópia e colagem nas tabelas
@@ -70,7 +86,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-3.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-4.
 
 ### Checklists
 
@@ -223,9 +239,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.4 aguardando aprovação
+## Próximos passos · v0.17.2.5 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui preenchimento e resumos. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui funções adicionais e referências entre tabelas. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -241,6 +257,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.4 | Séries, prévia de preenchimento, atalhos e resumo da seleção. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |

@@ -113,6 +113,7 @@ const Sheets=(()=>{
     const ratio=Math.min(2,4096/w,4096/h);
     canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
     paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio,cached);
+    if(live?.canvas===canvas&&live.box)summarize(false);
     if(live?.canvas===canvas)markError(live.field,canvas.sheetErrors.get(n.sheet.rows[live.a][live.b]));
   }
   function current(){
@@ -579,7 +580,7 @@ const Sheets=(()=>{
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
-    if(lockReference(e))return;
+    if(fillShortcut(e,false)||lockReference(e))return;
     if(e.key==='F2'){e.preventDefault();beginEdit();return}
     if(e.key==='Enter'&&e.altKey){
       e.preventDefault();
@@ -955,46 +956,166 @@ const Sheets=(()=>{
       el.style.width=x(sum(t.w.slice(b,f+1)));el.style.height=y(sum(t.h.slice(a,d+1)));
     }
   }
+  const cycles=[
+    'domingo segunda-feira terça-feira quarta-feira quinta-feira sexta-feira sábado',
+    'domingo segunda terça quarta quinta sexta sábado','dom seg ter qua qui sex sáb',
+    'janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro',
+    'jan fev mar abr mai jun jul ago set out nov dez'
+  ].map(names=>names.split(' '));
+  const mod=(x,n)=>(x%n+n)%n;
+  function sequence(cells){
+    if(cells.some(v=>v.calc||!v.text.trim()))return;
+    const strings=cells.map(v=>v.text.trim()),first=strings[0];
+    function progression(nums,format,period=0){
+      const step=nums.length===1?1:nums[1]-nums[0];
+      const at=k=>period?mod(nums[0]+step*k,period):nums[0]+step*k;
+      if(nums.some((x,k)=>!Number.isFinite(x)||Math.abs(x-at(k))>1e-9))return;
+      return k=>format(at(k));
+    }
+    const lower=strings.map(x=>x.toLowerCase());
+    for(const names of cycles){
+      const nums=lower.map(x=>names.indexOf(x));
+      if(nums.includes(-1))continue;
+      const next=progression(nums,i=>{
+        const word=names[i];
+        return first===first.toUpperCase()?word.toUpperCase():first===lower[0]?word:word[0].toUpperCase()+word.slice(1);
+      },names.length);
+      if(next)return next;
+    }
+    const date=/^(?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})$/;
+    if(strings.every(x=>date.test(x))){
+      const days=GridMath.calculate([cells],null,true)[0];
+      return progression(days,day=>{
+        const dt=new Date((day-25569)*86400000);
+        return first.includes('/')?dt.toLocaleDateString('pt-BR',{timeZone:'UTC'}):dt.toISOString().slice(0,10);
+      });
+    }
+    if(strings.every(x=>/^[+-]?\d+(?:[.,]\d+)?%?$/.test(x)&&x.endsWith('%')===first.endsWith('%'))){
+      if(cells.some(v=>v.numberFormat==='text'))return;
+      const nums=strings.map(x=>Number(x.replace(',','.').replace('%','')));
+      return progression(nums,x=>String(+x.toPrecision(15)).replace('.',first.includes('.')?'.':',')+(first.endsWith('%')?'%':''));
+    }
+    const parts=strings.map(x=>/^(.*?\D)(\d+)$/.exec(x));
+    if(parts.every(m=>m&&m[1]===parts[0][1])&&/\p{L}/u.test(parts[0][1])){
+      const width=parts[0][2].startsWith('0')?parts[0][2].length:1;
+      return progression(parts.map(m=>+m[2]),x=>parts[0][1]+String(x).padStart(width,'0'));
+    }
+  }
+  function fillPlan(t,box,vertical,copy){
+    const [a,b,d,f]=box,patterns=new Map();
+    return (dest,i,j)=>{
+      const u=a+mod(i-a,d-a+1),v=b+mod(j-b,f-b+1);
+      const lane=vertical?j:i;
+      if(!copy&&!patterns.has(lane)){
+        const cells=vertical?t.rows.slice(a,d+1).map(line=>line[j]):t.rows[i].slice(b,f+1);
+        patterns.set(lane,sequence(cells));
+      }
+      const next=patterns.get(lane);
+      if(next)GridMath.set(dest,next(vertical?i-a:j-b));
+      else replicate(dest,t.rows[u][v],i-u,j-v);
+      return !!next;
+    };
+  }
+  function commitFill(n,t,box,target,plan){
+    if(t.spans.some(span=>overlaps(span,target)))return notice(n,'Separe as células mescladas antes de preencher.');
+    const next=structuredClone(t);
+    for(let i=target[0];i<=target[2];i++)for(let j=target[1];j<=target[3];j++){
+      if(!inside(box,i,j))plan(next.rows[i][j],i,j);
+    }
+    if(!n)[r,c,endR,endC]=target;
+    applyGrid(n,next);
+    if(n){
+      const el=document.getElementById(n.id);
+      edit(el,n,el.querySelector('.sheet-preview'),target[0],target[1]);
+      selectRange(target[2],target[3]);
+    }else{
+      area.querySelector('.anchor').focus({preventScroll:true});
+      [r,c,endR,endC]=target;highlight();
+    }
+  }
+  function fillShortcut(e,full){
+    if(e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||!['d','r'].includes(e.key.toLowerCase()))return false;
+    e.preventDefault();e.stopPropagation();
+    if(e.repeat)return true;
+    const n=full?null:live.n,t=full?s:n.sheet;
+    const vertical=e.key.toLowerCase()==='d';
+    const [a,b,d,f]=full?range():live.box||[live.a,live.b,live.a,live.b];
+    const y=vertical&&a===d?a-1:a,x=!vertical&&b===f?b-1:b;
+    if(x<0||y<0)return true;
+    const source=vertical?[y,b,y,f]:[a,x,d,x];
+    commitFill(n,t,source,[y,x,d,f],fillPlan(t,source,vertical,true));
+    return true;
+  }
+  const summary=document.createElement('span');
+  summary.className='selection-stats';
+  bar.append(summary);
+  function summarize(full){
+    const output=full?msg:summary;
+    const box=full?range():live?.box;
+    if(!box||box[0]===box[2]&&box[1]===box[3]){
+      if(!full)summary.textContent='';
+      return;
+    }
+    const t=full?s:live.n.sheet;
+    const values=GridMath.calculate(t.rows,null,true),numbers=[];
+    let count=0;
+    each(t,(v,i,j)=>{
+      if(!inside(box,i,j)||!v.text)return;
+      count++;
+      if(typeof values[i][j]==='number')numbers.push(values[i][j]);
+    });
+    const fmt=x=>x.toLocaleString('pt-BR',{maximumSignificantDigits:12});
+    const total=sum(numbers);
+    output.textContent='Qtd. '+count+(numbers.length?' · Soma '+fmt(total)+' · Média '+fmt(total/numbers.length)+
+      ' · Mín. '+fmt(Math.min(...numbers))+' · Máx. '+fmt(Math.max(...numbers)):'');
+  }
   function fillHandle(full){
+    summarize(full);
     const n=full?null:live.n,t=full?s:n.sheet;
     const host=full?area:live.el,box=full?range():live.box||[live.a,live.b,live.a,live.b];
     host.querySelector('.fill-grip')?.remove();
     if(t.spans.some(span=>overlaps(span,box)))return;
+    const [a,b,d,f]=box;
     const grip=document.createElement('span');
-    grip.className='fill-grip';grip.title='Arraste para preencher · Esc cancela';
+    grip.className='fill-grip';grip.title='Arraste para continuar · Ctrl para copiar · Duplo clique para preencher abaixo · Esc cancela';
     placeBox(grip,t,box,full,true);
     host.append(grip);
+    grip.ondblclick=e=>{
+      e.stopPropagation();e.preventDefault();
+      if(n&&currentTool!=='select')return;
+      let end=d;
+      for(const j of [b-1,f+1]){
+        let i=d;
+        while(t.rows[i+1]?.[j]?.text)i++;
+        end=Math.max(end,i);
+      }
+      if(end===d)return notice(n,'Sem dados adjacentes abaixo da seleção.');
+      commitFill(n,t,box,[a,b,end,f],fillPlan(t,box,true,e.ctrlKey||e.metaKey));
+    };
     grip.onpointerdown=e=>{
       if(e.button!==0||n&&currentTool!=='select')return;
       const point=gridPoint(full?area:live.canvas,t,n);
-      const [a,b,d,f]=box;
-      const preview=document.createElement('span');
-      preview.className='fill-preview';host.append(preview);
-      let target=null;
+      const preview=document.createElement('span'),tip=document.createElement('span');
+      preview.className='fill-preview';preview.hidden=true;host.append(preview);
+      tip.className='fill-tip';tip.hidden=true;(full?dialog:document.body).append(tip);
+      let target=null,plan,mode;
       dragSheet(e,ev=>{
         const [y,x]=point(ev),i=locate(t.h,y),j=locate(t.w,x);
         const dy=Math.max(a-i,i-d,0),dx=Math.max(b-j,j-f,0);
-        target=dy===0&&dx===0?null:dy>=dx?[Math.min(a,i),b,Math.max(d,i),f]:[a,Math.min(b,j),d,Math.max(f,j)];
-        preview.hidden=!target;
-        if(target)placeBox(preview,t,target,full);
+        const vertical=dy>=dx,copy=ev.ctrlKey||ev.metaKey;
+        target=dy===0&&dx===0?null:vertical?[Math.min(a,i),b,Math.max(d,i),f]:[a,Math.min(b,j),d,Math.max(f,j)];
+        preview.hidden=tip.hidden=!target;
+        if(!target)return;
+        placeBox(preview,t,target,full);
+        const key=vertical+'-'+copy;
+        if(mode!==key){plan=fillPlan(t,box,vertical,copy);mode=key}
+        const sample={},series=plan(sample,vertical?i:d,vertical?f:j);
+        tip.textContent=(series?'Série · ':'Copiar · ')+(sample.text||'Vazio');
+        tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-6,ev.clientX+14))+'px';
+        tip.style.top=Math.max(4,ev.clientY-38)+'px';
       },ok=>{
-        preview.remove();
-        if(!ok||!target)return;
-        if(t.spans.some(span=>overlaps(span,target)))return notice(n,'Separe as células mescladas antes de preencher.');
-        const next=structuredClone(t);
-        const repeat=(v,len)=>(v%len+len)%len;
-        for(let i=target[0];i<=target[2];i++)for(let j=target[1];j<=target[3];j++){
-          if(inside(box,i,j))continue;
-          const u=a+repeat(i-a,d-a+1),v=b+repeat(j-b,f-b+1);
-          replicate(next.rows[i][j],t.rows[u][v],i-u,j-v);
-        }
-        if(full)[r,c,endR,endC]=target;
-        applyGrid(n,next);
-        if(n){
-          const el=document.getElementById(n.id);
-          edit(el,n,el.querySelector('.sheet-preview'),target[0],target[1]);
-          selectRange(target[2],target[3]);
-        }
+        preview.remove();tip.remove();
+        if(ok&&target)commitFill(n,t,box,target,plan);
       });
     };
   }
@@ -1310,8 +1431,8 @@ const Sheets=(()=>{
       const offset=axis?0:1;
       for(let k=(axis?r:c);k<=(axis?endR:endC);k++)labels[k+offset].classList.add('current');
     }
-    fillHandle(true);
     msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
+    fillHandle(true);
     const [a,b,d,e]=range();
     dialog.querySelector('#grid-ref').textContent=ref(a,b)+(a===d&&b===e?'':'–'+ref(d,e));
     dialog.querySelector('#grid-size').textContent=s.h.length+' × '+s.w.length;
@@ -1326,6 +1447,7 @@ const Sheets=(()=>{
     }
   }
   function refreshResults(){
+    summarize(true);
     showReferences(true);
     const errors=new Map(),values=GridMath.calculate(s.rows,errors);
     for(const field of area.querySelectorAll('textarea')){
@@ -1449,7 +1571,7 @@ const Sheets=(()=>{
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
-    if((e.target===entry||area.contains(e.target))&&lockReference(e))return;
+    if((e.target===entry||area.contains(e.target)||e.target===dialog)&&(fillShortcut(e,true)||lockReference(e)))return;
     if(e.altKey&&e.key==='Enter'&&(e.target===entry||area.contains(e.target))){
       e.preventDefault();
       e.target.setRangeText('\n',e.target.selectionStart,e.target.selectionEnd,'end');
