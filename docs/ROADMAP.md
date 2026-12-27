@@ -155,11 +155,20 @@ Correção de formatação — O desenho usa a tipografia, o alinhamento e as co
 - charts.js desenha a prévia, o nó e a exportação. A propriedade chart guarda origem, intervalo e opções. Sheets.chartGrid fornece os valores calculados e a visão filtrada. A edição é por duplo clique.
 - Validar em tests/e2e/charts.spec.ts a atualização por fórmula e filtro, histórico, restauração, cancelamento e exportação. Conferir a barra compacta em quick.spec.ts.
 
+## 0.17.9 · Revisão das tabelas e gráficos · entregue
+
+- A · Correções de dados. As referências relativas na área de transferência usam as posições originais. Ctrl+D segue a ordem visual. O editor protege intervalos descontínuos e o histórico funciona depois de limpar filtros.
+- B · Edição. Seleção com Shift, Ctrl ou Cmd, filtros nos cabeçalhos, menu contextual, colagem especial, pincel e ajuste de dimensões.
+- C · Formatação condicional. Limites por valor, percentual ou percentil, faixas e ícones personalizáveis, barras negativas e regras estatísticas. O gerenciador permite consultar a tabela, reordenar, duplicar, desativar e mudar o intervalo. Preservar os IDs compartilhados pelas células de uma regra.
+- D · Gráficos. Dez tipos, prévias, paletas, intervalo editável, transposição, nomes e ordem das séries, eixos, legenda e rótulos. A métrica de pizza e rosca continua vinculada à origem mesmo se ficar oculta.
+- E · Integração. Destaque nos dois sentidos entre célula e ponto, dica com valor formatado e acesso direto aos ajustes.
+- F · Desempenho e regressões. Reaproveitar o cálculo da grade nas prévias do mesmo diálogo e a transformação de coordenadas por desenho. Validar em tests/e2e/review179.spec.ts, inclusive grade 50 × 50, junto com charts, quick, data e advanced-data.
+
+Manter o limite de quatro séries, a proteção de áreas descontínuas e a compatibilidade com as Trees anteriores. A colagem especial é interna. O teste de 2.500 células verifica desenho e reutilização de resultados, sem garantir uma taxa de quadros específica.
+
 ## Próximas etapas
 
-A próxima etapa é a 0.17.9. Cada etapa requer aprovação.
-
-- 0.17.9 — revisão, otimização e finalização das tabelas.
+A próxima etapa é a 0.19.1. Cada etapa requer aprovação.
 
 Adiados — v0.18, minimapa e Kanban.
 

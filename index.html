@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0177edges">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=grid177edges">
+<link rel="stylesheet" href="tables.css?v=grid179">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 </head>
 <body>
@@ -587,7 +587,7 @@
 <script src="performance.js?v=0162"></script>
 <script src="precision.js?v=0162"></script>
 <script src="organize.js?v=0162"></script>
-<script src="typography.js?v=grid177edges"></script>
+<script src="typography.js?v=grid179"></script>
 <script src="vectors.js?v=0172c"></script>
 <script src="creative.js?v=0172c"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
@@ -602,11 +602,17 @@
   </div>
   <div id="rule-settings" hidden>
     <small id="rule-range"></small>
+    <div id="rule-list"></div>
+    <label><input type="checkbox" id="rule-all"> Toda a tabela</label>
+    <button id="rule-copy" type="button">Duplicar regra</button>
+    <input id="rule-address" aria-label="Intervalo da regra" placeholder="A1:B4">
+    <button id="rule-move" type="button">Alterar intervalo</button>
     <select id="rule-index" aria-label="Regras por prioridade"></select>
     <div><button id="rule-up" title="Aumentar prioridade">↑</button><button id="rule-down" title="Diminuir prioridade">↓</button><button id="rule-add" title="Adicionar regra">＋</button></div>
     <label>Condição<select id="rule-op"></select></label>
     <input id="rule-value" aria-label="Valor da condição" placeholder="Valor ou texto" maxlength="160">
     <input id="rule-upper" aria-label="Limite superior" placeholder="Até" hidden>
+    <div id="rule-custom"></div>
     <label>Fundo<input id="rule-color" type="color" value="#236449"></label>
   </div>
   <div id="organize-settings" hidden>
@@ -683,12 +689,12 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=grid177edges"></script>
-<script src="charts.js?v=grid177edges"></script>
-<script src="conditionals.js?v=grid177edges"></script>
-<script src="tables.js?v=grid177edges"></script>
+<script src="formulas.js?v=grid179"></script>
+<script src="charts.js?v=grid179"></script>
+<script src="conditionals.js?v=grid179"></script>
+<script src="tables.js?v=grid179"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=grid177edges"></script>
+<script src="app.js?v=grid179"></script>
 <script src="library.js?v=0172c"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>

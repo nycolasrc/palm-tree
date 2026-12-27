@@ -99,3 +99,87 @@ const CellPresets=(()=>{
   }
   return {icons,scales,shade,draw,url,sample};
 })();
+
+// Rules use raw values for comparisons. Percentiles interpolate sorted samples.
+const RuleTools=(()=>{
+  const modes={number:'Número',percent:'Percentual',percentile:'Percentil'};
+  const field=id=>document.getElementById('rule-'+id);
+  const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  function point(g,mode,value){
+    if(mode==='number')return value;
+    if(mode!=='percentile')return g.min+(g.max-g.min)*value/100;
+    const at=(g.samples.length-1)*value/100,i=Math.floor(at);
+    return g.samples[i]+(at-i)*(g.samples[Math.ceil(at)]-g.samples[i]);
+  }
+  function setup(op,rule={}){
+    const area=field('custom');area.replaceChildren();area.dataset.op=op;
+    const input=(key,name,type,value,options)=>{
+      const row=document.createElement('label'),el=document.createElement(options?'select':'input');
+      el.dataset.key=key;
+      if(options)for(const [k,label] of Object.entries(options))el.add(new Option(label,k));
+      else el.type=type;
+      if(type==='checkbox')el.checked=!!value;else el.value=value??'';
+      row.append(name,el);area.append(row);return el;
+    };
+    const set=CellPresets.icons.get(op),scale=CellPresets.scales.get(op);
+    if(set||scale){
+      input('unit','Limites',null,rule.unit||'percent',modes);
+      const count=set?set.tones.length-1:scale.stops.length;
+      for(let i=0;i<count;i++){
+        const threshold=input('v'+i,set?'Faixa '+(i+2):['Mínimo',count===2?'Máximo':'Centro','Máximo'][i],'number',rule['v'+i]);
+        threshold.placeholder=set?String(Math.round(100*(i+1)/(count+1))):'Auto';
+        threshold.step='any';
+        if(scale)input('c'+i,'Cor '+(i+1),'color',rule['c'+i]||CellPresets.shade(scale.stops,i/(count-1)));
+      }
+      if(set){
+        const choices={'':'Padrão'};
+        for(const [key,preset] of CellPresets.icons)for(let i=0;i<preset.tones.length;i++)choices[key+':'+i]=preset.name+' · '+(i+1);
+        for(let i=0;i<=count;i++)input('icon'+i,'Ícone '+(i+1),null,rule['icon'+i],choices);
+        input('reverse','Inverter','checkbox',rule.reverse);
+        input('only','Só ícones','checkbox',rule.only);
+      }
+    }
+    if(op==='bars'){
+      input('gradient','Degradê','checkbox',rule.gradient);
+      input('negative','Negativos','color',rule.negative||'#e65c68');
+    }
+    if(op){
+      input('disabled','Desativar','checkbox',rule.disabled);
+      input('stop','Parar se válida','checkbox',rule.stop);
+    }
+  }
+  function read(){
+    const settings={};
+    for(const el of field('custom').querySelectorAll('[data-key]')){
+      const k=el.dataset.key;
+      if(el.type==='checkbox'){if(el.checked)settings[k]=true}
+      else if(el.value!=='')settings[k]=el.type==='number'?el.valueAsNumber:el.value;
+    }
+    return settings;
+  }
+  function bounds(rule,g){
+    const scale=CellPresets.scales.get(rule.op),icons=CellPresets.icons.get(rule.op);
+    if(!scale&&!icons)return [];
+    const count=scale?scale.stops.length:icons.tones.length-1;
+    return Array.from({length:count},(_,i)=>{
+      if(Number.isFinite(rule['v'+i]))return point(g,rule.unit,rule['v'+i]);
+      if(icons)return g.min+(g.max-g.min)*(i+1)/(count+1);
+      return i===0?g.min:i===count-1?g.max:g.median;
+    });
+  }
+  function shade(rule,g,x){
+    const stops=CellPresets.scales.get(rule.op).stops.map((c,i)=>/^#[0-9a-f]{6}$/i.test(rule['c'+i])?rgb(rule['c'+i]):c);
+    const [lo,mid,last]=bounds(rule,g),hi=last??mid;
+    let ratio=hi>lo?(x-lo)/(hi-lo):.5;
+    if(last!=null&&mid>lo&&mid<hi)ratio=x<=mid?0.5*(x-lo)/(mid-lo):0.5+0.5*(x-mid)/(hi-mid);
+    return CellPresets.shade(stops,Math.min(1,Math.max(0,ratio)));
+  }
+  function symbol(rule,g,x){
+    const breaks=bounds(rule,g);
+    let index=g.min===g.max&&rule.v0==null?Math.floor((breaks.length+1)/2):breaks.filter(v=>v<=x).length;
+    if(rule.reverse)index=breaks.length-index;
+    const [key,i]=String(rule['icon'+index]||'').split(':');
+    return CellPresets.icons.get(key)?.tones[+i]?{key,index:+i}:{key:rule.op,index};
+  }
+  return {setup,read,bounds,shade,symbol};
+})();

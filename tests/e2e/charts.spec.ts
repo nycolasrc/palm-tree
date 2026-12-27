@@ -14,7 +14,7 @@ test('gráfico vinculado acompanha fórmulas, filtro e histórico',async({page:p
   const errors:string[]=[]
   p.on('pageerror',e=>errors.push(e.message))
   const panel=p.locator('#chart-editor'),chart=p.locator('.tree-chart')
-  await panel.locator('input[maxlength]').fill('Resultados')
+  await panel.locator('input[aria-label="Título do gráfico"]').fill('Resultados')
   await panel.locator('[data-type=line]').click()
   await panel.locator('[type=submit]').click()
   await expect(chart).toHaveAttribute('aria-label',/Resultados · Jan · 20 \/ 40/)

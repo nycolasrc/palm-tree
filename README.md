@@ -2,7 +2,16 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.7 · Correção de bordas
+## Estado atual · v0.17.9 · Tabelas, destaques e gráficos
+
+- **Seleção** — Shift amplia a seleção. Ctrl ou Cmd com clique ou arraste acrescenta áreas separadas. Clique com o botão direito para copiar, recortar, colar só valores, fórmulas ou estilo, usar o pincel ou ajustar dimensões. A colagem especial usa o último bloco copiado dentro do editor.
+- **Filtros** — use o controle no cabeçalho da coluna. O indicador mostra quantas linhas ficaram visíveis. A cópia de fórmulas respeita os endereços de origem e o preenchimento segue a ordem visível. Se houver lacunas, o editor avançado abre na célula ativa para evitar editar dados ocultos.
+- **Destaques** — em Mais regras, escolha Toda a tabela para localizar uma regra. É possível duplicar, desativar, mover para outro intervalo, mudar prioridades e parar na primeira correspondência. O painel aceita regras de maiores, menores e média, limites por valor, porcentagem ou percentil, ícones por faixa e cores para barras negativas.
+- **Gráficos** — passe o cursor nos tipos para comparar a prévia. Além de colunas, linhas e rosca há barras horizontais, pizza, área, empilhado, 100%, combinado e dispersão. Use o botão de ajustes do gráfico para editar o intervalo, inverter linhas e colunas, nomear e ordenar séries, escolher paleta, legenda, rótulos e limites do eixo. Passe o cursor em um ponto para identificar a célula e vice-versa.
+
+**Limites** — até 50 × 50 células e quatro séries simultâneas. Para copiar ou preencher, use uma área contínua. Separe células mescladas antes da seleção múltipla. Pizza e rosca usam uma série com valores não negativos e soma positiva. Se ela ficar oculta, reexiba a coluna ou escolha outra série. Dispersão exige números na primeira coluna e a opção de rótulos ativa. O empilhamento de 100% exige valores não negativos.
+
+### v0.17.2.7 · Correção de bordas
 
 Nós e checklists ajustam o cabeçalho à curva interna do cartão. Tabelas e gráficos desenham o próprio contorno uma única vez. As células vizinhas dividem a espessura das linhas internas. A correção também se aplica à exportação do quadro.
 
@@ -10,7 +19,7 @@ Nós e checklists ajustam o cabeçalho à curva interna do cartão. Tabelas e gr
 
 Selecione as células e abra **Destaques** na barra da tabela. Escolha **Escalas de cores** para ver 12 paletas ou **Conjuntos de ícones** para ver 20 opções em quatro grupos. Passe o cursor para experimentar, clique para aplicar ou pressione Esc para cancelar. É possível combinar uma escala e um conjunto de ícones na mesma seleção. **Mais regras** abre a edição de prioridades. **Limpar regras da seleção** remove os destaques das células escolhidas.
 
-As escalas usam o mínimo e o máximo numéricos do intervalo. Nas paletas de três cores, o centro é a mediana quando ela fica entre esses extremos. Os ícones usam faixas iguais entre mínimo e máximo. Não há limites personalizados por ícone. Textos e vazios não recebem essas marcações.
+As escalas usam o mínimo e o máximo numéricos do intervalo. Nas paletas de três cores, o centro é a mediana quando ela fica entre esses extremos. Os ícones usam faixas iguais entre mínimo e máximo. A partir da v0.17.9 é possível personalizar os limites dos conjuntos de ícones. Textos e vazios não recebem essas marcações.
 
 ### v0.17.2.7 · Gráficos vinculados
 
@@ -20,7 +29,7 @@ Selecione o gráfico no quadro para ajustar fonte, tamanho, negrito, itálico e 
 
 O gráfico acompanha fórmulas, filtros e ordem da tabela. O intervalo usa os endereços originais entre os extremos selecionados. Linhas que voltam a aparecer dentro desse intervalo também entram no gráfico. Ao duplicar tabela e gráfico juntos, a cópia acompanha a nova tabela. Se apagar a origem, o gráfico avisa que a tabela está indisponível. Desfazer restaura o vínculo.
 
-Colunas e linhas exibem até quatro séries numéricas. A rosca usa a primeira série, exige valores não negativos com total positivo e mostra até oito rótulos na legenda. Passe o cursor sobre o gráfico para consultar os valores. Gráficos entram na exportação do quadro.
+Colunas e linhas exibem até quatro séries numéricas. A rosca começa com a primeira série visível, exige valores não negativos com total positivo e mostra até oito rótulos na legenda. Passe o cursor sobre o gráfico para consultar os valores. Gráficos entram na exportação do quadro.
 
 ### v0.17.2.6 · Atalhos e prévias de tabela
 
@@ -45,9 +54,9 @@ Selecione uma célula ou intervalo e abra **⇅ Dados**. No quadro, use **⇅** 
 
 ### Regras e indicadores visuais
 
-- **Destacar células** mostra as regras da primeira célula selecionada. Use **＋** para acrescentar uma regra, as setas para mudar a prioridade e **Remover destaque** para excluir a regra escolhida. A primeira regra que atender à condição determina o destaque. Para alterar várias células juntas, selecione o intervalo antes de abrir o painel.
+- **Destacar células** mostra as regras da primeira célula selecionada. Use **＋** para acrescentar uma regra, as setas para mudar a prioridade e **Remover destaque** para excluir a regra escolhida. A primeira regra válida de cada tipo visual determina o fundo, a barra ou o ícone. Para alterar várias células juntas, selecione o intervalo antes de abrir o painel.
 - **Entre** inclui os dois limites. **Duplicados** compara valores dentro do conjunto da regra e ignora vazios. **Fórmula** usa a primeira célula como base. Por exemplo, em B2:B20, `=B2>$D$1` compara cada linha com o mesmo limite em D1. As expressões usam o interpretador local de fórmulas da tabela.
-- **Temperatura** usa azul, amarelo e vermelho. **Escala verde** vai do claro ao escuro. As escalas e setas usam a posição entre mínimo e máximo do conjunto. **Barras de dados** compara a magnitude de cada valor com a maior magnitude. Confira o resultado na prévia e no quadro.
+- **Temperatura** usa azul, amarelo e vermelho. **Escala verde** vai do claro ao escuro. As escalas e setas usam a posição entre mínimo e máximo do conjunto. **Barras de dados** mostra valores positivos e negativos em lados opostos do zero. Confira o resultado na prévia e no quadro.
 
 ### Organização e vínculos
 
@@ -336,9 +345,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.9 aguardando aprovação
+## Próximos passos · v0.19.1 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta revisa desempenho, compatibilidade, exportação e edição de tabelas. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa cria Folhas para delimitar regiões do quadro e preserva os Frames existentes. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -346,8 +355,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
-| 0.17.9 | Revisão e otimização das tabelas |
+| 0.19.1 | Criação de Folhas |
 | 0.19 | Folhas, gerenciamento, exportações e apresentações. Preservar Frames existentes. |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
@@ -357,6 +365,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
 | 0.17.2.7 · gráficos | Seletores de cor por série e fatia no quadro e no editor. |
 | 0.17.2.7 · destaques | Galerias de escalas e ícones com prévia, aplicação combinada e limpeza da seleção. |
