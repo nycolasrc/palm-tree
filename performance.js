@@ -43,6 +43,7 @@ function paintInk(ctx,stroke,entry) {
   }
   if(!entry.path) return;
   ctx.save();
+  window.pageEditor?.clipCanvas(ctx,stroke,viewX,viewY,viewScale);
   ctx.translate(viewX,viewY);
   creativeInk(ctx,stroke,entry.path,viewScale);
   ctx.restore();
