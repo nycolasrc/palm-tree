@@ -139,6 +139,8 @@ Correção 0.17.2.6 — edição direta, números, letras e barra de fórmulas c
 
 Revisão de interface 0.17.2.6 — barra contextual com seis atalhos. A galeria usa uma camada temporária sobre o quadro e só grava ao confirmar. O filtro rápido compara o valor exibido. A visão filtrada usa as alças de axisSizer com índices originais, medidas visíveis e ajuste ao conteúdo. Conferir em tests/e2e/quick.spec.ts a prévia, Esc, desfazer, filtros, vínculos em tela estreita e redimensionamento com eixos ocultos.
 
+Correção da 0.17.2.6 — Cabeçalhos compartilhados com a grade filtrada, inserção por **+**, seleção múltipla e alça de preenchimento na ordem visível. A mesclagem ainda exige limpar a visão.
+
 Correção da 0.17.2.6 — Selecionar um intervalo mantém os atalhos alinhados e visíveis, sem barra de rolagem. Em janelas menores, o botão **Aa** reúne os controles de formatação.
 
 A próxima etapa é a 0.17.2.7. Cada etapa requer aprovação.

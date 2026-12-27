@@ -249,7 +249,7 @@ const Sheets=(()=>{
     select.add(new Option(prefix==='view'?'Todos':'Sem destaque',''));
     for(const [op,label] of Object.entries(prefix==="rule"?{...comparisons,...extraOps}:comparisons))select.add(new Option(label,op));
   }
-  function configure(n,box,initial,style){
+  function configure(n,box,initial,style,indices){
     const original=n?n.sheet:s;
     const draft=structuredClone(original);
     const [a,b,d,f]=box;
@@ -282,6 +282,7 @@ const Sheets=(()=>{
     }
     function modify(fn){
       for(let i=a;i<=d;i++)for(let j=b;j<=f;j++){
+        if(indices&&(!indices.rows.includes(i)||!indices.cols.includes(j)))continue;
         const cell=draft.rows[i][j],list=stackOf(cell);
         fn(list,i,j);setStack(cell,list);
       }
@@ -576,7 +577,7 @@ const Sheets=(()=>{
     const n=live?.n||nodes[[...selectedNodeIds][0]],t=n.sheet;
     const box=live&&(live.box||[live.a,live.b,live.a,live.b]);
     const sheet={...t,rows:t.rows.map((row,i)=>row.map((v,j)=>
-      box&&!inside(box,i,j)?v:{...v,[key]:value}))};
+      box&&!inSelection(box,i,j)?v:{...v,[key]:value}))};
     previewNode=n;
     redraw(document.getElementById(n.id).querySelector('.sheet-preview'),{...n,sheet});
     if(live)decorate(live.field,appearance(sheet,sheet.rows[live.a][live.b],live.a));
@@ -639,6 +640,7 @@ const Sheets=(()=>{
   }
   function selectedRows(){
     const {n,box}=live;
+    if(live.indices)return live.indices.rows.map(i=>live.indices.cols.map(j=>n.sheet.rows[i][j]));
     const [i,j,k,l]=box;
     return n.sheet.rows.slice(i,k+1).map(row=>row.slice(j,l+1));
   }
@@ -665,7 +667,10 @@ const Sheets=(()=>{
     let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
     if(live.canvas.layout){
       const {rows,cols}=live.canvas.layout;
-      if(!consecutive(rows,a,i)||!consecutive(cols,b,j))return;
+      const ys=between(rows,a,i),xs=between(cols,b,j);
+      if(!ys.length||!xs.length)return;
+      live.indices={rows:ys,cols:xs};
+      box=[Math.min(...ys),xs[0],Math.max(...ys),xs.at(-1)];
     }
     box=expandMerged(t,box);
     const [y,x,endY,endX]=box;
@@ -678,7 +683,7 @@ const Sheets=(()=>{
       left:100*sum(t.w.slice(0,x))/sum(t.w)+'%',top:100*sum(t.h.slice(0,y))/sum(t.h)+'%',
       width:100*sum(t.w.slice(x,endX+1))/sum(t.w)+'%',height:100*sum(t.h.slice(y,endY+1))/sum(t.h)+'%'
     });
-    if(live.canvas.layout)placeVisible(overlay,live.canvas.layout,y,x,endY,endX);
+    if(live.canvas.layout)placeVisible(overlay,live.canvas.layout,a,b,i,j);
     fillHandle(false);
     bar.querySelector('b').textContent=ref(y,x)+':'+ref(endY,endX);
   }
@@ -876,7 +881,7 @@ const Sheets=(()=>{
   function fillCells(rows,box,a,b){
     const source=rows[a][b];
     rows.forEach((row,i)=>row.forEach((v,j)=>{
-      if(inside(box,i,j)&&v!==source)replicate(v,source,i-a,j-b);
+      if(inSelection(box,i,j)&&v!==source)replicate(v,source,i-a,j-b);
     }));
   }
   function fillBlock(){
@@ -918,7 +923,7 @@ const Sheets=(()=>{
       }
       if(surface!==canvas&&live?.editing){start=null;return}
       if(surface===live?.field&&live.box){
-        live.axis=live.box=undefined;
+        live.indices=live.axis=live.box=undefined;
         live.overlay?.remove();
         el.querySelectorAll('.sheet-axis .current').forEach(item=>item.classList.remove('current'));
         el.querySelector('.sheet-cols').children[canvas.layout?canvas.layout.cols.indexOf(live.b):live.b].classList.add('current');
@@ -1031,14 +1036,17 @@ const Sheets=(()=>{
     if(nodes[n.id]!==n)return true;
     if(axis!==undefined&&!live.editing){
       const next=structuredClone(n.sheet);
-      const error=removeAxes(next,axis,box[axis?0:1],box[axis?2:3]);
+      const changes=live.indices?[...(axis?live.indices.rows:live.indices.cols)].sort((a,b)=>b-a).map(i=>[axis,i,true])
+        :axisChanges(axis,box[axis?0:1],box[axis?2:3],true);
+      let error;
+      for(const [,index] of changes)if((error=removeAxes(next,axis,index,index)))break;
       if(error){
         live.field.setCustomValidity(error);
         live.field.reportValidity();
         live.field.setCustomValidity('');
         return true;
       }
-      applyGrid(n,next,axisChanges(axis,box[axis?0:1],box[axis?2:3],true));
+      applyGrid(n,next,changes);
       // A repeated Delete must never fall through to the table object.
       clearSelection();
       return true;
@@ -1131,7 +1139,8 @@ const Sheets=(()=>{
     if(!live)return;
     const {n,a,b,box}=live;
     const selection=box||[a,b,a,b];
-    finish();configure(n,selection);
+    const {indices}=live;
+    finish();configure(n,selection,null,null,indices);
   };
   document.querySelector('#grid-data').onclick=()=>configure(null,range());
   const wrapButton=document.querySelector('[data-wrap]');
@@ -1261,7 +1270,8 @@ const Sheets=(()=>{
     else if(action==='row'||action==='col'){
       const row=action==='row',key=row?'rows':'cols';
       const hidden=new Set(view[key]);
-      for(let i=row?y:x;i<=(row?k:l);i++)hidden.add(i);
+      if(box&&live.indices)for(const i of row?live.indices.rows:live.indices.cols)hidden.add(i);
+      else for(let i=row?y:x;i<=(row?k:l);i++)hidden.add(i);
       view[key]=[...hidden];
     }else if(typeof action==='object'){
       view.filters=view.filters.filter(f=>f.col!==b);
@@ -1269,6 +1279,7 @@ const Sheets=(()=>{
     }else{
       const id=crypto.randomUUID();
       for(let i=y;i<=k;i++)for(let j=x;j<=l;j++){
+        if(box&&!inSelection(box,i,j))continue;
         const v=t.rows[i][j],rules=stackOf(v);
         if(action==='remove')rules.shift();
         else{
@@ -1333,7 +1344,8 @@ const Sheets=(()=>{
       const btn=document.createElement('button');
       btn.type='button';btn.className='quick-more';btn.textContent=title+'  ›';
       btn.onclick=()=>{
-        closeQuick();finish();configure(n,[y,x,k,l],tab,style);
+        const {indices}=live;
+        closeQuick();finish();configure(n,[y,x,k,l],tab,style,indices);
       };
       gallery.append(btn);
       return btn;
@@ -1695,10 +1707,19 @@ const Sheets=(()=>{
     if(!full&&!live)return;
     const n=full?null:live.n,t=structuredClone(full?s:n.sheet);
     let [a,b,d,f]=full?range():live.box||[live.a,live.b,live.a,live.b];
+    const layout=n&&live.canvas.layout;
+    let grid=t.rows;
+    if(layout){
+      const {rows,cols}=layout;
+      const pick=live.indices||{rows:[live.a],cols:[live.b]};
+      a=rows.indexOf(pick.rows[0]);b=cols.indexOf(pick.cols[0]);
+      d=a+pick.rows.length-1;f=b+pick.cols.length-1;
+      grid=rows.map(i=>cols.map(j=>t.rows[i][j]));
+    }
     let y=d,x=f;
-    if(a===d&&b===f&&!t.rows[a][b].text){
+    if(a===d&&b===f&&!grid[a][b].text){
       const values=calculate(t.rows,null,true);
-      const numeric=(i,j)=>typeof values[i]?.[j]==='number';
+      const numeric=(i,j)=>typeof values[layout?layout.rows[i]:i]?.[layout?layout.cols[j]:j]==='number';
       if(numeric(a-1,b)){
         d--;while(numeric(a-1,b))a--;
       }else if(numeric(a,b-1)){
@@ -1706,18 +1727,25 @@ const Sheets=(()=>{
       }else return notice(n,'Selecione os valores ou uma célula vazia logo abaixo ou à direita deles.');
     }else{
       const horizontal=a===d&&b!==f;
-      if(horizontal){if(t.rows[a][f].text)x++;else f--}
-      else {x=b;if(d>a&&b===f&&!t.rows[d][b].text)d--;else y++}
+      if(horizontal){if(grid[a][f].text)x++;else f--}
+      else {x=b;if(d>a&&b===f&&!grid[d][b].text)d--;else y++}
     }
-    if(n&&live.canvas.layout&&(!live.canvas.layout.rows.includes(y)||!live.canvas.layout.cols.includes(x)))
-      return notice(n,'Escolha uma célula de destino visível para o total.');
+    let args=ref(a,b)+':'+ref(d,f);
+    if(layout){
+      const {rows,cols}=layout;
+      const terms=[];
+      for(let i=a;i<=d;i++)for(let j=b;j<=f;j++)terms.push(ref(rows[i],cols[j]));
+      args=terms.join(';');
+      if(args.length>4088)return notice(n,'Selecione menos células para a AutoSoma.');
+      y=rows[y]??t.h.length;x=cols[x]??t.w.length;
+    }
     if(y>=limit||x>=limit)return notice(n,'Sem espaço para o total na tabela.');
     if(t.rows[y]?.[x]?.text)return notice(n,'A célula '+ref(y,x)+' já tem conteúdo. Escolha um destino vazio.');
     if(t.spans.some(span=>inside(span,y,x)))return notice(n,'Escolha um destino sem mescla.');
     if(y===t.h.length){t.h.push(36);t.rows.push(t.w.map(cell))}
     if(x===t.w.length){t.w.push(120);t.rows.forEach(line=>line.push(cell()))}
     if(t.rows[y][x].numberFormat==='text')return notice(n,'Troque o formato do total para Número antes de somar.');
-    GridMath.set(t.rows[y][x],'=SOMA('+ref(a,b)+':'+ref(d,f)+')');
+    GridMath.set(t.rows[y][x],'=SOMA('+args+')');
     if(full){r=endR=y;c=endC=x}
     applyGrid(n,t);
     if(n){
@@ -1799,16 +1827,18 @@ const Sheets=(()=>{
       }
       const next=patterns.get(lane);
       if(next)GridMath.set(dest,next(vertical?i-a:j-b));
+      else if(t.positions)replicate(dest,t.rows[u][v],t.positions.rows[i]-t.positions.rows[u],t.positions.cols[j]-t.positions.cols[v]);
       else replicate(dest,t.rows[u][v],i-u,j-v);
       return !!next;
     };
   }
   function commitFill(n,t,box,target,plan){
     if(t.spans.some(span=>overlaps(span,target)))return notice(n,'Separe as células mescladas antes de preencher.');
-    const next=structuredClone(t);
+    const next=structuredClone(t.positions?n.sheet:t);
     for(let i=target[0];i<=target[2];i++)for(let j=target[1];j<=target[3];j++){
-      if(!inside(box,i,j))plan(next.rows[i][j],i,j);
+      if(!inside(box,i,j))plan(t.positions?next.rows[t.positions.rows[i]][t.positions.cols[j]]:next.rows[i][j],i,j);
     }
+    if(t.positions)target=target.map((k,i)=>(i%2?t.positions.cols:t.positions.rows)[k]);
     if(!n)[r,c,endR,endC]=target;
     applyGrid(n,next);
     if(n){
@@ -1835,6 +1865,7 @@ const Sheets=(()=>{
       if(sourceRow===undefined||sourceCol===undefined)return true;
       const next=structuredClone(t);
       for(let i=a;i<=d;i++)for(let j=b;j<=f;j++){
+        if(live.box&&!inSelection(live.box,i,j))continue;
         const y=vertical?sourceRow:i,x=vertical?j:sourceCol;
         if(i!==y||j!==x)replicate(next.rows[i][j],t.rows[y][x],i-y,j-x);
       }
@@ -1860,7 +1891,7 @@ const Sheets=(()=>{
     const values=calculate(t.rows,null,true),numbers=[];
     let count=0;
     each(t,(v,i,j)=>{
-      if(!inside(box,i,j)||!v.text)return;
+      if(!inSelection(box,i,j)||!v.text)return;
       count++;
       if(typeof values[i][j]==='number')numbers.push(values[i][j]);
     });
@@ -1871,10 +1902,19 @@ const Sheets=(()=>{
   }
   function fillHandle(full){
     summarize(full);
-    const n=full?null:live.n,t=full?s:n.sheet;
-    const host=full?area:live.el,box=full?range():live.box||[live.a,live.b,live.a,live.b];
+    const n=full?null:live.n,host=full?area:live.el;
+    let t=full?s:n.sheet,box=full?range():live.box||[live.a,live.b,live.a,live.b];
     host.querySelector('.fill-grip')?.remove();
-    if((!full&&hasView(t))||t.spans.some(span=>overlaps(span,box)))return;
+    if(t.spans.some(span=>overlaps(span,box)))return;
+    const positions=n&&live.canvas.layout;
+    if(positions){
+      const {rows,cols,h,w}=positions;
+      const selection=live.indices||{rows:[live.a],cols:[live.b]};
+      const y=rows.indexOf(selection.rows[0]),x=cols.indexOf(selection.cols[0]);
+      if(x<0||y<0)return;
+      box=[y,x,y+selection.rows.length-1,x+selection.cols.length-1];
+      t={positions,h,w,spans:[],rows:rows.map(i=>cols.map(j=>n.sheet.rows[i][j]))};
+    }
     const [a,b,d,f]=box;
     const grip=document.createElement('span');
     grip.className='fill-grip';grip.title='Arraste para continuar · Ctrl para copiar · Duplo clique para preencher abaixo · Esc cancela';
@@ -1932,11 +1972,23 @@ const Sheets=(()=>{
       const el=n?label.closest('.node'):area;
       const surface=n?el.querySelector('.sheet-preview'):area;
       const t=n?n.sheet:s,axis=row?t.h:t.w;
-      const point=gridPoint(surface,t,n);
+      const layout=surface.layout;
+      if(layout&&!layout.rows.length)return;
+      const point=gridPoint(surface,layout||t,n);
       let last=-1;
       function select(end){
         if(end===last)return;
         last=end;
+        if(layout){
+          const {rows,cols}=layout;
+          const indices=row?rows:cols;
+          const pick=between(indices,index,end);
+          edit(el,n,surface,row?pick[0]:rows[0],row?cols[0]:pick[0]);
+          selectRange(row?pick.at(-1):rows.at(-1),row?cols.at(-1):pick.at(-1),row);
+          const labels=el.querySelector(row?'.sheet-rows':'.sheet-cols').children;
+          indices.forEach((v,k)=>labels[k].classList.toggle('current',pick.includes(v)));
+          return;
+        }
         const lo=Math.min(index,end),hi=Math.max(index,end);
         const box=expandMerged(t,row?[lo,0,hi,t.w.length-1]:[0,lo,t.h.length-1,hi]);
         if(n){
@@ -1953,12 +2005,15 @@ const Sheets=(()=>{
       }
       if(n&&live?.n!==n){clearSelection();selectNode(n.id)}
       select(index);
-      dragSheet(e,ev=>select(locate(axis,point(ev)[row?0:1])),ok=>{
+      dragSheet(e,ev=>{
+        const k=locate(layout?(row?layout.h:layout.w):axis,point(ev)[row?0:1]);
+        select(layout?(row?layout.rows:layout.cols)[k]:k);
+      },ok=>{
         if(!ok&&label.isConnected)select(index);
       });
     };
   }
-  function mountAxes(el,n){
+  function mountAxes(el,n,layout){
     const t=n.sheet;
     for(const row of [false,true]){
       const axis=row?t.h:t.w;
@@ -1966,15 +2021,17 @@ const Sheets=(()=>{
       strip.className='sheet-axis '+(row?'sheet-rows':'sheet-cols');
       strip.onmousedown=e=>{e.stopPropagation();e.preventDefault()};
       strip.ondblclick=e=>e.stopPropagation();
-      axis.forEach((size,index)=>{
+      const indices=layout?(row?layout.rows:layout.cols):axis.map((_,i)=>i);
+      indices.forEach(index=>{
+        const size=axis[index];
         const name=row?String(index+1):letter(index);
         const label=document.createElement('span');
         label.textContent=name;
         bindAxis(label,row,index,n);
-        axisSizer(label,row,index,n);
+        axisSizer(label,row,index,n,layout);
         label.style.flex=size+' 1 0';
         const add=document.createElement('button');
-        add.type='button';add.textContent='+';
+        add.type='button';add.className='axis-add';
         const title=row?'Adicionar linha abaixo de '+name:'Adicionar coluna à direita de '+name;
         add.setAttribute('aria-label',title);
         add.title=axis.length>=limit?'Limite de 50':title+(row?' · Shift para inserir acima':' · Shift para inserir à esquerda');
@@ -1983,7 +2040,7 @@ const Sheets=(()=>{
           e.stopPropagation();
           if(currentTool!=='select'||nodes[n.id]!==n)return;
           const at=index+(e.shiftKey?0:1);
-          const next=structuredClone(t);
+          const next=structuredClone(n.sheet);
           const error=changeAxis(next,row,at,false,index);
           if(error){alert(error);return}
           finish();saveUndo();
@@ -1993,6 +2050,7 @@ const Sheets=(()=>{
           n.sheet=next;
           clearSelection();renderNode(n.id);selectNode(n.id);
           renderWires();syncFrames();scheduleDraft();
+          if(layout)resumeView(n,row?at:layout.rows[0],row?layout.cols[0]:at);
         };
         label.append(add);strip.append(label);
       });
@@ -2024,12 +2082,14 @@ const Sheets=(()=>{
     });
     return true;
   }
-  function consecutive(axis,start,end){
+  // Keep display order separate from physical formula coordinates.
+  function between(axis,start,end){
     const a=axis.indexOf(start),b=axis.indexOf(end);
-    if(a<0||b<0||Math.abs(a-b)!==Math.abs(start-end))return false;
-    for(let k=Math.min(a,b)+1;k<=Math.max(a,b);k++)
-      if(Math.abs(axis[k]-axis[k-1])!==1)return false;
-    return true;
+    return Math.min(a,b)<0?[]:axis.slice(Math.min(a,b),Math.max(a,b)+1);
+  }
+  function inSelection(box,i,j){
+    const view=live?.box===box&&live.indices;
+    return view?view.rows.includes(i)&&view.cols.includes(j):inside(box,i,j);
   }
   function visibleAxes(canvas,n){
     const t=n.sheet,el=canvas.parentElement;
@@ -2039,31 +2099,7 @@ const Sheets=(()=>{
     if(canvas.axisSignature===signature)return;
     canvas.axisSignature=signature;
     el.querySelectorAll('.sheet-axis').forEach(axis=>axis.remove());
-    for(const row of [false,true]){
-      const strip=document.createElement('div');
-      strip.className='sheet-axis '+(row?'sheet-rows':'sheet-cols');
-      strip.onmousedown=e=>{e.stopPropagation();e.preventDefault()};
-      for(const index of row?layout.rows:layout.cols){
-        const label=document.createElement('span');
-        label.textContent=row?String(index+1):letter(index);
-        label.style.flex=(row?t.h:t.w)[index]+' 1 0';
-        axisSizer(label,row,index,n,layout);
-        label.querySelector('.axis-sizer').onclick=e=>e.stopPropagation();
-        label.style.cursor='pointer';
-        label.onclick=e=>{
-          e.stopPropagation();
-          if(!layout.rows.length||currentTool!=='select')return;
-          if(live?.n!==n){clearSelection();selectNode(n.id)}
-          const i=row?index:layout.rows[0],j=row?layout.cols[0]:index;
-          edit(el,n,canvas,i,j);
-          const axis=row?layout.cols:layout.rows;
-          if(live?.n===n&&consecutive(axis,axis[0],axis.at(-1)))
-            selectRange(row?i:axis.at(-1),row?axis.at(-1):j);
-        };
-        strip.append(label);
-      }
-      el.append(strip);
-    }
+    mountAxes(el,n,layout);
   }
   function resumeView(n,i,j){
     const el=document.getElementById(n.id),canvas=el?.querySelector('.sheet-preview');
@@ -2781,7 +2817,7 @@ const Sheets=(()=>{
   const gridMime='application/x-palmtree-cells';
   const tabText=rows=>rows.map(row=>row.map(v=>v.text).join('\t')).join('\n');
   function copyGrid(e,t,[a,b,d,f]){
-    const rows=t.rows.slice(a,d+1).map(row=>row.slice(b,f+1).map(v=>({text:v.text,calc:!!v.calc})));
+    const rows=(live?.indices&&live.box&&live.n.sheet===t?selectedRows():t.rows.slice(a,d+1).map(row=>row.slice(b,f+1))).map(row=>row.map(v=>({text:v.text,calc:!!v.calc})));
     e.preventDefault();
     e.clipboardData.setData('text/plain',tabText(rows));
     e.clipboardData.setData(gridMime,JSON.stringify({a,b,rows}));
@@ -2809,9 +2845,10 @@ const Sheets=(()=>{
     const {rows}=clip;
     const height=rows.length,width=Math.max(...rows.map(row=>row.length));
     const block=d>a||f>b;
-    const h=block?d-a+1:height,w=block?f-b+1:width;
+    const selection=layout&&block&&live?.indices;
+    const h=selection?selection.rows.length:block?d-a+1:height,w=selection?selection.cols.length:block?f-b+1:width;
     if(layout){
-      const top=Math.min(layout.rows.indexOf(a),layout.rows.indexOf(d));
+      const top=selection?layout.rows.indexOf(selection.rows[0]):Math.min(layout.rows.indexOf(a),layout.rows.indexOf(d));
       const left=layout.cols.indexOf(b);
       if(top<0||left<0||top+h>layout.rows.length||left+w>layout.cols.length)
         return 'A colagem ultrapassa as células visíveis. Ajuste o filtro ou o intervalo.';

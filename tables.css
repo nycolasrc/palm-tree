@@ -319,3 +319,4 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
   #context-row #sheet-quick>button{width:18px}
   #context-row #cell-bar button{padding-inline:1px}
 }
+.sheet-axis .axis-add::before{content:'+'}

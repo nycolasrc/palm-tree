@@ -15,7 +15,9 @@ Selecione uma célula no quadro. Ao lado da barra de fórmulas, os seis atalhos 
 
 Ao filtrar, ordenar ou ocultar linhas e colunas, a tabela mantém os eixos e a barra de fórmulas no quadro. Clique para selecionar, digite para substituir ou use duplo clique ou F2 para editar. Tab e Enter seguem a ordem visível. A tabela preserva o endereço original, então a linha 3 continua sendo a linha 3 quando a linha 2 está oculta. O filtro e a ordenação são reaplicados ao confirmar a edição.
 
-A colagem pelo quadro respeita as linhas e colunas visíveis. Para operações estruturais, preenchimento pela alça ou intervalos que atravessam lacunas na grade, use **Editar tabela**. Se o filtro não deixar nenhuma célula visível, use **⇅** junto à tabela para alterá-lo.
+No quadro, use **+** nos cabeçalhos para inserir linhas e colunas. Arraste pelos cabeçalhos ou células para selecionar, mesmo com lacunas. Formatação, cópia, colagem, AutoSoma e preenchimento pela alça usam a ordem visível. A AutoSoma registra as referências selecionadas no momento da criação.
+
+Linhas novas ou alteradas que não atendem ao filtro ficam ocultas. Use **Editar tabela** para acessar a grade original ou **⇅** para mudar um filtro sem resultados. Para mesclar células, limpe a visão primeiro.
 
 ### v0.17.2.6 A–D · Regras, organização e vínculos
 

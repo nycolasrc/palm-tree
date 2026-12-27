@@ -138,3 +138,37 @@ test('intervalo A1:C2 mantém os atalhos sem corte ou rolagem',async({page:p})=>
     }
   }
 })
+
+test('filtro mantém inserção, seleção e preenchimento sem alterar a linha oculta',async({page:p})=>{
+  await p.click('[data-quick=view]')
+  await p.click('[data-action=value]:text-is("5")')
+  await expect(p.locator('.sheet-rows button')).toHaveCount(2)
+  await expect(p.locator('.sheet-cols button')).toHaveCount(3)
+  await p.locator('.sheet-cols>span').first().click()
+  await expect(p.locator('.selection-stats')).toContainText('Soma 5')
+  const canvas=p.locator('.sheet-preview')
+  await canvas.click({position:{x:45,y:80}})
+  const grip=(await p.locator('.node .fill-grip').boundingBox())!
+  await p.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2)
+  await p.mouse.down()
+  await p.mouse.move(grip.x+70,grip.y-12,{steps:8})
+  await p.mouse.up()
+  expect(await p.evaluate('nodes.n2.sheet.rows.map(row=>row[1].text)')).toEqual(['','','6'])
+  await p.locator('.sheet-cols button').last().click()
+  await expect(p.locator('.sheet-cols>span')).toHaveCount(4)
+  await expect(p.locator('.sheet-rows>span')).toHaveText(['1','3'])
+  await expect(p.locator('#cell-bar')).toBeVisible()
+})
+
+test('AutoSoma ignora a coluna oculta no quadro filtrado',async({page:p})=>{
+  await p.click('[data-quick=view]')
+  await p.click('[data-action=value]:text-is("5")')
+  const canvas=p.locator('.sheet-preview')
+  await canvas.click({position:{x:200,y:80}})
+  await p.click('[data-quick=organize]')
+  await p.click('[data-action=col]')
+  await canvas.click({position:{x:350,y:80}})
+  await expect(p.locator('#cell-bar b')).toHaveText('C3')
+  await p.click('#cell-bar .auto-sum')
+  expect(await p.evaluate('nodes.n2.sheet.rows[2][2].text')).toBe('=SOMA(A3)')
+})
