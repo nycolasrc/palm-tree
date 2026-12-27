@@ -144,3 +144,14 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #context-bar [data-wrap][hidden]{display:none}
 #context-bar [data-wrap][aria-pressed=true]{color:#86e7bf;background:#29493f}
 .sheet-axis>span.current,#sheet section div.current{background:#29493f;color:#91efc1;border-radius:4px}
+#context-bar #number-button{width:36px;height:28px;font:600 12px Poppins,sans-serif}
+#context-bar #number-button[hidden]{display:none}
+#number-menu{position:fixed;inset:auto;margin:0;width:250px;box-sizing:border-box;padding:6px;background:#24252f;color:#e1e3ef;border:1px solid #434656;border-radius:12px;box-shadow:0 10px 35px #0006;font:12px Poppins,sans-serif;overflow:auto;overscroll-behavior:contain}
+#number-menu button{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;color:inherit;font:inherit;cursor:pointer;border:0;border-radius:6px;padding:6px 9px}
+#number-menu button:hover{background:#333746}
+#number-menu button[aria-pressed=true],#number-button{font-variant-numeric:tabular-nums}
+#number-menu button[aria-pressed=true],body:has(#number-menu:popover-open) #context-bar #number-button{background:#29493f;color:#91efc1}
+#number-menu small{font-size:11px;opacity:.8}
+#number-menu>div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #434656;margin-top:4px;padding:4px 0}
+#number-menu>div button{width:32px;justify-content:center;font-size:16px;padding:3px}
+#number-menu button:disabled{opacity:.35}

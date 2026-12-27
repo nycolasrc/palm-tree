@@ -110,7 +110,11 @@ A seleção por clique e arraste nos cabeçalhos funciona nos dois sentidos. Del
 
 Limites — largura mínima de 48 px e altura mínima de 28 px, sem máximo fixo no editor. O botão de quebra automática fica ao lado de Itálico ao selecionar células ou a tabela inteira pelos seis pontos. A quebra considera a largura disponível e amplia a linha ao ser ativada. Dimensões muito grandes dependem da capacidade de renderização do navegador. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
 
-Próximas etapas, cada uma sujeita a aprovação — 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
+Revisão 0.17.2.3 — formatos por célula no menu 123, aplicáveis a intervalos, eixos e tabela inteira. Inclui agrupamento, 0 a 12 casas decimais, R$, US$, €, porcentagem, datas, horários, automático e texto simples. O quadro, a prévia e o CSV usam o resultado exibido. As fórmulas e a AutoSoma usam valores sem arredondamento de exibição.
+
+Limites — convenção pt-BR, datas em dias desde 30/12/1899 e horários em frações de dia. A moeda selecionada define o símbolo sem conversão cambial. Texto simples desativa a interpretação de fórmulas. Entradas literais iniciadas por igual continuam literais ao mudar de formato até serem editadas.
+
+Próximas etapas, cada uma sujeita a aprovação — 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 
 Proposta para v0.17.3, sujeita a aprovação — blocos de código.
 

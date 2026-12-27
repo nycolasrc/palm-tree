@@ -2,7 +2,21 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.2 D · Ferramentas de tabela
+## Estado atual · v0.17.2.3 · Formatos numéricos
+
+Selecione uma célula, intervalo, linha, coluna ou a tabela pelos seis pontos. Abra **123** na barra flutuante e escolha o formato. A barra de fórmulas mantém a entrada original. Os cálculos usam o valor antes do arredondamento.
+
+| Formato | Exemplo de uso |
+| --- | --- |
+| Automático | Exibe números em português do Brasil sem fixar casas decimais. |
+| Número e moedas | `1234,567` em Real aparece como R$ 1.234,57. Dólar e Euro usam a mesma convenção decimal. A troca do símbolo mantém o valor. |
+| Porcentagem | `0,125` ou `12,5%` aparece como 12,50%. |
+| Data e hora | Aceita `31/12/2026`, `2026-12-31`, `14:30`, datas seriais e frações de dia. Use `0,5` para meio-dia. |
+| Texto simples | Preserva códigos como `00123` e permite digitar `=2+2` literalmente. |
+
+Os botões **−** e **+** ajustam de 0 a 12 casas decimais. Use **Separador de milhares** para alternar o agrupamento. Na entrada, prefira vírgula decimal. Um ponto isolado em `1.234` vale como decimal para manter a compatibilidade. Para mil duzentos e trinta e quatro, digite `1234` ou `1.234,00`.
+
+### Ferramentas de tabela
 
 Selecione a tabela pelos seis pontos para aplicar a quebra a todas as células. Se apenas algumas já tiverem quebra, o primeiro clique ativa em todas e o segundo desativa. Use **Quebra automática de linha** ao lado de **Itálico** na barra flutuante para distribuir o texto das células selecionadas em várias linhas. Ao ativar, a linha cresce se necessário. Depois de editar o texto ou estreitar a coluna, dê dois cliques na borda inferior do número para reajustar a altura.
 
@@ -56,7 +70,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-2.D.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-3.
 
 ### Checklists
 
@@ -209,9 +223,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.3 aguardando aprovação
+## Próximos passos · v0.17.2.4 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui formatos numéricos. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui preenchimento e resumos. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
 
@@ -227,6 +241,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |

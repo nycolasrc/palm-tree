@@ -129,7 +129,58 @@ const GridMath=(()=>{
     if(pos!==tokens.length)fail();
     return result();
   }
-  function calculate(rows,errors){
+  // Keep calculations in native units. Only the final display pass rounds values.
+  const formatters=new Map();
+  const automatic=new Intl.NumberFormat('pt-BR',{maximumSignificantDigits:15});
+  const money=['BRL','USD','EUR'];
+  function cellValue(v){
+    if(!v.text)return null;
+    if(v.numberFormat==='text')return v.text;
+    let input=v.text.trim();
+    const date=/^(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))$/.exec(input);
+    if(date){
+      const y=+(date[1]||date[6]),m=+(date[2]||date[5]),d=+(date[3]||date[4]);
+      const dt=new Date(Date.UTC(y,m-1,d));
+      return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt.getTime()/86400000+25569:v.text;
+    }
+    const time=/^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(input);
+    if(time)return (+time[1]*3600+ +time[2]*60+Number(time[3]||0))/86400;
+    input=input.replace(/^(R\$|US\$|€)\s*/,'');
+    if(/^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?%?$/.test(input)&&
+      (input.includes(',')||input.split('.').length>2||input!==v.text.trim()))input=input.replaceAll('.','');
+    return numeric.test(input)?literal(input):v.text;
+  }
+  function display(v,value){
+    const fmt=v.numberFormat;
+    const formula=v.calc&&v.text.startsWith('=')&&fmt!=='text';
+    const original=formula?text(value??0):v.text;
+    if(!fmt||fmt==='auto'){
+      if(formula&&/^=\s*hoje\s*\(\s*\)\s*$/i.test(v.text))return new Date().toLocaleDateString('pt-BR');
+      if(fmt==='auto'&&typeof value==='number'&&(formula||numeric.test(v.text.trim())&&!/^[+-]?0\d|%$/.test(v.text.trim())))
+        return automatic.format(value);
+      return original;
+    }
+    if(typeof value!=='number')return original;
+    if(fmt==='date'){
+      const dt=new Date((Math.floor(value)-25569)*86400000);
+      return Number.isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR',{timeZone:'UTC'}):original;
+    }
+    if(fmt==='time'){
+      const seconds=Math.round(((value%1+1)%1)*86400)%86400;
+      return new Date(seconds*1000).toISOString().slice(11,seconds%60?19:16);
+    }
+    if(!money.includes(fmt)&&fmt!=='percent'&&fmt!=='number')return original;
+    const digits=Number.isInteger(v.decimals)?Math.min(12,Math.max(0,v.decimals)):2;
+    const group=v.grouping!==false,key=[fmt,digits,group].join('/');
+    if(!formatters.has(key)){
+      const opts={minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:group};
+      if(fmt==='percent')opts.style='percent';
+      if(money.includes(fmt))Object.assign(opts,{style:'currency',currency:fmt});
+      formatters.set(key,new Intl.NumberFormat('pt-BR',opts));
+    }
+    return formatters.get(key).format(value);
+  }
+  function calculate(rows,errors,raw=false){
     const cache=new Map(),active=new Set();
     let budget=250000;
     function read(i,j){
@@ -144,7 +195,7 @@ const GridMath=(()=>{
       }
       active.add(v);
       try{
-        const value=v.calc&&v.text.startsWith('=')?parse(v.text,read):v.text===''?null:literal(v.text);
+        const value=v.calc&&v.numberFormat!=='text'&&v.text.startsWith('=')?parse(v.text,read):cellValue(v);
         if(Array.isArray(value))fail('#VALOR!');
         cache.set(v,value);
         return value;
@@ -152,11 +203,10 @@ const GridMath=(()=>{
       finally{active.delete(v)}
     }
     return rows.map((row,i)=>row.map((v,j)=>{
-      if(!v.calc||!v.text.startsWith('='))return v.text;
+      if(!raw&&!v.calc&&!v.numberFormat)return v.text;
       try{
         const value=read(i,j);
-        if(/^=\s*hoje\s*\(\s*\)\s*$/i.test(v.text))return new Date().toLocaleDateString('pt-BR');
-        return text(value??0);
+        return raw?value:display(v,value);
       }catch(e){
         const code=e.message.startsWith('#')?e.message:'#LIMITE!';
         errors?.set(v,code);
@@ -166,7 +216,7 @@ const GridMath=(()=>{
   }
   function set(v,value){
     v.text=value;
-    if(value.startsWith('='))v.calc=true;else delete v.calc;
+    if(v.numberFormat!=='text'&&value.startsWith('='))v.calc=true;else delete v.calc;
   }
   // Structural edits move absolute and relative addresses alike. Skip quoted text.
   function shift(rows,isRow,at,remove){
