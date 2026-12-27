@@ -120,21 +120,25 @@ O editor de tabelas organiza arquivos, formatação e estrutura em grupos. Impor
 
 Limites — progressões de passo constante, datas em dias, nomes de meses e dias da semana em português e sufixos numéricos. Padrões desconhecidos são repetidos. A extensão permanece dentro da tabela e evita mesclas. O resumo utiliza os valores internos sem converter moedas.
 
-Próximas etapas, cada uma sujeita a aprovação — 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
+Revisão 0.17.2.5 — nomes opcionais e únicos por Tree, referências como `Vendas!B2:B10`, renomeação e diagnóstico de ciclos. PROCX exato, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Testar renomeação, persistência, referências ausentes e ciclos. Endereços externos são digitados e não acompanham mudanças estruturais na origem.
 
-Proposta para v0.17.3, sujeita a aprovação — blocos de código.
+Cada etapa requer aprovação.
 
-- Demais itens previstos — fórmulas LaTeX, gráficos, diagramas, cronômetro, temporizador e Kanban (101–105).
+- 0.17.2.6 — formatação condicional, filtros, ordenação e integração.
+- 0.17.2.7 — gráficos e visualização de dados.
+- 0.17.9 — revisão, otimização e finalização das tabelas.
 
-## v0.18 · Navegação e mapas
+Adiados — v0.18, minimapa e Kanban.
 
-- Minimapa, visão global e acesso aos favoritos já existentes na biblioteca. Notificações discretas com desfazer (76).
-- Mapas mentais com Tab para filho, Enter para irmão e Shift+Tab para subir. Reorganizar e recolher ramos em modo horizontal, vertical ou radial (89). Foco por ramo com redução de opacidade dos elementos não relacionados (112).
+## v0.19 · Folhas e apresentações
 
-## v0.19 · Apresentação e intercâmbio
+As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Preservar os Frames e os documentos antigos.
 
-- Primeiro validar dois frames ordenados, avanço e retorno pelas setas sem mover o quadro, tela cheia e saída por Esc restaurando a câmera. Depois persistir a ordem, suavizar transições, permitir Laser e desenhos temporários e exportar PDF por frame (85).
-- Importar PDF para anotar, importar e exportar SVG, exportar seleção e fundo transparente (96–99).
+- 0.19.1 — criação de Folhas.
+- 0.19.2 — gerenciamento e organização de Folhas.
+- 0.19.3 — exportação individual e coletiva.
+- 0.19.4 — apresentações, transições e movimentação da câmera. Validar navegação pelas setas e restauração da câmera ao sair.
+- 0.19.5 — blocos, documentos, propriedades e bancos de dados inspirados no Notion.
 
 ## v0.20 · Arquitetura e portabilidade
 

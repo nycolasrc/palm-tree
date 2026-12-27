@@ -1,11 +1,47 @@
 const Sheets=(()=>{
   const dialog=document.querySelector('#sheet'), area=dialog.querySelector('section'), msg=dialog.querySelector('output');
-  const [color,width,height]=dialog.querySelectorAll('input'), align=dialog.querySelector('select');
+  const [color,width,height]=dialog.querySelectorAll('input:not(#sheet-name)'), align=dialog.querySelector('select');
   const sum=a=>a.reduce((x,y)=>x+y,0);
   const cell=()=>({text:'',bg:'#24262e',align:'left'});
   const hex=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
   const limit=50;
   let s,target,r,c,endR,endC;
+  const nameField=dialog.querySelector('#sheet-name');
+  const named=()=>Object.values(nodes).filter(n=>typeof n.sheet?.name==='string'&&n.sheet.name);
+  function calculate(rows,errors,raw){
+    let index;
+    return GridMath.calculate(rows,errors,raw,name=>{
+      if(!index){
+        index=new Map();
+        for(const n of named()){
+          const key=n.sheet.name.toUpperCase();
+          index.set(key,index.has(key)?null:rows===s?.rows&&n===target?rows:n.sheet.rows);
+        }
+      }
+      return index.get(name.toUpperCase());
+    });
+  }
+  let refreshTimer;
+  function refreshLinks(){
+    clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(()=>{
+      for(const n of Object.values(nodes)){
+        const canvas=n.sheet&&document.getElementById(n.id)?.querySelector('.sheet-preview');
+        if(canvas&&valid(n.sheet)&&n.sheet.rows.some(row=>row.some(v=>v.calc&&v.text.includes('!'))))redraw(canvas,n);
+      }
+    },80);
+  }
+  function renameLinks(oldName,next){
+    if(!oldName||oldName===next||named().filter(n=>n.sheet.name.toUpperCase()===oldName.toUpperCase()).length>1)return;
+    for(const n of Object.values(nodes)){
+      const table=n===target?s:n.sheet;
+      if(!valid(table))continue;
+      for(const row of table.rows)for(const v of row){
+        if(v.calc)v.text=v.text.replace(/"(?:[^"]|"")*"|([\p{L}_][\p{L}\d_]*)!/gu,
+          (token,key)=>key?.toUpperCase()===oldName.toUpperCase()?next+'!':token);
+      }
+    }
+  }
   function valid(t){
     const axis=(a,min)=>Array.isArray(a)&&a.length&&a.length<=limit&&a.every(v=>Number.isSafeInteger(v)&&v>=min);
     return t&&axis(t.w,48)&&axis(t.h,28)&&Array.isArray(t.rows)&&t.rows.length===t.h.length&&
@@ -66,7 +102,7 @@ const Sheets=(()=>{
   function paint(ctx,t,x,y,w,h,scale=1,cached){
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
-    const errors=cached?.errors||new Map(),results=cached?.results||GridMath.calculate(t.rows,errors);
+    const errors=cached?.errors||new Map(),results=cached?.results||calculate(t.rows,errors);
     if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
     each(t,(v,i,j,k,l)=>{
@@ -259,10 +295,10 @@ const Sheets=(()=>{
   const palette=['#74baff','#ffae70','#d0a1ff','#ff87ac','#68e0dc','#efdc71'];
   function references(value){
     if(!value.startsWith('=')||value.length>4096)return [];
-    const pattern=/"(?:[^"]|"")*(?:"|$)|(?<![\p{L}\d_.$])\$?[a-z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[a-z]{1,2}\$?[1-9]\d*)?(?![\p{L}\d_.$(])/giu;
+    const pattern=/"(?:[^"]|"")*(?:"|$)|[\p{L}_][\p{L}\d_]*!|(?<![\p{L}\d_.$])\$?[a-z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[a-z]{1,2}\$?[1-9]\d*)?(?![\p{L}\d_.$(])/giu;
     const colors=new Map(),refs=[];
     for(const m of value.matchAll(pattern)){
-      if(m[0].startsWith('"'))continue;
+      if(m[0].endsWith('!')||m[0].startsWith('"'))continue;
       const key=m[0].replace(/[$\s]/g,'').toUpperCase();
       if(!colors.has(key))colors.set(key,palette[colors.size%palette.length]);
       const points=m[0].split(/\s*:\s*/).map(token=>{
@@ -270,7 +306,7 @@ const Sheets=(()=>{
         const j=[...name.toUpperCase()].reduce((v,ch)=>26*v+ch.charCodeAt(0)-64,0)-1;
         return {i:+num-1,j,col,row};
       });
-      refs.push({start:m.index,end:m.index+m[0].length,points,color:colors.get(key),key});
+      refs.push({external:value[m.index-1]==="!",start:m.index,end:m.index+m[0].length,points,color:colors.get(key),key});
     }
     return refs;
   }
@@ -366,7 +402,7 @@ const Sheets=(()=>{
     const seen=new Set();
     for(const token of refs){
       const [a,b=a]=token.points;
-      if(seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
+      if(token.external||seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
       seen.add(token.key);
       const i=Math.min(a.i,b.i),j=Math.min(a.j,b.j);
       const h=sum(t.h.slice(i,Math.max(a.i,b.i)+1)),w=sum(t.w.slice(j,Math.max(a.j,b.j)+1));
@@ -499,7 +535,7 @@ const Sheets=(()=>{
     el.querySelector('.sheet-rows').children[a].classList.add('current');
     bar.querySelector('b').textContent=address;
     formula.value=v.text;
-    field.value=v.calc||v.numberFormat?GridMath.calculate(t.rows)[a][b]:v.text;
+    field.value=v.calc||v.numberFormat?calculate(t.rows)[a][b]:v.text;
     formula.placeholder='Conteúdo de '+address;
     field.className='cell-editor cell-selected';
     field.setAttribute('aria-label','Célula '+address);
@@ -706,7 +742,7 @@ const Sheets=(()=>{
     const canvas=document.getElementById(n.id).querySelector('.sheet-preview');
     redraw(canvas,n);
     if(live){
-      live.field.value=GridMath.calculate(n.sheet.rows)[live.a][live.b];
+      live.field.value=calculate(n.sheet.rows)[live.a][live.b];
       live.editing=live.explicit=false;
       live.field.classList.add('cell-selected');
       live.changed=false;live.original=live.v.text;live.wasFormula=live.v.calc;
@@ -820,7 +856,7 @@ const Sheets=(()=>{
     n.sheet=t;
     renderNode(n.id);renderWires();syncFrames();scheduleDraft();
   }
-  function fitAxis(t,row,index,n,values=GridMath.calculate(t.rows)){
+  function fitAxis(t,row,index,n,values=calculate(t.rows)){
     const ctx=document.createElement('canvas').getContext('2d');
     const ratio=n?(row?sum(t.h)/(n.h-2):sum(t.w)/(n.w-2)):1;
     const sizes=(row?t.h:t.w).map(()=>0);
@@ -896,7 +932,7 @@ const Sheets=(()=>{
         // Keep the saved sheet unchanged until release. Formulas are independent of geometry.
         if(!cached){
           const errors=new Map();
-          cached={errors,results:GridMath.calculate(t.rows,errors)};
+          cached={errors,results:calculate(t.rows,errors)};
         }
         host.style[prop]=n[key]*sum(preview[key])/sum(axis)+'px';
         grow(preview[key]);
@@ -946,7 +982,7 @@ const Sheets=(()=>{
     let [a,b,d,f]=full?range():live.box||[live.a,live.b,live.a,live.b];
     let y=d,x=f;
     if(a===d&&b===f&&!t.rows[a][b].text){
-      const values=GridMath.calculate(t.rows,null,true);
+      const values=calculate(t.rows,null,true);
       const numeric=(i,j)=>typeof values[i]?.[j]==='number';
       if(numeric(a-1,b)){
         d--;while(numeric(a-1,b))a--;
@@ -1018,7 +1054,7 @@ const Sheets=(()=>{
     }
     const date=/^(?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})$/;
     if(strings.every(x=>date.test(x))){
-      const days=GridMath.calculate([cells],null,true)[0];
+      const days=calculate([cells],null,true)[0];
       return progression(days,day=>{
         const dt=new Date((day-25569)*86400000);
         return first.includes('/')?dt.toLocaleDateString('pt-BR',{timeZone:'UTC'}):dt.toISOString().slice(0,10);
@@ -1091,7 +1127,7 @@ const Sheets=(()=>{
       return;
     }
     const t=full?s:live.n.sheet;
-    const values=GridMath.calculate(t.rows,null,true),numbers=[];
+    const values=calculate(t.rows,null,true),numbers=[];
     let count=0;
     each(t,(v,i,j)=>{
       if(!inside(box,i,j)||!v.text)return;
@@ -1235,7 +1271,7 @@ const Sheets=(()=>{
   function mount(el,n){
     for(const item of el.querySelectorAll('.node-body,.node-header,.node-green-bar'))item.style.display='none';
     const canvas=document.createElement('canvas');
-    canvas.className='sheet-preview';canvas.title='Clique para digitar · Arraste para selecionar · Duplo clique para editar';
+    canvas.className='sheet-preview';canvas.title=(n.sheet.name?n.sheet.name+' · ':'')+'Clique para digitar · Arraste para selecionar · Duplo clique para editar';
     let down;
     bindRange(canvas,canvas,el,n);
     canvas.onmousedown=e=>{
@@ -1301,6 +1337,14 @@ const Sheets=(()=>{
     ['SE','teste; se_sim; [se_não]','Escolhe um valor conforme a condição'],
     ['SEERRO','expressão; alternativa','Substitui um resultado com erro'],
     ['ARRED','número; casas','Arredonda para o número de casas decimais'],
+    ['PROCX','busca; chaves; resultados; [alternativa]','Busca exata em outra coluna ou linha'],
+    ['MÉDIASE','intervalo; critério; [valores]','Calcula a média por condição'],
+    ['MED','valor; …','Calcula a mediana'],
+    ['PRODUTO','valor; …','Multiplica os números'],
+    ['ABS','número','Retorna o valor absoluto'],
+    ['E','teste; …','Todos os testes verdadeiros'],
+    ['OU','teste; …','Algum teste verdadeiro'],
+    ['NÃO','teste','Inverte um valor lógico'],
     ['HOJE','','Retorna a data atual']
   ];
   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
@@ -1446,6 +1490,7 @@ const Sheets=(()=>{
   };
   function open(n,i=0,j=0){
     target=n;
+    nameField.value=n?.sheet.name||"";
     readId++;
     dialog.querySelector('#sheet-title').textContent=n?'Editar tabela':'Nova tabela';
     dialog.querySelector('[data-op=apply]').textContent=n?'Aplicar':'Criar tabela';
@@ -1486,7 +1531,7 @@ const Sheets=(()=>{
   function refreshResults(){
     summarize(true);
     showReferences(true);
-    const errors=new Map(),values=GridMath.calculate(s.rows,errors);
+    const errors=new Map(),values=calculate(s.rows,errors);
     for(const field of area.querySelectorAll('textarea')){
       const i=+field.dataset.i,j=+field.dataset.j;
       markError(field,errors.get(s.rows[i][j]));
@@ -1520,7 +1565,7 @@ const Sheets=(()=>{
         GridMath.set(v,el.value);
         entry.value=el.value;refreshResults();
       };
-      el.onblur=()=>{if(el.isConnected)el.value=GridMath.calculate(s.rows)[i]?.[j]??""};
+      el.onblur=()=>{if(el.isConnected)el.value=calculate(s.rows)[i]?.[j]??""};
       el.onfocus=()=>{if(el.value!==v.text)el.value=v.text;r=endR=i;c=endC=j;highlight()};
       el.onmouseenter=e=>{
         if(dialogWrite&&e.buttons===1){dialogWrite([i,j]);return}
@@ -1717,7 +1762,7 @@ const Sheets=(()=>{
     readCSV(e.dataTransfer.files[0]);
   };
   function csv(){
-    const data=GridMath.calculate(s.rows).map(row=>row.map(text=>{
+    const data=calculate(s.rows).map(row=>row.map(text=>{
       const safe=/^\s*[=+@-]/.test(text)&&!/^[-+]\d+([.,]\d+)?$/.test(text)?"'"+text:text;
       return '"'+safe.replaceAll('"','""')+'"';
     }).join(',')).join('\r\n');
@@ -1849,15 +1894,22 @@ const Sheets=(()=>{
     }else if(op==='split'){
       s.spans=s.spans.filter(a=>!overlaps(a,range()));draw();
     }else if(op==='apply'){
+      const name=nameField.value.trim();
+      if((name||target?.sheet.name)&&!/^[\p{L}_][\p{L}\d_]{0,39}$/u.test(name))
+        return msg.textContent='Use letras, números e _ sem espaços. Comece por uma letra ou _.';
+      if(name&&named().some(n=>n!==target&&n.sheet.name.toUpperCase()===name.toUpperCase()))
+        return msg.textContent='Esse nome já existe nesta Tree.';
+      s.name=name;
       if(!valid(s))return msg.textContent='Confira as dimensões da tabela.';
       const w=target&&sum(target.sheet.w)===sum(s.w)?target.w:sum(s.w),h=target&&sum(target.sheet.h)===sum(s.h)?target.h:sum(s.h);
       const p=screenToWorld(canvasWrap.clientWidth/2,canvasWrap.clientHeight/2);
       if(target)saveUndo();
       const id=target?.id||createNode(p.x-w/2,p.y-h/2,'Tabela');
+      renameLinks(target?.sheet.name,name);
       Object.assign(nodes[id],{sheet:s,w,h});
       dialog.close();clearSelection();renderNode(id);selectNode(id);renderWires();syncFrames();scheduleDraft();
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };
   document.querySelector('#new-table').onclick=()=>open(null);
-  return {valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  return {refreshLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();

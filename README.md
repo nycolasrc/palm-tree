@@ -2,7 +2,19 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.4 · Preenchimento e resumos
+## Estado atual · v0.17.2.5 · Referências entre tabelas
+
+Em **Nova tabela** ou **Editar tabela**, dê à origem um nome único na Tree, como `Vendas`. Use até 40 letras, números ou sublinhados, sem começar por número. Em outra tabela, digite a fórmula diretamente na célula ou na barra.
+
+- `=SOMA(Vendas!B2:B10)` soma nove valores.
+- `=PROCX(A2;Vendas!A2:A10;Vendas!B2:B10;"Ausente")` procura a primeira correspondência exata e devolve o valor correspondente.
+- `=MÉDIASE(Vendas!A2:A10;"Pago";Vendas!B2:B10)` calcula a média dos valores pagos.
+
+O menu **fx** também inclui MED (mediana), ABS, PRODUTO, E, OU e NÃO. PROCX usa intervalos de mesmo comprimento, sem busca aproximada. Os cálculos usam os valores originais antes da formatação.
+
+Renomear a origem atualiza os vínculos. Uma cópia no quadro começa sem nome. A seleção pelo mouse continua local. Digite as referências entre tabelas sem espaços junto ao sinal de exclamação. Elas apontam para coordenadas, portanto confira os endereços após inserir ou remover linhas na origem. Nomes ausentes ou ambíguos geram `#REF!` e ciclos geram `#CIRC!`.
+
+
 
 ### Importar uma planilha do Excel
 
@@ -79,7 +91,7 @@ Enquanto houver contornos coloridos de referências, os cantos de redimensioname
 
 ### Barra fx
 
-Clique em **fx** para consultar as 12 funções da tabela, seus argumentos e uma breve descrição. No quadro e no editor completo, digite o início de uma função na célula ou na barra. Por exemplo, digite `=med` e pressione Tab para inserir `=MÉDIA()`. Com o cursor entre parênteses, selecione um intervalo com o mouse e pressione Enter para calcular.
+Clique em **fx** para consultar as 20 funções da tabela, seus argumentos e uma breve descrição. No quadro e no editor completo, digite o início de uma função na célula ou na barra. Por exemplo, digite `=med` e pressione Tab para inserir `=MÉDIA()`. Com o cursor entre parênteses, selecione um intervalo com o mouse e pressione Enter para calcular.
 
 Use ↑ e ↓ para navegar, Enter ou Tab para aceitar e Esc para fechar as sugestões sem perder a edição. Também é possível clicar na função. A busca ignora acentos, funciona dentro de fórmulas e preserva textos entre aspas. Ao usar **fx** em uma expressão já concluída, selecione o trecho que deseja envolver com a função ou coloque o cursor no final para envolver a expressão inteira.
 
@@ -97,9 +109,9 @@ Para multiplicar, digite `=` em C1, clique em A1, digite `*`, clique em B1 e pre
 
 Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vírgula decimal e ponto e vírgula entre argumentos. A célula em edição e a barra mostram a expressão. As demais células exibem resultados recalculados, assim como a prévia, as imagens e o CSV. O JSON preserva as expressões.
 
-Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED e HOJE. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
+Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED, HOJE, PROCX, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências externas, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-4.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-5.
 
 ### Checklists
 
@@ -252,17 +264,20 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.17.2.5 aguardando aprovação
+## Próximos passos · v0.17.2.6 aguardando aprovação
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui funções adicionais e referências entre tabelas. A implementação aguarda aprovação explícita.
+[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa proposta inclui formatação condicional, filtros, ordenação e integração. A implementação aguarda aprovação explícita.
 
 ### Planos futuros
+
+A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
 | 0.17 | Componentes reutilizáveis, tabelas, checklists e modelos |
-| 0.18 | Minimapa, visão global, mapas mentais e foco por ramo |
-| 0.19 | Apresentações com frames e opções de importação e exportação |
+| 0.17.2.7 e 0.17.9 | Gráficos, revisão e otimização das tabelas |
+| 0.19 | Folhas, gerenciamento, exportações e apresentações. Preservar Frames existentes. |
+| 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
 | 1.0 | Uso offline, launcher e preparação para abertura do código |
 
@@ -270,6 +285,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.5 | Tabelas nomeadas na mesma Tree, referências e oito funções adicionais. |
 | 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo no canto inferior direito, mesclagem pela barra flutuante e editor com importação CSV. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |

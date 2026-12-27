@@ -42,6 +42,15 @@ const GridMath=(()=>{
       try{return arg(0)}catch(e){if(e.message==='#CIRC!'||e.message==='#LIMITE!')throw e;return arg(1)}
     }
     if(name==='HOJE'){count(0);return day(new Date())}
+    if(name==='PROCX'){
+      count(3,4);
+      const key=arg(0),keys=[arg(1)].flat(),results=[arg(2)].flat();
+      if(keys.length!==results.length)fail('#VALOR!');
+      const i=keys.findIndex(x=>binary('=',x,key));
+      return i>=0?results[i]:args[3]?arg(3):fail('#N/D');
+    }
+    if(name==='ABS'){count(1);return Math.abs(num(arg(0)))}
+    if(name==='NAO'){count(1);return !num(arg(0))}
     if(name==='ARRED'){
       count(2);
       const x=num(arg(0)),digits=Math.trunc(num(arg(1)));
@@ -49,21 +58,33 @@ const GridMath=(()=>{
       const scale=10**digits;
       return finite(Math.sign(x)*Math.round((Math.abs(x)+Number.EPSILON)*scale)/scale);
     }
-    if(name==='CONT.SE'||name==='SOMASE'){
-      count(2,name==='SOMASE'?3:2);
+    if(name==='CONT.SE'||name==='SOMASE'||name==='MEDIASE'){
+      count(2,name==='CONT.SE'?2:3);
       const values=[arg(0)].flat(),criteria=arg(1);
       const [,op,raw]=/^(<>|>=|<=|>|<|=)?(.*)$/s.exec(text(criteria));
       const expected=literal(raw),amounts=args[2]?[arg(2)].flat():values;
       if(values.length!==amounts.length)fail('#VALOR!');
-      return finite(values.reduce((total,x,i)=>{
+      let matches=0;
+      const result=finite(values.reduce((total,x,i)=>{
         if(!binary(op||'=',x??'',expected))return total;
+        if(typeof amounts[i]==='number')matches++;
         return total+(name==='CONT.SE'?1:typeof amounts[i]==='number'?amounts[i]:0);
       },0));
+      return name==='MEDIASE'?(matches?result/matches:fail('#DIV/0!')):result;
     }
     count(1,255);
     const values=args.flatMap(fn=>fn()),nums=values.filter(x=>typeof x==='number');
     const total=()=>finite(nums.reduce((x,y)=>x+y,0));
     switch(name){
+      case 'E':return values.every(v=>num(v)!==0);
+      case 'OU':return values.some(v=>num(v)!==0);
+      case 'PRODUTO':return nums.length?finite(nums.reduce((x,y)=>x*y,1)):0;
+      case 'MED':{
+        if(!nums.length)fail('#NÚM!');
+        nums.sort((a,b)=>a-b);
+        const mid=Math.floor(nums.length/2);
+        return nums.length%2?nums[mid]:finite((nums[mid-1]+nums[mid])/2);
+      }
       case 'SOMA':return total();
       case 'MEDIA':return nums.length?total()/nums.length:fail('#DIV/0!');
       case 'MAXIMO':return nums.length?Math.max(...nums):0;
@@ -76,7 +97,7 @@ const GridMath=(()=>{
   const address=/^\$?([A-Z]{1,2})\$?([1-9]\d*)$/;
   function parse(source,read){
     if(source.length>4096)fail('#LIMITE!');
-    const tokens=source.slice(1).match(/"(?:[^"]|"")*"|#REF!|(?:\d+(?:[.,]\d*)?|[.,]\d+)|[$\p{L}][.$\p{L}\d]*|<>|<=|>=|\S/gu)||[];
+    const tokens=source.slice(1).match(/"(?:[^"]|"")*"|#REF!|(?:\d+(?:[.,]\d*)?|[.,]\d+)|[$_\p{L}][._$\p{L}\d]*|<>|<=|>=|\S/gu)||[];
     if(tokens.length>512)fail('#LIMITE!');
     let pos=0;
     const eat=t=>tokens[pos]===t&&++pos;
@@ -92,22 +113,23 @@ const GridMath=(()=>{
       if(t==='('){const result=expression();require(')');return result}
       if(t==='+'||t==='-'){const next=primary();return ()=>num(next())*(t==='-'?-1:1)}
       if(t.startsWith('"')&&t.length>1)return ()=>t.slice(1,-1).replaceAll('""','"');
-      if(numeric.test(t))return ()=>literal(t);
-      if(t==='#REF!')return ()=>fail('#REF!');
-      const name=t.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'');
-      if(name==='VERDADEIRO'||name==='FALSO')return ()=>name==='VERDADEIRO';
-      if(address.test(name)){
-        const [i,j]=coord(name);
-        if(!eat(':'))return ()=>read(i,j);
+      const sheet=eat('!')?t:null;
+      if(sheet||address.test(t.toUpperCase())){
+        const [i,j]=coord(sheet?tokens[pos++]:t);
+        if(!eat(':'))return ()=>read(i,j,sheet);
         const [k,l]=coord(tokens[pos++]);
         return ()=>{
           if(Math.max(i,j,k,l)>=50)fail('#REF!');
           const result=[];
           for(let r=Math.min(i,k);r<=Math.max(i,k);r++)
-            for(let c=Math.min(j,l);c<=Math.max(j,l);c++)result.push(read(r,c));
+            for(let c=Math.min(j,l);c<=Math.max(j,l);c++)result.push(read(r,c,sheet));
           return result;
         };
       }
+      if(numeric.test(t))return ()=>literal(t);
+      if(t==='#REF!')return ()=>fail('#REF!');
+      const name=t.toUpperCase().normalize('NFD').replace(/\p{M}/gu,'');
+      if(name==='VERDADEIRO'||name==='FALSO')return ()=>name==='VERDADEIRO';
       if(!eat('('))fail('#NOME?');
       const args=[];
       if(!eat(')')){
@@ -180,12 +202,12 @@ const GridMath=(()=>{
     }
     return formatters.get(key).format(value);
   }
-  function calculate(rows,errors,raw=false){
+  function calculate(rows,errors,raw=false,resolve){
     const cache=new Map(),active=new Set();
     let budget=250000;
-    function read(i,j){
+    function read(i,j,grid=rows){
       if(--budget<0||active.size>200)fail('#LIMITE!');
-      const v=rows[i]?.[j];
+      const v=grid?.[i]?.[j];
       if(!v)fail('#REF!');
       if(active.has(v))fail('#CIRC!');
       if(cache.has(v)){
@@ -195,7 +217,7 @@ const GridMath=(()=>{
       }
       active.add(v);
       try{
-        const value=v.calc&&v.numberFormat!=='text'&&v.text.startsWith('=')?parse(v.text,read):cellValue(v);
+        const value=v.calc&&v.numberFormat!=='text'&&v.text.startsWith('=')?parse(v.text,(r,c,name)=>read(r,c,name?(resolve?.(name)??null):grid)):cellValue(v);
         if(Array.isArray(value))fail('#VALOR!');
         cache.set(v,value);
         return value;
@@ -221,7 +243,7 @@ const GridMath=(()=>{
   // Structural edits move absolute and relative addresses alike. Skip quoted text.
   function shift(rows,isRow,at,remove){
     const idx=isRow?1:0;
-    const pattern=/"(?:[^"]|"")*"|\$?[A-Z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[A-Z]{1,2}\$?[1-9]\d*)?/gi;
+    const pattern=/"(?:[^"]|"")*"|[\p{L}_][\p{L}\d_]*!\$?[A-Z]{1,2}\$?\d+(?:\s*:\s*\$?[A-Z]{1,2}\$?\d+)?|\$?[A-Z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[A-Z]{1,2}\$?[1-9]\d*)?/giu;
     function decode(value){
       const [,col,letters,row,index]=/^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(value.toUpperCase());
       return [[...letters].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1,+index-1,col,row];
@@ -234,7 +256,7 @@ const GridMath=(()=>{
     for(const line of rows)for(const v of line){
       if(!v.calc||v.text.length>4096)continue;
       v.text=v.text.replace(pattern,token=>{
-        if(token.startsWith('"'))return token;
+        if(token.includes('!')||token.startsWith('"'))return token;
         const points=token.split(/\s*:\s*/).map(decode);
         const positions=points.map(p=>p[idx]);
         if(remove&&positions.every(x=>x===at))return '#REF!';

@@ -680,6 +680,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null) {
       nodes[nid] = { ...structuredClone(n), id:nid, layer:activeLayer,
         x:n.x + offsetX, y:n.y + offsetY,
         title:duplicate && !n.figure ? n.title + ' (cópia)' : n.title };
+      if(nodes[nid].sheet?.name)delete nodes[nid].sheet.name;
       renderNode(nid);
     }
     copyMembership(n,nodes[nid],copies);
@@ -4325,6 +4326,7 @@ function currentView() {
   return [viewX, viewY, viewScale];
 }
 function scheduleDraft() {
+  Sheets.refreshLinks();
   if (!draftDB || library.open) return;
   if (draftIndicator.dataset.state !== "error") draftStatus("Verificando alterações…");
   clearTimeout(draftTimer);

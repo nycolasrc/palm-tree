@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=sheetstats1">
+<link rel="stylesheet" href="tables.css?v=calc175">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -594,6 +594,7 @@
 <header>
   <svg class="grid-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></svg>
   <strong id="sheet-title">Nova tabela</strong><small id="grid-size"></small>
+  <input id="sheet-name" aria-label="Nome da tabela" maxlength="40" placeholder="Nome da tabela" title="Exemplo de referência em outra tabela desta Tree: =Vendas!A1">
   <button id="csv-open" title="Escolha um CSV ou TSV ou arraste o arquivo para a tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Importar CSV</button>
   <button data-op="csv" title="Baixar valores como CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Exportar</button>
 </header>
@@ -642,10 +643,10 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=4"></script>
-<script src="tables.js?v=sheetstats1"></script>
+<script src="formulas.js?v=calc175"></script>
+<script src="tables.js?v=calc175"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=grid12"></script>
+<script src="app.js?v=calc175"></script>
 <script src="library.js?v=0172c"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>

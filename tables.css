@@ -223,3 +223,4 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
   #sheet nav:first-of-type div{order:2}
   #sheet nav div button{padding-inline:6px}
 }
+#sheet #sheet-name{order:5;width:100%;background:#292b34;border:1px solid #404351;border-radius:7px;padding:6px 10px;color:inherit;font:inherit;box-sizing:border-box}
