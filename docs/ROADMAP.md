@@ -170,11 +170,13 @@ Manter o limite de quatro séries, a proteção de áreas descontínuas e a comp
 
 ## Próximas etapas
 
-A próxima etapa é a 0.19.1. Cada etapa requer aprovação.
+A v0.19.0 está em desenvolvimento e reúne as quatro etapas de Folhas.
 
 Adiados — v0.18, minimapa e Kanban.
 
-## v0.19 · Folhas e apresentações
+## v0.19.0 · Folhas e apresentações em desenvolvimento
+
+Antes da publicação, validar no navegador a criação, a reabertura da Tree, o histórico, o recorte, as exportações, a navegação e a saída da tela cheia. Manter a v0.19.5 separada.
 
 As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Preservar os Frames e os documentos antigos.
 
