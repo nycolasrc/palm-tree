@@ -2,7 +2,20 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.9 · Tabelas, destaques e gráficos
+## v0.19.0 em desenvolvimento · Folhas e apresentações
+
+Na barra superior, abra **Folhas e apresentações** ao lado de Links. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
+
+- Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens e traços.
+- Clique numa miniatura para navegar. Ctrl ou Cmd permite combinar Folhas. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
+- Em **Apresentações**, crie uma sequência usando a seleção ou todas as Folhas. Abra um slide para configurar notas, tempo, efeito e destino alternativo. Use setas para navegar e Esc para sair. A apresentação usa capturas e preserva a câmera do editor.
+- Em **Exportar**, escolha a origem, a escala e o formato. Intervalos aceitam `1–5, 8, 12`. Imagens em lote vão em ZIP. O PDF pode reunir formatos de página diferentes. O HTML leva uma cópia das imagens e do reprodutor e funciona sem rede.
+
+### Limitações desta prévia
+
+A validação em navegador e a compilação estão pendentes. O SVG é híbrido, com conexões e título de exportação vetoriais e outros elementos rasterizados. O recorte no editor não cobre conexões e precisa de revisão em rotações e sobreposições. Em Folhas sobrepostas, o mesmo objeto pode participar de mais de uma Folha. Os slides não atualizam durante a reprodução. O HTML não inclui notas nem a visão geral da Tree. A estimativa de exportação usa a primeira imagem. O limite por imagem é de 32 megapixels e 16.384 px por lado. O PDF combinado aceita até 64 megapixels no total.
+
+## v0.17.9 · Tabelas, destaques e gráficos
 
 - **Rótulos e cabeçalhos inteligentes** — ao criar um gráfico, **Auto** considera o conteúdo do intervalo. Em “Mês, Vendas, Lucro”, os meses identificam os pontos e os outros dois títulos nomeiam as séries. Selecione apenas os valores de vendas e lucro para comparar ambas as medidas sem perder a primeira linha. Em dispersão, a primeira coluna numérica serve de eixo X. Trocar o intervalo ou inverter linhas e colunas atualiza a sugestão. Marcar ou desmarcar qualquer opção desliga o Auto. Clique em **Auto** para recalcular a sugestão. O gráfico salvo mantém as opções escolhidas.
 - **Seleção** — Shift amplia a seleção. Ctrl ou Cmd com clique ou arraste acrescenta áreas separadas. Clique com o botão direito para copiar, recortar, colar só valores, fórmulas ou estilo, usar o pincel ou ajustar dimensões. A colagem especial usa o último bloco copiado dentro do editor.
@@ -346,9 +359,9 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 **Para levar um projeto a outro computador**, use **Arquivos → Baixar backup** e restaure o backup no destino. O JSON de uma Tree guarda os identificadores dos Links. Só o backup da biblioteca inclui as Trees de destino e permite reconstruir os vínculos entre as cópias.
 
-## Próximos passos · v0.19.1 aguardando aprovação
+## Próximos passos
 
-[Plano completo e critérios de teste](docs/ROADMAP.md). A próxima etapa cria Folhas para delimitar regiões do quadro e preserva os Frames existentes. A implementação aguarda aprovação explícita.
+Validar a v0.19.0 em navegador antes da publicação. O [plano de entregas](docs/ROADMAP.md) lista as etapas seguintes.
 
 ### Planos futuros
 
@@ -356,7 +369,6 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19.1 | Criação de Folhas |
 | 0.19 | Folhas, gerenciamento, exportações e apresentações. Preservar Frames existentes. |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
@@ -366,6 +378,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.0 · prévia | Folhas, apresentações e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
