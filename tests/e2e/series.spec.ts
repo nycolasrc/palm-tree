@@ -75,3 +75,18 @@ test('Duplo clique no quadro termina no último vizinho',async({page:p})=>{
   await p.locator('.node .fill-grip').dblclick()
   expect((await values(p)).map(row=>row[1])).toEqual(['1','2',''])
 })
+
+test('Resumo no canto inferior direito evita a barra inferior e some ao sair',async({page:p})=>{
+  await p.click('#sheet [data-op=apply]')
+  await p.locator('.sheet-cols>span').first().click()
+  const stats=p.locator('.selection-stats')
+  for(const width of [1280,560]){
+    await p.setViewportSize({width,height:720})
+    const box=(await stats.boundingBox())!,dock=(await p.locator('#dock').boundingBox())!
+    expect(box.x+box.width).toBeCloseTo(width-12,0)
+    expect(box.y+box.height).toBe(width===1280?708:654)
+    expect(box.x>dock.x+dock.width||box.y+box.height<dock.y).toBe(true)
+  }
+  await p.keyboard.press('Escape')
+  await expect(stats).toBeHidden()
+})

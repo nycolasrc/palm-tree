@@ -114,7 +114,7 @@ Revisão 0.17.2.3 — formatos por célula no menu 123, aplicáveis a intervalos
 
 Limites — convenção pt-BR, datas em dias desde 30/12/1899 e horários em frações de dia. A moeda selecionada define o símbolo sem conversão cambial. Texto simples desativa a interpretação de fórmulas. Entradas literais iniciadas por igual continuam literais ao mudar de formato até serem editadas.
 
-Revisão 0.17.2.4 — séries por arraste, Ctrl para repetir, prévia, duplo clique até o último vizinho contíguo, Ctrl+D, Ctrl+R e resumo de seleção no quadro e no editor. A barra flutuante permite mesclar e separar células, preservando os dados ocultos.
+Revisão 0.17.2.4 — séries por arraste, Ctrl para repetir, prévia, duplo clique até o último vizinho contíguo, Ctrl+D, Ctrl+R e resumo de seleção no canto inferior direito do quadro e na área de informações do editor. A barra flutuante permite mesclar e separar células, preservando os dados ocultos.
 
 O editor de tabelas organiza arquivos, formatação e estrutura em grupos. Importação local de CSV e TSV com prévia, detecção de separador e destino por célula ou substituição integral. Limites de 5 MB, 50 linhas e 50 colunas. Para arquivos XLSX, exporte a aba no Excel como CSV UTF-8. A importação não executa fórmulas.
 

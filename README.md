@@ -29,7 +29,7 @@ Selecione um ou mais exemplos e arraste a alça verde em qualquer direção. A p
 
 Em uma célula isolada, os atalhos copiam da célula acima ou à esquerda. As fórmulas ajustam referências relativas. O preenchimento substitui o conteúdo de destino e mantém sua formatação. No quadro, Ctrl+Z desfaz o preenchimento.
 
-O resumo aparece ao selecionar várias células. A quantidade conta células preenchidas. Soma, média, mínimo e máximo consideram apenas valores numéricos, inclusive resultados de fórmulas, antes do arredondamento de exibição.
+No quadro, o resumo aparece no canto inferior direito ao selecionar várias células. A quantidade conta células preenchidas. Soma, média, mínimo e máximo consideram apenas valores numéricos, inclusive resultados de fórmulas, antes do arredondamento de exibição.
 
 ### Formatos numéricos
 
@@ -270,7 +270,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo da seleção, mesclagem pela barra flutuante e editor com importação CSV. |
+| 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo no canto inferior direito, mesclagem pela barra flutuante e editor com importação CSV. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
 | 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |

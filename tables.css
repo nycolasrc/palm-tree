@@ -156,7 +156,9 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #number-menu>div button{width:32px;justify-content:center;font-size:16px;padding:3px}
 #number-menu button:disabled{opacity:.35}
 .selection-stats,.fill-tip{pointer-events:none;background:#242832;color:#a6eacf;font:11px Poppins,sans-serif;border:1px solid #445556;border-radius:7px;padding:4px 9px;box-shadow:0 3px 10px #0003;font-variant-numeric:tabular-nums}
-.selection-stats{position:absolute;top:calc(100% + 5px);left:0;width:max-content;max-width:min(92vw,100%);overflow-wrap:anywhere}
+.selection-stats{position:fixed;z-index:98;right:12px;bottom:12px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;overflow-wrap:anywhere;text-align:right}
+@media(min-width:761px){body:not(.dock-hidden) .selection-stats{max-width:calc(100vw - 360px)}}
+@media(max-width:760px){body:not(.dock-hidden) .selection-stats{bottom:66px}}
 .selection-stats:empty,.fill-tip[hidden]{display:none}
 .fill-tip{position:fixed;z-index:10000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
 #merge-cells:disabled{opacity:.4;cursor:default}

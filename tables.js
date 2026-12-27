@@ -198,7 +198,7 @@ const Sheets=(()=>{
     live.el.querySelector('.fill-grip')?.remove();
     live.overlay?.remove();
     live.field.remove();
-    live=null;
+    live=null;summary.textContent="";
   }
   function finish(){
     if(!live)return;
@@ -1082,7 +1082,7 @@ const Sheets=(()=>{
   }
   const summary=document.createElement('span');
   summary.className='selection-stats';
-  bar.append(summary);
+  document.body.append(summary);
   function summarize(full){
     const output=full?msg:summary;
     const box=full?range():live?.box;
