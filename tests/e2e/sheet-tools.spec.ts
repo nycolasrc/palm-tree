@@ -83,3 +83,32 @@ test('Redimensiona antes de soltar e restaura com Escape',async ({page})=>{
   await page.keyboard.press('Control+z')
   await expect.poll(async()=>(await canvas.boundingBox())!.width).toBeCloseTo(scaled,0)
 })
+
+test('O + herda dimensões e estilos individuais sem copiar dados',async ({page})=>{
+  await page.click('#sheet [data-op=apply]')
+  await page.evaluate(`{
+    const t=nodes.n2.sheet
+    t.w[1]=98
+    t.h[1]=66
+    Object.assign(t.rows[0][1],{text:'Título',bg:'#121212'})
+    Object.assign(t.rows[1][1],{text:'=1+2',calc:true,border:'#123456',fontSize:19,align:'right',italic:true})
+    renderNode('n2')
+  }`)
+  const sheet=()=>page.evaluate<{rows:Record<string,unknown>[][],w:number[],h:number[]}>('nodes.n2.sheet')
+  async function add(selector:string){
+    const label=page.locator(selector).nth(1)
+    await label.hover()
+    await label.locator('button').click()
+  }
+  await add('.sheet-cols>span')
+  await add('.sheet-rows>span')
+  const t=await sheet()
+  expect(t.w[2]).toBe(98)
+  expect(t.h[2]).toBe(66)
+  expect(t.rows[0][2]).toMatchObject({text:'',bg:'#121212'})
+  expect(t.rows[1][1].text).toBe('=1+2')
+  for(const v of [t.rows[1][2],t.rows[2][1],t.rows[2][2]]){
+    expect(v).toMatchObject({text:'',border:'#123456',fontSize:19,align:'right',italic:true})
+    expect(v.calc).toBeUndefined()
+  }
+})

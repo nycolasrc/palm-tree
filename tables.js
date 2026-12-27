@@ -850,7 +850,7 @@ const Sheets=(()=>{
           if(currentTool!=='select'||nodes[n.id]!==n)return;
           const at=index+(e.shiftKey?0:1);
           const next=structuredClone(t);
-          const error=changeAxis(next,row,at,false);
+          const error=changeAxis(next,row,at,false,index);
           if(error){alert(error);return}
           finish();saveUndo();
           if(row)n.h*=sum(next.h)/sum(t.h);
@@ -1174,16 +1174,21 @@ const Sheets=(()=>{
   align.onchange=()=>style('align',align.value);
   width.onchange=()=>{if(width.value&&width.checkValidity())s.w[c]=+width.value;draw()};
   height.onchange=()=>{if(height.value&&height.checkValidity())s.h[r]=+height.value;draw()};
-  function changeAxis(s,row,at,remove){
+  function emptyLike(source){
+    const copy=structuredClone(source);
+    GridMath.set(copy,'');
+    return copy;
+  }
+  function changeAxis(s,row,at,remove,source=at-1){
     const axis=row?s.h:s.w,index=row?0:1;
     if(remove?axis.length===1:axis.length>=limit)return 'Limite de 1 a 50 por dimensão.';
     if(s.spans.some(a=>a[index]<=at&&a[index+2]>=at&&(remove||a[index]<at)))
       return 'Separe as células afetadas primeiro.';
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
     GridMath.shift(s.rows,row,at,remove);
-    axis.splice(at,+remove,...remove?[]:[row?36:120]);
-    if(row)s.rows.splice(at,+remove,...remove?[]:[s.w.map(cell)]);
-    else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[cell()]);
+    axis.splice(at,+remove,...remove?[]:[axis[source]]);
+    if(row)s.rows.splice(at,+remove,...remove?[]:[s.rows[source].map(emptyLike)]);
+    else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[emptyLike(line[source])]);
   }
   function resize(row,remove){
     const error=changeAxis(s,row,(row?r:c)+(remove?0:1),remove);
