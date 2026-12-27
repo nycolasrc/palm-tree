@@ -145,6 +145,8 @@ Correção da 0.17.2.6 — Selecionar um intervalo mantém os atalhos alinhados 
 
 ## 0.17.2.7 · Gráficos e visualização de dados · entregue
 
+Complemento de formatação condicional — conditionals.js define as 12 escalas e 20 conjuntos de ícones usados pela galeria e pelo desenho das células. Os identificadores das opções ficam em rule.op. Preservar esses nomes ao migrar Trees. As faixas dos ícones são automáticas. tests/e2e/quick.spec.ts verifica prévias, persistência, combinação de regras e limpeza seletiva.
+
 Correção de formatação — O desenho usa a tipografia, o alinhamento e as cores do nó no quadro, no editor e na exportação. O controle Série afeta a primeira série ou fatia. A visibilidade do título fica em chart.hideTitle para preservar os gráficos antigos.
 
 - O atalho de gráfico usa a tabela inteira ou o intervalo selecionado. Colunas e linhas aceitam até quatro séries. A rosca usa a primeira série não negativa e exibe até oito itens na legenda.

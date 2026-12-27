@@ -172,3 +172,44 @@ test('AutoSoma ignora a coluna oculta no quadro filtrado',async({page:p})=>{
   await p.click('#cell-bar .auto-sum')
   expect(await p.evaluate('nodes.n2.sheet.rows[2][2].text')).toBe('=SOMA(A3)')
 })
+
+test('escalas e conjuntos de ícones combinam e persistem',async({page:p})=>{
+  const errors:string[]=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.locator('.sheet-cols>span').first().click()
+  const open=async(kind:string)=>{
+    await p.click('[data-quick=rule]')
+    await p.click('[data-action='+kind+']')
+  }
+  const menu=p.locator('#quick-gallery')
+  const snapshot=()=>p.evaluate('_snapshotNow()')
+  const before=await snapshot()
+  await open('scales')
+  await expect(menu.locator('canvas')).toHaveCount(12)
+  for(const button of await menu.locator('[data-action]').all()){
+    await button.hover()
+    await expect(p.locator('.quick-layer')).toBeVisible()
+  }
+  await p.hover('[data-action=scaleVerdAmarVerm]')
+  await expect(p.locator('.quick-layer')).toBeVisible()
+  expect(await snapshot()).toBe(before)
+  await p.click('[data-action=scaleVerdAmarVerm]')
+  await open('sets')
+  await expect(menu.locator('canvas')).toHaveCount(20)
+  for(const button of await menu.locator('[data-action]').all()){
+    await button.hover()
+    await expect(p.locator('.quick-layer')).toBeVisible()
+  }
+  await p.click('[data-action=arrows3]')
+  await p.evaluate('loadState(JSON.parse(_snapshotNow()))')
+  const canvas=p.locator('.sheet-preview')
+  for(const [y,color] of [[55,'rgb(99, 190, 123)'],[90,'rgb(248, 105, 107)']] as const){
+    await canvas.click({position:{x:45,y}})
+    await expect(p.locator('.cell-editor')).toHaveCSS('background-color',color)
+    await expect(p.locator('.cell-editor')).toHaveCSS('background-image',/data:image/)
+  }
+  await p.click('[data-quick=rule]')
+  await p.click('[data-action=resetRules]')
+  expect(await p.evaluate('nodes.n2.sheet.rows[2][0].rule')).toBeUndefined()
+  expect(errors).toEqual([])
+})

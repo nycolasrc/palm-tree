@@ -2,7 +2,13 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.7 · Gráficos vinculados
+## Estado atual · v0.17.2.7 · Escalas de cores e ícones
+
+Selecione as células e abra **Destaques** na barra da tabela. Escolha **Escalas de cores** para ver 12 paletas ou **Conjuntos de ícones** para ver 20 opções em quatro grupos. Passe o cursor para experimentar, clique para aplicar ou pressione Esc para cancelar. É possível combinar uma escala e um conjunto de ícones na mesma seleção. **Mais regras** abre a edição de prioridades. **Limpar regras da seleção** remove os destaques das células escolhidas.
+
+As escalas usam o mínimo e o máximo numéricos do intervalo. Nas paletas de três cores, o centro é a mediana quando ela fica entre esses extremos. Os ícones usam faixas iguais entre mínimo e máximo. Não há limites personalizados por ícone. Textos e vazios não recebem essas marcações.
+
+### v0.17.2.7 · Gráficos vinculados
 
 Selecione uma célula para usar a tabela inteira ou arraste sobre um intervalo. Na barra da tabela, clique no ícone **Criar gráfico**. Escolha colunas, linhas ou rosca, ajuste título, rótulos e cabeçalho e confira a prévia antes de inserir. Esc cancela. No quadro, arraste o gráfico para mover, use os cantos para redimensionar proporcionalmente e dê duplo clique para editar.
 
@@ -347,6 +353,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.7 · destaques | Galerias de escalas e ícones com prévia, aplicação combinada e limpeza da seleção. |
 | 0.17.2.7 · correção | A barra de formatação edita gráficos inseridos e preserva os estilos na prévia e na exportação. |
 | 0.17.2.7 | Gráficos vinculados de colunas, linhas e rosca com prévia, edição e exportação. |
 | 0.17.2.6 · atalhos | Galeria de prévias, filtro por valor e redimensionamento na visão filtrada. |
