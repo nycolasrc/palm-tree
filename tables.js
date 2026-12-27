@@ -598,9 +598,9 @@ const Sheets=(()=>{
     n.sheet=t;renderNode(n.id);syncFrames();renderWires();scheduleDraft();
   }
   function advanced(){
-    const {n,a,b,box}=live;
+    const {n,a,b,box,axis}=live;
     finish();open(n,a,b);
-    if(box){[r,c,endR,endC]=box;highlight()}
+    if(box){[r,c,endR,endC]=box;highlight(axis)}
   }
   formula.onfocus=()=>{if(live){live.editing=true;showReferences(false)}};
   formula.oninput=update;
@@ -856,13 +856,43 @@ const Sheets=(()=>{
       });
     };
   }
-  function bindAxis(label,row,index,select){
-    label.title='Dois cliques para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index));
+  let dialogAxis;
+  function bindAxis(label,row,index,n=null){
+    label.title='Clique para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index))+' · Arraste para selecionar várias';
     label.style.cursor='pointer';
-    label.ondblclick=e=>{
-      if(e.button!==0||e.target.closest('button'))return;
-      e.preventDefault();e.stopPropagation();
-      select(row?index:0,row?0:index);
+    label.style.touchAction='none';
+    label.ondblclick=e=>e.stopPropagation();
+    label.onpointerdown=e=>{
+      if(e.button!==0||e.target.closest('button,.axis-sizer'))return;
+      if(n&&(currentTool!=='select'||nodes[n.id]!==n))return;
+      const el=n?label.closest('.node'):area;
+      const surface=n?el.querySelector('.sheet-preview'):area;
+      const t=n?n.sheet:s,axis=row?t.h:t.w;
+      const point=gridPoint(surface,t,n);
+      let last=-1;
+      function select(end){
+        if(end===last)return;
+        last=end;
+        const lo=Math.min(index,end),hi=Math.max(index,end);
+        const box=expandMerged(t,row?[lo,0,hi,t.w.length-1]:[0,lo,t.h.length-1,hi]);
+        if(n){
+          edit(el,n,surface,box[0],box[1]);
+          selectRange(box[2],box[3]);
+          live.axis=row;
+          el.querySelectorAll('.sheet-axis .current').forEach(item=>item.classList.remove('current'));
+          const labels=el.querySelector(row?'.sheet-rows':'.sheet-cols').children;
+          for(let k=box[row?0:1];k<=box[row?2:3];k++)labels[k].classList.add('current');
+        }else{
+          area.querySelector('textarea[data-i="'+box[0]+'"][data-j="'+box[1]+'"]').focus({preventScroll:true});
+          [r,c,endR,endC]=box;
+          highlight(row);
+        }
+      }
+      if(n){clearSelection();selectNode(n.id)}
+      select(index);
+      dragSheet(e,ev=>select(locate(axis,point(ev)[row?0:1])),ok=>{
+        if(!ok&&label.isConnected)select(index);
+      });
     };
   }
   function mountAxes(el,n){
@@ -877,13 +907,7 @@ const Sheets=(()=>{
         const name=row?String(index+1):letter(index);
         const label=document.createElement('span');
         label.textContent=name;
-        bindAxis(label,row,index,(i,j)=>{
-          if(currentTool!=='select'||nodes[n.id]!==n)return;
-          clearSelection();selectNode(n.id);
-          edit(el,n,el.querySelector('.sheet-preview'),i,j);
-          selectRange(row?i:t.h.length-1,row?t.w.length-1:j);
-          el.querySelector(row?'.sheet-cols .current':'.sheet-rows .current')?.classList.remove('current');
-        });
+        bindAxis(label,row,index,n);
         axisSizer(label,row,index,n);
         label.style.flex=size+' 1 0';
         const add=document.createElement('button');
@@ -1128,7 +1152,21 @@ const Sheets=(()=>{
     r=endR=i;c=endC=j;
     draw();dialog.showModal();showSample();area.querySelector('.anchor').focus();
   }
-  function highlight(){
+  function highlight(axis){
+    dialogAxis=axis;
+    for(const row of [true,false]){
+      const button=dialog.querySelector(row?'[data-op=delrow]':'[data-op=delcol]');
+      const count=axis===row?(row?endR-r:endC-c)+1:1;
+      button.textContent=count>1?'− '+count:'−';
+      button.title=count>1?'Remover '+count+(row?' linhas':' colunas'):row?'Remover linha':'Remover coluna';
+      button.setAttribute('aria-label',button.title);
+    }
+    area.querySelectorAll('div.current').forEach(el=>el.classList.remove('current'));
+    if(axis!==undefined){
+      const labels=area.querySelectorAll(axis?'.line':'.column');
+      const offset=axis?0:1;
+      for(let k=(axis?r:c);k<=(axis?endR:endC);k++)labels[k+offset].classList.add('current');
+    }
     fillHandle(true);
     msg.textContent='Arraste para selecionar · Tab e Enter para navegar';
     const [a,b,d,e]=range();
@@ -1153,7 +1191,7 @@ const Sheets=(()=>{
       if(field!==document.activeElement)field.value=values[i][j];
     }
   }
-  function draw(){
+  function draw(axis){
     area.replaceChildren();
     area.style.gridTemplateColumns="34px "+s.w.map(v=>v+'px').join(' ');
     area.style.gridTemplateRows="28px "+s.h.map(v=>v+'px').join(' ');
@@ -1162,12 +1200,7 @@ const Sheets=(()=>{
       el.className=i<0?'column':'line';
       el.style.gridArea=(i+2)+' / '+(j+2);
       el.textContent=text;
-      if(i>=0||j>=0)bindAxis(el,i>=0,Math.max(i,j),(y,x)=>{
-        const box=expandMerged(s,[y,x,i>=0?y:s.h.length-1,j>=0?x:s.w.length-1]);
-        area.querySelector('textarea[data-i="'+box[0]+'"][data-j="'+box[1]+'"]').focus({preventScroll:true});
-        [r,c,endR,endC]=box;
-        highlight();
-      });
+      if(i>=0||j>=0)bindAxis(el,i>=0,Math.max(i,j));
       if(i>=0||j>=0)axisSizer(el,i>=0,Math.max(i,j),null);
       area.append(el);
     }
@@ -1203,12 +1236,12 @@ const Sheets=(()=>{
       };
       area.append(el);
     });
-    highlight();refreshResults();showSample();
+    highlight(axis);refreshResults();showSample();
   }
   function style(key,value){
     const box=range();
     s.rows.forEach((row,i)=>row.forEach((v,j)=>{if(inside(box,i,j))v[key]=value}));
-    draw();
+    draw(dialogAxis);
   }
   color.oninput=()=>style('bg',color.value);
   for(const control of [width,height])control.oninput=()=>{
@@ -1238,8 +1271,14 @@ const Sheets=(()=>{
     else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[emptyLike(line[source])]);
   }
   function resize(row,remove){
-    const error=changeAxis(s,row,(row?r:c)+(remove?0:1),remove);
-    if(error){msg.textContent=error;return}
+    const batch=remove&&dialogAxis===row;
+    const start=row?r:c,end=batch?(row?endR:endC):start;
+    const next=structuredClone(s);
+    for(let k=end;k>=start;k--){
+      const error=changeAxis(next,row,k+(remove?0:1),remove);
+      if(error){msg.textContent=error;return}
+    }
+    s=next;
     r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
     draw();
   }

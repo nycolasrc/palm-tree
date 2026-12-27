@@ -8,7 +8,7 @@ Use **Quebra automática de linha** na barra flutuante para distribuir o texto d
 
 Ao clicar em **+**, a nova coluna ou linha herda a dimensão e a formatação de cada célula da origem. Textos, valores e fórmulas ficam em branco. Com **Shift + clique**, a inserção ocorre antes da letra ou do número escolhido.
 
-No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar a largura da coluna ou a borda inferior de um número para mudar a altura da linha. A tabela acompanha o ponteiro durante o arraste. Solte para confirmar ou pressione **Esc** para cancelar. Dê dois cliques nessa borda para ajustar ao conteúdo. Dois cliques no centro da letra ou do número selecionam o eixo inteiro.
+No quadro e no editor de tabela, arraste a borda direita de uma letra para mudar a largura da coluna ou a borda inferior de um número para mudar a altura da linha. A tabela acompanha o ponteiro durante o arraste. Solte para confirmar ou pressione **Esc** para cancelar. Dê dois cliques nessa borda para ajustar ao conteúdo. Clique no centro para selecionar e arraste para ampliar a seleção.
 
 - **Σ AutoSoma** procura uma sequência de números acima da célula vazia e depois à esquerda. Também aceita um intervalo selecionado e protege o destino ocupado.
 - **Alça verde** no canto inferior direito da seleção repete o conteúdo ao arrastar. Referências relativas acompanham o deslocamento e referências absolutas continuam fixas.
@@ -26,7 +26,7 @@ Selecione uma célula ou intervalo antes de formatar. Clicar fora da paleta ou d
 
 ### Controles da tabela
 
-Dê **dois cliques no número** para selecionar a linha inteira ou **dois cliques na letra** para selecionar a coluna inteira. Funciona no quadro e em **Editar tabela**.
+Clique em uma letra ou número e arraste pelos cabeçalhos para selecionar colunas ou linhas consecutivas. Use a barra flutuante para formatar a seleção ou **Delete** para limpar o conteúdo. Para remover as linhas ou colunas inteiras, abra **Editar tabela**, clique no **−** ao lado de **Linha** ou **Coluna** e aplique.
 
 As letras flutuam acima das colunas e os números à esquerda das linhas, mesmo com a tabela desmarcada. Passe o mouse sobre a tabela ou selecione-a para mostrar os controles de inserção. A célula ativa destaca os dois eixos. Use o **+** no fim de cada eixo para acrescentar uma linha ou coluna. Para inserir no meio, passe o mouse sobre uma letra ou número e clique no **+** que aparece. O clique insere à direita ou abaixo. **Shift + clique** insere à esquerda ou acima. Cada inserção pode ser desfeita com Ctrl+Z.
 
@@ -225,7 +225,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática e remoção dos tetos de largura e altura. |
+| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática e remoção dos tetos de largura e altura. Seleção pelos cabeçalhos e remoção em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |
