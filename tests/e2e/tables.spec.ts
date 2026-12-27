@@ -299,3 +299,23 @@ test('eixos inserem linhas e colunas e deslocam referências com desfazer',async
   await p.keyboard.press('Control+z')
   expect(await value()).toBe('=C3')
 })
+
+test('letras e números flutuam alinhados sem seleção após redimensionar',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#new-table')
+  await p.click('#sheet [data-op=apply]')
+  await p.mouse.click(100,300)
+  await p.locator('#n2').evaluate(el=>{el.style.width='400px';el.style.height='220px'})
+  await expect(p.locator('#n2')).not.toHaveClass(/selected/)
+  const grid=(await p.locator('.sheet-preview').boundingBox())!
+  const col=p.locator('.sheet-cols>span').nth(1),row=p.locator('.sheet-rows>span').first()
+  await expect(col).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+  await expect(row.locator('button')).toHaveCSS('opacity','0')
+  const c=(await col.boundingBox())!,r=(await row.boundingBox())!
+  expect(c.x+c.width/2).toBeCloseTo(grid.x+grid.width/2,0)
+  expect(r.y+r.height/2).toBeCloseTo(grid.y+grid.height*20/112,0)
+  expect(c.y+c.height).toBeLessThan(grid.y)
+  expect(r.x+r.width).toBeLessThan(grid.x)
+})
