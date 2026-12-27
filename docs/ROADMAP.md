@@ -120,7 +120,9 @@ O editor de tabelas organiza arquivos, formatação e estrutura em grupos. Impor
 
 Limites — progressões de passo constante, datas em dias, nomes de meses e dias da semana em português e sufixos numéricos. Padrões desconhecidos são repetidos. A extensão permanece dentro da tabela e evita mesclas. O resumo utiliza os valores internos sem converter moedas.
 
-Revisão 0.17.2.5 — nomes opcionais e únicos por Tree, referências como `Vendas!B2:B10`, renomeação e diagnóstico de ciclos. PROCX exato, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Testar renomeação, persistência, referências ausentes e ciclos. Endereços externos são digitados e não acompanham mudanças estruturais na origem.
+Revisão 0.17.2.5 — nomes opcionais e únicos por Tree, referências como `Vendas!B2:B10`, renomeação e diagnóstico de ciclos. PROCX exato, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Testar renomeação, persistência, referências ausentes e ciclos.
+
+Revisão 0.17.2.5 A e B — seleção de intervalos externos no quadro, cores por origem, sugestões de nomes, ajustes de linhas e colunas, exemplos no fx, argumentos ativos, mensagens de erro e barra expansível. Validar seleção sem perda de foco, cancelar e desfazer mudanças estruturais, fórmulas aninhadas e edição longa. No editor modal, usar as sugestões ou digitar referências externas. A próxima etapa é a 0.17.2.6, aguardando autorização.
 
 Cada etapa requer aprovação.
 

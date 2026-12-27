@@ -241,7 +241,7 @@ const GridMath=(()=>{
     if(v.numberFormat!=='text'&&value.startsWith('='))v.calc=true;else delete v.calc;
   }
   // Structural edits move absolute and relative addresses alike. Skip quoted text.
-  function shift(rows,isRow,at,remove){
+  function shift(rows,isRow,at,remove,sheet=""){
     const idx=isRow?1:0;
     const pattern=/"(?:[^"]|"")*"|[\p{L}_][\p{L}\d_]*!\$?[A-Z]{1,2}\$?\d+(?:\s*:\s*\$?[A-Z]{1,2}\$?\d+)?|\$?[A-Z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[A-Z]{1,2}\$?[1-9]\d*)?/giu;
     function decode(value){
@@ -256,8 +256,10 @@ const GridMath=(()=>{
     for(const line of rows)for(const v of line){
       if(!v.calc||v.text.length>4096)continue;
       v.text=v.text.replace(pattern,token=>{
-        if(token.includes('!')||token.startsWith('"'))return token;
-        const points=token.split(/\s*:\s*/).map(decode);
+        if(token.startsWith('"'))return token;
+        const prefix=token.slice(0,token.indexOf('!')+1);
+        if(prefix.slice(0,-1).toUpperCase()!==sheet.toUpperCase())return token;
+        const points=token.slice(prefix.length).split(/\s*:\s*/).map(decode);
         const positions=points.map(p=>p[idx]);
         if(remove&&positions.every(x=>x===at))return '#REF!';
         for(const p of points){
@@ -265,7 +267,7 @@ const GridMath=(()=>{
             if(p[idx]>at||p[idx]===at&&Math.min(...positions)<at)p[idx]--;
           }else if(p[idx]>=at)p[idx]++;
         }
-        return points.map(encode).join(':');
+        return prefix+points.map(encode).join(':');
       });
     }
   }

@@ -224,3 +224,10 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
   #sheet nav div button{padding-inline:6px}
 }
 #sheet #sheet-name{order:5;width:100%;background:#292b34;border:1px solid #404351;border-radius:7px;padding:6px 10px;color:inherit;font:inherit;box-sizing:border-box}
+.fx-list code{display:none;color:#a0e8c7;font:11px Poppins,sans-serif;overflow-wrap:anywhere}
+.fx-list [aria-selected=true] code,.fx-list [role=option]:hover code{display:block}
+.fx-guide{position:fixed;inset:auto;margin:0;pointer-events:none;padding:6px 10px;border:1px solid #414554;border-radius:8px;background:#22242d;color:#c5c8d4;font:12px Poppins,sans-serif;max-width:90vw;box-shadow:0 5px 18px #0005}
+.fx-guide strong,#sheet .fx-guide strong{font:600 12px Poppins,sans-serif;color:#83e6b8}
+#cell-bar .fx-expand,#sheet .fx-expand{color:#a7b4c6;background:transparent;padding:3px;cursor:pointer;font:16px sans-serif}
+#cell-bar.fx-wide textarea,#sheet #sheet-entry.fx-wide textarea{height:98px;resize:vertical;scrollbar-width:thin}
+#cell-bar.fx-wide :is(textarea,.ref-text),#sheet #sheet-entry.fx-wide :is(textarea,.ref-text){white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:none;line-height:1.35}

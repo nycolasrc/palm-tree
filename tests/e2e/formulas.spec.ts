@@ -246,3 +246,91 @@ test('renomear atualiza vínculos e preserva textos',async({page:p})=>{
   await apply.click()
   expect(await p.evaluate('nodes.n2.sheet.rows[0][0].text')).toBe('=Pedidos!A1&"Vendas!"')
 })
+
+test('assistente, sugestão de tabela e seleção externa pelo quadro',async({page:p})=>{
+  const errors:string[]=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const create=async(name:string)=>{
+    await p.click('#new-table')
+    await p.fill('#sheet-name',name)
+    await p.click('#sheet [data-op=apply]')
+  }
+  await create('Vendas')
+  await create('Resumo')
+  await p.evaluate('nodes.n2.x-=270;nodes.n3.x+=270;renderNode("n2");renderNode("n3")')
+  const canvas=p.locator('.sheet-preview')
+  await canvas.last().click({position:{x:35,y:20}})
+  const bar=p.locator('#cell-bar textarea')
+  await bar.fill('=Ven')
+  await p.locator('.fx-list:visible [role=option]').filter({hasText:'Vendas'}).click()
+  await expect(bar).toHaveValue('=Vendas!')
+  await bar.fill('=SE(A1>0;SOMA(')
+  await expect(p.locator('.fx-guide:visible strong')).toHaveText('valor')
+  await bar.fill('=SOMA(')
+  const box=(await canvas.first().boundingBox())!
+  await p.mouse.move(box.x+32,box.y+20)
+  await p.mouse.down()
+  await p.mouse.move(box.x+32,box.y+90,{steps:4})
+  await p.mouse.up()
+  await expect(bar).toHaveValue('=SOMA(Vendas!A1:A3')
+  await expect(bar).toBeFocused()
+  await expect(p.locator('#n2 .remote-ref')).toHaveCount(1)
+  await p.keyboard.type(')')
+  await p.click('#cell-bar .fx-expand')
+  await expect(p.locator('#cell-bar')).toHaveClass(/fx-wide/)
+  await bar.fill('=SOM')
+  await expect(p.locator('.fx-list:visible [aria-selected=true] code')).toHaveText('=SOMA(A1:A5)')
+  expect(errors).toEqual([])
+})
+
+test('alterações estruturais externas são transacionais',async({page:p})=>{
+  await p.click('#new-table')
+  await p.locator('#sheet section textarea').first().fill('=Vendas!$B$2+SOMA(Vendas!B1:B3)')
+  await p.click('#sheet [data-op=apply]')
+  await p.click('#new-table')
+  await p.fill('#sheet-name','Vendas')
+  await p.click('#sheet [data-op=apply]')
+  const open=async()=>{
+    await p.locator('.sheet-preview').last().click({position:{x:30,y:20}})
+    await p.click('#cell-bar [data-more]')
+    await p.click('#sheet [data-op=row]')
+    await p.click('#sheet [data-op=col]')
+  }
+  const read=()=>p.evaluate('nodes.n2.sheet.rows[0][0].text')
+  await open()
+  await p.click('#sheet [data-op=cancel]')
+  expect(await read()).toBe('=Vendas!$B$2+SOMA(Vendas!B1:B3)')
+  await open()
+  await p.click('#sheet [data-op=apply]')
+  expect(await read()).toBe('=Vendas!$C$3+SOMA(Vendas!C1:C4)')
+  await p.keyboard.press('Control+z')
+  expect(await read()).toBe('=Vendas!$B$2+SOMA(Vendas!B1:B3)')
+})
+
+test('exclusão externa preserva textos, outras origens e intervalos parciais',async({page})=>{
+  const value=await page.evaluate(()=>{
+    const math=(window as any).eval('GridMath')
+    const cell={calc:true,text:'=Vendas!$B$2+SOMA(Vendas!B1:B3)+Outros!A2+A2&"Vendas!B2"'}
+    math.shift([[cell]],true,1,true,'vendas')
+    return cell.text
+  })
+  expect(value).toBe('=#REF!+SOMA(Vendas!B1:B2)+Outros!A2+A2&"Vendas!B2"')
+})
+
+test('barra expandida preserva fórmula longa, argumento e orientação de erro',async({page:p})=>{
+  await p.click('#new-table')
+  const input=p.locator('#sheet-entry textarea')
+  await p.click('#sheet-entry .fx-expand')
+  const value='=SE("a;b"="a;b";SOMA('+Array(80).fill('2').join(';')+');'
+  await input.fill(value)
+  await expect(p.locator('.fx-guide:visible strong')).toHaveText('[se_não]')
+  await p.keyboard.type('0)')
+  await expect(input).toHaveValue(value+'0)')
+  await p.click('#sheet-entry .fx-expand')
+  await expect(input).toHaveValue(value+'0)')
+  const cells=p.locator('#sheet section textarea')
+  await cells.nth(1).click()
+  await expect(cells.first()).toHaveValue('160')
+  await cells.nth(1).fill('=1/0')
+  await expect(cells.nth(1)).toHaveAttribute('title',/divisor/)
+})

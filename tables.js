@@ -228,6 +228,7 @@ const Sheets=(()=>{
     if(previewNode)preview(null,null);
     if(!live)return;
     closeFx();
+    clearRemote();
     live.el.querySelectorAll('.ref-box').forEach(el=>el.remove());
     colorFormula([]);
     live.el.querySelectorAll('.sheet-axis .current').forEach(label=>label.classList.remove('current'));
@@ -299,14 +300,15 @@ const Sheets=(()=>{
     const colors=new Map(),refs=[];
     for(const m of value.matchAll(pattern)){
       if(m[0].endsWith('!')||m[0].startsWith('"'))continue;
-      const key=m[0].replace(/[$\s]/g,'').toUpperCase();
+      const external=value.slice(0,m.index).match(/([\p{L}_][\p{L}\d_]*)!$/u)?.[1];
+      const key=(external?.toUpperCase()||'')+'!'+m[0].replace(/[$\s]/g,'').toUpperCase();
       if(!colors.has(key))colors.set(key,palette[colors.size%palette.length]);
       const points=m[0].split(/\s*:\s*/).map(token=>{
         const [,col,name,row,num]=token.match(/(\$?)([a-z]+)(\$?)(\d+)/i);
         const j=[...name.toUpperCase()].reduce((v,ch)=>26*v+ch.charCodeAt(0)-64,0)-1;
         return {i:+num-1,j,col,row};
       });
-      refs.push({external:value[m.index-1]==="!",start:m.index,end:m.index+m[0].length,points,color:colors.get(key),key});
+      refs.push({external,start:m.index,end:m.index+m[0].length,points,color:colors.get(key),key});
     }
     return refs;
   }
@@ -390,7 +392,11 @@ const Sheets=(()=>{
     window.addEventListener('pointermove',move);
     for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,stop);
   }
+  function clearRemote(){
+    document.querySelectorAll('.remote-ref').forEach(box=>box.remove());
+  }
   function showReferences(full){
+    if(!full)clearRemote();
     const host=full?area:live?.el;
     if(!host)return;
     const t=full?s:live.n.sheet,barInput=full?entry:formula;
@@ -402,7 +408,10 @@ const Sheets=(()=>{
     const seen=new Set();
     for(const token of refs){
       const [a,b=a]=token.points;
-      if(token.external||seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
+      const remote=token.external&&named().find(n=>n.sheet.name.toUpperCase()===token.external.toUpperCase());
+      const dest=token.external?(!full&&remote&&document.getElementById(remote.id)):host;
+      const t=remote?remote.sheet:full?s:live.n.sheet;
+      if(!dest||seen.has(token.key)||Math.max(a.i,b.i)>=t.h.length||Math.max(a.j,b.j)>=t.w.length)continue;
       seen.add(token.key);
       const i=Math.min(a.i,b.i),j=Math.min(a.j,b.j);
       const h=sum(t.h.slice(i,Math.max(a.i,b.i)+1)),w=sum(t.w.slice(j,Math.max(a.j,b.j)+1));
@@ -412,6 +421,11 @@ const Sheets=(()=>{
       Object.assign(box.style,{color:token.color,
         top:full?28+top+'px':100*top/sum(t.h)+'%',left:full?34+left+'px':100*left/sum(t.w)+'%',
         width:full?w+'px':100*w/sum(t.w)+'%',height:full?h+'px':100*h/sum(t.h)+'%'});
+      if(token.external){
+        box.classList.add('remote-ref');
+        dest.append(box);
+        continue;
+      }
       for(const kind of ['move','resize']){
         const handle=document.createElement('span');
         handle.className='ref-'+kind;
@@ -423,16 +437,19 @@ const Sheets=(()=>{
     }
   }
   // Only take over the next click when the caret expects an operand.
-  function referenceWriter(input,start){
+  function referenceWriter(input,start,name=""){
     if(plainTextCell())return;
     const before=input.value.slice(0,input.selectionStart);
     const after=input.value.slice(input.selectionEnd);
-    if(!before.startsWith('=')||!/[=+\-*/^&(;:<>]\s*$/.test(before)||before.split('"').length%2===0)return;
+    const qualifier=before.match(/([\p{L}_][\p{L}\d_]*)!$/u)?.[0];
+    const base=qualifier?before.slice(0,-qualifier.length):before;
+    if(qualifier&&!name)return;
+    if(!before.startsWith('=')||!/[=+\-*/^&(;:<>]\s*$/.test(base)||before.split('"').length%2===0)return;
     return ([i,j])=>{
       const [a,b]=start;
       const first=ref(Math.min(a,i),Math.min(b,j));
       const last=ref(Math.max(a,i),Math.max(b,j));
-      const prefix=before+first+(first===last?'':':'+last);
+      const prefix=base+(name?name+"!":"")+first+(first===last?'':':'+last);
       if(input.value===prefix+after)return;
       input.value=prefix+after;
       input.setSelectionRange(prefix.length,prefix.length);
@@ -484,9 +501,17 @@ const Sheets=(()=>{
       dragging=false;
       start=point(e);
       write=null;
-      if(surface===canvas&&live?.n===n&&live.editing){
+      if(surface===canvas&&live?.editing){
         const input=document.activeElement;
-        if(input===formula||input===live.field)write=referenceWriter(input,start);
+        if(input===formula||input===live.field){
+          const external=live.n!==n;
+          write=referenceWriter(input,start,external?n.sheet.name||'':"");
+          if(write&&external&&!n.sheet.name){
+            e.preventDefault();e.stopPropagation();
+            notice(live.n,'Dê um nome à tabela de origem em Editar tabela.');
+            write=()=>{};return;
+          }
+        }
         if(write){
           e.preventDefault();e.stopPropagation();
           surface.setPointerCapture(e.pointerId);
@@ -601,7 +626,7 @@ const Sheets=(()=>{
         live.field.setCustomValidity('');
         return true;
       }
-      applyGrid(n,next);
+      applyGrid(n,next,axisChanges(axis,box[axis?0:1],box[axis?2:3],true));
       // A repeated Delete must never fall through to the table object.
       clearSelection();
       return true;
@@ -848,9 +873,10 @@ const Sheets=(()=>{
     window.addEventListener('keydown',end,true);
     window.addEventListener('blur',end);
   }
-  function applyGrid(n,t){
+  function applyGrid(n,t,changes=[]){
     if(!n){s=t;draw();showSample();return}
     finish();saveUndo();
+    shiftLinks(n,t,changes);
     n.w*=sum(t.w)/sum(n.sheet.w);
     n.h*=sum(t.h)/sum(n.sheet.h);
     n.sheet=t;
@@ -964,9 +990,9 @@ const Sheets=(()=>{
     };
   }
 
-  const errorText={'#DIV/0!':'Divisão por zero','#CIRC!':'Referência circular','#REF!':'Referência fora da tabela',
-    '#VALOR!':'Valor ou argumento inválido','#NOME?':'Função desconhecida','#NÚM!':'Número inválido',
-    '#LIMITE!':'Limite de cálculo excedido','#ERRO!':'Confira a sintaxe da fórmula'};
+  const errorText={'#N/D':'PROCX não encontrou a chave. Confira a busca ou informe uma alternativa.','#DIV/0!':'Divisão por zero · verifique se o divisor está vazio ou vale zero','#CIRC!':'Referência circular · remova a dependência da própria célula','#REF!':'Referência fora da tabela · confira o nome da origem e os limites do intervalo',
+    '#VALOR!':'Valor ou argumento inválido','#NOME?':'Função desconhecida · consulte a lista fx','#NÚM!':'Número inválido',
+    '#LIMITE!':'Limite de cálculo excedido','#ERRO!':'Confira a sintaxe da fórmula · use ; entre argumentos e feche aspas e parênteses'};
   function markError(field,code){
     field.classList.toggle('formula-error',!!code);
     field.title=errorText[code]||'';
@@ -1257,6 +1283,7 @@ const Sheets=(()=>{
           const error=changeAxis(next,row,at,false,index);
           if(error){alert(error);return}
           finish();saveUndo();
+          shiftLinks(n,next,[[row,at,false]]);
           if(row)n.h*=sum(next.h)/sum(t.h);
           else n.w*=sum(next.w)/sum(t.w);
           n.sheet=next;
@@ -1348,6 +1375,23 @@ const Sheets=(()=>{
     ['HOJE','','Retorna a data atual']
   ];
   const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
+  const examples={
+    SOMA:'A1:A5',MEDIA:'B1:B5',MAXIMO:'A1:A5',MINIMO:'A1:A5','CONT.NUM':'A1:A5',
+    'CONT.VALORES':'A1:A5','CONT.SE':'A1:A5;">0"',SOMASE:'A1:A5;"Pago";B1:B5',
+    SE:'A1>=7;"Sim";"Não"',SEERRO:'A1/B1;0',ARRED:'3,145;2',PROCX:'D1;A1:A5;B1:B5;"Ausente"',
+    MEDIASE:'A1:A5;">0"',MED:'1;3;9',PRODUTO:'A1;B1',ABS:'-5',E:'A1>0;B1>0',
+    OU:'A1>0;B1>0',NAO:'A1=0',HOJE:''
+  };
+  function argumentAt(source){
+    const stack=[];
+    for(const [token,name] of source.matchAll(/"(?:[^"]|"")*(?:"|$)|([\p{L}.]*)\s*\(|[;)]/gu)){
+      if(token.startsWith('"'))continue;
+      if(token===')')stack.pop();
+      else if(token===';'){if(stack.length)stack.at(-1).index++}
+      else stack.push({name:fold(name),index:0});
+    }
+    return stack.at(-1);
+  }
   function setupFx(input,host){
     const button=document.createElement('button'),list=document.createElement('div');
     const id=input.parentElement.id+'-functions';
@@ -1359,6 +1403,44 @@ const Sheets=(()=>{
     list.setAttribute('role','listbox');list.setAttribute('aria-label','Funções');
     host.append(list);
     let editor,active=0;
+    const expand=document.createElement('button'),tip=document.createElement('div');
+    expand.type='button';expand.className='fx-expand';expand.textContent='⤢';
+    expand.title='Expandir ou recolher fórmula';expand.setAttribute('aria-label',expand.title);
+    expand.setAttribute('aria-expanded','false');
+    expand.onmousedown=e=>e.preventDefault();
+    expand.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      const on=input.parentElement.classList.toggle('fx-wide');
+      expand.setAttribute('aria-expanded',String(on));
+      input.focus({preventScroll:true});
+      requestAnimationFrame(guide);
+    };
+    input.after(expand);
+    tip.className='fx-guide';tip.popover='manual';tip.setAttribute('role','status');host.append(tip);
+    function guide(){
+      const field=document.activeElement;
+      tip.hidePopover();
+      if(editor||!owns(field)||plainTextCell()||!field.value.startsWith('='))return;
+      const ctx=argumentAt(field.value.slice(0,field.selectionStart));
+      const fn=ctx&&functions.find(([name])=>fold(name)===ctx.name);
+      if(!fn||!fn[1])return;
+      tip.replaceChildren(fn[0]+'(');
+      const args=fn[1].split('; ');
+      args.forEach((arg,i)=>{
+        const part=document.createElement(i===Math.min(ctx.index,args.length-1)?'strong':'span');
+        part.textContent=arg;if(i)tip.append('; ');tip.append(part);
+      });
+      tip.append(')');
+      const rect=input.getBoundingClientRect();
+      tip.showPopover();
+      tip.style.left=Math.max(4,Math.min(rect.left,innerWidth-tip.offsetWidth-5))+'px';
+      tip.style.top=(rect.top>tip.offsetHeight+6?rect.top-tip.offsetHeight-5:rect.bottom+5)+'px';
+    }
+    for(const event of ['input','focusin','focusout','selectionchange','keyup','click'])
+      document.addEventListener(event,e=>{
+        if(owns(e.target)||tip.matches(':popover-open'))requestAnimationFrame(guide);
+      },true);
+    dialog.addEventListener('close',()=>tip.hidePopover());
     function close(){
       if(!editor)return;
       list.hidePopover();
@@ -1380,20 +1462,25 @@ const Sheets=(()=>{
       const value=field.value,from=field.selectionStart,to=field.selectionEnd;
       const before=value.slice(0,from);
       const match=value.startsWith('=')&&before.split('"').length%2===1&&
-        before.match(/(?:^=|[+*/^&(;=<>-])\s*([\p{L}.]+)$/u);
+        before.match(/(?:^=|[+*/^&(;=<>-])\s*([\p{L}_.][\p{L}_.\d]*)$/u);
       if(!manual&&(!match||from!==to))return;
       const prefix=match?fold(match[1]):'';
       const filtered=functions.filter(([name])=>fold(name).startsWith(prefix));
+      if(match){
+        const tables=named().filter(n=>n!==(host===bar?live?.n:target)&&fold(n.sheet.name).startsWith(prefix));
+        for(const n of tables)filtered.push([n.sheet.name,'','Tabela · '+n.sheet.h.length+' × '+n.sheet.w.length,true]);
+        if(!filtered.length)filtered.push(...functions.filter(([name,,desc])=>fold(name+' '+desc).includes(prefix)));
+      }
       const choices=manual&&!filtered.length?functions:filtered;
       if(!choices.length)return;
       editor=field;
       list.replaceChildren();
-      function insert(name){
+      function insert(name,isTable){
         close();
         let start=from,end=to,argument='',leading='';
         if(match){
           start-=match[1].length;
-          end+=value.slice(end).match(/^[\p{L}.]*/u)[0].length;
+          end+=value.slice(end).match(/^[\p{L}_.\d]*/u)[0].length;
         }else if(!value.startsWith('=')){
           start=0;end=value.length;leading='=';
           argument=/^[+-]?\d+(?:[.,]\d+)?$/.test(value)?value:value?'"'+value.replaceAll('"','""')+'"':'';
@@ -1401,6 +1488,11 @@ const Sheets=(()=>{
           start=Math.max(1,from);argument=value.slice(start,end);
         }else if(!/[=+*/^&(;<>-]\s*$/.test(before)){
           start=1;end=value.length;argument=value.slice(1);
+        }
+        if(isTable){
+          field.focus({preventScroll:true});
+          field.setRangeText(name+'!',start,end+(value[end]==='!'?1:0),'end');
+          field.dispatchEvent(new Event('input',{bubbles:true}));return;
         }
         // A zero-argument function cannot wrap an existing expression.
         if(name==='HOJE'&&argument){
@@ -1418,13 +1510,18 @@ const Sheets=(()=>{
         field.setSelectionRange(pos,pos);
         field.dispatchEvent(new Event('input',{bubbles:true}));
       }
-      for(const [name,args,description] of choices){
+      for(const [name,args,description,isTable] of choices){
         const item=document.createElement('div'),label=document.createElement('strong'),help=document.createElement('small');
         item.id=id+'-'+list.childElementCount;item.setAttribute('role','option');
         label.textContent=name;help.textContent=description;
-        item.append(label,'('+args+')',help);
+        item.append(label,isTable?'!':'('+args+')',help);
+        if(!isTable){
+          const sample=document.createElement('code');
+          sample.textContent='='+name+'('+examples[fold(name)]+')';
+          item.append(sample);
+        }
         item.onmousedown=e=>e.preventDefault();
-        item.onclick=e=>{e.stopPropagation();insert(name)};
+        item.onclick=e=>{e.stopPropagation();insert(name,isTable)};
         list.append(item);
       }
       const rect=input.getBoundingClientRect();
@@ -1438,7 +1535,7 @@ const Sheets=(()=>{
       field.setAttribute('aria-controls',id);
       select(0);
     }
-    const owns=field=>field===input||(host===bar?field===live?.field:area.contains(field)&&field.tagName==='TEXTAREA');
+    const owns=field=>field instanceof HTMLTextAreaElement&&(field===input||(host===bar?field===live?.field:area.contains(field)&&field.tagName==='TEXTAREA'));
     button.onmousedown=e=>e.preventDefault();
     button.onclick=e=>{
       e.preventDefault();
@@ -1489,7 +1586,7 @@ const Sheets=(()=>{
     refreshResults();
   };
   function open(n,i=0,j=0){
-    target=n;
+    pendingAxes=[];target=n;
     nameField.value=n?.sheet.name||"";
     readId++;
     dialog.querySelector('#sheet-title').textContent=n?'Editar tabela':'Nova tabela';
@@ -1607,6 +1704,19 @@ const Sheets=(()=>{
     GridMath.set(copy,'');
     return copy;
   }
+  // Stage editor operations until Apply so Cancel never touches another table.
+  let pendingAxes=[];
+  function shiftLinks(node,grid,changes){
+    const name=node?.sheet.name;
+    if(!name||!changes.length)return;
+    for(const other of Object.values(nodes)){
+      const sheet=other===node?grid:other.sheet;
+      if(valid(sheet))for(const args of changes)GridMath.shift(sheet.rows,...args,name);
+    }
+  }
+  function axisChanges(row,start,end,remove){
+    return remove?Array.from({length:end-start+1},(_,i)=>[row,end-i,true]):[[row,start+1,false]];
+  }
   function changeAxis(s,row,at,remove,source=at-1){
     const axis=row?s.h:s.w,index=row?0:1;
     if(remove?axis.length===1:axis.length>=limit)return 'Limite de 1 a 50 por dimensão.';
@@ -1632,6 +1742,7 @@ const Sheets=(()=>{
     const next=structuredClone(s);
     const error=remove?removeAxes(next,row,start,end):changeAxis(next,row,start+1,false);
     if(error){msg.textContent=error;return}
+    pendingAxes.push(...axisChanges(row,start,end,remove));
     s=next;
     r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
     draw();
@@ -1905,6 +2016,7 @@ const Sheets=(()=>{
       const p=screenToWorld(canvasWrap.clientWidth/2,canvasWrap.clientHeight/2);
       if(target)saveUndo();
       const id=target?.id||createNode(p.x-w/2,p.y-h/2,'Tabela');
+      shiftLinks(target,s,pendingAxes);
       renameLinks(target?.sheet.name,name);
       Object.assign(nodes[id],{sheet:s,w,h});
       dialog.close();clearSelection();renderNode(id);selectNode(id);renderWires();syncFrames();scheduleDraft();

@@ -2,7 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.5 · Referências entre tabelas
+## Estado atual · v0.17.2.5 A e B · Referências e assistente de fórmulas
+
+No quadro, deixe a tabela de origem nomeada e visível. Em outra tabela, digite `=SOMA(`, arraste sobre as células da origem, feche o parêntese e confirme com Enter. As cores da barra correspondem aos contornos nas tabelas. Para trabalhar com uma tabela fora da tela ou no editor completo, digite o começo do nome, confirme a sugestão com Tab e complete o endereço após `!`.
+
+Use **fx** para ver exemplos das 20 funções. Ao digitar argumentos separados por ponto e vírgula, o assistente destaca o argumento atual da função mais interna. O botão **⤢** expande ou recolhe a barra para fórmulas longas. Passe o mouse sobre uma célula com erro para consultar a orientação.
+
+Inserir ou excluir linhas e colunas ajusta os vínculos, inclusive os absolutos. Excluir a célula referenciada gera `#REF!`. No editor completo, as mudanças externas só são gravadas ao aplicar. Substituir uma tabela por CSV não equivale a inserir ou excluir eixos.
+
+### Tabelas nomeadas
 
 Em **Nova tabela** ou **Editar tabela**, dê à origem um nome único na Tree, como `Vendas`. Use até 40 letras, números ou sublinhados, sem começar por número. Em outra tabela, digite a fórmula diretamente na célula ou na barra.
 
@@ -12,7 +20,7 @@ Em **Nova tabela** ou **Editar tabela**, dê à origem um nome único na Tree, c
 
 O menu **fx** também inclui MED (mediana), ABS, PRODUTO, E, OU e NÃO. PROCX usa intervalos de mesmo comprimento, sem busca aproximada. Os cálculos usam os valores originais antes da formatação.
 
-Renomear a origem atualiza os vínculos. Uma cópia no quadro começa sem nome. A seleção pelo mouse continua local. Digite as referências entre tabelas sem espaços junto ao sinal de exclamação. Elas apontam para coordenadas, portanto confira os endereços após inserir ou remover linhas na origem. Nomes ausentes ou ambíguos geram `#REF!` e ciclos geram `#CIRC!`.
+Renomear a origem atualiza os vínculos. Uma cópia no quadro começa sem nome. Use o quadro para selecionar intervalos externos pelo mouse. Nomes ausentes ou ambíguos geram `#REF!` e ciclos geram `#CIRC!`.
 
 
 
@@ -103,15 +111,15 @@ Com o cursor sobre uma referência ou logo depois dela, pressione **F4** para al
 
 No quadro, clique para selecionar e digite para substituir. Dê dois cliques ou use F2 para editar sem apagar. Na seleção de células, Delete limpa o conteúdo, Esc cancela a edição e Alt + Enter insere uma quebra de linha. Ctrl + Enter preenche o intervalo selecionado e ajusta referências relativas. Aumente a altura da linha para exibir várias linhas de texto.
 
-Para multiplicar, digite `=` em C1, clique em A1, digite `*`, clique em B1 e pressione Enter. Para somar, digite `=SOMA(`, arraste de A1 a A3, feche com `)` e confirme. O clique insere referências quando a fórmula espera um valor, dentro da mesma tabela. Use **Editar tabela** para acessar a grade completa.
+Para multiplicar, digite `=` em C1, clique em A1, digite `*`, clique em B1 e pressione Enter. Para somar, digite `=SOMA(`, arraste de A1 a A3, feche com `)` e confirme. O clique insere referências quando a fórmula espera um valor, na própria tabela ou em outra tabela nomeada no quadro. Use **Editar tabela** para acessar a grade completa.
 
 ### Fórmulas
 
 Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vírgula decimal e ponto e vírgula entre argumentos. A célula em edição e a barra mostram a expressão. As demais células exibem resultados recalculados, assim como a prévia, as imagens e o CSV. O JSON preserva as expressões.
 
-Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED, HOJE, PROCX, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas dentro da mesma tabela. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
+Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED, HOJE, PROCX, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas na mesma Tree. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-5.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-5.AB.
 
 ### Checklists
 
@@ -285,6 +293,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.5 A e B | Seleção externa no quadro, cores, ajustes estruturais, sugestões de tabelas e assistente de fórmulas. |
 | 0.17.2.5 | Tabelas nomeadas na mesma Tree, referências e oito funções adicionais. |
 | 0.17.2.4 | Séries, prévia de preenchimento, atalhos, resumo no canto inferior direito, mesclagem pela barra flutuante e editor com importação CSV. |
 | 0.17.2.3 | Menu 123 com formatos numéricos, monetários, datas, horas, porcentagem, texto e ajustes de precisão. Barra de fórmulas estável durante a navegação. |
