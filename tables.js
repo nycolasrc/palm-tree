@@ -502,18 +502,27 @@ const Sheets=(()=>{
     if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.viewRows=indices;
     const rules=ruleContext(t,raw);
     t=grid;
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(x,y,w,h,8*scale);ctx.clip();
     if(!indices.length){
-      ctx.save();ctx.fillStyle='#24262e';ctx.fillRect(x,y,w,h);
+      ctx.fillStyle='#24262e';ctx.fillRect(x,y,w,h);
       ctx.fillStyle='#bec4d5';ctx.textAlign='center';ctx.font=12*scale+'px Poppins';
       ctx.fillText('Sem resultados',x+w/2,y+h/2,w);ctx.restore();return;
     }
-    ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+    ctx.translate(x,y);ctx.scale(scale,scale);
     const sx=w/scale/sum(t.w),sy=h/scale/sum(t.h);
     if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
+    // Quantize shared edges once, including zero-width filtered columns.
+    const edges=(sizes,ratio)=>{
+      let total=0;
+      return [0,...sizes.map(size=>Math.floor((total+=size)*ratio*scale+1e-7)/scale)];
+    };
+    const xs=edges(t.w,sx),ys=edges(t.h,sy);
+    const right=xs.at(-1),bottom=ys.at(-1);
     each(t,(v,i,j,k,l)=>{
-      const x=sum(t.w.slice(0,j))*sx,y=sum(t.h.slice(0,i))*sy;
-      let w=sum(t.w.slice(j,l))*sx,h=sum(t.h.slice(i,k))*sy;
+      const x=xs[j],y=ys[i];
+      let w=xs[l]-x,h=ys[k]-y;
       if(!w)return;
       const source=indices[i];
       const p=conditional(appearance(t,v,i),v,raw?.[source][j],results[source][j],rules);
@@ -521,12 +530,18 @@ const Sheets=(()=>{
       if(p.progress){
         ctx.save();ctx.globalAlpha=.65;ctx.fillStyle=p.barColor;ctx.fillRect(x,y,w*p.progress,h);ctx.restore();
       }
-      // Keep each stroke inside its cell so the next fill cannot cover it.
-      const custom=hex(v.border);
-      const thickness=Math.min(w,h,custom?2:0.5);
-      ctx.lineWidth=thickness;
-      ctx.strokeStyle=custom?v.border:'#777e923e';
-      ctx.strokeRect(x+thickness/2,y+thickness/2,w-thickness,h-thickness);
+      // Shared edges receive half the width from each side. Outer corners
+      // follow the same arc as the clipping path, including merged cells.
+      const custom=hex(v.border),unit=Math.min(w/4,h/4,custom?1:.5);
+      const left=x===0,top=y===0,end=xs[l]===right,base=ys[k]===bottom;
+      const radius=Math.min(8,w/2,h/2);
+      const radii=[left&&top,top&&end,end&&base,base&&left].map(c=>c?radius:0);
+      const dx=left?2*unit:unit,dy=top?2*unit:unit;
+      ctx.fillStyle=custom?v.border:'#777e923e';
+      ctx.beginPath();ctx.rect(x,y,w,h);
+      ctx.roundRect(x+dx,y+dy,w-dx-(end?2*unit:unit),h-dy-(base?2*unit:unit),
+        radii.map(r=>Math.max(0,r-2*unit)));
+      ctx.fill('evenodd');
       if(errors.has(v)){
         ctx.fillStyle='#ff706e';ctx.beginPath();
         ctx.moveTo(x+w-2,y+2);ctx.lineTo(x+w-11,y+2);ctx.lineTo(x+w-2,y+11);ctx.fill();
@@ -687,6 +702,13 @@ const Sheets=(()=>{
     return n.sheet.rows.slice(i,k+1).map(row=>row.slice(j,l+1));
   }
   function corners(t,y,x,endY,endX){
+    if(live?.n.sheet===t&&live.canvas.layout){
+      const {rows,cols}=live.canvas.layout;
+      const ys=live.indices?.rows||[y,endY],xs=live.indices?.cols||[x,endX];
+      const top=ys.includes(rows[0]),bottom=ys.includes(rows.at(-1));
+      const left=xs.includes(cols[0]),right=xs.includes(cols.at(-1));
+      return [top&&left,top&&right,bottom&&right,bottom&&left].map(c=>c?'8px':'0').join(' ');
+    }
     const bottom=endY===t.h.length-1,right=endX===t.w.length-1;
     return [!y&&!x,!y&&right,bottom&&right,bottom&&!x].map(edge=>edge?'8px':'0').join(' ');
   }

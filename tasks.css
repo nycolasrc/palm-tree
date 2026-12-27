@@ -1,4 +1,4 @@
-.node:not([data-figure]):has(.task-list) {border-radius:12px}
+.node:not([data-figure]):has(.task-list) {--card-radius:12px}
 .node:not([data-figure]):has(.task-list) .node-green-bar {display:none}
 .node:not([data-figure]):has(.task-list) .node-text:empty:not(:focus)::before {content:"Checklist";font:600 12px Poppins,sans-serif;color:inherit}
 .task-list {

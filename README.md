@@ -2,7 +2,11 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.7 · Escalas de cores e ícones
+## Estado atual · v0.17.2.7 · Correção de bordas
+
+Nós e checklists ajustam o cabeçalho à curva interna do cartão. Tabelas e gráficos desenham o próprio contorno uma única vez. As células vizinhas dividem a espessura das linhas internas. A correção também se aplica à exportação do quadro.
+
+### v0.17.2.7 · Escalas de cores e ícones
 
 Selecione as células e abra **Destaques** na barra da tabela. Escolha **Escalas de cores** para ver 12 paletas ou **Conjuntos de ícones** para ver 20 opções em quatro grupos. Passe o cursor para experimentar, clique para aplicar ou pressione Esc para cancelar. É possível combinar uma escala e um conjunto de ícones na mesma seleção. **Mais regras** abre a edição de prioridades. **Limpar regras da seleção** remove os destaques das células escolhidas.
 
@@ -353,6 +357,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |
 | 0.17.2.7 · gráficos | Seletores de cor por série e fatia no quadro e no editor. |
 | 0.17.2.7 · destaques | Galerias de escalas e ícones com prévia, aplicação combinada e limpeza da seleção. |
 | 0.17.2.7 · correção | A barra de formatação edita gráficos inseridos e preserva os estilos na prévia e na exportação. |

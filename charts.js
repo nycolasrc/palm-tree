@@ -111,8 +111,17 @@ const TreeCharts=(()=>{
     if(ctx.canvas.classList.contains("tree-chart")||ctx.canvas===find("canvas"))ctx.clearRect(0,0,w,h);
     ctx.save();ctx.translate(x,y);ctx.scale(w/440,h/270);
     const palette=model.entries?.map(entry=>colorOf(config,entry,style));
-    ctx.fillStyle=style.color||'#20212c';ctx.beginPath();ctx.roundRect(.5,.5,439,269,8);ctx.fill();
-    ctx.strokeStyle=style.border||'#3b4052';ctx.lineWidth=1;ctx.stroke();ctx.clip();
+    const frame=new Path2D();
+    const unit=ctx.canvas===find('canvas')?1:440/Math.max(1,style.w||440);
+    frame.roundRect(0,0,440,270,8*unit);
+    ctx.clip(frame);
+    ctx.fillStyle=style.color||'#20212c';ctx.fillRect(0,0,440,270);
+    ctx.save();
+    function finish(){
+      ctx.restore();
+      ctx.strokeStyle=style.border||'#3b4052';ctx.lineWidth=2*unit;ctx.stroke(frame);
+      ctx.restore();
+    }
     const base=Math.max(6,Number(style.fontSize)||12);
     const label=(value,x,y,width,color='#b6bcd0',size=11,align='left',heading=false)=>{
       const text=String(value).slice(0,80);
@@ -140,7 +149,7 @@ const TreeCharts=(()=>{
       label(config.title||types[config.type],align==='center'?220:align==='right'?422:18,top+offset,404,'#f1f3fa',15,align,true);
       ctx.translate(0,bottom?0:band);ctx.scale(1,(270-band)/232);ctx.translate(0,-38);
     }else{ctx.scale(1,270/232);ctx.translate(0,-38)}
-    if(model.error){label(model.error,220,145,400,'#ffc478',13,'center');ctx.restore();return}
+    if(model.error){label(model.error,220,145,400,'#ffc478',13,'center');finish();return}
     const {names,points}=model;
     const dot=(x,y,r,color)=>{
       ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -203,7 +212,7 @@ const TreeCharts=(()=>{
         });
       });
     }
-    ctx.restore();
+    finish();
   }
   function render(canvas,config,cache,style){
     const model=data(config,cache);
@@ -287,6 +296,10 @@ const TreeCharts=(()=>{
       if(at<=r[i+2])r[i+2]+=remove?-1:1;
     }
   }
+  function resize(el,n){
+    const canvas=el.querySelector('.tree-chart');
+    if(canvas?.chartModel)draw(canvas.getContext('2d'),n.chart,canvas.chartModel,0,0,canvas.width,canvas.height,n);
+  }
   function preview(key,value){
     for(const id of selectedNodeIds){
       const n=nodes[id];
@@ -295,5 +308,5 @@ const TreeCharts=(()=>{
       if(canvas?.chartModel)draw(canvas.getContext("2d"),n.chart,canvas.chartModel,0,0,canvas.width,canvas.height,value==null?n:{...n,[key]:value});
     }
   }
-  return {mount,open,shift,render,preview,syncButtons,setColor,previewColor,typeName:key=>types[key],paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect,n)};
+  return {mount,open,shift,render,resize,preview,syncButtons,setColor,previewColor,typeName:key=>types[key],paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect,n)};
 })();

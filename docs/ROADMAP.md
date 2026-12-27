@@ -145,6 +145,8 @@ Correção da 0.17.2.6 — Selecionar um intervalo mantém os atalhos alinhados 
 
 ## 0.17.2.7 · Gráficos e visualização de dados · entregue
 
+Correção de bordas — O CSS usa --card-radius nos cartões. O canvas desenha o perímetro de tabelas e gráficos sem um segundo traço no elemento pai. Manter alças e portas fora do recorte. Conferir tests/e2e/borders.spec.ts em conjunto com os testes de tabelas, gráficos e tarefas.
+
 Complemento de formatação condicional — conditionals.js define as 12 escalas e 20 conjuntos de ícones usados pela galeria e pelo desenho das células. Os identificadores das opções ficam em rule.op. Preservar esses nomes ao migrar Trees. As faixas dos ícones são automáticas. tests/e2e/quick.spec.ts verifica prévias, persistência, combinação de regras e limpeza seletiva.
 
 Correção de formatação — O desenho usa a tipografia, o alinhamento e as cores do nó no quadro, no editor e na exportação. A barra exibe até quatro seletores numerados. O editor permite colorir todas as fatias da rosca. chart.colors usa c para colunas e r para linhas, com índices originais ajustados na inserção e exclusão de eixos. Testar a persistência e ocultação da primeira coluna numérica em charts.spec.ts. A visibilidade do título fica em chart.hideTitle para preservar os gráficos antigos.

@@ -223,11 +223,13 @@
 
   /* ─── NODES ─── */
   .node {
+    --card-radius:5px;
+    --inner-radius:calc(var(--card-radius) - 1px);
     position: absolute;
     min-width: 130px;
     background: var(--node-bg);
     border: 1px solid var(--node-border);
-    border-radius: 5px;
+    border-radius: var(--card-radius);
     cursor: move;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
     animation: nodeIn 0.2s cubic-bezier(0.34,1.56,0.64,1);
@@ -251,7 +253,7 @@
     height: 28px;
     background: var(--node-header);
     border-bottom: 1px solid var(--node-border);
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--inner-radius) var(--inner-radius) 0 0;
     display: flex;
     align-items: center;
     padding: 0 10px;
@@ -274,6 +276,10 @@
   }
   .node-title:focus { color: white; }
 
+  /* Extend the clipping box below the thin strip so its radius is not scaled down. */
+  .node > .node-green-bar {
+    clip-path:inset(0 0 -12px 0 round var(--inner-radius) var(--inner-radius) 0 0);
+  }
   .node-green-bar {
     position: absolute;
     bottom: 0;

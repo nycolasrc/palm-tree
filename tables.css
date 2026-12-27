@@ -31,8 +31,11 @@
 #sheet section textarea{min-width:0;width:100%;height:100%;box-sizing:border-box;outline:none;caret-color:#66dbaa}
 #sheet .marked{box-shadow:inset 0 0 0 100px #61d7a51c,inset 0 0 0 1px #65dca280}
 #sheet section .anchor{outline:2px solid #65dca2;outline-offset:-2px}
-.sheet-preview{position:absolute;inset:0;width:100%;height:100%;cursor:cell;border-radius:8px}
-.node:has(.sheet-preview){border-radius:9px}
+.sheet-preview{position:absolute;inset:0;width:100%;height:100%;cursor:cell}
+/* The canvas owns the perimeter. Keep the layout inset for axes and handles. */
+.node:has(> :is(.sheet-preview,.tree-chart)){
+  --card-radius:9px;background:transparent!important;border-color:transparent!important
+}
 @media(prefers-reduced-motion:no-preference){#sheet[open]{animation:parts-in .18s ease-out}#sheet button{transition:background .16s}}
 #context-row #cell-bar:not([hidden]){display:flex;align-items:center;gap:6px;padding:5px;width:min(680px,96vw);pointer-events:auto;color:#eee;font:12px Poppins,sans-serif}
 #context-row:has(> #cell-bar:not([hidden])){flex-flow:row nowrap;align-items:center;gap:6px}
@@ -289,7 +292,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 [data-action=bars] .quick-sample{background:linear-gradient(#4ab889 0 0) 0 0/85% 26% no-repeat,linear-gradient(#4ab889 0 0) 0 50%/43% 26% no-repeat,linear-gradient(#4ab889 0 0) 0 100%/65% 26% no-repeat,#30323e}
 [data-action=duplicate] .quick-sample{background:#924546;color:white}
 [data-action=empty] .quick-sample{background:#855c25;color:white}
-.node .quick-layer{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;z-index:26;pointer-events:none}
+.node .quick-layer{position:absolute;inset:0;width:100%;height:100%;z-index:26;pointer-events:none}
 .node.quick-previewing :is(.cell-editor,.sheet-range,.fill-grip){opacity:0}
 @media(prefers-reduced-motion:no-preference){body:not(.motion-off) #quick-gallery:popover-open{animation:data-in .14s ease-out}#sheet-quick button{transition:background .12s,color .12s}}
 @media(min-width:941px) and (max-width:1199px){#context-row #cell-bar:not([hidden]){flex-basis:485px}}
@@ -321,7 +324,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 }
 .sheet-axis .axis-add::before{content:'+'}
 .node:has(>.tree-chart)>:is(.node-green-bar,.node-header,.node-body){display:none}
-.tree-chart{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;cursor:move}
+.tree-chart{position:absolute;inset:0;width:100%;height:100%;cursor:move}
 #chart-editor{box-sizing:border-box;width:min(450px,96vw);border-radius:16px;background:#252633;color:#eceef7;border:1px solid #414358;padding:15px;font:13px Poppins,sans-serif;box-shadow:0 16px 64px #0006}
 #chart-editor::backdrop{background:#080b1666}
 #chart-editor form{display:grid;gap:10px}

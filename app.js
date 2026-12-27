@@ -487,7 +487,7 @@ function renderNode(id) {
       <div class="node-green-bar" style="background:${n.bar}"></div>
       <div class="node-title" contenteditable="true" spellcheck="false"
       ></div>
-    </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px;border-radius:4px 4px 0 0"></div>`}
+    </div>` : `<div class="node-green-bar" style="background:${n.bar};position:relative;height:3px"></div>`}
     <div class="node-body">
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
       ></div>
@@ -1276,6 +1276,7 @@ document.addEventListener('mousemove', e => {
       if(n.figure==='card')el.style.setProperty('--face-h',newH+'px');
       if (n.figure) el.style.minHeight = newH + 'px';
       else el.style.height = newH + 'px';
+      if(n.chart)TreeCharts.resize(el,n);
     }
     resizeHint(e,localRect(n),[n]);
     updateWires();
@@ -2339,7 +2340,7 @@ function renderExportTile(canvas,minX,minY,scale) {
       const nh = el.offsetHeight * scale;
       const nx = (n.x - minX + pad) * exportScale;
       const ny = (n.y - minY + pad) * exportScale;
-      const r = 5 * scale;
+      const r = (parseFloat(getComputedStyle(el).borderTopLeftRadius)||5)*scale;
       ctx.save();
       poseCanvas(ctx,n,nx+nw/2,ny+nh/2);
       try {
@@ -2358,25 +2359,24 @@ function renderExportTile(canvas,minX,minY,scale) {
       if(n.chart)return TreeCharts.paint(ctx,n,nx,ny,nw,nh);
       if (Sheets.valid(n.sheet)) return Sheets.paint(ctx,n.sheet,nx,ny,nw,nh,scale);
       if (n.figure) return exportFigure(ctx, n, el, nx, ny, nw, nh, scale);
-      // Node background
-      ctx.fillStyle = n.color || '#282832';
-      ctx.strokeStyle = n.border || '#3a3a50';
-      ctx.lineWidth = 1 * scale;
-      roundRect(ctx, nx, ny, nw, nh, r);
-      ctx.fill(); ctx.stroke();
-
-      const barColor=getComputedStyle(el.querySelector(".node-green-bar")).backgroundColor;
-      // Header bar
-      const headerH = n.showTitle !== false ? 28 * scale : 3 * scale;
-      ctx.fillStyle = n.showTitle !== false ? (n.headerColor || '#2f2f3d') : barColor;
-      roundRectTop(ctx, nx, ny, nw, headerH, r);
-      ctx.fill();
-
-      // Green bar at bottom of header
-      if (n.showTitle !== false) {
-        ctx.fillStyle = barColor;
-        ctx.fillRect(nx, ny + headerH - 2*scale, nw, 2*scale);
+      // Match the CSS border box and clip header paint to its inner curve.
+      const inset=scale/2;
+      ctx.beginPath();ctx.roundRect(nx+inset,ny+inset,nw-scale,nh-scale,r-inset);
+      ctx.fillStyle=n.color||'#282832';ctx.fill();
+      ctx.strokeStyle=n.border||'#3a3a50';ctx.lineWidth=scale;ctx.stroke();
+      ctx.save();
+      ctx.beginPath();ctx.roundRect(nx+scale,ny+scale,nw-2*scale,nh-2*scale,Math.max(0,r-scale));ctx.clip();
+      const strip=getComputedStyle(el.querySelector('.node-green-bar'));
+      const headerH=n.showTitle!==false?28*scale:3*scale;
+      if(n.showTitle!==false){
+        ctx.fillStyle=n.headerColor||'#2f2f3d';ctx.fillRect(nx,ny+scale,nw,headerH);
+        ctx.fillStyle='#3a3a50';ctx.fillRect(nx,ny+headerH,nw,scale);
       }
+      if(strip.display!=='none'){
+        ctx.fillStyle=strip.backgroundColor;
+        ctx.fillRect(nx,n.showTitle!==false?ny+headerH-2*scale:ny+scale,nw,n.showTitle!==false?2*scale:headerH);
+      }
+      ctx.restore();
 
       // Title text
       const fc = n.fontColor || defaultText.fontColor;
@@ -2413,13 +2413,6 @@ function renderExportTile(canvas,minX,minY,scale) {
       ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h-r);
       ctx.arcTo(x+w, y+h, x+w-r, y+h, r); ctx.lineTo(x+r, y+h);
       ctx.arcTo(x, y+h, x, y+h-r, r); ctx.lineTo(x, y+r);
-      ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
-    }
-    function roundRectTop(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
-      ctx.arcTo(x+w, y, x+w, y+r, r); ctx.lineTo(x+w, y+h);
-      ctx.lineTo(x, y+h); ctx.lineTo(x, y+r);
       ctx.arcTo(x, y, x+r, y, r); ctx.closePath();
     }
     function wrapText(ctx, text, cx, cy, maxW, lineH) {
