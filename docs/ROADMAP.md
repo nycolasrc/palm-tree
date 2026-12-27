@@ -178,7 +178,7 @@ Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e M�
 
 A suíte de Chromium em `tests/e2e/folhas.spec.ts` cobre criação, histórico, reabertura da Tree, recorte, formatos de exportação, navegação e tela cheia. O SVG ainda usa camadas rasterizadas. No HTML, a visão geral do quadro exige inclusão explícita.
 
-As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Documentos antigos podem omitir o livro de Folhas.
+Folhas e Apresentações têm botões próprios na barra superior. O nome da Folha mantém uma folga acima da borda ao mudar o zoom. As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Documentos antigos podem omitir o livro de Folhas.
 
 Validação local da v0.19.0 no Cloud com Chromium 156 — compilação TypeScript, 18 testes unitários e 172 testes Playwright aprovados. O ensaio isolado de desempenho com 400 nós, conexões, traços e imagens abriu em 451 ms e registrou 10 fps durante a navegação. A inserção de conexões em lote reduziu o tempo de abertura. A fluidez de Trees densas ainda precisa melhorar. Os tempos variam conforme a máquina e a carga.
 

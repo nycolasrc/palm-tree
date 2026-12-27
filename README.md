@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## v0.19.0 · Folhas e apresentações
 
-Na barra superior, abra **Folhas e apresentações** ao lado de Links. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
+Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. A primeira opção usa o tamanho do arraste no formato Livre. Nos demais formatos, o arraste define a posição.
 
 - Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
 - Clique numa miniatura para navegar. Ctrl ou Cmd permite combinar Folhas. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
@@ -381,7 +381,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.0 | Folhas, apresentações e exportação por região. |
+| 0.19.0 | Folhas e Apresentações com botões separados, nomes acima das bordas e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |
 | 0.17.2.7 · bordas | Cantos e divisórias de tabelas, gráficos, nós e checklists no quadro e na exportação. |

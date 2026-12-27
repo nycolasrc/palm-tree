@@ -58,10 +58,30 @@
   const toggle=document.getElementById('pt-open');
   const row=p=>el(p,'div',null,'pt-row');
   const section=(p,title)=>{const d=el(p,'details');el(d,'summary',title);return d};
-  const head=el(panel,'header');el(head,'strong','Folhas');
-  btn(head,'×',()=>closePanel(),'Fechar Folhas');
-  function closePanel(){drawing=false;panel.hidden=true;toggle.classList.remove('active');outline()}
-  toggle.onclick=()=>{if(!panel.hidden)return closePanel();panel.hidden=false;toggle.classList.add('active');refresh()};
+  const presentToggle=document.getElementById('pt-present');
+  const head=el(panel,'header'),heading=el(head,'strong','Folhas');
+  btn(head,'×',closePanel,'Fechar painel');
+  let currentPanel=null;
+  function closePanel(){setPanel(null)}
+  function setPanel(button){
+    drawing=false;
+    currentPanel=button;
+    panel.hidden=!button;
+    for(const control of [toggle,presentToggle]){
+      control.classList.toggle('active',control===button);
+      control.setAttribute('aria-expanded',String(control===button));
+    }
+    if(!button)return outline();
+    const presenting=button===presentToggle;
+    heading.textContent=button.ariaLabel;
+    for(const control of [preset.parentElement,add,actions,edit])control.hidden=presenting;
+    config.hidden=!presenting;
+    downloads.open=false;
+    refresh();
+    panel.scrollTop=0;
+  }
+  for(const button of [toggle,presentToggle])
+    button.onclick=()=>setPanel(currentPanel===button?null:button);
   for(const type of ['keydown','keyup','mousedown','wheel','pointerdown','click'])panel.addEventListener(type,e=>{
     if(type==='keydown'&&e.key==='Escape'){closePanel();e.stopPropagation();return}
     if(type==='keydown'&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)&&!e.target.matches('input,textarea'))return;
@@ -90,7 +110,7 @@
   btn(actions,'Limites',()=>{limits=!limits;outline()},'Mostrar ou ocultar limites');
   const edit=section(panel,'Propriedades');edit.open=true;
   const props=el(edit,'div');
-  const shows=section(panel,'Apresentações'), config=el(shows,'div');
+  const config=el(panel,'div');
   const downloads=section(panel,'Exportar');
   const message=el(panel,'output');message.role='status';
   function change(fn){
@@ -139,7 +159,7 @@
     if(!listBox.childElementCount)el(listBox,'p',pages().length?'Nenhuma Folha encontrada.':'Arraste no quadro ou use uma seleção.');
   }
   function properties(){
-    props.replaceChildren();edit.hidden=!active;if(!active)return;
+    props.replaceChildren();edit.hidden=!active||currentPanel!==toggle;if(edit.hidden)return;
     const p=active;
     const set=(key,v)=>{
       saveUndo();p[key]=v;outline();redrawAllStrokes();list();scheduleDraft();
@@ -162,7 +182,10 @@
     plane.style.transform='translate('+viewX+'px,'+viewY+'px) scale('+viewScale+')';
     for(const box of plane.children){
       box.style.borderWidth=1.5/viewScale+'px';
-      for(const c of box.children)c.style.transform='scale('+1/viewScale+')';
+      for(const c of box.children){
+        const gap=c.classList.contains('pt-tag')?' translateY(-10px)':'';
+        c.style.transform='scale('+1/viewScale+')'+gap;
+      }
     }
   }
   function rect(box,p){Object.assign(box.style,{left:p.x+'px',top:p.y+'px',width:p.width+'px',height:p.height+'px'})}
