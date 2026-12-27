@@ -253,7 +253,7 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #sheet-data footer{margin-top:16px}
 #sheet-data #data-clear{margin-right:auto;background:transparent;color:#b7c5d8}
 #sheet-data #data-save{background:#71d6ab;color:#10231c;font-weight:600}
-.node .view-badge{position:absolute;bottom:100%;right:5%;background:#214239;color:#a6f6d6;border:1px solid #427c68;border-radius:6px;padding:3px 9px;cursor:pointer;font:12px Poppins,sans-serif;max-width:65%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.node .view-badge{position:absolute;bottom:calc(100% + 6px);left:calc(100% + 5px);z-index:9;background:#214239;color:#a6f6d6;border:1px solid #427c68;border-radius:6px;padding:3px 9px;cursor:pointer;font:12px Poppins,sans-serif;max-width:65%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #cell-bar #cell-data{color:#97dfc4;padding:4px}
 #sheet-data .data-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #sheet-data [hidden]{display:none!important}

@@ -2,7 +2,13 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.6 A–D · Regras, organização e vínculos
+## Estado atual · v0.17.2.6 · Correção da edição com filtros
+
+Ao filtrar, ordenar ou ocultar linhas e colunas, a tabela mantém os eixos e a barra de fórmulas no quadro. Clique para selecionar, digite para substituir ou use duplo clique ou F2 para editar. Tab e Enter seguem a ordem visível. A tabela preserva o endereço original, então a linha 3 continua sendo a linha 3 quando a linha 2 está oculta. O filtro e a ordenação são reaplicados ao confirmar a edição.
+
+A colagem pelo quadro respeita as linhas e colunas visíveis. Para operações estruturais, preenchimento pela alça ou intervalos que atravessam lacunas na grade, use **Editar tabela**. Se o filtro não deixar nenhuma célula visível, use **⇅** junto à tabela para alterá-lo.
+
+### v0.17.2.6 A–D · Regras, organização e vínculos
 
 Selecione uma célula ou intervalo e abra **⇅ Dados**. No quadro, use **⇅** na barra de edição. No editor completo, confirme também as alterações no botão **Aplicar** da tabela.
 
@@ -27,7 +33,7 @@ Selecione uma célula ou intervalo e clique em **⇅** na barra de fórmulas ou 
 - **Destacar células** aplica regras por célula da seleção. O destaque acompanha o valor calculado e preserva a formatação de base. Para remover a regra, selecione as células e clique em **Remover destaque**.
 - **Limpar visão** restaura todas as linhas na ordem original. Para remover só um filtro, selecione a coluna e escolha **Todos**.
 
-O quadro, as imagens exportadas e o CSV mostram as linhas visíveis na ordem escolhida. Fórmulas continuam usando os endereços originais, inclusive nas linhas ocultas. O JSON preserva os dados completos, os filtros e as regras. Com a visão ativa, clique em uma linha para abrir a célula original no editor completo ou em ⇅ acima da tabela para ajustar a visão. Limpe a visão para voltar à edição direta e à seleção de referências pelo mouse. Para filtrar ou ordenar uma tabela com mesclas, separe as células primeiro.
+O quadro, as imagens exportadas e o CSV mostram as linhas visíveis na ordem escolhida. Fórmulas continuam usando os endereços originais, inclusive nas linhas ocultas. O JSON preserva os dados completos, os filtros e as regras. Com a visão ativa, clique na célula para editar no quadro ou em ⇅ junto à tabela para ajustar a visão. O botão **Editar tabela** abre a grade original. Para filtrar ou ordenar uma tabela com mesclas, separe as células primeiro.
 
 ### v0.17.2.5 A e B · Referências e assistente de fórmulas
 
@@ -320,6 +326,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.6 · correção | Edição direta, eixos, barra e navegação com filtros e ordenação. |
 | 0.17.2.6 A–D | Regras por prioridade, escalas e barras, duplicatas, ocultação, cabeçalho fixo e indicadores vinculados. |
 | 0.17.2.6 | Destaques condicionais, filtros combinados, ordenação e exportação da visão ativa. |
 | 0.17.2.5 A e B | Seleção externa no quadro, cores, ajustes estruturais, sugestões de tabelas e assistente de fórmulas. |
