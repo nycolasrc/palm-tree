@@ -2,12 +2,29 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
-## Estado atual · v0.17.2.6 · Dados da tabela
+## Estado atual · v0.17.2.6 A–D · Regras, organização e vínculos
+
+Selecione uma célula ou intervalo e abra **⇅ Dados**. No quadro, use **⇅** na barra de edição. No editor completo, confirme também as alterações no botão **Aplicar** da tabela.
+
+### Regras e indicadores visuais
+
+- **Destacar células** mostra as regras da primeira célula selecionada. Use **＋** para acrescentar uma regra, as setas para mudar a prioridade e **Remover destaque** para excluir a regra escolhida. A primeira regra que atender à condição determina o destaque. Para alterar várias células juntas, selecione o intervalo antes de abrir o painel.
+- **Entre** inclui os dois limites. **Duplicados** compara valores dentro do conjunto da regra e ignora vazios. **Fórmula** usa a primeira célula como base. Por exemplo, em B2:B20, `=B2>$D$1` compara cada linha com o mesmo limite em D1. As expressões usam o interpretador local de fórmulas da tabela.
+- **Temperatura** usa azul, amarelo e vermelho. **Escala verde** vai do claro ao escuro. As escalas e setas usam a posição entre mínimo e máximo do conjunto. **Barras de dados** compara a magnitude de cada valor com a maior magnitude. Confira o resultado na prévia e no quadro.
+
+### Organização e vínculos
+
+- Em **Organizar**, desmarque linhas ou colunas para ocultá-las no quadro e no CSV. Marque novamente para exibi-las. **Fixar cabeçalho** mantém a primeira linha no editor durante a rolagem vertical quando o cabeçalho está habilitado.
+- **Remover duplicatas** usa uma coluna ou a linha completa como chave. Compara os resultados calculados, mantém a primeira ocorrência e preserva o cabeçalho. A contagem aparece antes de aplicar. Essa ação exclui linhas inteiras da grade original, inclusive ocultas. Cancele para descartar ou desfaça após aplicar.
+- **Vincular** fica disponível pelo botão ⇅ do quadro. Selecione a célula de origem e escolha um nó, texto livre ou forma, ou crie um indicador independente. O valor é exibido junto ao texto original. Escolha valor, progresso ou semáforo e informe a meta. O semáforo usa vermelho abaixo de 50%, amarelo até antes da meta e verde ao alcançá-la.
+- Cada destino aceita um vínculo. Para substituí-lo ou removê-lo, selecione o destino na aba Vincular. Uma origem pode alimentar vários elementos. O vínculo usa o identificador da tabela e a posição original da célula. A exclusão da origem exibe `#REF!`.
+
+### v0.17.2.6 · Dados da tabela
 
 Selecione uma célula ou intervalo e clique em **⇅** na barra de fórmulas ou em **⇅ Dados** no editor completo. Confira a prévia e a contagem de linhas. No editor completo, confirme também em **Aplicar** ou **Criar tabela** para salvar na Tree.
 
 - **Filtro e ordem** permite ordenar uma coluna em ordem crescente ou decrescente e combinar um filtro por coluna. Selecione outra coluna para acrescentar uma condição. A linha de cabeçalho fica fixa. Números e resultados numéricos usam o valor antes do arredondamento. Na ordenação, células vazias ficam por último.
-- **Destacar células** aplica uma condição e uma cor de fundo por célula da seleção. O destaque acompanha o valor calculado e preserva a formatação de base. Para remover a regra, selecione as células e clique em **Remover destaque**.
+- **Destacar células** aplica regras por célula da seleção. O destaque acompanha o valor calculado e preserva a formatação de base. Para remover a regra, selecione as células e clique em **Remover destaque**.
 - **Limpar visão** restaura todas as linhas na ordem original. Para remover só um filtro, selecione a coluna e escolha **Todos**.
 
 O quadro, as imagens exportadas e o CSV mostram as linhas visíveis na ordem escolhida. Fórmulas continuam usando os endereços originais, inclusive nas linhas ocultas. O JSON preserva os dados completos, os filtros e as regras. Com a visão ativa, clique em uma linha para abrir a célula original no editor completo ou em ⇅ acima da tabela para ajustar a visão. Limpe a visão para voltar à edição direta e à seleção de referências pelo mouse. Para filtrar ou ordenar uma tabela com mesclas, separe as células primeiro.
@@ -129,7 +146,7 @@ Digite `=SOMA(A1:A3)` em A4 ou `=SE(B2>=7;"Aprovado";"Revisar")` em C2. Use vír
 
 Funções locais em formulas.js — SOMA, MÉDIA, MÁXIMO, MÍNIMO, CONT.NÚM, CONT.VALORES, SE, SEERRO, CONT.SE, SOMASE, ARRED, HOJE, PROCX, MÉDIASE, MED, ABS, PRODUTO, E, OU e NÃO. Operadores aritméticos, porcentagem, potência, comparação, concatenação e referências A1, $A$1 ou mistas na mesma Tree. Ao inserir ou excluir linhas e colunas, as referências acompanham os dados. Uma referência removida pode produzir #REF!, ciclos mostram #CIRC! e divisões por zero mostram #DIV/0!.
 
-Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-6.
+Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de cálculo por grade. Sem referências entre Trees, curingas de critérios ou compatibilidade integral com Excel. Textos antigos iniciados por = permanecem literais até serem editados. Versão npm 0.17.2-6.ABCD.
 
 ### Checklists
 
@@ -303,6 +320,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.6 A–D | Regras por prioridade, escalas e barras, duplicatas, ocultação, cabeçalho fixo e indicadores vinculados. |
 | 0.17.2.6 | Destaques condicionais, filtros combinados, ordenação e exportação da visão ativa. |
 | 0.17.2.5 A e B | Seleção externa no quadro, cores, ajustes estruturais, sugestões de tabelas e assistente de fórmulas. |
 | 0.17.2.5 | Tabelas nomeadas na mesma Tree, referências e oito funções adicionais. |

@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=0162">
 <link rel="stylesheet" href="components.css?v=0172b">
-<link rel="stylesheet" href="tables.css?v=grid176">
+<link rel="stylesheet" href="tables.css?v=grid176d">
 <link rel="stylesheet" href="tasks.css?v=0172d">
 </head>
 <body>
@@ -592,7 +592,7 @@
 <script src="creative.js?v=0172c"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
-  <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button></div>
+  <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
   <div id="view-settings">
     <label>Coluna<select id="view-column"></select></label>
     <label>Ordem<select id="view-order"><option value="">Original</option><option value="asc">↑ Crescente</option><option value="desc">↓ Decrescente</option></select></label>
@@ -602,9 +602,28 @@
   </div>
   <div id="rule-settings" hidden>
     <small id="rule-range"></small>
+    <select id="rule-index" aria-label="Regras por prioridade"></select>
+    <div><button id="rule-up" title="Aumentar prioridade">↑</button><button id="rule-down" title="Diminuir prioridade">↓</button><button id="rule-add" title="Adicionar regra">＋</button></div>
     <label>Condição<select id="rule-op"></select></label>
     <input id="rule-value" aria-label="Valor da condição" placeholder="Valor ou texto" maxlength="160">
+    <input id="rule-upper" aria-label="Limite superior" placeholder="Até" hidden>
     <label>Fundo<input id="rule-color" type="color" value="#236449"></label>
+  </div>
+  <div id="organize-settings" hidden>
+    <label><input type="checkbox" id="freeze-head"> Fixar cabeçalho no editor</label>
+    <small>Desmarque para ocultar no quadro e no CSV</small>
+    <div id="visible-rows"></div><div id="visible-cols"></div>
+    <label>Duplicatas<select id="dup-key"></select></label>
+    <button id="dedup">Remover duplicatas</button>
+    <small id="dup-info"></small>
+  </div>
+  <div id="link-settings" hidden>
+    <small id="link-from"></small>
+    <label>Destino<select id="link-to"></select></label>
+    <label>Exibição<select id="link-style"><option value="value">Valor</option><option value="meter">Progresso</option><option value="signal">Semáforo</option></select></label>
+    <label>Meta<input id="link-max" type="number" value="100" min="0.01" step="any"></label>
+    <input id="link-label" placeholder="Rótulo opcional" aria-label="Rótulo do indicador">
+    <button id="unlink">Desvincular</button>
   </div>
   <canvas aria-label="Prévia dos dados"></canvas>
   <small id="data-note" role="status"></small>
@@ -664,10 +683,10 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=grid176"></script>
-<script src="tables.js?v=grid176"></script>
+<script src="formulas.js?v=grid176d"></script>
+<script src="tables.js?v=grid176d"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=grid176"></script>
+<script src="app.js?v=grid176d"></script>
 <script src="library.js?v=0172c"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0162"></script>

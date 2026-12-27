@@ -510,6 +510,7 @@ function renderNode(id) {
   if (n.figure==='text' && n.autoWidth) fitFreeText(el,n);
   if (canAlign(n)) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
+  if(n.cellLink)Sheets.displayLink(el,n);
   for (const field of [titleEl, textEl].filter(Boolean)) {
     let editing = false;
     field.addEventListener('focus', () => {
@@ -2385,7 +2386,7 @@ function renderExportTile(canvas,minX,minY,scale) {
         const y = ny + (bodyTextEl.offsetTop + el.clientTop + bodyTextEl.offsetHeight/2) * scale;
         wrapText(ctx, n.text, x, y, maxW, fs * 1.5);
       }
-      } finally { ctx.restore(); Tasks.paint(ctx,n,el,nx,ny,nw,nh,scale); }
+      } finally { if(n.cellLink)Sheets.paintLink(ctx,n,el,nx,ny,nw,nh,scale);ctx.restore(); Tasks.paint(ctx,n,el,nx,ny,nw,nh,scale); }
     });
 
     function roundRect(ctx, x, y, w, h, r) {

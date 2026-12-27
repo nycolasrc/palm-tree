@@ -255,3 +255,16 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #sheet-data #data-save{background:#71d6ab;color:#10231c;font-weight:600}
 .node .view-badge{position:absolute;bottom:100%;right:5%;background:#214239;color:#a6f6d6;border:1px solid #427c68;border-radius:6px;padding:3px 9px;cursor:pointer;font:12px Poppins,sans-serif;max-width:65%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #cell-bar #cell-data{color:#97dfc4;padding:4px}
+#sheet-data .data-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#sheet-data [hidden]{display:none!important}
+#sheet-data #organize-settings>label,#sheet-data #link-settings>label{grid-column:1/-1}
+#sheet-data #organize-settings>div{max-height:116px;overflow:auto;background:#191b22;border-radius:8px;padding:6px}
+#sheet-data #organize-settings input{accent-color:#76dab3}
+#sheet-data #rule-settings button{padding:5px 10px}
+#sheet-data #rule-settings>div{display:flex;gap:5px}
+#sheet-data #link-settings input{flex:1}
+#sheet section.freeze-head textarea[data-i="0"]{position:sticky;top:28px;z-index:3;box-shadow:0 2px 0 #77e8bd88}
+#sheet section.freeze-head .column{z-index:5}
+.node .cell-link{padding:6px 9px;text-align:center;border-radius:7px;font:600 14px Poppins,sans-serif;overflow-wrap:anywhere;pointer-events:none}
+.node:has(.cell-link) .node-text:empty:not(:focus){min-height:0;height:0;padding:0}
+.node:has(.cell-link) .node-text:empty:not(:focus)::before{content:none}

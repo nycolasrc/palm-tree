@@ -126,6 +126,15 @@ Revisão 0.17.2.5 A e B — seleção de intervalos externos no quadro, cores po
 
 Revisão 0.17.2.6 — painel Dados com prévia, regras de destaque por célula, filtros combinados por coluna e ordenação por uma coluna. A visão não altera a grade original. O quadro e o CSV seguem a projeção de linhas de project() em tables.js. Verificar recálculo, cabeçalho, células vazias, persistência, desfazer, exportação e clique na linha original em tests/e2e/data.spec.ts. Mesclas impedem filtrar e ordenar. A visão ativa direciona a edição para a grade completa. Avaliar edição direta sob filtros na revisão 0.17.9.
 
+Complementos 0.17.2.6 A–D publicados em conjunto
+
+- A — intervalos inclusivos, duplicados, regras com fórmulas relativas e absolutas, edição e prioridades por seleção.
+- B — escalas verde e de temperatura, barras de magnitude e ícones por faixa.
+- C — exibir e ocultar eixos na visão, fixar a linha de cabeçalho no editor e remover duplicatas com confirmação no painel.
+- D — vínculo a uma célula pelo quadro em nós, textos, formas e indicadores independentes. Um vínculo por destino, sem substituir o conteúdo original. Os modos são valor, barra e semáforo.
+
+Testar em tests/e2e/advanced-data.spec.ts e tests/e2e/data.spec.ts. A edição mostra as linhas originais, mesmo quando ocultas na visão. A remoção de duplicatas considera toda a grade. O painel lista regras da primeira célula da seleção e usa a primeira regra válida. Para a 0.17.9, revisar desempenho em grades grandes e ampliar cobertura de exportação.
+
 A próxima etapa é a 0.17.2.7. Cada etapa requer aprovação.
 
 - 0.17.2.7 — gráficos e visualização de dados.

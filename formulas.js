@@ -202,7 +202,7 @@ const GridMath=(()=>{
     }
     return formatters.get(key).format(value);
   }
-  function calculate(rows,errors,raw=false,resolve){
+  function calculate(rows,errors,raw=false,resolve,checker=false){
     const cache=new Map(),active=new Set();
     let budget=250000;
     function read(i,j,grid=rows){
@@ -224,6 +224,12 @@ const GridMath=(()=>{
       }catch(e){cache.set(v,e);throw e}
       finally{active.delete(v)}
     }
+    if(checker)return source=>{
+      try{
+        const result=parse(source,(r,c,name)=>read(r,c,name?(resolve?.(name)??null):rows));
+        return result===true||typeof result==='number'&&result!==0;
+      }catch{return false}
+    };
     return rows.map((row,i)=>row.map((v,j)=>{
       if(!raw&&!v.calc&&!v.numberFormat)return v.text;
       try{
