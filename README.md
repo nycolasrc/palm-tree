@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Estado atual · v0.17.2.2 D · Ferramentas de tabela
 
-Use **Quebra automática de linha** ao lado de **Itálico** na barra flutuante para distribuir o texto das células selecionadas em várias linhas. Ao ativar, a linha cresce se necessário. Depois de editar o texto ou estreitar a coluna, dê dois cliques na borda inferior do número para reajustar a altura.
+Selecione a tabela pelos seis pontos para aplicar a quebra a todas as células. Se apenas algumas já tiverem quebra, o primeiro clique ativa em todas e o segundo desativa. Use **Quebra automática de linha** ao lado de **Itálico** na barra flutuante para distribuir o texto das células selecionadas em várias linhas. Ao ativar, a linha cresce se necessário. Depois de editar o texto ou estreitar a coluna, dê dois cliques na borda inferior do número para reajustar a altura.
 
 Ao clicar em **+**, a nova coluna ou linha herda a dimensão e a formatação de cada célula da origem. Textos, valores e fórmulas ficam em branco. Com **Shift + clique**, a inserção ocorre antes da letra ou do número escolhido.
 
@@ -227,7 +227,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática junto aos ícones de texto e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
+| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática por célula, intervalo ou tabela inteira e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. Shift permite redimensionar em lote. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |

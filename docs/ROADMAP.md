@@ -108,7 +108,7 @@ Revisão 0.17.2.2 D — AutoSoma, preenchimento por arraste com referências rel
 
 A seleção por clique e arraste nos cabeçalhos funciona nos dois sentidos. Delete e a lixeira removem os eixos selecionados pelos cabeçalhos. Seleções iniciadas dentro da grade preservam a estrutura e a formatação ao limpar os valores. O editor também aceita Delete nos cabeçalhos. A tabela deve manter ao menos uma linha e uma coluna. Separe as células mescladas afetadas antes de excluir.
 
-Limites — largura mínima de 48 px e altura mínima de 28 px, sem máximo fixo no editor. O botão de quebra automática fica ao lado de Itálico ao selecionar células. A quebra considera a largura disponível e amplia a linha ao ser ativada. Dimensões muito grandes dependem da capacidade de renderização do navegador. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
+Limites — largura mínima de 48 px e altura mínima de 28 px, sem máximo fixo no editor. O botão de quebra automática fica ao lado de Itálico ao selecionar células ou a tabela inteira pelos seis pontos. A quebra considera a largura disponível e amplia a linha ao ser ativada. Dimensões muito grandes dependem da capacidade de renderização do navegador. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
 
 Próximas etapas, cada uma sujeita a aprovação — 0.17.2.3 formatos numéricos. 0.17.2.4 preenchimento e resumos. 0.17.2.5 funções adicionais e referências entre tabelas. 0.17.2.6 formatação condicional e integração.
 

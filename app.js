@@ -3753,6 +3753,7 @@ function updateStatus() {
   drawVectorControls();
   if (showWires) syncWireTools();
   if (alignable) syncAlignment();
+  Sheets.syncWrap();
   syncItalic();
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;

@@ -141,6 +141,6 @@ body:has(.node.selected .sheet-preview) #context-bar div:has(> :is(#node-bar-col
 #sheet section textarea.formula-error,.node textarea.formula-error{background-image:linear-gradient(45deg,transparent 50%,#ff706e 50%)!important;background-size:10px 10px!important;background-position:right 2px top 2px!important;background-repeat:no-repeat!important}
 .axis-dragging>:is(.sheet-range,.cell-editor,.ref-box,.fill-grip){visibility:hidden}
 #context-bar [data-wrap]{width:28px;height:28px}
-#cell-bar[hidden] ~ #context-bar [data-wrap]{display:none}
+#context-bar [data-wrap][hidden]{display:none}
 #context-bar [data-wrap][aria-pressed=true]{color:#86e7bf;background:#29493f}
 .sheet-axis>span.current,#sheet section div.current{background:#29493f;color:#91efc1;border-radius:4px}

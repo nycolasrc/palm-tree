@@ -177,7 +177,7 @@ test('Delete remove colunas selecionadas pelas letras',async({page})=>{
   expect(await page.evaluate('nodes.n2.sheet.rows[0].map(v=>v.text)')).toEqual(['3'])
 })
 
-test('Quebra de linha junto ao itálico atua na coluna e sai ao concluir',async({page})=>{
+test('Quebra de linha junto ao itálico atua na coluna e na tabela pelos seis pontos',async({page})=>{
   await page.click('#sheet [data-op=apply]')
   await page.locator('.sheet-cols>span').first().click()
   const wrap=page.locator('#btn-italic + [data-wrap]')
@@ -185,6 +185,15 @@ test('Quebra de linha junto ao itálico atua na coluna e sai ao concluir',async(
   await wrap.click()
   expect(await page.evaluate('nodes.n2.sheet.rows.map(row=>row.map(v=>!!v.wrap))')).toEqual(Array(3).fill([true,false,false]))
   await page.click('#cell-bar [data-done]')
+  await page.locator('.sheet-grip').click()
+  await expect(page.locator('#cell-bar')).toBeHidden()
+  await expect(wrap).toHaveAttribute('aria-pressed','mixed')
+  await wrap.click()
+  await expect(wrap).toHaveAttribute('aria-pressed','true')
+  expect(await page.evaluate('nodes.n2.sheet.rows.flat().every(v=>v.wrap)')).toBe(true)
+  await wrap.click()
+  expect(await page.evaluate('nodes.n2.sheet.rows.flat().some(v=>v.wrap)')).toBe(false)
+  await page.mouse.click(90,320)
   await expect(wrap).toBeHidden()
 })
 
