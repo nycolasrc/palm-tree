@@ -182,6 +182,14 @@ function transformWords(op){
   const s=richSelection()||richSelection(true);
   const n=s?.n||nodes[[...selectedNodeIds][0]];
   if(!n)return;
+  if(n.chart){
+    saveUndo();
+    const title=n.chart.title||TreeCharts.typeName(n.chart.type);
+    const prefix=op==='bullet'?'• ':'1. ';
+    n.title=n.chart.title=op==='upper'?title.toLocaleUpperCase():op==='lower'?title.toLocaleLowerCase():
+      title.startsWith(prefix)?title.slice(prefix.length):prefix+title;
+    renderNode(n.id);scheduleDraft();return;
+  }
   const key=s?.key||'text', str=n[key]||'', array=marks(n,key);
   let a=s && s.end>s.start?s.start:0,b=s && s.end>s.start?s.end:str.length;
   const list=['bullet','number'].includes(op);

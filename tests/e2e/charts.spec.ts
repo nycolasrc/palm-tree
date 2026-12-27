@@ -52,3 +52,52 @@ test('prévia, cancelar, inserir e restaurar gráfico de colunas',async({page:p}
   })).toBe(true)
   await expect(p.locator('.tree-chart')).toHaveAttribute('aria-label',/Colunas · Jan · 20 \/ 40/)
 })
+
+test('barra formata o gráfico e mantém cores na prévia, restauração e exportação',async({page:p})=>{
+  await p.click('#chart-editor [type=submit]')
+  const chart=p.locator('.tree-chart')
+  const image=()=>chart.evaluate(el=>(el as HTMLCanvasElement).toDataURL())
+  for(const id of ['btn-bold','btn-italic','toggle-title','toggle-title']){
+    const before=await image()
+    await p.click('#'+id)
+    await expect.poll(async()=>await image()!==before).toBeTruthy()
+  }
+  const before=await image()
+  await p.fill('#font-size','18')
+  await p.press('#font-size','Enter')
+  await expect.poll(async()=>await image()!==before).toBeTruthy()
+  const sized=await image()
+  await p.click('#font-picker-btn')
+  await p.click('.fp-option:text-is("Arial")')
+  await expect.poll(async()=>await image()!==sized).toBeTruthy()
+  const family=await image()
+  await p.click('#align-textAlign')
+  await p.click('.alignment-options [value=right]')
+  await expect.poll(async()=>await image()!==family).toBeTruthy()
+  for(const [id,color] of [['font-color','#FF0099'],['node-bg-color','#224466'],['node-bar-color','#FA6600'],['node-header-color','#334455'],['node-border-color','#00FFFF']]){
+    const saved=await image()
+    await p.click('#'+id)
+    await p.fill('#cp-hex-input',color)
+    await p.press('#cp-hex-input','Enter')
+    await p.keyboard.press('Escape')
+    await expect.poll(async()=>await image()!==saved,id).toBeTruthy()
+  }
+  const colors=(canvas:Element)=>{
+    const pixels=(canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0,0,880,540).data
+    const set=new Set<number>()
+    for(let i=0;i<pixels.length;i+=4)set.add(pixels[i]*65536+pixels[i+1]*256+pixels[i+2])
+    return [0xff0099,0x224466,0xfa6600,0x334455].every(c=>set.has(c))
+  }
+  await p.evaluate('loadState(JSON.parse(_snapshotNow()))')
+  expect(await chart.evaluate(colors)).toBe(true)
+  await chart.dblclick({position:{x:50,y:60}})
+  expect(await p.locator('#chart-editor canvas').evaluate(colors)).toBe(true)
+  await p.keyboard.press('Escape')
+  await p.evaluate(`{
+    const canvas=document.createElement('canvas')
+    canvas.id='export-check';canvas.width=880;canvas.height=540
+    document.body.append(canvas)
+    renderExportTile(canvas,nodes.n3.x,nodes.n3.y,2)
+  }`)
+  expect(await p.locator('#export-check').evaluate(colors)).toBe(true)
+})

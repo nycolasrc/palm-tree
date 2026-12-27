@@ -1815,7 +1815,7 @@ function canAlign(n) {
   return n && n.type!=='junction' && (!n.figure || n.figure==='text');
 }
 function horizontalAlignment(n) {
-  return n.textAlign || (n.figure==='text' ? 'left' : 'center');
+  return n.textAlign || (n.figure==='text'||n.chart ? 'left' : 'center');
 }
 function verticalAlignment(n) {
   return n.verticalAlign || (n.figure==='text' ? 'middle' : 'top');
@@ -1853,8 +1853,8 @@ for (const axis of alignmentAxes) {
     option.value = value;
     option.innerHTML = '<svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>';
     const previewKey=axis.key==='textAlign'?'align':axis.key;
-    option.onmouseenter=()=>Sheets.preview(previewKey,value);
-    option.onmouseleave=()=>Sheets.preview(previewKey,null);
+    option.onmouseenter=()=>{TreeCharts.preview(axis.key,value);Sheets.preview(previewKey,value)};
+    option.onmouseleave=()=>{TreeCharts.preview(axis.key,null);Sheets.preview(previewKey,null)};
     option.onclick = ()=>{
       menu.hidePopover();
       if(Sheets.format({[axis.key]:value}))return;
@@ -1891,6 +1891,7 @@ function applyTextProperty(key, value) {
 }
 // Preview without changing the saved dimensions or adding undo entries.
 function previewSize(size) {
+  TreeCharts.preview('fontSize',size);
   if(Sheets.preview('fontSize',size))return;
   if (previewRich("fontSize",size)) return;
   for (const id of selectedNodeIds) {
@@ -1967,7 +1968,7 @@ function updateNodeColorPickers() {
     cpSetSwatch('node-header-color', n.headerColor || '#2f2f3d');
     cpSetSwatch('node-border-color', n.border || '#3a3a50');
     cpSetSwatch('node-bar-color',    n.bar    || '#4caf7d');
-    const showT = n.showTitle !== false;
+    const showT = n.chart?!n.chart.hideTitle:n.showTitle !== false;
     document.getElementById('toggle-title').classList.toggle('active', showT);
     syncTextControls(Sheets.current()||n);
   }
@@ -1984,6 +1985,7 @@ function updateNodeColorPickers() {
       if (pid === 'node-header-color') nodes[id].headerColor = color;
       renderNode(id);
     });
+    scheduleDraft();
   });
 });
 
@@ -1994,11 +1996,12 @@ function toggleTitleForSelected() {
   selectedNodeIds.forEach(id => {
     if (nodes[id].type === 'junction') return;
     if (nodes[id].figure) return;
-    nodes[id].showTitle = nodes[id].showTitle === false ? true : false;
+    if(nodes[id].chart)nodes[id].chart.hideTitle=!nodes[id].chart.hideTitle;
+    else nodes[id].showTitle = nodes[id].showTitle === false ? true : false;
     renderNode(id);
   });
   updateNodeColorPickers();
-  updateWires();
+  updateWires();scheduleDraft();
 }
 document.getElementById('toggle-title').onclick = toggleTitleForSelected;
 document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSelected(); hideCtxMenu(); };
@@ -2027,6 +2030,7 @@ document.getElementById('ctx-toggle-title').onclick = () => { toggleTitleForSele
   });
 
   function applyPreview(f) {
+    TreeCharts.preview('fontFamily',f);
     if(Sheets.preview('fontFamily',f))return;
     if (previewRich("fontFamily",f)) return;
     selectedNodeIds.forEach(id => {
@@ -3753,6 +3757,10 @@ function updateStatus() {
   const alignable = cards.some(canAlign);
   const formatted=cards.some(n=>!iconKinds.has(n.figure));
   syncCreative(cards.length===1?cards[0]:null);
+  const chartOnly=cards.length>0&&cards.every(n=>n.chart);
+  const swatch=document.getElementById('node-bar-color');
+  swatch.previousElementSibling.textContent=chartOnly?'Série':'Barra';
+  swatch.title=chartOnly?'Cor da primeira série ou fatia':'Cor da Barra';
   const plain = cards.some(n=>!n.figure);
   const appearance = cards.some(n=>n.figure !== 'text');
   const title = document.getElementById('toggle-title').parentElement;
@@ -4006,6 +4014,8 @@ savedState = _snapshotNow();
       (!!richSelection() || [...selectedNodeIds].every(id=>nodes[id]?.figure==='text'));
   }
   function previewTextColor(color) {
+    const key=({'font-color':'fontColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar','node-header-color':'headerColor'})[currentTarget?.id];
+    if(key)TreeCharts.preview(key,color);
     if(sheetColorKey()&&Sheets.preview(sheetColorKey(),color))return;
     if (!editingFreeText()) return;
     if (previewRich('fontColor',color)) return;

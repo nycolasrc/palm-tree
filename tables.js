@@ -64,7 +64,7 @@ const Sheets=(()=>{
       for(const n of Object.values(nodes)){
         if(n.chart){
           const plot=document.getElementById(n.id)?.querySelector('.tree-chart');
-          if(plot)TreeCharts.render(plot,n.chart,charts);
+          if(plot)TreeCharts.render(plot,n.chart,charts,n);
         }
         if(n.cellLink)displayLink(document.getElementById(n.id),n,cache);
         const canvas=n.sheet&&document.getElementById(n.id)?.querySelector('.sheet-preview');

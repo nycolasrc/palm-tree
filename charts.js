@@ -1,6 +1,6 @@
 // Linked charts store original coordinates. Projection and formula evaluation belong to Sheets.
 const TreeCharts=(()=>{
-  const palette=['#64d9ae','#87afff','#ffc478','#c7a0fc','#f88fa4','#6ee1ed'];
+  const defaults=['#64d9ae','#87afff','#ffc478','#c7a0fc','#f88fa4','#6ee1ed'];
   const types={columns:'Colunas',line:'Linhas',ring:'Rosca'};
   const number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3,notation:'compact'});
   const panel=document.createElement('dialog');
@@ -50,14 +50,39 @@ const TreeCharts=(()=>{
       return {error:'A rosca requer valores positivos, sem negativos'};
     return {names,points};
   }
-  function draw(ctx,config,model,x,y,w,h){
+  function draw(ctx,config,model,x,y,w,h,style={}){
+    if(ctx.canvas.classList.contains("tree-chart")||ctx.canvas===find("canvas"))ctx.clearRect(0,0,w,h);
     ctx.save();ctx.translate(x,y);ctx.scale(w/440,h/270);
-    ctx.fillStyle='#20212c';ctx.beginPath();ctx.roundRect(0,0,440,270,12);ctx.fill();
-    const label=(value,x,y,width,color='#b6bcd0',size=11,align='left')=>{
-      ctx.font='500 '+size+'px Poppins,sans-serif';ctx.textAlign=align;
-      ctx.fillStyle=color;ctx.fillText(String(value).slice(0,70),x,y,width);
+    const palette=[style.bar||defaults[0],...defaults.slice(1)];
+    ctx.fillStyle=style.color||'#20212c';ctx.beginPath();ctx.roundRect(.5,.5,439,269,8);ctx.fill();
+    ctx.strokeStyle=style.border||'#3b4052';ctx.lineWidth=1;ctx.stroke();ctx.clip();
+    const base=Math.max(6,Number(style.fontSize)||12);
+    const label=(value,x,y,width,color='#b6bcd0',size=11,align='left',heading=false)=>{
+      const text=String(value).slice(0,80);
+      const px=Math.min(heading?34:17,base*size/12)*(style.script ? .75 : 1);
+      ctx.save();
+      ctx.font=(style.italic?'italic ':'')+(style.bold?'700 ':'500 ')+px+'px '+(style.fontFamily||'Poppins,sans-serif');
+      ctx.letterSpacing=(Number(style.letterSpacing)||0)+'px';
+      ctx.textAlign=align;
+      const len=Math.min(width,ctx.measureText(text).width);
+      const left=x-(align==='right'?len:align==='center'?len/2:0);
+      y+=style.script==='super'?-3:style.script?3:0;
+      if(style.highlight){ctx.fillStyle=style.highlight;ctx.fillRect(left,y-px,len,px*1.25)}
+      ctx.fillStyle=style.fontColor||color;ctx.fillText(text,x,y,width);
+      if(style.underline)ctx.fillRect(left,y+2,len,1);
+      if(style.strike)ctx.fillRect(left,y-px*.32,len,1);
+      ctx.restore();
     };
-    label(config.title||types[config.type],18,28,404,'#f1f3fa',15);
+    if(!config.hideTitle){
+      const align=style.textAlign||'left';
+      const band=Math.max(38,Math.min(56,base*1.25+15))+((style.lineHeight||1.5)-1.5)*8;
+      const bottom=style.verticalAlign==='bottom';
+      const top=bottom?270-band:0;
+      if(style.headerColor){ctx.fillStyle=style.headerColor;ctx.fillRect(0,top,440,band)}
+      const offset=style.verticalAlign==='middle'?band/2+Math.min(34,base*1.25)*.35:band-10;
+      label(config.title||types[config.type],align==='center'?220:align==='right'?422:18,top+offset,404,'#f1f3fa',15,align,true);
+      ctx.translate(0,bottom?0:band);ctx.scale(1,(270-band)/232);ctx.translate(0,-38);
+    }else{ctx.scale(1,270/232);ctx.translate(0,-38)}
     if(model.error){label(model.error,220,145,400,'#ffc478',13,'center');ctx.restore();return}
     const {names,points}=model;
     const dot=(x,y,r,color)=>{
@@ -123,9 +148,10 @@ const TreeCharts=(()=>{
     }
     ctx.restore();
   }
-  function render(canvas,config,cache){
+  function render(canvas,config,cache,style){
     const model=data(config,cache);
-    draw(canvas.getContext('2d'),config,model,0,0,canvas.width,canvas.height);
+    canvas.chartModel=model;
+    draw(canvas.getContext('2d'),config,model,0,0,canvas.width,canvas.height,style);
     const summary=model.error||model.points.map(p=>p.label+' · '+p.display.join(' / ')).join('\n');
     canvas.setAttribute('aria-label',(config.title||types[config.type])+' · '+summary);
     canvas.title=summary+'\nDuplo clique para editar';
@@ -143,7 +169,7 @@ const TreeCharts=(()=>{
     function refresh(){
       Object.assign(draft,{title:title.value.trim(),labels:labels.checked,header:header.checked});
       for(const btn of panel.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.type===draft.type));
-      const model=render(find('canvas'),draft);
+      const model=render(find('canvas'),draft,undefined,item||defaultText);
       submit.disabled=!!model.error;
       find('small').textContent=model.error|| (draft.type==='ring'?'Primeira série numérica':'Até 4 séries')+' · '+model.points.length+' categorias';
     }
@@ -169,7 +195,7 @@ const TreeCharts=(()=>{
     const canvas=document.createElement('canvas');
     canvas.className='tree-chart';canvas.width=880;canvas.height=540;canvas.setAttribute('role','img');
     canvas.ondblclick=e=>{e.stopPropagation();if(currentTool==='select')open(null,null,n)};
-    el.append(canvas);render(canvas,n.chart);
+    el.append(canvas);render(canvas,n.chart,undefined,n);
   }
   function shift(config,changes){
     if(!Array.isArray(config.range))return;
@@ -180,5 +206,13 @@ const TreeCharts=(()=>{
       if(at<=r[i+2])r[i+2]+=remove?-1:1;
     }
   }
-  return {mount,open,shift,render,paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect)};
+  function preview(key,value){
+    for(const id of selectedNodeIds){
+      const n=nodes[id];
+      if(!n?.chart)continue;
+      const canvas=document.getElementById(id)?.querySelector('.tree-chart');
+      if(canvas?.chartModel)draw(canvas.getContext("2d"),n.chart,canvas.chartModel,0,0,canvas.width,canvas.height,value==null?n:{...n,[key]:value});
+    }
+  }
+  return {mount,open,shift,render,preview,typeName:key=>types[key],paint:(ctx,n,...rect)=>draw(ctx,n.chart,data(n.chart),...rect,n)};
 })();

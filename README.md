@@ -6,6 +6,8 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Selecione uma célula para usar a tabela inteira ou arraste sobre um intervalo. Na barra da tabela, clique no ícone **Criar gráfico**. Escolha colunas, linhas ou rosca, ajuste título, rótulos e cabeçalho e confira a prévia antes de inserir. Esc cancela. No quadro, arraste o gráfico para mover, use os cantos para redimensionar proporcionalmente e dê duplo clique para editar.
 
+Selecione o gráfico no quadro para ajustar fonte, tamanho, negrito, itálico e cor do texto. O alinhamento posiciona o título. **Título** colore a faixa do título, **Exibir** alterna sua visibilidade e **Série** colore a primeira série ou fatia. Fundo e borda também acompanham a exportação. Para evitar sobreposição, os rótulos usam até 17 px e o título até 34 px antes da escala do gráfico.
+
 O gráfico acompanha fórmulas, filtros e ordem da tabela. O intervalo usa os endereços originais entre os extremos selecionados. Linhas que voltam a aparecer dentro desse intervalo também entram no gráfico. Ao duplicar tabela e gráfico juntos, a cópia acompanha a nova tabela. Se apagar a origem, o gráfico avisa que a tabela está indisponível. Desfazer restaura o vínculo.
 
 Colunas e linhas exibem até quatro séries numéricas. A rosca usa a primeira série, exige valores não negativos com total positivo e mostra até oito rótulos na legenda. Passe o cursor sobre o gráfico para consultar os valores. Gráficos entram na exportação do quadro.
@@ -345,6 +347,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.17.2.7 · correção | A barra de formatação edita gráficos inseridos e preserva os estilos na prévia e na exportação. |
 | 0.17.2.7 | Gráficos vinculados de colunas, linhas e rosca com prévia, edição e exportação. |
 | 0.17.2.6 · atalhos | Galeria de prévias, filtro por valor e redimensionamento na visão filtrada. |
 | 0.17.2.6 · correção | Edição direta, eixos, barra e navegação com filtros e ordenação. |
