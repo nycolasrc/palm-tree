@@ -753,7 +753,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null) {
   updateStatus();
 }
 
-function deleteSelected() { removeSelection(new Set()); }
+function deleteSelected() { if(!Sheets.deleteSelection()) removeSelection(new Set()); }
 function removeSelection(frames) {
   const hasNodes = selectedNodeIds.size > 0;
   const hasWires = selectedWireIds.size > 0;

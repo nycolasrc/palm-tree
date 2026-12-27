@@ -165,7 +165,7 @@ test('Arraste pelos eixos nos dois sentidos, formatação e remoção em lote',a
   await expect(page.locator('#sheet section textarea')).toHaveCount(1)
 })
 
-test('Delete limpa apenas as colunas selecionadas e conserva a estrutura',async({page})=>{
+test('Delete remove colunas selecionadas pelas letras',async({page})=>{
   const cells=page.locator('#sheet section textarea')
   for(let i=0;i<3;i++)await cells.nth(i).fill(String(i+1))
   await page.click('#sheet [data-op=apply]')
@@ -173,7 +173,7 @@ test('Delete limpa apenas as colunas selecionadas e conserva a estrutura',async(
   await expect(page.locator('#cell-bar b')).toHaveText('A1:A3')
   await drag(page,page.locator('.sheet-cols>span').first(),162,0)
   await page.keyboard.press('Delete')
-  expect(await page.evaluate('nodes.n2.sheet.rows[0].map(v=>v.text)')).toEqual(['','','3'])
+  expect(await page.evaluate('nodes.n2.sheet.rows[0].map(v=>v.text)')).toEqual(['3'])
 })
 
 test('Quebra de linha junto ao itálico atua na coluna e sai ao concluir',async({page})=>{
@@ -185,4 +185,48 @@ test('Quebra de linha junto ao itálico atua na coluna e sai ao concluir',async(
   expect(await page.evaluate('nodes.n2.sheet.rows.map(row=>row.map(v=>!!v.wrap))')).toEqual(Array(3).fill([true,false,false]))
   await page.click('#cell-bar [data-done]')
   await expect(wrap).toBeHidden()
+})
+
+for(const trash of [true,false])test((trash?'Lixeira':'Delete')+' distingue cabeçalhos de intervalos completos',async({page})=>{
+  const cells=page.locator('#sheet section textarea')
+  for(let i=0;i<9;i++)await cells.nth(i).fill(String(i+1))
+  await page.click('#sheet [data-op=apply]')
+  const remove=()=>trash?page.click('#btn-delete'):page.keyboard.press('Delete')
+  const values=()=>page.evaluate('nodes.n2.sheet.rows.map(row=>row.map(v=>v.text))')
+  const canvas=page.locator('.sheet-preview')
+  await canvas.hover()
+  const b=(await canvas.boundingBox())!
+  await page.mouse.move(b.x+40,b.y+20)
+  await page.mouse.down()
+  await page.mouse.move(b.x+40,b.y+90,{steps:6})
+  await page.mouse.up()
+  await remove()
+  expect(await values()).toEqual([['','2','3'],['','5','6'],['','8','9']])
+  await drag(page,page.locator('.sheet-rows>span').first(),0,38)
+  await remove()
+  expect(await values()).toEqual([['','8','9']])
+  await page.locator('.sheet-rows>span').first().click()
+  await remove()
+  expect(await values()).toEqual([['','8','9']])
+})
+test('Delete por cabeçalho no editor e lixeira após formatação',async({page})=>{
+  await page.locator('#sheet section .line').first().click()
+  await page.keyboard.press('Delete')
+  await expect(page.locator('#sheet section textarea')).toHaveCount(6)
+  await page.click('#sheet [data-op=apply]')
+  await page.locator('.sheet-cols>span').first().click()
+  await page.click('#btn-italic')
+  await page.click('#btn-delete')
+  expect(await page.evaluate('nodes.n2.sheet.w.length')).toBe(2)
+})
+
+test('Clicar na primeira célula da coluna desfaz a seleção pelo cabeçalho',async({page})=>{
+  const cells=page.locator('#sheet section textarea')
+  await cells.first().fill('apagar')
+  await cells.nth(3).fill('manter')
+  await page.click('#sheet [data-op=apply]')
+  await page.locator('.sheet-cols>span').first().click()
+  await page.locator('.cell-editor').click()
+  await page.keyboard.press('Delete')
+  expect(await page.evaluate('nodes.n2.sheet.rows.map(row=>row[0].text)')).toEqual(['','manter',''])
 })

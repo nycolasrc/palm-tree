@@ -26,7 +26,7 @@ Selecione uma célula ou intervalo antes de formatar. Clicar fora da paleta ou d
 
 ### Controles da tabela
 
-Clique em uma letra ou número e arraste pelos cabeçalhos para selecionar colunas ou linhas consecutivas. Use a barra flutuante para formatar a seleção ou **Delete** para limpar o conteúdo. Para remover as linhas ou colunas inteiras, abra **Editar tabela**, clique no **−** ao lado de **Linha** ou **Coluna** e aplique.
+Clique em uma letra ou número e arraste pelos cabeçalhos para selecionar colunas ou linhas consecutivas. Com as letras ou os números selecionados, **Delete** ou a **lixeira** remove as colunas ou linhas. Se a seleção começar dentro das células, os mesmos comandos limpam só o conteúdo, mesmo que o intervalo ocupe uma coluna inteira. A tabela mantém pelo menos uma linha e uma coluna.
 
 As letras flutuam acima das colunas e os números à esquerda das linhas, mesmo com a tabela desmarcada. Passe o mouse sobre a tabela ou selecione-a para mostrar os controles de inserção. A célula ativa destaca os dois eixos. Use o **+** no fim de cada eixo para acrescentar uma linha ou coluna. Para inserir no meio, passe o mouse sobre uma letra ou número e clique no **+** que aparece. O clique insere à direita ou abaixo. **Shift + clique** insere à esquerda ou acima. Cada inserção pode ser desfeita com Ctrl+Z.
 
@@ -44,7 +44,7 @@ Ao editar uma fórmula no quadro ou em **Editar tabela**, cada referência ganha
 
 Com o cursor sobre uma referência ou logo depois dela, pressione **F4** para alternar entre `A1`, `$A$1`, `A$1`, `$A1` e `A1`. Em intervalos, o modo é aplicado às duas pontas. As travas controlam o ajuste de linhas e colunas ao preencher outras células. Texto entre aspas permanece literal.
 
-No quadro, clique para selecionar e digite para substituir. Dê dois cliques ou use F2 para editar sem apagar. Delete limpa a seleção, Esc cancela a edição e Alt + Enter insere uma quebra de linha. Ctrl + Enter preenche o intervalo selecionado e ajusta referências relativas. Aumente a altura da linha para exibir várias linhas de texto.
+No quadro, clique para selecionar e digite para substituir. Dê dois cliques ou use F2 para editar sem apagar. Na seleção de células, Delete limpa o conteúdo, Esc cancela a edição e Alt + Enter insere uma quebra de linha. Ctrl + Enter preenche o intervalo selecionado e ajusta referências relativas. Aumente a altura da linha para exibir várias linhas de texto.
 
 Para multiplicar, digite `=` em C1, clique em A1, digite `*`, clique em B1 e pressione Enter. Para somar, digite `=SOMA(`, arraste de A1 a A3, feche com `)` e confirme. O clique insere referências quando a fórmula espera um valor, dentro da mesma tabela. Use **Editar tabela** para acessar a grade completa.
 
@@ -225,7 +225,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática junto aos ícones de texto e remoção dos tetos de largura e altura. Seleção pelos cabeçalhos e remoção em lote. |
+| 0.17.2.2 D | AutoSoma, preenchimento por arraste, avisos de erro e ajuste manual em tempo real ou automático pelos eixos. O botão + preserva dimensões e estilos. Quebra automática junto aos ícones de texto e remoção dos tetos de largura e altura. Delete e lixeira distinguem cabeçalhos de células. |
 | 0.17.2.2 C.5 | Colagem em várias células, referências relativas na cópia e bordas completas. |
 | 0.17.2.2 C.4 | Correção de cores, tamanho, entrelinhas e transformações de texto em intervalos. |
 | 0.17.2.2 C.3 | Seleção de linhas e colunas inteiras com duplo clique. |

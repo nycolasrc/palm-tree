@@ -104,7 +104,7 @@ Revisão 0.17.2.2 C.5 — cópia interna com coordenadas de origem e texto tabul
 
 Revisão 0.17.2.2 D — AutoSoma, preenchimento por arraste com referências relativas e absolutas, indicadores de erro e ajuste manual ou automático pelas bordas das letras e dos números no quadro e no editor. Durante o arraste, a grade acompanha o ponteiro. Esc cancela e a confirmação no quadro cria uma única etapa para desfazer. O botão + e os comandos de inserção no editor copiam a dimensão e os estilos da origem, sem duplicar dados ou fórmulas.
 
-A seleção por clique e arraste nos cabeçalhos funciona nos dois sentidos. Delete limpa o conteúdo. Os controles de remoção no editor excluem o conjunto de linhas ou colunas selecionado. A tabela deve manter ao menos uma linha e uma coluna. Separe as células mescladas afetadas antes de excluir.
+A seleção por clique e arraste nos cabeçalhos funciona nos dois sentidos. Delete e a lixeira removem os eixos selecionados pelos cabeçalhos. Seleções iniciadas dentro da grade preservam a estrutura e a formatação ao limpar os valores. O editor também aceita Delete nos cabeçalhos. A tabela deve manter ao menos uma linha e uma coluna. Separe as células mescladas afetadas antes de excluir.
 
 Limites — largura mínima de 48 px e altura mínima de 28 px, sem máximo fixo no editor. O botão de quebra automática fica ao lado de Itálico ao selecionar células. A quebra considera a largura disponível e amplia a linha ao ser ativada. Dimensões muito grandes dependem da capacidade de renderização do navegador. O ajuste ignora células mescladas que atravessam o eixo medido. A alça repete padrões sem gerar séries numéricas e evita áreas mescladas.
 

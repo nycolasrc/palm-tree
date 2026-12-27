@@ -202,7 +202,7 @@ const Sheets=(()=>{
     bar.hidden=true;
   }
   document.addEventListener('mousedown',e=>{
-    if(live&&e.target!==live.field&&!e.target.closest('#context-row,#cp-popup,#type-menu,.alignment-options,#size-options'))finish();
+    if(live&&e.target!==live.field&&!e.target.closest('#btn-delete,#context-row,#cp-popup,#type-menu,.alignment-options,#size-options'))finish();
   },true);
   for(const name of ['mousedown','click','dblclick','copy','cut','paste'])bar.addEventListener(name,e=>e.stopPropagation());
   function locate(axis,pos){
@@ -232,7 +232,8 @@ const Sheets=(()=>{
     }
     return box;
   }
-  function selectRange(i,j){
+  function selectRange(i,j,axis){
+    live.axis=axis;
     const {a,b,n,el}=live,t=n.sheet;
     let box=[Math.min(a,i),Math.min(b,j),Math.max(a,i),Math.max(b,j)];
     box=expandMerged(t,box);
@@ -446,6 +447,15 @@ const Sheets=(()=>{
         }
       }
       if(surface!==canvas&&live?.editing){start=null;return}
+      if(surface===live?.field&&live.box){
+        live.axis=live.box=undefined;
+        live.overlay?.remove();
+        el.querySelectorAll('.sheet-axis .current').forEach(item=>item.classList.remove('current'));
+        el.querySelector('.sheet-cols').children[live.b].classList.add('current');
+        el.querySelector('.sheet-rows').children[live.a].classList.add('current');
+        bar.querySelector('b').textContent=ref(live.a,live.b);
+        fillHandle(false);
+      }
       surface.setPointerCapture(e.pointerId);
     };
     surface.onpointermove=e=>{
@@ -528,6 +538,31 @@ const Sheets=(()=>{
     }
     finish();
   }
+  function deleteSelection(){
+    if(!live)return false;
+    const {n,axis,box}=live;
+    if(nodes[n.id]!==n)return true;
+    if(axis!==undefined&&!live.editing){
+      const next=structuredClone(n.sheet);
+      const error=removeAxes(next,axis,box[axis?0:1],box[axis?2:3]);
+      if(error){
+        live.field.setCustomValidity(error);
+        live.field.reportValidity();
+        live.field.setCustomValidity('');
+        return true;
+      }
+      applyGrid(n,next);
+      // A repeated Delete must never fall through to the table object.
+      clearSelection();
+      return true;
+    }
+    saveUndo();
+    for(const v of box&&!live.editing?selectedRows().flat():[live.v])GridMath.set(v,'');
+    live.field.value=formula.value='';
+    live.original='';live.changed=false;live.wasFormula=false;
+    showReferences(false);redraw(live.canvas,n);scheduleDraft();
+    return true;
+  }
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
@@ -555,11 +590,8 @@ const Sheets=(()=>{
       format({[key]:!current()[key]});return;
     }
     const step=e.shiftKey?-1:1;
-    if(!live.editing&&live.box&&['Delete','Backspace'].includes(e.key)){
-      e.preventDefault();saveUndo();
-      for(const v of selectedRows().flat())GridMath.set(v,'');
-      live.field.value=formula.value='';showReferences(false);
-      redraw(live.canvas,live.n);scheduleDraft();return;
+    if(!live.editing&&['Delete','Backspace'].includes(e.key)){
+      e.preventDefault();deleteSelection();return;
     }
     if(e.key==='Escape'){
       e.preventDefault();
@@ -611,7 +643,7 @@ const Sheets=(()=>{
   wrapButton.onmousedown=e=>e.preventDefault();
   wrapButton.onclick=()=>{
     if(!live)return;
-    const {n,a,b,box,v}=live;
+    const {n,a,b,box,v,axis}=live;
     const [y,x,d,f]=box||[a,b,a,b];
     const next=structuredClone(n.sheet),enabled=!v.wrap;
     const values=GridMath.calculate(next.rows);
@@ -622,7 +654,7 @@ const Sheets=(()=>{
     applyGrid(n,next);
     const el=document.getElementById(n.id);
     edit(el,n,el.querySelector('.sheet-preview'),a,b);
-    if(box)selectRange(a===y?d:y,b===x?f:x);
+    if(box)selectRange(a===y?d:y,b===x?f:x,axis);
   };
   bar.querySelector('[data-done]').onclick=finish;
 
@@ -877,8 +909,7 @@ const Sheets=(()=>{
         const box=expandMerged(t,row?[lo,0,hi,t.w.length-1]:[0,lo,t.h.length-1,hi]);
         if(n){
           edit(el,n,surface,box[0],box[1]);
-          selectRange(box[2],box[3]);
-          live.axis=row;
+          selectRange(box[2],box[3],row);
           el.querySelectorAll('.sheet-axis .current').forEach(item=>item.classList.remove('current'));
           const labels=el.querySelector(row?'.sheet-rows':'.sheet-cols').children;
           for(let k=box[row?0:1];k<=box[row?2:3];k++)labels[k].classList.add('current');
@@ -1214,6 +1245,7 @@ const Sheets=(()=>{
       el.style.gridArea=[i+2,j+2,k+2,l+2].join('/');
       decorate(el,appearance(s,v,i));
       el.oninput=()=>{
+        if(dialogAxis!==undefined){endR=r;endC=c;highlight()}
         GridMath.set(v,el.value);
         entry.value=el.value;refreshResults();
       };
@@ -1270,14 +1302,20 @@ const Sheets=(()=>{
     if(row)s.rows.splice(at,+remove,...remove?[]:[s.rows[source].map(emptyLike)]);
     else for(const line of s.rows)line.splice(at,+remove,...remove?[]:[emptyLike(line[source])]);
   }
+  function removeAxes(next,row,start,end){
+    if(end-start+1>=(row?next.h:next.w).length)
+      return 'Mantenha pelo menos uma linha e uma coluna na tabela.';
+    for(let k=end;k>=start;k--){
+      const error=changeAxis(next,row,k,true);
+      if(error)return error;
+    }
+  }
   function resize(row,remove){
     const batch=remove&&dialogAxis===row;
     const start=row?r:c,end=batch?(row?endR:endC):start;
     const next=structuredClone(s);
-    for(let k=end;k>=start;k--){
-      const error=changeAxis(next,row,k+(remove?0:1),remove);
-      if(error){msg.textContent=error;return}
-    }
+    const error=remove?removeAxes(next,row,start,end):changeAxis(next,row,start+1,false);
+    if(error){msg.textContent=error;return}
     s=next;
     r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
     draw();
@@ -1311,6 +1349,9 @@ const Sheets=(()=>{
     if(e.target===entry&&e.key==='Enter')area.querySelector('.anchor').focus();
     else if(!area.contains(e.target)||e.isComposing)return;
     const step=e.shiftKey?-1:1;
+    if(e.key==='Delete'&&dialogAxis!==undefined){
+      e.preventDefault();resize(dialogAxis,true);return;
+    }
     if(e.key==='Delete'&&(r!==endR||c!==endC)){
       e.preventDefault();
       const box=range();
@@ -1422,5 +1463,5 @@ const Sheets=(()=>{
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };
   document.querySelector('#new-table').onclick=()=>open(null);
-  return {valid,paint,mount,finish,current,format,preview};
+  return {valid,paint,mount,finish,deleteSelection,current,format,preview};
 })();
