@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.3 · Imagens em lote
+
+Clique em **Inserir imagens** e selecione vários arquivos com Ctrl, Cmd ou Shift. Também é possível arrastar uma ou mais imagens de uma pasta diretamente para o quadro. O seletor centraliza o lote na área visível. Ao arrastar, a grade fica centrada no ponto em que você soltar.
+
+As imagens permanecem independentes, selecionadas juntas na camada ativa. A grade preserva as proporções e os arquivos originais. Use Ctrl+Z para desfazer o lote inteiro. Arquivos ilegíveis são ignorados com aviso. O armazenamento continua local e depende do espaço disponível no navegador.
+
 ## v0.19.3 · Salvamento e recálculo
 
 Depois de uma gravação confirmada, mover a câmera ou usar o zoom pode reaproveitar a última captura da Tree. As miniaturas reutilizam imagens repetidas. Ao editar uma tabela, o editor acompanha as referências entre tabelas e atualiza os gráficos e indicadores ligados às fontes afetadas.
@@ -419,7 +425,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.3 | Reuso de capturas e imagens, recuperação de edições pendentes e recálculo por tabela. |
+| 0.19.3 | Inserção múltipla e arraste de imagens para o quadro. Reuso de capturas e imagens, recuperação de edições pendentes e recálculo por tabela. |
 | 0.19.2 | Renderização por região para conexões e controles de nós, com exportação independente da câmera. |
 | 0.19.1 | Otimização da câmera, menus e conexões durante o arraste. Correção da reabertura rápida de apresentações. |
 | 0.19.0 · biblioteca | Controle compacto de miniaturas. Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |

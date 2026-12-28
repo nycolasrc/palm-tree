@@ -156,3 +156,7 @@ O responsável aprovou a etapa seguinte à v0.19.1. Base 76bbc66, [implementaç�
 - npm ci, build, 19 testes unitários e 195 de navegador passaram. Prévia privada na porta 3000 verificada. A fila protege a revisão confirmada e a recuperação identifica a gravação em curso. A simulação de recarga cobre uma transação já concluída com confirmação atrasada. Fechar o processo à força ainda pode perder edições pendentes.
 - Banco sem migração. Para reverter, desfazer 71ed145 e recompilar. A atualização por tabela ainda compara o conteúdo de todas as tabelas. A medição de pico de memória fica para o ensaio de carga.
 - Aguardar aprovação explícita da v0.19.4 antes de começar os testes de estresse.
+
+### Complemento da v0.19.3 · Imagens em lote
+
+O seletor e o arraste de arquivos locais usam `insertBoardImages` em `app.js`. A leitura é sequencial, com uma captura de histórico e uma solicitação de salvamento por lote. Na futura v0.19.4, comparar a entrada de imagens distintas com a de cópias repetidas, medindo tempo até a seleção, gravação, uso de memória e reabertura. A etapa de carga aguarda aprovação.

@@ -3838,19 +3838,106 @@ document.getElementById('ip-crop').onclick = () => {
 document.getElementById('btn-insert-image').onclick = () => {
   document.getElementById('image-file-input').click();
 };
-document.getElementById('image-file-input').addEventListener('change', function() {
-  const file = this.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const cx = canvasWrap.clientWidth / 2;
-    const cy = canvasWrap.clientHeight / 2;
-    const w = screenToWorld(cx, cy);
-    addBgImage(e.target.result, w.x - 150, w.y - 100);
-  };
-  reader.readAsDataURL(file);
-  this.value = '';
+const imageInput = document.getElementById('image-file-input');
+const imageNotice = document.getElementById('image-notice');
+let imageNoticeTimer;
+function notifyImages(message) {
+  clearTimeout(imageNoticeTimer);
+  imageNotice.textContent = message;
+  imageNoticeTimer = setTimeout(() => { imageNotice.textContent = ''; }, 4200);
+}
+
+async function readBoardImage(file) {
+  if (!file.size || !/^image\/[\w.+-]+$/i.test(file.type)) throw Error('Formato inválido');
+  const src = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reader.onabort = reject;
+    reader.readAsDataURL(file);
+  });
+  const image = new Image();
+  image.src = src;
+  await image.decode();
+  const {naturalWidth:w,naturalHeight:h} = image;
+  if (!w || !h) throw Error('Imagem sem dimensões');
+  const scale = Math.min(1,600 / Math.max(w,h));
+  return {src,w:w*scale,h:h*scale};
+}
+
+async function insertBoardImages(files,center) {
+  if (!files.length || library.open) return;
+  const tree = nodes, layer = activeLayer;
+  const validTarget = () => tree === nodes && !library.open && layers.some(l => l.id === layer);
+  const items = [];
+  // Decode sequentially to limit peak memory and preserve the file order.
+  for (const file of files) {
+    if (!validTarget()) return;
+    try { items.push(await readBoardImage(file)); }
+    catch { /* Skip unreadable files without losing the rest of the batch. */ }
+  }
+  if (!validTarget()) return;
+  if (items.length !== files.length) {
+    notifyImages(items.length ? 'Imagens inseridas: '+items.length+' de '+files.length+'. Arquivos inválidos foram ignorados.' :
+      'Nenhuma imagem válida. Confira o formato dos arquivos.');
+  }
+  if (!items.length) return;
+
+  const cols = Math.ceil(Math.sqrt(items.length)), rows = Math.ceil(items.length / cols);
+  const width = Math.max(...items.map(i=>i.w)), height = Math.max(...items.map(i=>i.h));
+  const gap = Math.min(20,canvasWrap.clientWidth/(4*cols),canvasWrap.clientHeight/(4*rows)) / viewScale;
+  const scale = items.length === 1 ? 1 : Math.min(1,
+    Math.max(1,canvasWrap.clientWidth*.85/viewScale-(cols-1)*gap)/(cols*width),
+    Math.max(1,canvasWrap.clientHeight*.85/viewScale-(rows-1)*gap)/(rows*height));
+  let zIndex = bgImages.reduce((z,item)=>Math.max(z,item.zIndex || 0),0);
+  saveUndo();
+  items.forEach((item,index) => {
+    const row = Math.floor(index / cols);
+    const rowSize = Math.min(cols,items.length-row*cols);
+    item.w *= scale;
+    item.h *= scale;
+    Object.assign(item,{
+      layer,id:'img'+bgImageCounter++,zIndex:++zIndex,borderRadius:0,opacity:100,locked:false,
+      x:center.x+(index%cols-(rowSize-1)/2)*(width*scale+gap)-item.w/2,
+      y:center.y+(row-(rows-1)/2)*(height*scale+gap)-item.h/2
+    });
+    bgImages.push(item);
+    renderBgImage(item.id);
+  });
+  selectMembers(items);
+  if (selectedBgImageIds.size > 1) showImgPanelMulti();
+  scheduleDraft();
+}
+
+imageInput.addEventListener('change', () => {
+  const files = Array.from(imageInput.files);
+  imageInput.value = '';
+  insertBoardImages(files,screenToWorld(canvasWrap.clientWidth/2,canvasWrap.clientHeight/2));
 });
+
+// Only capture OS file drops. Components and other internal drags keep their handlers.
+function boardFiles(e) {
+  return e.dataTransfer?.types.includes('Files') && !e.target.closest('dialog');
+}
+canvasWrap.addEventListener('dragover',e => {
+  if (!boardFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+  canvasWrap.classList.add('image-drop');
+},true);
+function clearImageDrop() { canvasWrap.classList.remove('image-drop'); }
+canvasWrap.addEventListener('dragleave',e => {
+  if (!canvasWrap.contains(e.relatedTarget)) clearImageDrop();
+});
+window.addEventListener('dragend',clearImageDrop);
+window.addEventListener('blur',clearImageDrop);
+canvasWrap.addEventListener('drop',e => {
+  clearImageDrop();
+  if (!boardFiles(e)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const rect = canvasWrap.getBoundingClientRect();
+  insertBoardImages(Array.from(e.dataTransfer.files),screenToWorld(e.clientX-rect.left,e.clientY-rect.top));
+},true);
 
 // Let the browser deliver the actual clipboard data before choosing what to paste.
 const treeClipboardType = 'application/x-palm-tree-selection';
