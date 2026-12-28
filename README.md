@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.3 · Salvamento e recálculo
+
+Depois de uma gravação confirmada, mover a câmera ou usar o zoom pode reaproveitar a última captura da Tree. As miniaturas reutilizam imagens repetidas. Ao editar uma tabela, o editor acompanha as referências entre tabelas e atualiza os gráficos e indicadores ligados às fontes afetadas.
+
+O salvamento continua local. A bolinha indica quando a gravação termina. Se o navegador ficar sem espaço, baixe uma cópia JSON antes de sair. O formato dos arquivos anteriores continua compatível. [Medições e limites](docs/DESEMPENHO.md#v0193--salvamento-e-recálculo).
+
 ## v0.19.2 · Virtualização do quadro
 
 Ao navegar por uma Tree grande, o editor monta as conexões próximas da tela e os controles dos nós comuns. Uma linha que cruza a tela continua visível mesmo quando suas duas pontas estão fora. É possível buscar, editar e exportar conteúdo distante sem enquadrá-lo primeiro.
@@ -396,7 +402,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-As duas primeiras etapas do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foram entregues. A próxima proposta é medir o custo do salvamento, da memória e dos recálculos durante a edição. Consulte o [roadmap geral](docs/ROADMAP.md).
+As três primeiras etapas do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foram entregues. A próxima proposta é validar a estabilidade e o desempenho sob carga. Consulte o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -404,7 +410,6 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19.3 | Salvamento incremental, memória e processamento |
 | 0.19.4 | Testes de estresse e validação de desempenho |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
@@ -414,6 +419,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.3 | Reuso de capturas e imagens, recuperação de edições pendentes e recálculo por tabela. |
 | 0.19.2 | Renderização por região para conexões e controles de nós, com exportação independente da câmera. |
 | 0.19.1 | Otimização da câmera, menus e conexões durante o arraste. Correção da reabertura rápida de apresentações. |
 | 0.19.0 · biblioteca | Controle compacto de miniaturas. Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |

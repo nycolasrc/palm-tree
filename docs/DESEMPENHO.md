@@ -107,3 +107,21 @@ Após o percurso, 300 consultas em grade e 300 consultas lineares usam as mesmas
 No [teste misto](Comparativo-misto-0192.csv), as amostras 1 a 5 seguem o teste original após aquecimento. Com 400 nós a mediana de abertura caiu de 262 para 172 ms, a de salvamento de 23,8 para 22 ms e a cadência passou de 60 para 59 FPS. A sincronização da câmera tem custo adicional, de 1,2 para 1,5 ms em applyTransform.
 
 Repetimos os cenários de 20 e 400 nós em ordem inversa de versões (amostras 6 a 10). Com 20 nós, a diferença inicial de 60 para 71 ms de abertura e 1,6 para 2 ms de salvamento não se confirmou. A repetição mediu 44 e 45 ms de abertura, 1,7 e 1,5 ms de salvamento. Com 400 nós, as duas versões registraram 61 FPS. O tempo interno de applyTransform passou de 1,3 para 1,5 ms, mantendo a cadência. Não houve alteração na rotina de salvamento.
+
+## v0.19.3 · Salvamento e recálculo
+
+Comparação com 8cee558 no Chromium 156.0.8078.79 do Cloud, AMD EPYC 9V45. Com o servidor local de cada revisão, execute `PALM_URL=http://127.0.0.1:4174 npm run test:saving` usando o script da v0.19.3 para ambas. Cada cenário abre um perfil descartável com 400 nós, altera um texto e solicita a gravação imediatamente, sem esperar o temporizador. São duas edições de aquecimento e 20 medidas. As imagens são oito PNGs de 384 × 384 gerados com semente fixa. Após cada cenário o script recarrega e exige igualdade do JSON completo.
+
+Duas séries de cinco execuções por versão após aquecimento, alternando as versões e invertendo a ordem na segunda série. Medianas das dez execuções em ms. O p95 síncrono inclui a edição, o agendamento e a preparação até devolver o controle ao navegador. O total inclui a espera pela confirmação do IndexedDB.
+
+| Conteúdo | p95 síncrono antes → depois | Total mediano antes → depois | Miniatura antes → depois |
+| --- | ---: | ---: | ---: |
+| Texto | 0,75 → 0,85 | 1,40 → 1,40 | 4,85 → 5,40 |
+| Imagem repetida | 23,20 → 1,30 | 8,20 → 1,95 | 68,95 → 23,85 |
+| Imagens diferentes | 24,45 → 1,30 | 8,90 → 1,85 | 102,80 → 102,20 |
+
+Os [resultados por execução](salvamento-0193.json) trazem a miniatura e dois vetores, mediana e p95. A ordem é agendamento, captura, preparação do registro, transação, tempo síncrono, total e número de capturas. Houve uma captura por edição. A primeira série indicou possível regressão no texto e na miniatura com imagens diferentes. Na repetição, o p95 de texto passou de 0,7 para 0,6 ms e a miniatura com imagens diferentes de 105,9 para 98,9 ms. O ganho consistente foi no salvamento com imagens. Não há ganho demonstrado em texto puro. A miniatura de texto ficou cerca de meio milissegundo mais lenta.
+
+A câmera pode reutilizar uma captura confirmada sem serializar novamente. A gravação explícita sempre lê o conteúdo vivo. A montagem em partes permite ao motor compartilhar strings de imagens, sem garantia de economia fixa de memória. A miniatura guarda até oito imagens de até um megapixel enquanto desenha. O banco de imagens só precisa ser regravado quando muda. O registro principal ainda inclui todo o JSON compacto e o histórico. Não há migração de esquema ou gravação por célula. A cópia de emergência depende da capacidade do sessionStorage na mesma aba.
+
+Em `tests/e2e/saving193.spec.ts`, oito tabelas independentes alimentam oito gráficos. Sem edição foram zero redesenhos, com uma edição foi um e no recálculo completo foram oito. Os resumos dos gráficos coincidiram. Em uma execução, as três atualizações levaram 0,1 / 0,2 / 0,5 ms, sem a espera de 80 ms do temporizador. O teste também compara cadeias e ciclos de fórmulas com o recálculo completo. As dependências são por tabela. Uma alteração pode recalcular células e gráficos da mesma fonte mesmo fora do intervalo alterado. O detector ainda percorre as tabelas para comparar o conteúdo. Não se mediu o consumo máximo de memória nem a latência em hardware do usuário.

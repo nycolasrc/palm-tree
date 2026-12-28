@@ -1,6 +1,6 @@
 # Palm Tree · Plano de desempenho e continuidade entre IAs
 
-**Estado atual — v0.19.2.** Navegação e virtualização aprovadas pelo responsável. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.3, sujeita a aprovação.
+**Estado atual — v0.19.3.** Navegação, virtualização e salvamento entregues. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.4, sujeita a aprovação.
 
 ## Comece aqui ao assumir o projeto
 
@@ -57,15 +57,17 @@ Não houve comparação com um cliente desktop. Um launcher que reutilize a mesm
 
 **Aceite proposto** — mantendo a região visível fixa, medir DOM e tempo por quadro ao passar de 400 para 1.000 e 5.000 nós. A quantidade de elementos montados do tipo virtualizado deve acompanhar a área visível. Percorrer a Tree nos dois sentidos sem desaparecimentos. Se houver divergência, voltar à montagem integral desse tipo.
 
-## Etapa 3 · v0.19.3 proposta · Salvar e recalcular sem interromper a edição
+## Etapa 3 · v0.19.3 entregue · Salvar e recalcular sem interromper a edição
 
-- [ ] Medir separadamente `_snapshotNow` e `scheduleDraft` em `app.js`, serialização em `library.js/writeDraft`, escrita IndexedDB e atualização de miniaturas. Comparar textos, imagens repetidas e imagens únicas. Contar snapshots por gesto.
-- [ ] Detectar mudanças por revisão antes de serializar. Cobrir todos os tipos de mutação, inclusive desfazer/refazer. Preservar o cache de `src/storage/assets.ts`. Só adotar gravação incremental com restauração integral comprovada e caminho de leitura para documentos antigos.
-- [ ] Serializar escritas por Tree. Confirmar a revisão apenas depois da transação concluída. Uma conclusão atrasada não pode apagar alterações mais novas. Testar duas abas, falha de quota, fechamento durante gravação, recarga e restauração do último estado confirmado.
-- [ ] Medir `Sheets.refreshLinks` em `tables.js` e atualizações em `charts.js`. Rastrear dependências entre células, regras condicionais, gráficos, textos e nós. Recalcular apenas dependentes. Testar renomeação, ciclos, filtros, colagem em massa e referências cruzadas. Comparar com recálculo completo.
-- [ ] Considerar Web Worker só para trabalho puro cujo custo supere a transferência. Identificar mensagens por Tree e revisão, descartar respostas antigas e oferecer execução local em caso de falha.
+- [x] Medir separadamente `_snapshotNow` e `scheduleDraft` em `app.js`, serialização em `library.js/writeDraft`, escrita IndexedDB e atualização de miniaturas. Comparar textos, imagens repetidas e imagens únicas. Contar snapshots por gesto.
+- [x] Detectar mudanças por revisão antes de serializar. Cobrir todos os tipos de mutação, inclusive desfazer/refazer. Preservar o cache de `src/storage/assets.ts`. Só adotar gravação incremental com restauração integral comprovada e caminho de leitura para documentos antigos.
+- [x] Serializar escritas por Tree. Confirmar a revisão apenas depois da transação concluída. Uma conclusão atrasada não pode apagar alterações mais novas. Testar duas abas, falha de quota, fechamento durante gravação, recarga e restauração do último estado confirmado.
+- [x] Medir `Sheets.refreshLinks` em `tables.js` e atualizações em `charts.js`. Rastrear dependências entre células, regras condicionais, gráficos, textos e nós. Recalcular por tabela afetada, incluindo as dependências transitivas. Testar renomeação, ciclos, filtros, colagem em massa e referências cruzadas. Comparar com recálculo completo.
+- [x] Considerar Web Worker só para trabalho puro cujo custo supere a transferência. Identificar mensagens por Tree e revisão, descartar respostas antigas e oferecer execução local em caso de falha.
 
-**Aceite proposto** — reduzir o p95 de bloqueio da interface durante salvamento e edição. Reabrir e comparar conteúdo, IDs, referências e anexos após cada cenário. Qualquer perda de dados bloqueia a publicação. Preservar o caminho anterior de gravação até validar a recuperação.
+A [medição](DESEMPENHO.md#v0193--salvamento-e-recálculo) cobre captura, preparação e transação. A atualização incremental reaproveita dados de imagens e capturas da câmera. O registro da Tree ainda é escrito por inteiro. O custo observado após as mudanças não justificou um Worker.
+
+**Critério de aceite** — reduzir o p95 de bloqueio da interface durante salvamento e edição. Reabrir e comparar conteúdo, IDs, referências e anexos após cada cenário. Qualquer perda de dados bloqueia a publicação. Preservar o caminho anterior de gravação até validar a recuperação.
 
 ## Etapa 4 · v0.19.4 proposta · Validar escala e decidir os próximos passos
 
@@ -147,3 +149,10 @@ O responsável aprovou a etapa seguinte à v0.19.1. Base 76bbc66, [implementaç�
 - npm ci, npm run build, npm test (18 aprovados), npm run test:e2e (190 aprovados), test:navigation e test:viewport. Os quatro testes de viewport também passaram no servidor da prévia. PNG, PDF, SVG e HTML foram comparados byte a byte com a câmera próxima e distante.
 - Não foi necessário simplificar o zoom. Os elementos especializados e os textos permanecem conectados. Grupos SVG fora da tela permanecem em memória até a reconstrução ou troca de Tree. Sem migração de dados. Para reverter, desfazer o commit de implementação e recompilar.
 - Aguardar aprovação da v0.19.3. Começar medindo captura, serialização e IndexedDB separadamente. Manter os dados de teste sintéticos.
+
+### 28/12/2026 · v0.19.3 · Salvamento e recálculo
+
+- Etapa autorizada pelo responsável. Base 8cee558, implementação 71ed145. Duas séries de cinco medições por revisão, [dados e metodologia](DESEMPENHO.md#v0193--salvamento-e-recálculo). Em 400 nós com oito imagens repetidas, p95 síncrono de 23,2 para 1,3 ms. Texto puro com tempo total mediano estável em 1,4 ms.
+- npm ci, build, 19 testes unitários e 195 de navegador passaram. Prévia privada na porta 3000 verificada. A fila protege a revisão confirmada e a recuperação identifica a gravação em curso. A simulação de recarga cobre uma transação já concluída com confirmação atrasada. Fechar o processo à força ainda pode perder edições pendentes.
+- Banco sem migração. Para reverter, desfazer 71ed145 e recompilar. A atualização por tabela ainda compara o conteúdo de todas as tabelas. A medição de pico de memória fica para o ensaio de carga.
+- Aguardar aprovação explícita da v0.19.4 antes de começar os testes de estresse.
