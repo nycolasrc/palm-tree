@@ -907,7 +907,7 @@ function applyLayout() {
   libEl('lib-items').classList.toggle('gallery',preferences.view==='gallery');
   libEl('lib-items').classList.toggle('compact',preferences.view==='compact');
   for(const btn of views.children)btn.setAttribute('aria-pressed',String(btn.dataset.view===preferences.view));
-  library.style.setProperty('--card',sizeControl.value+'px');
+  updateDensity();
   updateWidth();
 }
 new ResizeObserver(updateWidth).observe(library);
@@ -924,7 +924,13 @@ views.onclick=e=>{
   applyLayout();
   saveLayout();
 };
-sizeControl.oninput=()=>library.style.setProperty('--card',sizeControl.value+'px');
+function updateDensity(){
+  const {value,min,max}=sizeControl;
+  library.style.setProperty('--card',value+'px');
+  sizeControl.style.setProperty('--fill',100*(value-min)/(max-min)+'%');
+  sizeControl.setAttribute('aria-valuetext',value+' pixels');
+}
+sizeControl.oninput=updateDensity;
 sizeControl.onchange=saveLayout;
 sortControl.onchange=()=>{saveLayout();drawLibrary();};
 function resizeFolders(width) {

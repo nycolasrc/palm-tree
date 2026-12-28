@@ -1382,7 +1382,21 @@ html:not(.motion-off) :is(#library,#lib-detail)[open] {animation:panel-enter .28
 #lib-items {flex:1;min-height:0}
 #library footer {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
 #lib-density {display:flex;align-items:center;gap:8px;color:#c2c6d4;font-size:12px}
-#library #lib-size {width:104px;padding:0;accent-color:#79dbaa;cursor:pointer}
+#lib-density svg{color:#a3a8bc}
+#lib-density:is(:hover,:focus-within) svg{color:#79dbaa}
+#library #lib-size{
+  appearance:none;width:96px;height:24px;padding:0;border:0;cursor:pointer;
+  background:linear-gradient(to right,#79dbaa var(--fill),#414453 var(--fill)) center/100% 3px no-repeat;
+}
+#lib-size::-webkit-slider-thumb{
+  appearance:none;width:10px;height:10px;border-radius:50%;background:#83e1b6;
+  box-shadow:0 0 0 2px #191a22;
+}
+#lib-size::-moz-range-thumb{
+  width:10px;height:10px;border:0;border-radius:50%;background:#83e1b6;
+  box-shadow:0 0 0 2px #191a22;
+}
+#lib-size:focus-visible{outline:1px solid var(--accent)}
 #lib-items.list + footer #lib-density {display:none}
 #lib-files {position:relative;flex:none}
 #lib-files summary {list-style:none;cursor:pointer;border:1px solid #393c48;border-radius:8px;padding:10px 13px;white-space:nowrap}

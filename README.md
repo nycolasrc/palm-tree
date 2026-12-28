@@ -400,7 +400,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
-| 0.19.0 · biblioteca | Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |
+| 0.19.0 · biblioteca | Controle compacto de miniaturas. Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |
 | 0.19.0 · ícones | Símbolos distintos para a borracha do lápis e a universal. |
 | 0.19.0 · guias | Alinhamento de Folhas, linhas livres e bordas de Frames. |
 | 0.19.0 · interface | Menus de seleção no tema do editor e dimensões no seletor de formatos de Folhas. |

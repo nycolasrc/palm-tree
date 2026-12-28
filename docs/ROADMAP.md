@@ -176,7 +176,7 @@ Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e M�
 
 ## v0.19.0 · Folhas e apresentações · entregue
 
-Biblioteca da v0.19.0 — library.js atualiza os caminhos de pastas e as revisões das Trees em uma única transação IndexedDB. Manter os IDs, os anexos e o histórico. A preferência de visualização aceita o antigo campo list. As prévias simplificadas incluem Folhas. Validar em tests/e2e/library.spec.ts a movimentação de subpastas, conflitos de nomes, reabertura, busca e navegação em tela estreita.
+Biblioteca da v0.19.0 — O controle de miniaturas usa um ícone de grade e mantém a preferência de tamanho. library.js atualiza os caminhos de pastas e as revisões das Trees em uma única transação IndexedDB. Manter os IDs, os anexos e o histórico. A preferência de visualização aceita o antigo campo list. As prévias simplificadas incluem Folhas. Validar em tests/e2e/library.spec.ts a movimentação de subpastas, conflitos de nomes, reabertura, busca e navegação em tela estreita.
 
 Interface da v0.19.0 — a borracha do lápis usa um traço e a universal usa um brilho. Os atalhos continuam E e Shift+E.
 
