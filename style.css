@@ -2103,7 +2103,7 @@ body.zen #camera-tools {display:none}
 #context-bar.shape-mode:not(.show-type) #node-alignment,
 #context-bar.shape-mode .tb-node>span,
 #context-bar.image-batch :is(#ip-delete,#ip-duplicate) {display:none!important}
-#context-bar.shape-mode .tb-node{order:-1}
+#context-bar .tb-node{order:9}
 
 #context-bar #object-actions .tb-btn::after{left:auto;right:0;transform:none}
 #context-bar #corner-tools label svg{flex:none}

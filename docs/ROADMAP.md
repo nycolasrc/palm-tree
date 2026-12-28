@@ -233,3 +233,7 @@ Atualizado o controle Cantos com o visual compacto da barra de miniaturas da bib
 Etapas A a D entregues. A seleção reúne propriedades, agrupamento e alinhamento. A barra principal concentra a criação, o menu Exportar e o histórico de edição. A câmera fica no canto inferior direito. A galeria organiza as formas por categoria, favoritos e recentes. O menu + recolhe ferramentas em larguras de até 900 px, com uma segunda redução a 640 px.
 
 As preferências da galeria ficam no navegador. A verificação responsiva usa Chromium com larguras simuladas. A avaliação de gestos em aparelhos físicos permanece pendente. A v0.19.5 continua aguardando aprovação.
+
+### Preferências e posição das cores
+
+Animações ligadas por padrão em novos perfis, preservando as escolhas anteriores. As cores ficam no fim da edição, antes das ações de duplicar e excluir. A próxima etapa do plano continua pendente de aprovação.

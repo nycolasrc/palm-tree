@@ -101,7 +101,10 @@
   zoom.addEventListener('beforetoggle',()=>fit.disabled=!selection().length);
 
   const actions=make(context,'div','object-actions');actions.className='tb-group';
-  const arrange=button(actions,'arrange-open','Alinhar, distribuir e organizar',null,'⇥');
+  const organization=make(context,'div','selection-organization');
+  organization.className='tb-group';
+  by('node-alignment').before(organization);
+  const arrange=button(organization,'arrange-open','Alinhar, distribuir e organizar',null,'⇥');
   const layout=menu(arrange,'arrange-menu');
   for(const b of precisionPanel.querySelectorAll('[data-action]')){
     const key=b.dataset.action;
@@ -110,9 +113,9 @@
   }
   button(layout,null,'Criar frame',()=>membership('frame',false));
   const unframe=button(layout,null,'Retirar do frame',()=>membership('frame',true));
-  const group=button(actions,'quick-group','Agrupar',()=>membership('group',false),'⊡');
-  const split=button(actions,'quick-split','Desagrupar',()=>membership('group',true),'⊟');
-  actions.append(by('btn-duplicate'),by('btn-delete'));
+  const group=button(organization,'quick-group','Agrupar',()=>membership('group',false),'⊡');
+  const split=button(organization,'quick-split','Desagrupar',()=>membership('group',true),'⊟');
+  actions.append(by('wire-color'),by('btn-duplicate'),by('btn-delete'));
   const properties=make(context,'div','figure-properties');properties.className='tb-group';
   by('corner-tools').before(properties);
   const border=button(properties,'edge-open','Espessura e estilo da borda',null,'☰');
@@ -158,6 +161,8 @@
     arrange.hidden=items.length<2&&!items.some(n=>n.frame);
     group.hidden=items.length<2||items.every(n=>n.group&&n.group===items[0].group);
     split.hidden=!items.some(n=>n.group);
+    organization.hidden=actions.hidden||(arrange.hidden&&group.hidden&&split.hidden);
+    by('wire-color').hidden=by('wire-tools').hidden;
     unframe.hidden=!items.some(n=>n.frame);
     for(const b of layout.querySelectorAll('[data-layout]')){
       const key=b.dataset.layout;

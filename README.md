@@ -4,6 +4,10 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Organização do editor
 
+Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolheu **Sistema** ou **Desligadas**, o editor mantém essa preferência no navegador. **Sistema** acompanha a configuração de redução de movimento do dispositivo.
+
+Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
+
 - **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Adicionar tarefa e Componentes e modelos. Abra a seta do lápis para usar o Laser.
 - **Formas** agrupa as opções por categoria. Clique na estrela para favoritar. As favoritas e as cinco formas recentes da galeria ficam neste navegador.
 - **Seleção** mostra as ações compatíveis. Ajuste contorno e cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.

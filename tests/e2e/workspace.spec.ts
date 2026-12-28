@@ -78,3 +78,28 @@ test('borda e alinhamento persistem depois da recarga',async({page:p})=>{
   await expect(p.locator('#n2 > svg path')).toHaveCSS('stroke-dasharray','8px, 5px')
   await expect(p.locator('#n2 .node-text')).toHaveCSS('text-align','right')
 })
+
+test('animações ligadas por padrão preservam Sistema e Desligadas',async({page:p})=>{
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await expect(p.locator('#motion-mode')).toHaveValue('on')
+  await expect(p.locator('html')).not.toHaveClass(/motion-off/)
+  for(const mode of ['auto','off']){
+    await p.click('#more-button')
+    await p.selectOption('#motion-mode',mode)
+    await p.reload()
+    await p.click('#lib-close')
+    await expect(p.locator('#motion-mode')).toHaveValue(mode)
+    await expect(p.locator('html')).toHaveClass(/motion-off/)
+  }
+})
+
+test('cores ficam entre as propriedades e as ações finais',async({page:p})=>{
+  for(const kind of ['rect','card','sticky','polygon']){
+    await p.click('#figure-button')
+    await p.click('[data-figure='+kind+']')
+    await p.mouse.click(160,260)
+    const ids=await p.locator('#context-bar :is(button,input,.cp-swatch):visible').evaluateAll(els=>
+      els.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(el=>el.id))
+    expect(ids.slice(-4)).toEqual(['node-bg-color','node-border-color','btn-duplicate','btn-delete'])
+  }
+})

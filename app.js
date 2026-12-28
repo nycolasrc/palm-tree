@@ -4144,7 +4144,7 @@ const previewURL = new URL(location.href);
 const forceMotion = previewURL.searchParams.get('motion') === 'on';
 try {
   const saved = localStorage.getItem('palm-motion');
-  if (['on','off'].includes(saved)) motionMode.value = saved;
+  if (['auto','on','off'].includes(saved)) motionMode.value = saved;
 } catch { /* Storage may be disabled. */ }
 function syncMotion() {
   const enabled = motionMode.value === 'on' ||
