@@ -3,7 +3,7 @@ test.beforeEach(async({page:p})=>{
   await p.route('https://**',r=>r.abort())
   await p.goto('/')
   await p.click('#lib-close')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   const cells=p.locator('#sheet section textarea')
   for(const [i,value] of ['Produto','Qtd','Preço','Água','12','=B2*2','Suco','3','=B3*2'].entries())
     await cells.nth(i).fill(value)

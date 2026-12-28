@@ -3,7 +3,7 @@ test.beforeEach(async({page:p})=>{
   await p.route('https://**',r=>r.abort())
   await p.goto('/')
   await p.click('#lib-close')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   const cells=p.locator('#sheet section textarea')
   await cells.nth(0).fill('Preço')
   await cells.nth(3).fill('20')

@@ -4,7 +4,7 @@ test.beforeEach(async ({page})=>{
   await page.route('https://**',r=>r.abort())
   await page.goto('/')
   await page.click('#lib-close')
-  await page.click('#new-table')
+  await page.click('#elements-open');await page.click('#new-table')
 })
 
 async function drag(page:Page,item:Locator,x:number,y:number){

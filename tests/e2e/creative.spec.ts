@@ -39,7 +39,7 @@ test('carta preserva texto, imagem e desenho de cada face',async({page:p})=>{
   await expect(p.locator('#n2 img')).toHaveCount(1)
   expect(await p.evaluate('nodes.n2.ink ?? []')).toEqual([])
   for(const format of ['png','pdf']){
-    await p.click('#more-button')
+    await p.click('#export-open')
     const download=p.waitForEvent('download')
     await p.click('#btn-export-'+format)
     expect((await readFile(await (await download).path())).length).toBeGreaterThan(200)
@@ -117,8 +117,8 @@ test('carta guarda o enquadramento por face e mantém o botão externo',async({p
   await p.locator('#photo-zoom').press('ArrowRight')
   await p.click('#photo-apply')
   const state={fit:"contain",zoom:1.05,angle:90,x:.02,y:0}
-  await p.waitForFunction('nodes.n2.photoView')
-  expect(await p.evaluate('nodes.n2.photoView')).toEqual(state)
+  // New photos already have a view before the dialog's close event commits edits.
+  await expect.poll(()=>p.evaluate('nodes.n2.photoView')).toEqual(state)
   await p.click('#adjust-photo')
   await p.click('#photo-reset')
   await p.keyboard.press('Escape')

@@ -230,7 +230,7 @@ test('atalhos, busca e controles contextuais',async({page})=>{
   await expect(page.locator('.tb-format')).toBeVisible()
   await expect(page.locator('.tb-node')).toBeHidden()
   await page.keyboard.press('Escape')
-  await page.click('#more-button')
+  await page.click('#export-open')
   await expect(page.locator('#btn-export-png')).toBeVisible()
 })
 
@@ -475,7 +475,7 @@ test('texto livre cresce, borracha permite cancelar e desfazer, laser desaparece
   await expect(text).toHaveCount(0)
   await page.keyboard.press('Control+z')
   await expect(text).toHaveCount(1)
-  await page.click('#tool-laser')
+  await page.click('#draw-more');await page.click('#tool-laser')
   await page.mouse.click(145,265)
   await expect(page.locator('#tool-trail')).toBeVisible()
   await expect(page.locator('#tool-trail')).toBeHidden()
@@ -511,7 +511,7 @@ test('imagem interna é colada sob o ponteiro',async ({page})=>{
 test('Tree longa gera PNG em alta resolução e PDF paginado',async ({page})=>{
   await page.evaluate("createNode(6700,50,'Longa','fim')")
   for(const format of ['png','pdf']){
-    await page.click('#more-button')
+    await page.click('#export-open')
     const pending=page.waitForEvent('download')
     await page.click('#btn-export-'+format)
     const data=await readFile(await (await pending).path())
@@ -943,7 +943,7 @@ test('trechos sobrevivem a recarga imediata e exportação sem alterar o texto s
   await expect(field.locator('span')).toHaveCSS('text-decoration-line','underline')
   expect(await page.evaluate("JSON.parse(_snapshotNow()).nodes.n1.text")).toBe('Palm Tree')
   for(const format of ['png','pdf']){
-    await page.click('#more-button')
+    await page.click('#export-open')
     const pending=page.waitForEvent('download')
     await page.click('#btn-export-'+format)
     expect((await readFile(await (await pending).path())).length).toBeGreaterThan(100)

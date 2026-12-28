@@ -2,6 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Organização do editor
+
+- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Adicionar tarefa e Componentes e modelos. Abra a seta do lápis para usar o Laser.
+- **Formas** agrupa as opções por categoria. Clique na estrela para favoritar. As favoritas e as cinco formas recentes da galeria ficam neste navegador.
+- **Seleção** mostra as ações compatíveis. Ajuste contorno e cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
+- **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
+- **Visualização** reúne grade, encaixe e câmera no canto inferior direito. Clique na porcentagem para escolher um zoom ou enquadrar tudo ou os objetos selecionados.
+- **Telas pequenas** usam o botão **+** para ferramentas recolhidas. Até 640 px, abra esse menu também para exportar. O espaço disponível pode fazer a barra de seleção ocupar mais de uma linha.
+
 ## Cantos arredondados
 
 Selecione uma ou mais formas de lados retos e arraste a barra ao lado do ícone de canto arredondado na barra flutuante. O ajuste de 0 a 100% aparece na hora e fica salvo na Tree. Volte a 0% para recuperar o contorno original. Cartas, notas, ícones e formas curvas mantêm seus contornos próprios.
@@ -278,11 +287,11 @@ Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de 
 
 ### Checklists
 
-Selecione um nó ou uma nota adesiva e clique em **Adicionar tarefa** na barra superior. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Os controles de arraste e exclusão aparecem ao passar o mouse ou focar a linha e ficam visíveis em telas de toque. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
+Selecione um nó ou uma nota adesiva e clique em **Elementos → Adicionar tarefa**. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Os controles de arraste e exclusão aparecem ao passar o mouse ou focar a linha e ficam visíveis em telas de toque. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
 
 ### Tabelas
 
-Clique em **Nova tabela** (grade na barra superior, ao lado do checklist). A barra de escrita fica à esquerda da barra flutuante na mesma linha e ambas seguem o alinhamento escolhido em Mais opções. Em telas estreitas, deslize os controles de formatação na horizontal e use ••• para editar a tabela. Clique uma vez na célula para digitar no quadro ou na barra superior, que mostra o endereço e o conteúdo da célula ativa. A barra de fórmulas permanece aberta ao trocar de célula na mesma tabela. Tab e Enter confirmam e avançam. Esc restaura o valor inicial da célula. Clique em ✓ ou fora para concluir. Cole intervalos tabulados diretamente na célula para expandir a grade. Clique e arraste sobre as células para selecionar um intervalo diretamente no quadro. Ctrl + C copia os valores e Delete limpa o conteúdo. Para mover a tabela, arraste os seis pontos acima da tabela. Passe o mouse nos cantos para exibir as alças de redimensionamento.
+Clique em **Elementos → Tabela**. A barra de escrita fica à esquerda da barra flutuante na mesma linha e ambas seguem o alinhamento escolhido em Mais opções. Em telas estreitas, deslize os controles de formatação na horizontal e use ••• para editar a tabela. Clique uma vez na célula para digitar no quadro ou na barra superior, que mostra o endereço e o conteúdo da célula ativa. A barra de fórmulas permanece aberta ao trocar de célula na mesma tabela. Tab e Enter confirmam e avançam. Esc restaura o valor inicial da célula. Clique em ✓ ou fora para concluir. Cole intervalos tabulados diretamente na célula para expandir a grade. Clique e arraste sobre as células para selecionar um intervalo diretamente no quadro. Ctrl + C copia os valores e Delete limpa o conteúdo. Para mover a tabela, arraste os seis pontos acima da tabela. Passe o mouse nos cantos para exibir as alças de redimensionamento.
 
 Passe o mouse sobre fontes, tamanhos, alinhamentos ou cores para experimentar a aparência na seleção. Saia da opção para restaurar ou clique para confirmar. No editor completo, abra **Prévia no quadro** para acompanhar o resultado enquanto ajusta conteúdo, cores e dimensões. **Cancelar** descarta as mudanças do editor.
 
@@ -294,7 +303,7 @@ Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas. 
 
 ### Componentes
 
-Selecione os objetos e clique no ícone de quadrados com **+** ao lado da régua. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
+Selecione os objetos e abra **Elementos → Componentes e modelos**. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
 
 Cada inserção na camada ativa cria IDs novos e mantém grupos, frames e fios internos. Fios para itens fora da seleção ficam de fora. Links mantêm o destino original. Os modelos ficam em IndexedDB (palm-components) e não entram no backup das Trees. Para preservar o conteúdo, mantenha uma cópia numa Tree antes de limpar os dados do navegador.
 
@@ -385,7 +394,7 @@ O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou e
 - **Mais opções (•••)** — Acesse as animações e os atalhos de teclado. Clique em uma combinação e pressione a nova. Use **Sem atalhos** para desativar os comandos configuráveis ou **Restaurar padrão** para recuperá-los. Esc continua disponível para cancelar. As preferências ficam no navegador. Espaço alterna entre enquadrar a Tree e voltar a 100% de zoom.
 - **Exportação** — PNG e PDF usam blocos em resolução 2×. Acima de 200 megapixels ou um milhão de pixels em um lado, o app pede autorização para reduzir a resolução. O PDF contém imagens e divide Trees grandes em páginas que podem cortar objetos. Guarde o JSON para edição.
 - **Edição** — Ctrl+C e Ctrl+V colam a imagem selecionada no cursor. No texto livre, ajuste a fonte, o negrito ou a cor sem perder o cursor ou o trecho selecionado. Abrir a paleta mantém o texto livre em edição, mesmo antes da primeira letra. Na paleta, passe o mouse pelas cores predefinidas ou recentes para ver a prévia e clique para aplicar. Para cores personalizadas, confirme o código hexadecimal com Enter ou cancele com Esc. Ao sair da prévia de uma fonte, o texto volta à fonte escolhida. Use a seta ao lado do tamanho para pré-visualizar e escolher entre 18 opções de 8 a 128 px. Para um valor personalizado de 8 a 512 px, digite o tamanho e confirme com Enter ou cancele com Esc. Clique com T para o texto livre crescer com o conteúdo ou arraste para definir a largura. O novo ícone de Link com seta preserva os vínculos existentes.
-- **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira é vermelha e os pontos da grade ganharam contraste.
+- **Interface** — O conta-gotas cabe na paleta sem rolagem, o tamanho da fonte fica sem setas nativas, a lixeira da seleção fica vermelha ao passar o mouse e os pontos da grade ganharam contraste.
 
 ### Controles do quadro
 **Itálico** — Use o botão *I* ao lado de **B** ou Ctrl+I (Cmd+I no Mac) para alternar o itálico no trecho ou elemento selecionado. Funciona em nós, formas e textos livres e pode ser combinado com negrito.
@@ -402,7 +411,7 @@ Segure o botão do meio do mouse e arraste em qualquer ponto do quadro para nave
 
 Um clique insere a forma no ponto inicial mesmo com uma pequena oscilação do mouse. A prévia aparece ao arrastar e mantém a posição quando a barra de formatação ocupa mais uma linha.
 
-A barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Salvar reúne importação JSON, exportação PNG, histórico e atalhos.
+A barra acompanha a seleção. Clique em um nó para editar texto e aparência, em uma forma para ajustar texto, fundo e borda ou em um texto livre para ver apenas a formatação. O menu **•••** ao lado de Exportar reúne importação JSON, histórico, preferências e atalhos.
 
 - **Criar** — Pressione **N** no quadro ou escolha **Adicionar Nó** com o botão direito. O editor procura espaço livre perto do cursor, considerando os nós e formas visíveis. Fora do quadro, usa o centro como referência. O botão **T** insere texto livre.
 - **Editar** — As quebras de linha permanecem ao salvar e ao exportar em PNG. Ao sair do campo, cada sessão de edição pode ser desfeita separadamente. **Ctrl+D** e **Ctrl+C / Ctrl+V** preservam o destino dos Links, as cores e os fios internos da seleção.
@@ -449,6 +458,8 @@ A v0.18, o minimapa e o Kanban foram adiados.
 | 1.0 | Uso offline, launcher e preparação para abertura do código |
 
 ## Histórico de versões
+
+**Reorganização do editor web** — Criação e exportação no topo, propriedades na seleção, navegação na base e menu compacto em telas pequenas.
 
 | Versão | O que mudou |
 | --- | --- |
@@ -562,7 +573,7 @@ A biblioteca pertence ao endereço e perfil do navegador. Limpar os dados do sit
 
 Na pasta do projeto, rode `python -m http.server 8000 --bind 127.0.0.1` e abra http://127.0.0.1:8000 no Chrome ou Edge. Encerre o servidor com Ctrl+C.
 
-Use **Salvar JSON** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
+Use **Exportar → Arquivo Tree (.json)** para baixar a Tree editável e **••• → Importar JSON** para retomá-la. Guarde as Trees separadamente do código. A exportação em PNG gera uma imagem.
 
 ## Desenvolvimento · v0.16
 
@@ -599,9 +610,9 @@ Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e r
 
 ## Navegação e personalização
 
-Use o ícone de painel na barra superior para ocultar ou reabrir a barra inferior. A bolinha junto ao botão de salvar indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
+Use **••• → Interface** para ocultar ou reabrir a barra inferior. A bolinha junto ao menu **•••** indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
 
-Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON, PNG e PDF. No menu de grade da barra superior, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
+Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON, PNG e PDF. No menu de grade do canto inferior direito, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
 
 | Atalho | Ação |
 | --- | --- |
@@ -610,7 +621,7 @@ Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivo
 | Ctrl + Shift + Z ou Ctrl + Y | Refazer. |
 | Ctrl + F ou Ctrl + K (também com Cmd) | Buscar pelo título ou texto dos nós. Enter centraliza o primeiro resultado. |
 | Z | Alternar o modo Zen. Esc também sai desse modo. |
-| 0 | Voltar a 100% de zoom. Também é possível clicar no percentual. |
+| 0 | Voltar a 100% de zoom. Também é possível clicar no percentual e escolher 100%. |
 | L | Laser temporário. |
 | Shift + E | Borracha universal. |
 | F | Enquadrar a Tree inteira. |

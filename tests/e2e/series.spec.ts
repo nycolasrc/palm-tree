@@ -4,7 +4,7 @@ test.beforeEach(async({page:p})=>{
   await p.route('https://**',r=>r.abort())
   await p.goto('/')
   await p.click('#lib-close')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
 })
 const values=(p:Page)=>p.evaluate<string[][]>('nodes.n2.sheet.rows.map(line=>line.map(v=>v.text))')
 async function extend(p:Page,full:boolean,preview:string,copy=false){

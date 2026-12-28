@@ -1077,6 +1077,8 @@ async function drawMiniature(canvas,state,scale=1) {
           ctx.lineWidth=n.iconWeight||2;ctx.strokeStyle=n.color;ctx.stroke(path);
         }else{
           ctx.fillStyle=n.color || '#30343d';ctx.fill(path);
+          if(n.edgeWidth)ctx.lineWidth=n.edgeWidth;
+          if(n.edgeDash)ctx.setLineDash(n.edgeDash.split(" ").map(Number));
           ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);
         }
         if(n.figure==='card'){

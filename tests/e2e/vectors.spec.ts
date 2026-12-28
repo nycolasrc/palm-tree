@@ -46,7 +46,7 @@ test('linha sem nós permite inserir pontos, estilizar, duplicar e exportar',asy
   expect(await page.evaluate('Object.keys(nodes).length')).toBe(0)
   await page.keyboard.press('Space')
   for(const format of ['png','pdf']){
-    await page.click('#more-button')
+    await page.click('#export-open')
     const file=page.waitForEvent('download')
     await page.click('#btn-export-'+format)
     expect((await readFile(await (await file).path())).length).toBeGreaterThan(200)

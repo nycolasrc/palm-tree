@@ -333,6 +333,8 @@ function decorateFigure(el, n, field) {
     svg.style.fill = n.color;
     svg.style.stroke = n.border;
     decorateCreative(el,n);
+    if(n.edgeWidth)svg.style.strokeWidth=n.edgeWidth;
+    if(n.edgeDash)svg.style.strokeDasharray=n.edgeDash;
   }
   el.ondblclick = e => {
     if (iconKinds.has(n.figure))return;
@@ -462,7 +464,8 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     path.addPath(new Path2D(creativePath(n)), new DOMMatrix().scale(width/units, height/units));
     ctx.fillStyle = n.color;
     ctx.strokeStyle = n.border;
-    ctx.lineWidth = 2 * scale;
+    ctx.lineWidth = (n.edgeWidth||2) * scale;
+    if(n.edgeDash)ctx.setLineDash(n.edgeDash.split(' ').map(v=>+v*scale));
     if(icon){
       ctx.strokeStyle=n.color;ctx.lineWidth=(n.iconWeight||2)*scale;
       ctx.lineJoin=ctx.lineCap='round';
@@ -483,6 +486,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
       }
       ctx.stroke(path);
     }
+    ctx.setLineDash([]);
     exportCreative(ctx,n,el.querySelector('.face-photo'),width,height);
   }
   const field = el.querySelector('.node-text');
@@ -493,7 +497,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   ctx.font = style.fontStyle+' '+style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = n.figure === 'text' ? horizontalAlignment(n) : 'center';
+  ctx.textAlign = horizontalAlignment(n);
   const lines = [];
   for (const paragraph of n.text.split('\n')) {
     let line = '';
@@ -507,11 +511,12 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     lines.push(line);
   }
   const lineHeight = parseFloat(style.lineHeight);
-  const cx = ctx.textAlign==='left' ? 6 : ctx.textAlign==='right' ? width/scale-6 : width/scale/2;
+  const inset=n.figure==='text'?6:(width/scale-field.clientWidth)/2;
+  const cx = ctx.textAlign==='left' ? inset : ctx.textAlign==='right' ? width/scale-inset : width/scale/2;
   const textHeight=lines.length*lineHeight;
   let cy = height / scale * (n.figure === 'triangle' ? .65 : .5);
-  if (n.figure==='text' && verticalAlignment(n)==='top') cy=textHeight/2;
-  if (n.figure==='text' && verticalAlignment(n)==='bottom') cy=height/scale-textHeight/2;
+  if (verticalAlignment(n)==='top') cy=textHeight/2;
+  if (verticalAlignment(n)==='bottom') cy=height/scale-textHeight/2;
   lines.forEach((line, i) => ctx.fillText(line, cx, cy + (i - (lines.length-1)/2) * lineHeight));
   ctx.restore();
 }
@@ -1982,16 +1987,18 @@ const alignmentAxes = [
   ]}
 ];
 function canAlign(n) {
-  return n && n.type!=='junction' && (!n.figure || n.figure==='text');
+  return n && n.type!=='junction' && !iconKinds.has(n.figure);
 }
 function horizontalAlignment(n) {
   return n.textAlign || (n.figure==='text'||n.chart ? 'left' : 'center');
 }
 function verticalAlignment(n) {
-  return n.verticalAlign || (n.figure==='text' ? 'middle' : 'top');
+  return n.verticalAlign || (n.figure ? 'middle' : 'top');
 }
 function alignNodeBody(el,n) {
-  el.dataset.vertical = verticalAlignment(n);
+  if(n.figure && n.figure!=='text'){
+    el.querySelector('.node-body').style.alignSelf=({top:'start',middle:'center',bottom:'end'})[verticalAlignment(n)];
+  }else el.dataset.vertical = verticalAlignment(n);
   el.querySelector('.node-text').style.textAlign = horizontalAlignment(n);
 }
 function alignedNodes() {
@@ -3218,6 +3225,7 @@ function bindBgImageEvents(el, id) {
           el.classList.add('img-selected');
           showImgPanelMulti();
         }
+        updateStatus();
         // Don't start dragging on ctrl+click
         return;
       }
@@ -3271,6 +3279,7 @@ function selectBgImage(id) {
   } else {
     imgPanel.classList.remove('visible');
   }
+  updateStatus();
 }
 
 // Show img panel reflecting the state of ALL selected images
@@ -3295,6 +3304,7 @@ function showImgPanelMulti() {
 }
 
 function deselectBgImages() {
+  const changed=selectedBgImageIds.size>0;
   selectedBgImageId = null;
   selectedBgImageIds.clear();
   bgImages.forEach(img => {
@@ -3302,6 +3312,7 @@ function deselectBgImages() {
     if (el) el.classList.remove('img-selected');
   });
   imgPanel.classList.remove('visible');
+  if(changed)window.syncWorkspace?.([...selectedNodeIds].map(id=>nodes[id]).filter(Boolean));
 }
 
 function showImgPanel(id) {
@@ -4064,10 +4075,12 @@ function updateStatus() {
   if (alignable) syncAlignment();
   Sheets.syncWrap();
   syncItalic();
+  const selected=selection();
+  window.syncWorkspace?.(cards,selected);
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
-  document.getElementById('st-sel').textContent = selection().length + selectedWireIds.size;
+  document.getElementById('st-sel').textContent = selected.length + selectedWireIds.size;
 }
 
 // ═══════════════════════════════════════════════
@@ -4167,7 +4180,7 @@ gridOptions.addEventListener('toggle', () => {
   if (!gridOptions.matches(':popover-open')) return;
   const rect = gridMenu.getBoundingClientRect();
   gridOptions.style.left = Math.max(4, Math.min(innerWidth - gridOptions.offsetWidth - 4, rect.left)) + 'px';
-  gridOptions.style.top = rect.bottom + 6 + 'px';
+  gridOptions.style.top = Math.max(4,rect.top-gridOptions.offsetHeight-6)+'px';
 });
 gridOptions.onclick = event => {
   const button = event.target.closest('[data-mode]');

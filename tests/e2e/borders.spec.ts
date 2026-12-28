@@ -5,8 +5,8 @@ test('cantos de cartões e contornos únicos em zoom alto e na exportação',asy
   await p.goto('/')
   await p.click('#lib-close')
   await p.click('#n1 .node-text')
-  await p.click('#add-task')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#add-task')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.locator('#sheet section textarea').nth(4).fill('10')
   await p.click('#sheet [data-op=apply]')
   await p.evaluate(`{

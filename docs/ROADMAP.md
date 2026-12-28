@@ -227,3 +227,9 @@ Números históricos do planejamento de Folhas, já entregues juntos na v0.19.0.
 ## Ajuste de formas no editor web
 
 Atualizado o controle Cantos com o visual compacto da barra de miniaturas da biblioteca. Disponível para formas poligonais, inclusive setas e estrelas. O ajuste é proporcional e compartilhado pelo quadro, miniaturas e exportação. A etapa de blocos e documentos segue pendente de aprovação.
+
+## Reorganização do editor web
+
+Etapas A a D entregues. A seleção reúne propriedades, agrupamento e alinhamento. A barra principal concentra a criação, o menu Exportar e o histórico de edição. A câmera fica no canto inferior direito. A galeria organiza as formas por categoria, favoritos e recentes. O menu + recolhe ferramentas em larguras de até 900 px, com uma segunda redução a 640 px.
+
+As preferências da galeria ficam no navegador. A verificação responsiva usa Chromium com larguras simuladas. A avaliação de gestos em aparelhos físicos permanece pendente. A v0.19.5 continua aguardando aprovação.

@@ -35,8 +35,8 @@ function anchorResize(n,x,y,w,h,corner) {
   n.x=x+(v.x-dw)*(n.factor||1);
   n.y=y+(v.y-dh)*(n.factor||1);
 }
-function movable() {
-  const items=selection().filter(n=>!n.locked);
+function movable(chosen=selection()) {
+  const items=chosen.filter(n=>!n.locked);
   const blocks=new Map();
   for(const n of items) {
     const key=n===isolated?n:n.group||n;

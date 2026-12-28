@@ -27,7 +27,7 @@ test('funções, operadores, ciclos, erros e textos antigos',async({page})=>{
     ['#NOME?','#ERRO!','14'],['=1+2']])
 })
 test('recalcula e preserva fórmula ao reabrir',async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   const cells=p.locator('#sheet section textarea')
   await cells.first().fill('5')
   await cells.nth(1).fill('=A1*2')
@@ -59,7 +59,7 @@ test('inserção e exclusão ajustam referências sem alterar texto entre aspas'
 })
 
 test('monta fórmulas com cliques e intervalos sem perder origem',async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.click('#sheet [data-op=apply]')
   const canvas=p.locator('.sheet-preview')
   const box=(await canvas.boundingBox())!
@@ -105,7 +105,7 @@ test('monta fórmulas com cliques e intervalos sem perder origem',async({page:p}
 })
 
 test('editor completo aceita referências e preenchimento misto',async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   const cells=p.locator('#sheet section textarea')
   await cells.nth(2).fill('=SOMA(')
   await cells.first().dragTo(cells.nth(3))
@@ -119,7 +119,7 @@ test('editor completo aceita referências e preenchimento misto',async({page:p})
 })
 
 for(const full of [true,false])test('referências coloridas, F4 e arraste no '+(full?'editor completo':'quadro'),async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   if(full)await p.click('#sheet section textarea[data-i="2"][data-j="2"]')
   else{
     await p.click('#sheet [data-op=apply]')
@@ -150,7 +150,7 @@ for(const full of [true,false])test('referências coloridas, F4 e arraste no '+(
 })
 
 for(const full of [true,false])test('fx, sugestões, teclado e função aninhada no '+(full?'editor completo':'quadro'),async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   if(full)await p.click('#sheet section textarea[data-i="2"][data-j="2"]')
   else{
     await p.click('#sheet [data-op=apply]')
@@ -207,11 +207,11 @@ test('busca, média condicional, lógica e ciclos entre tabelas',async({page})=>
 test('nome, duplicidade e vínculo após salvar e recarregar',async({page:p})=>{
   const cells=p.locator('#sheet section textarea')
   const apply=p.locator('#sheet [data-op=apply]')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.fill('#sheet-name','Vendas')
   await cells.first().fill('12')
   await apply.click()
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.fill('#sheet-name','vendas')
   await cells.first().fill('=Vendas!A1*2')
   await cells.nth(1).click()
@@ -232,11 +232,11 @@ test('nome, duplicidade e vínculo após salvar e recarregar',async({page:p})=>{
 test('renomear atualiza vínculos e preserva textos',async({page:p})=>{
   const cells=p.locator('#sheet section textarea')
   const apply=p.locator('#sheet [data-op=apply]')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.fill('#sheet-name','Resumo')
   await cells.first().fill('=Vendas!A1&"Vendas!"')
   await apply.click()
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.fill('#sheet-name','Vendas')
   await cells.first().fill('5')
   await apply.click()
@@ -251,7 +251,7 @@ test('assistente, sugestão de tabela e seleção externa pelo quadro',async({pa
   const errors:string[]=[]
   p.on('pageerror',e=>errors.push(e.message))
   const create=async(name:string)=>{
-    await p.click('#new-table')
+    await p.click('#elements-open');await p.click('#new-table')
     await p.fill('#sheet-name',name)
     await p.click('#sheet [data-op=apply]')
   }
@@ -284,10 +284,10 @@ test('assistente, sugestão de tabela e seleção externa pelo quadro',async({pa
 })
 
 test('alterações estruturais externas são transacionais',async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.locator('#sheet section textarea').first().fill('=Vendas!$B$2+SOMA(Vendas!B1:B3)')
   await p.click('#sheet [data-op=apply]')
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   await p.fill('#sheet-name','Vendas')
   await p.click('#sheet [data-op=apply]')
   const open=async()=>{
@@ -318,7 +318,7 @@ test('exclusão externa preserva textos, outras origens e intervalos parciais',a
 })
 
 test('barra expandida preserva fórmula longa, argumento e orientação de erro',async({page:p})=>{
-  await p.click('#new-table')
+  await p.click('#elements-open');await p.click('#new-table')
   const input=p.locator('#sheet-entry textarea')
   await p.click('#sheet-entry .fx-expand')
   const value='=SE("a;b"="a;b";SOMA('+Array(80).fill('2').join(';')+');'
