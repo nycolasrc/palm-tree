@@ -212,7 +212,8 @@ function exportCreative(ctx,n,img,w,h){
     const turn=fit&&angle%180;
     const size=fit==='cover'?Math.max:Math.min;
     const ratio=size((turn?fh:fw)/img.naturalWidth,(turn?fw:fh)/img.naturalHeight)*zoom;
-    const iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
+    const iw=fit==='fill' ? (turn?fh:fw)*zoom : img.naturalWidth*ratio;
+    const ih=fit==='fill' ? (turn?fw:fh)*zoom : img.naturalHeight*ratio;
     ctx.save();
     if(fit){
       const outline=new Path2D();

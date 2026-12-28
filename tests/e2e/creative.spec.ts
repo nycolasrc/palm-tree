@@ -221,3 +221,31 @@ test('Fit ocupa a carta, aceita deslocamento livre e preserva fotos antigas',asy
   await p.keyboard.press('Escape')
   await expect(p.locator('#n2 .full-photo')).toHaveCount(0)
 })
+
+test('Exata encaixa a imagem nas quatro bordas e mantém o ajuste ao exportar',async({page:p})=>{
+  await place(p,'card',350,260)
+  await p.setInputFiles('#face-file',{name:'foto.gif',mimeType:'image/gif',buffer:Buffer.from(pixel,'base64')})
+  await p.click('#adjust-photo')
+  await p.click('[data-fit=fill]')
+  await expect(p.locator('#photo-preview img')).toHaveCSS('object-fit','fill')
+  await p.click('#photo-apply')
+  await p.waitForFunction('nodes.n2.photoView.fit==="fill"')
+  await reload(p)
+  await expect(p.locator('#n2 .face-photo')).toHaveCSS('object-fit','fill')
+  const edges=await p.evaluate(`(()=>{
+    const c=document.createElement('canvas')
+    c.width=200;c.height=300
+    const ctx=c.getContext('2d')
+    const src=document.createElement('canvas')
+    src.width=400;src.height=100
+    src.getContext('2d').fillRect(0,0,400,100)
+    const img=new Image()
+    img.src=src.toDataURL()
+    return img.decode().then(()=>[0,90].map(angle=>{
+      ctx.clearRect(0,0,200,300)
+      exportCreative(ctx,{figure:'card',photoView:{...nodes.n2.photoView,angle}},img,200,300)
+      return [[1,150],[198,150],[100,1],[100,298]].every(([x,y])=>ctx.getImageData(x,y,1,1).data[3]===255)
+    }))
+  })()`)
+  expect(edges).toEqual([true,true])
+})
