@@ -360,6 +360,7 @@ libEl('library-open').onclick=()=>{
   try {
     if (!await save) { library.close(); throw new Error(draftIndicator.title); }
     scope='recent';
+    libEl('lib-filter').value='';
     libEl('lib-search').value='';
     await refresh();
   } finally { library.inert=false; }
@@ -440,6 +441,7 @@ function folderPicker(value) {
 }
 function changeScope(next) {
   scope=next;
+  libEl('lib-filter').value='';
   libEl('lib-search').value='';
   drawLibrary();
 }
@@ -481,35 +483,43 @@ function projectForm(p,duplicate=false) {
     next.view=p?.view || defaultView;
     if (p) next.grid=p.grid;
     await commitProject(next,0,!p);
-    if (p) { scope='recent'; libEl('lib-search').value=''; await refresh(); }
+    if (p) { scope='recent'; libEl('lib-filter').value=''; libEl('lib-search').value=''; await refresh(); }
     else { activateTree(next); library.close(); }
   });
 }
 libEl('lib-new').onclick=()=>projectForm(null);
 libEl('lib-folder').onclick=()=>createFolder();
-function createFolder(base='') {
-  showDetail(base?'Nova subpasta':'Nova pasta');
+function createFolder(base='',old='') {
+  showDetail(old?'Renomear ou mover pasta':base?'Nova subpasta':'Nova pasta');
   element(detailBody,'small','Nome da pasta');
-  const input=field('Ex. Estudos','');
+  const input=field('Ex. Estudos',old.split('/').at(-1));
   input.setAttribute('aria-label','Nome da pasta');
-  element(detailBody,'small','Criar dentro de');
+  element(detailBody,'small',old?'Mover para':'Criar dentro de');
   const parent=folderPicker(base);
+  if(old)for(const opt of [...parent.options])if(under(opt.value,old))opt.remove();
   parent.options[0].textContent='Minhas Trees (raiz)';
   const hint=element(detailBody,'small','','folder-path');
   const pathForInput=()=>[parent.value,input.value.trim()].filter(Boolean).join('/');
   function validate() {
     const name=input.value.trim();
     const error=!name?'Digite um nome.':cleanName(name)!==name?'Escolha um nome sem caracteres especiais.':
-      folders.includes(pathForInput())?'Já existe uma pasta com esse nome aqui.':'';
+      old!==pathForInput()&&folders.includes(pathForInput())?'Já existe uma pasta com esse nome aqui.':'';
     input.setCustomValidity(error);
     hint.textContent=error && input.value ? error : ['Minhas Trees',...pathForInput().split('/').filter(Boolean)].join('  ›  ');
     hint.classList.toggle('invalid',!!error && !!input.value);
   }
   input.oninput=parent.onchange=validate;
   validate();
-  submit('Criar pasta',async()=>{
+  submit(old?'Salvar alterações':'Criar pasta',async()=>{
     const path=pathForInput();
-    await transact('readwrite',(store,done,fail)=>{
+    if(old){
+      if(path===old)return;
+      const moved=await relocateFolder(old,path);
+      for(const f of [...collapsedFolders])if(under(f,old)){
+        collapsedFolders.delete(f);collapsedFolders.add(path+f.slice(old.length));
+      }
+      syncMoved(moved);
+    }else await transact('readwrite',(store,done,fail)=>{
       const req=store.get('folders');
       req.onsuccess=()=>{
         const list=req.result || [];
@@ -527,9 +537,15 @@ function createFolder(base='') {
     libEl('lib-folders').querySelector('.current')?.scrollIntoView({block:'nearest'});
   });
 }
+const under=(value,path)=>value===path||value.startsWith(path+'/');
+function syncMoved(moved){
+  const current=moved.find(p=>p.id===activeProject?.id);
+  if(current&&activeProject.revision===current.revision-1)activeProject={...activeProject,folder:current.folder,revision:current.revision};
+}
 function folderActions(path) {
   showDetail(path.split('/').at(-1));
   element(detailBody,'small','Minhas Trees › '+path.split('/').join(' › '),'folder-path');
+  button(detailBody,'Renomear ou mover pasta','Renomear ou mover pasta',()=>createFolder(parentOf(path),path));
   button(detailBody,'＋ Nova subpasta','Nova subpasta',()=>createFolder(path));
   button(detailBody,'Excluir pasta','Excluir pasta',()=>confirmFolderRemoval(path)).className='folder-danger';
 }
@@ -539,13 +555,12 @@ function confirmFolderRemoval(path) {
   element(detailBody,'p','Excluir “'+path+'”? As Trees e subpastas serão movidas para “'+(parent || 'Minhas Trees')+'”. Nenhuma Tree será apagada.','folder-path');
   button(detailBody,'Cancelar','Cancelar',()=>detail.close()).focus();
   submit('Excluir pasta',async()=>{
-    const moved=await removeFolder(path);
+    const moved=await relocateFolder(path);
     for(const old of collapsedFolders) {
       if(old===path || old.startsWith(path+'/')) collapsedFolders.delete(old);
     }
     saveLayout();
-    const current=moved.find(p=>p.id===activeProject?.id);
-    if (current && activeProject.revision===current.revision-1) activeProject={...activeProject,folder:current.folder,revision:current.revision};
+    syncMoved(moved);
     await refresh();
     changeScope(parent?'dir:'+parent:'recent');
     message('Pasta excluída. Conteúdo preservado em '+(parent || 'Minhas Trees')+'.');
@@ -553,13 +568,21 @@ function confirmFolderRemoval(path) {
   detailBody.querySelector('[type=submit]').className='folder-danger';
 }
 // Promote each child subtree intact, reserving unique names before moving records.
-function removeFolder(path) {
+function relocateFolder(path,target='') {
   return transact('readwrite',(store,done,fail)=>{
     const req=store.get('folders');
     req.onsuccess=()=>{
       const list=req.result || [];
       if (!list.includes(path)) return fail(new Error('Esta pasta já foi excluída.'));
-      const {folders:remaining,mapping}=PalmCore.promoteFolders(list,path);
+      let remaining,mapping;
+      if(target){
+        const parent=parentOf(target);
+        if(under(target,path)||list.includes(target)||(parent&&!list.includes(parent)))
+          return fail(new Error('Destino indisponível. Atualize a biblioteca.'));
+        mapping=new Map(list.filter(f=>under(f,path)).map(f=>[f,target+f.slice(path.length)]));
+        remaining=list.map(f=>mapping.get(f)||f).sort();
+        if(new Set(remaining).size!==list.length)return fail(new Error('Já existe uma subpasta com esse nome.'));
+      }else ({folders:remaining,mapping}=PalmCore.promoteFolders(list,path));
       store.put(remaining,'folders');
       const moved=[];
       const cursor=store.openCursor(IDBKeyRange.bound('tree:','tree:~'));
@@ -667,6 +690,39 @@ function dropFolder(btn,path) {
     if(p && !p.trash) runLibrary(()=>patchProject(p,{folder:path}));
   };
 }
+const searchIndex=new WeakMap();
+function projectIndex(p){
+  if(searchIndex.has(p))return searchIndex.get(p);
+  const index={words:normalizeSearch([p.name,p.folder].join(' ')),pages:0};
+  try{
+    const data=JSON.parse(p.data),pages=data.pageBook?.pages||[];
+    index.pages=pages.length;
+    index.words+=' '+normalizeSearch([...pages.map(x=>x.name),...Object.values(data.nodes).flatMap(n=>[n.title,n.text,n.frameName,n.sheet?.name]),...data.wires.map(w=>w.label)].join(' '));
+  }catch{}
+  searchIndex.set(p,index);return index;
+}
+let subfolders=false;
+function quickLook(rows,i){
+  const p=rows[i];
+  showDetail(p.name);
+  const view=element(detailBody,'div',null,'lib-look');
+  const canvas=element(view,'canvas');
+  try{drawMiniature(canvas,JSON.parse(p.data),2).catch(()=>canvas.replaceWith('Prévia indisponível'))}
+  catch{canvas.replaceWith('Prévia indisponível')}
+  element(view,'small',[p.folder||'Sem pasta',dateText(p.updated),Math.ceil(new Blob([p.data]).size/1024)+' KB'].join(' · '));
+  const bar=element(view,'div',null,'look-bar');
+  const step=d=>quickLook(rows,(i+d+rows.length)%rows.length);
+  if(rows.length>1){
+    button(bar,'‹','Anterior',()=>step(-1));
+    element(bar,'small',(i+1)+' / '+rows.length);
+    button(bar,'›','Próxima',()=>step(1));
+  }
+  button(bar,p.trash?'Opções':'Abrir Tree','Acessar '+p.name,()=>{detail.close();return p.trash?actions(p):openProject(p)}).className='lib-primary';
+  view.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+  };
+  view.tabIndex=-1;view.focus();
+}
 function drawLibrary() {
   const nav=libEl('lib-nav'), dirs=libEl('lib-folders'), items=libEl('lib-items');
   previewObserver.disconnect();
@@ -687,6 +743,8 @@ function drawLibrary() {
     if(key==='recent') dropFolder(b,'');
   }
   if (!folders.length) element(dirs,'p','Crie uma pasta e arraste suas Trees para cá.','folder-hint');
+  const counts=new Map();
+  for(const p of projects)if(!p.trash)counts.set(p.folder,(counts.get(p.folder)||0)+1);
   const parents=new Set(folders.map(parentOf));
   const branches=new Map();
   for(const path of [...folders].sort()) {
@@ -716,6 +774,9 @@ function drawLibrary() {
     const b=button(row,'',path,()=>changeScope('dir:'+path));
     b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>';
     b.append(parts.at(-1));
+    element(row,'small',counts.get(path)||0,'lib-count');
+
+    b.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();createFolder(parentOf(path),path)}};
     button(row,'•••','Opções da pasta '+path,()=>folderActions(path));
     b.className='folder-name';
     b.classList.toggle('current',path===folderHere());
@@ -723,18 +784,41 @@ function drawLibrary() {
   }
   const query=normalizeSearch(libEl('lib-search').value.trim());
   const sort=libEl('lib-sort').value;
+  const path=folderHere(),trail=libEl('lib-path'),filter=libEl('lib-filter').value;
+  trail.hidden=!path;trail.replaceChildren();
+  libEl('lib-filter').querySelector('[value=root]').disabled=!!path;
+  if(path){
+    button(trail,'Minhas Trees','Voltar à raiz',()=>changeScope('recent'));
+    let parent='';
+    for(const part of path.split('/')){
+      const next=parent?parent+'/'+part:part;parent=next;
+      element(trail,'span','›');
+      if(next===path)break;
+      button(trail,part,'Ir para '+next,()=>changeScope('dir:'+next));
+    }
+    button(trail,path.split('/').at(-1),'Editar pasta atual',()=>createFolder(parentOf(path),path));
+    const toggle=button(trail,'Subpastas','Incluir Trees das subpastas',()=>{subfolders=!subfolders;drawLibrary()});
+    toggle.setAttribute('aria-pressed',String(subfolders));toggle.hidden=!parents.has(path);
+  }
   const rows=projects.filter(p=>{
-    if (!!p.trash!==trash || (scope==='star'&&!p.star) || (inFolder && p.folder!==folderHere())) return false;
-    if (!query) return true;
-    let data;
-    try { data=JSON.parse(p.data); } catch { return normalizeSearch(p.name).includes(query); }
-    if (!data?.nodes || !Array.isArray(data.wires)) return normalizeSearch(p.name).includes(query);
-    return normalizeSearch([p.name,p.folder,...Object.values(data.nodes).flatMap(n=>[n?.title,n?.text,n?.frameName]),
-      ...data.wires.map(w=>w?.label)].join(' ')).includes(query);
-  }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='size'?b.data.length-a.data.length:b.updated-a.updated);
-  libEl('lib-title').textContent=(inFolder?folderHere():categories[scope])+' · '+rows.length;
-  if (!rows.length) element(items,'p',query?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
-  for(const p of rows) {
+    if(!!p.trash!==trash||(scope==='star'&&!p.star)||(path&&p.folder!==path&&!(subfolders&&under(p.folder||'',path))))return false;
+    if(filter==='root'&&p.folder||filter==='week'&&p.updated<Date.now()-604800000||filter==='tag'&&!p.tag||filter==='untag'&&p.tag||filter==='pages'&&!projectIndex(p).pages)return false;
+    return !query||projectIndex(p).words.includes(query);
+  }).sort((a,b)=>{
+    const name=()=>a.name.localeCompare(b.name,'pt-BR',{numeric:true});
+    switch(sort){
+      case 'name':return name();
+      case 'reverse':return -name();
+      case 'old':return a.updated-b.updated;
+      case 'size':return b.data.length-a.data.length;
+      case 'created':return b.created-a.created;
+      default:return b.updated-a.updated;
+    }
+  });
+  libEl('lib-title').textContent=(inFolder?path.split('/').at(-1):categories[scope])+' · '+rows.length;
+  if (!rows.length) element(items,'p',query||filter?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
+  if(!rows.length&&(query||filter))button(items,'Limpar filtros','Limpar filtros',()=>changeScope(scope));
+  for(const [i,p] of rows.entries()) {
     const card=element(items,'article');
     card.draggable=!trash;
     card.ondragstart=e=>e.dataTransfer.setData('application/x-palm-tree',p.id);
@@ -745,8 +829,14 @@ function drawLibrary() {
     canvas.dataset.id=p.id;
     previewObserver.observe(canvas);
     const info=element(card,'div',null,'lib-info');
+    const eye=button(info,'','Prévia de '+p.name,()=>quickLook(rows,i));
+    eye.className='lib-eye';
+    eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
     const title=button(info,p.name,p.name,open);
     title.className='lib-name';
+    for(const trigger of [title,preview])trigger.onkeydown=e=>{
+      if(e.key===' '){e.preventDefault();quickLook(rows,i)}
+    };
     if(p.tag) title.style.borderLeft='4px solid '+p.tag;
     element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
     if (!trash) {
@@ -758,7 +848,15 @@ function drawLibrary() {
     if(p.id===activeProject?.id) element(preview,'span','Atual');
   }
 }
-libEl('lib-search').oninput=drawLibrary;
+libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibrary;
+library.addEventListener('keydown',e=>{
+  if(e.key==='F2'&&folderHere()&&!e.defaultPrevented&&!e.target.matches('input,select')){
+    e.preventDefault();createFolder(parentOf(folderHere()),folderHere());return;
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){
+    e.preventDefault();libEl('lib-search').focus();libEl('lib-search').select();
+  }
+});
 const fileMenu=libEl('lib-files');
 library.addEventListener('click',e=>{
   if(!fileMenu.contains(e.target) || e.target.closest('button')) fileMenu.open=false;
@@ -775,19 +873,19 @@ library.addEventListener('close',()=>{ fileMenu.open=false; });
 const divider=libEl('lib-divider');
 const sideToggle=libEl('lib-side-toggle');
 const sizeControl=libEl('lib-size');
-const layoutButton=libEl('lib-layout');
+const views=libEl('lib-views');
 const sortControl=libEl('lib-sort');
 const collapsedFolders=new Set();
-const preferences={width:240,folded:false,list:false};
+const preferences={width:240,folded:false,view:'grid'};
 try {
   const saved=JSON.parse(localStorage.getItem('palm-library-layout'));
   if(saved) {
     if(Number.isFinite(saved.width)) preferences.width=saved.width;
     if(Array.isArray(saved.collapsed)) for(const path of saved.collapsed) collapsedFolders.add(path);
     preferences.folded=!!saved.folded;
-    preferences.list=!!saved.list;
+    preferences.view=['grid','list','compact','gallery'].includes(saved.view)?saved.view:saved.list?'list':'grid';
     if(Number.isFinite(saved.size)) sizeControl.value=saved.size;
-    if(['date','size','name'].includes(saved.sort)) sortControl.value=saved.sort;
+    if([...sortControl.options].some(o=>o.value===saved.sort)) sortControl.value=saved.sort;
   }
 } catch { /* Browser storage is optional for display settings. */ }
 
@@ -805,9 +903,10 @@ function updateWidth() {
 function applyLayout() {
   library.classList.toggle('folded',preferences.folded);
   sideToggle.setAttribute('aria-expanded',String(!preferences.folded));
-  libEl('lib-items').classList.toggle('list',preferences.list);
-  layoutButton.textContent=preferences.list?'▦':'☰';
-  layoutButton.title=preferences.list?'Mostrar grade':'Mostrar lista';
+  libEl('lib-items').classList.toggle('list',['list','compact'].includes(preferences.view));
+  libEl('lib-items').classList.toggle('gallery',preferences.view==='gallery');
+  libEl('lib-items').classList.toggle('compact',preferences.view==='compact');
+  for(const btn of views.children)btn.setAttribute('aria-pressed',String(btn.dataset.view===preferences.view));
   library.style.setProperty('--card',sizeControl.value+'px');
   updateWidth();
 }
@@ -817,8 +916,11 @@ sideToggle.onclick=()=>{
   applyLayout();
   saveLayout();
 };
-layoutButton.onclick=()=>{
-  preferences.list=!preferences.list;
+views.onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  const redraw=preferences.view==='gallery'||btn.dataset.view==='gallery';
+  preferences.view=btn.dataset.view;
+  if(redraw)drawLibrary();
   applyLayout();
   saveLayout();
 };
@@ -855,13 +957,14 @@ const previewObserver=new IntersectionObserver(entries=>{
     previewObserver.unobserve(canvas);
     const p=projects.find(row=>row.id===canvas.dataset.id);
     if (!p) continue;
-    try { drawMiniature(canvas,JSON.parse(p.data)).catch(console.warn); }
+    try { drawMiniature(canvas,JSON.parse(p.data),preferences.view==="gallery"?2:1).catch(console.warn); }
     catch { canvas.title='Prévia indisponível'; }
   }
 });
-async function drawMiniature(canvas,state) {
-  canvas.width=500;canvas.height=270;
+async function drawMiniature(canvas,state,scale=1) {
+  canvas.width=500*scale;canvas.height=270*scale;
   const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
   const visible=new Set((state.layers || defaultLayers()).filter(l=>!l.hidden).map(l=>l.id));
   const cards=Object.values(state.nodes).filter(n=>visible.has(n.layer)).map(n=>({...n,
     w:(n.w || 140)*(n.factor || 1),h:(n.h || 56)*(n.factor || 1)}));
@@ -871,6 +974,8 @@ async function drawMiniature(canvas,state) {
   function bounds(a,b,c,d) {
     x=Math.min(x,a);y=Math.min(y,b);right=Math.max(right,c);bottom=Math.max(bottom,d);
   }
+  const sheets=state.pageBook?.pages||[];
+  for(const p of sheets)bounds(p.x,p.y,p.x+p.width,p.y+p.height);
   for(const n of [...cards,...pictures]) {
     const r=PalmCore.rotatedRect(n,n.angle);
     bounds(r.x,r.y,r.x+r.w,r.y+r.h);
@@ -895,6 +1000,12 @@ async function drawMiniature(canvas,state) {
   const zoom=Math.min(2,432/(right-x),214/(bottom-y));
   ctx.translate(250-(right+x)*zoom/2,135-(bottom+y)*zoom/2);
   ctx.scale(zoom,zoom);
+  ctx.save();
+  for(const p of sheets){
+    if(p.fill&&p.fill!=='transparent'){ctx.fillStyle=p.fill;ctx.fillRect(p.x,p.y,p.width,p.height)}
+    ctx.lineWidth=1/zoom;ctx.strokeStyle=p.border||'#68d9a4';ctx.strokeRect(p.x,p.y,p.width,p.height);
+  }
+  ctx.restore();
   const byId=new Map([...cards,...pictures].map(n=>[n.id,n]));
   ctx.strokeStyle='#8798b0';
   ctx.lineWidth=2/zoom;
@@ -1007,7 +1118,7 @@ libEl('lib-file').onchange=e=>{
       req.onsuccess=()=>store.put([...new Set([...(req.result||[]),...backup.folders])].sort(),'folders');
       for(const p of copies) store.add(p,projectKey(p.id));
     });
-    scope='recent';libEl('lib-search').value='';
+    scope='recent';libEl('lib-filter').value='';libEl('lib-search').value='';
     await refresh();
     message('Backup restaurado. '+copies.length+' cópia(s) adicionada(s).');
   });

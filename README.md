@@ -319,6 +319,13 @@ O editor verifica a Tree antes de trocar o projeto de abertura e valida versões
 
 O Palm Tree abre na biblioteca local. Clique em **Nova Tree** para começar ou escolha uma miniatura para continuar. No editor, use a palmeira para voltar à biblioteca.
 
+### Biblioteca de Trees · v0.19.0
+
+- **Galeria, grade, lista e compacta** — alterne pelos quatro ícones ao lado da ordenação. A galeria usa miniaturas maiores. O modo compacto prioriza nomes. O navegador lembra sua visualização, a ordenação e o tamanho da grade.
+- **Prévia rápida** — clique no olho ou pressione Espaço com o nome ou a miniatura em foco. Use ← e → para percorrer o resultado atual e Esc para fechar. A prévia é uma representação simplificada com os limites das Folhas.
+- **Pastas** — em ••• escolha **Renomear ou mover pasta**. Também é possível usar F2 na pasta atual. As subpastas e suas Trees acompanham a mudança. O contador lateral inclui somente as Trees diretas fora da lixeira. Use **Subpastas** para incluir os níveis internos na listagem. Clique no caminho acima do título para voltar.
+- **Pesquisa** — Ctrl ou Cmd + F foca a busca na biblioteca. A pesquisa inclui nomes de Folhas e tabelas. Combine com os filtros de edição recente, pasta, etiquetas ou Folhas. Trocar de seção limpa a busca e o filtro.
+
 ### Novidades da v0.10
 
 - **Borracha universal (Shift+E)** — O brilho identifica a borracha universal. A borracha do lápis (E) tem um traço ao lado. Ambas usam um cursor circular tracejado. Arraste sobre os objetos para vê-los esmaecer. Solte para apagar, use Esc para cancelar ou Ctrl+Z para desfazer o gesto. Imagens bloqueadas ficam protegidas. Passe pelo título de um frame para remover a moldura e manter os objetos.
@@ -393,6 +400,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.0 · biblioteca | Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |
 | 0.19.0 · ícones | Símbolos distintos para a borracha do lápis e a universal. |
 | 0.19.0 · guias | Alinhamento de Folhas, linhas livres e bordas de Frames. |
 | 0.19.0 · interface | Menus de seleção no tema do editor e dimensões no seletor de formatos de Folhas. |

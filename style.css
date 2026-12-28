@@ -1892,3 +1892,72 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
     @keyframes pt-picker-in{from{opacity:0;translate:0 -3px}}
   }
 }
+
+/* Library navigation and quick look */
+#library .lib-tools{gap:7px;margin:16px 0 12px}
+#library .lib-tools select{font-size:12px;padding:7px 9px;max-width:155px}
+#lib-views{display:flex;gap:2px;padding:3px;border-radius:10px;background:#181921;border:1px solid var(--border)}
+#library #lib-views button,#library .lib-eye{display:grid;place-items:center;padding:6px;color:#aaaec2;border-radius:6px}
+#lib-views svg,.lib-eye svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#library :is(#lib-views,#lib-path) button[aria-pressed=true]{background:#26433b;color:#8de6bc}
+#library #lib-views button:hover,#library .lib-eye:hover{background:#384151;color:#b5f3da}
+#lib-path:not([hidden]){display:flex;align-items:center;overflow:auto;gap:4px;margin-top:10px;color:#9ba2bb;scrollbar-width:thin}
+#library #lib-path button{padding:5px 7px;font-size:12px;white-space:nowrap;flex:none;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#library #lib-path button:last-child{margin-left:auto;background-color:#ffffff09}
+#library #lib-path button[aria-pressed=true]{background:#274338}
+#library #lib-path button[hidden]{display:none}
+.lib-count{color:#a6a9bd;font-size:11px;font-variant-numeric:tabular-nums}
+#lib-items article{transition:border-color .15s,background-color .15s}
+#lib-items article:is(:hover,:focus-within){background:#282b36;border-color:#579e84}
+#lib-items .lib-info{grid-template-columns:minmax(0,1fr) auto auto auto;padding:8px}
+#lib-items .lib-name{grid-column:1;grid-row:1;font-size:13px}
+#lib-items .lib-eye{grid-column:2;grid-row:1}
+#lib-items .lib-star{grid-column:3;grid-row:1}
+#lib-items .lib-more{grid-column:4;grid-row:1}
+#lib-items .lib-info small{grid-column:1/-1;grid-row:2;font-size:11px;color:#acb0c4}
+#lib-items.compact{gap:3px}
+#lib-items.compact article{border-radius:8px}
+#lib-items.compact .lib-preview{display:none}
+#lib-items.compact .lib-info{padding:3px 8px}
+#lib-items.compact .lib-name{font-weight:500}
+@media(min-width:910px){
+  #lib-items.compact .lib-info{grid-template-columns:minmax(0,1fr) minmax(0,35%) auto auto auto}
+  #lib-items.compact .lib-info small{grid-column:2;grid-row:1;text-align:right}
+  #lib-items.compact .lib-eye{grid-column:3}
+  #lib-items.compact .lib-star{grid-column:4}
+  #lib-items.compact .lib-more{grid-column:5}
+}
+#lib-detail:has(.lib-look){width:min(840px,94vw);max-height:92dvh;overflow:auto}
+.lib-look{display:grid;gap:12px;outline:none;min-width:0}
+.lib-look canvas{width:100%;max-height:60dvh;object-fit:contain;border-radius:12px;background:radial-gradient(#414452 1px,transparent 1px) 0 0/16px 16px,#191a23}
+.lib-look small{color:#b4b7ca;overflow-wrap:anywhere}
+.look-bar{display:flex;align-items:center;gap:8px}
+#lib-detail .look-bar button:not(.lib-primary){background:var(--bg3);font-size:22px;padding:0 12px}
+.look-bar .lib-primary{margin-left:auto}
+@media(max-width:820px){
+  #library .lib-tools h1{flex-basis:100%;font-size:16px}
+  #library .lib-tools select{flex:1;min-width:0;font-size:11px;padding-inline:5px}
+  #library #lib-views button{padding:5px}
+  #lib-items.list .lib-preview{width:69px;flex:none}
+  #lib-items.list .lib-preview span{display:none}
+}
+#lib-items.gallery{grid-template-columns:repeat(auto-fill,minmax(min(430px,100%),1fr))}
+#lib-items.gallery + footer #lib-density{display:none}
+#lib-items:not(.list) article{position:relative}
+#lib-items:not(.list) .lib-eye{position:absolute;right:9px;top:8px;background:#282b37e8;border:1px solid #44495b;color:#c4c9db}
+#lib-items:not(.list) .lib-eye:hover{color:#9ce6be;border-color:#68ba98}
+#lib-items:not(.list) .lib-name{grid-column:1/3}
+#lib-items:not(.list) .lib-info{grid-template-columns:minmax(0,1fr) 0 auto auto}
+#lib-items{grid-auto-rows:max-content}
+#library #lib-path button[title="Editar pasta atual"]{color:#94e7be}
+#library #lib-path button[title="Editar pasta atual"]::after{content:' ✎'}
+@media(max-width:820px){
+  #library .lib-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #library .lib-tools select{width:100%;max-width:none;grid-row:2}
+  #library .lib-tools h1{min-width:0}
+  #library #lib-views{grid-area:1/2;justify-self:end}
+  #library #lib-empty{grid-row:3}
+  #library:not(.folded) #lib-side:has(.folder-hint){padding-block:5px}
+  #library #lib-side .folder-hint{display:none}
+  #lib-items:not(.list) .lib-preview canvas{max-height:24vh;object-fit:contain}
+}
