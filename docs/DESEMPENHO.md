@@ -74,3 +74,36 @@ A roda ainda apresenta pausas. Há 9.121 elementos no DOM durante a navegação 
 ### Conferência instrumentada
 
 Em uma execução separada na prévia final, cada arraste de 30 movimentos chamou guideTargets uma vez, smartMove e syncFrames 30 vezes, sem renderWires integral durante o movimento. Para nó e grupo, respectivamente, guideTargets somou 2,3 e 1,9 ms, smartMove somou 19,4 e 15,1 ms e syncFrames somou 11 e 55,4 ms. A leitura de heap varia com a coleta de lixo. Não use a execução instrumentada como amostra adicional da mediana. Os testes de desempenho precederam o ajuste de invalidação das guias em redimensionamentos e o reparo de tela cheia. Esta conferência já inclui ambos.
+
+## v0.19.2 · Virtualização
+
+Para reproduzir, sirva a revisão a testar e rode o mesmo script da v0.19.2 para as duas versões. Use um projeto de teste descartável. O Playwright cria um contexto vazio para cada tamanho e bloqueia recursos externos.
+
+```sh
+PALM_URL=http://127.0.0.1:3000 npm run test:viewport
+```
+
+### Comparação com 76bbc66
+
+Chromium 156.0.8078.79 sem interface, 1280 × 800, AMD EPYC 9V45. Uma execução de aquecimento e cinco repetições alternadas por revisão. São 20 nós por linha, ligados horizontalmente, com a mesma região inicial e o mesmo zoom. Após dez quadros de estabilização, o teste desloca a câmera em passos de 18 px e retorna à origem, em 60 quadros. A tabela mostra as medianas dos tempos médios e do p95 por execução. Essa carga isola nós e fios. O teste de navegação com desenhos e imagens continua separado.
+
+| Nós | Elementos no DOM antes → depois | Fios montados | Portas montadas | ms por quadro | p95 em ms |
+|---:|---:|---:|---:|---:|---:|
+| 400 | 9.039 → 3.567 | 380 → 36 | 1.600 → 120 | 16,67 → 16,67 | 17 → 17 |
+| 1.000 | 20.349 → 5.967 | 950 → 36 | 4.000 → 120 | 16,67 → 16,67 | 17 → 17 |
+| 5.000 | 95.749 → 21.967 | 4.750 → 36 | 20.000 → 120 | 48,05 → 20,83 | 67 → 33 |
+
+Após o percurso, 300 consultas em grade e 300 consultas lineares usam as mesmas janelas. Com 5.000 nós, a mediana foi de 1,7 ms em grade e 13,6 ms linear para o lote. [Amostras completas](Medicoes-0192.csv).
+
+### Funcionamento e limites
+
+- A partir de 128 conexões visíveis nas camadas, uma grade de 512 unidades consulta a região da câmera mais 180 px de margem. A caixa do caminho inclui curvas, e a consulta acrescenta folga para largura, setas e rótulos. O recorte das Folhas continua separado, portanto uma conexão parcialmente recortada pode ser montada por precaução.
+- O índice guarda fios muito longos em um conjunto separado e permite consulta linear para áreas muito grandes. Ao mover um objeto, só os caminhos modificados mudam de célula. O SVG de cada conexão distante fica desconectado e um comentário mantém sua posição na pilha. O caminho e sua geometria continuam disponíveis para seleção, guias, limites, apresentação e exportação.
+- O observador de visibilidade desmonta os pontos de conexão e as alças de nós comuns distantes. Nós selecionados ou em edição mantêm os controles. Os campos de texto, os elementos especializados e as imagens permanecem montados. Os traços continuam usando o cache por vetor de pontos e a filtragem já existentes.
+- Ainda há trabalho proporcional à Tree na abertura e na reconstrução integral do SVG. A contagem do DOM exclui objetos desconectados e não mede a memória total. A troca de Tree limpa o índice. Nenhuma alteração no formato salvo ou na qualidade dos anexos.
+
+### Conferência com imagens e traços
+
+No [teste misto](Comparativo-misto-0192.csv), as amostras 1 a 5 seguem o teste original após aquecimento. Com 400 nós a mediana de abertura caiu de 262 para 172 ms, a de salvamento de 23,8 para 22 ms e a cadência passou de 60 para 59 FPS. A sincronização da câmera tem custo adicional, de 1,2 para 1,5 ms em applyTransform.
+
+Repetimos os cenários de 20 e 400 nós em ordem inversa de versões (amostras 6 a 10). Com 20 nós, a diferença inicial de 60 para 71 ms de abertura e 1,6 para 2 ms de salvamento não se confirmou. A repetição mediu 44 e 45 ms de abertura, 1,7 e 1,5 ms de salvamento. Com 400 nós, as duas versões registraram 61 FPS. O tempo interno de applyTransform passou de 1,3 para 1,5 ms, mantendo a cadência. Não houve alteração na rotina de salvamento.

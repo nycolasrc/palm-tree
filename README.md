@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.2 · Virtualização do quadro
+
+Ao navegar por uma Tree grande, o editor monta as conexões próximas da tela e os controles dos nós comuns. Uma linha que cruza a tela continua visível mesmo quando suas duas pontas estão fora. É possível buscar, editar e exportar conteúdo distante sem enquadrá-lo primeiro.
+
+Em uma Tree sintética com 5.000 nós, o tempo médio por quadro caiu de 48,05 para 20,83 ms na mediana de cinco execuções. O número de elementos na página caiu de 95.749 para 21.967. Os textos e os objetos especializados continuam montados. [Método, amostras e limitações](docs/DESEMPENHO.md#v0192--virtualização).
+
 ## v0.19.1 · Navegação e conexões
 
 O quadro acompanha o botão do meio e o zoom continua ancorado no cursor. Ao mover nós, imagens e grupos, o editor reaproveita as conexões existentes e atualiza os caminhos afetados, incluindo desvios de rotas inteligentes.
@@ -390,7 +396,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-A primeira etapa do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foi entregue. A próxima proposta é medir e reduzir o custo dos elementos fora da tela. Consulte o [roadmap geral](docs/ROADMAP.md).
+As duas primeiras etapas do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foram entregues. A próxima proposta é medir o custo do salvamento, da memória e dos recálculos durante a edição. Consulte o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -398,7 +404,6 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19.2 | Virtualização e renderização dos elementos visíveis |
 | 0.19.3 | Salvamento incremental, memória e processamento |
 | 0.19.4 | Testes de estresse e validação de desempenho |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
@@ -409,6 +414,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.2 | Renderização por região para conexões e controles de nós, com exportação independente da câmera. |
 | 0.19.1 | Otimização da câmera, menus e conexões durante o arraste. Correção da reabertura rápida de apresentações. |
 | 0.19.0 · biblioteca | Controle compacto de miniaturas. Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |
 | 0.19.0 · ícones | Símbolos distintos para a borracha do lápis e a universal. |

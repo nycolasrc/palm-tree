@@ -173,7 +173,7 @@ Manter o limite de quatro séries, a proteção de áreas descontínuas e a comp
 A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao [plano de desempenho e continuidade](PLANO-DESEMPENHO.md). Cada nova implementação depende de aprovação.
 
 - **0.19.1 entregue** — navegação, zoom, guias, menus e atualização de conexões. [Medições e limites](DESEMPENHO.md).
-- **0.19.2 proposta** — virtualização gradual, preservando foco, seleção e exportações.
+- **0.19.2 entregue** — grade espacial para conexões, montagem dos controles dos nós por visibilidade e [testes com 5.000 nós](DESEMPENHO.md#v0192--virtualização).
 - **0.19.3 proposta** — memória, processamento e salvamento incremental.
 - **0.19.4 proposta** — testes de estresse e comparação de desempenho.
 

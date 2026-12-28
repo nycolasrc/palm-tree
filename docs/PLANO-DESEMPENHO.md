@@ -1,6 +1,6 @@
 # Palm Tree · Plano de desempenho e continuidade entre IAs
 
-**Estado atual — v0.19.1.** Navegação e conexões aprovadas pelo responsável. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.2, sujeita a aprovação.
+**Estado atual — v0.19.2.** Navegação e virtualização aprovadas pelo responsável. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.3, sujeita a aprovação.
 
 ## Comece aqui ao assumir o projeto
 
@@ -45,15 +45,15 @@ Não houve comparação com um cliente desktop. Um launcher que reutilize a mesm
 
 **Aceite proposto** — em 400 nós, buscar pelo menos 50 FPS e p95 até 33 ms no deslocamento. Zoom e arraste devem melhorar frente à referência, sem saltos ou perda do último movimento. Comparar portas rotacionadas, guias, grupos, recortes e histórico com a renderização integral. Se uma intervenção não ajudar, registrar a medição e retirar a complexidade sem benefício.
 
-## Etapa 2 · v0.19.2 proposta · Reduzir o custo fora da tela
+## Etapa 2 · v0.19.2 · Reduzir o custo fora da tela
 
 **Entrada** — repetir o perfil após a etapa 1. Se os custos não crescerem com objetos invisíveis, adiar a virtualização e documentar a evidência.
 
-- [ ] Mapear em `performance.js` a visibilidade e o cache de traços já existentes. Localizar dependências de medidas DOM para seleção, portas, guias, busca e exportação. Extrair limites em coordenadas do quadro, incluindo rotação, espessura e recortes.
-- [ ] Comparar consulta linear com índice espacial em grade. Atualizar apenas objetos alterados. Consultar a câmera com margem de segurança e incluir fios que atravessam a tela mesmo com pontas invisíveis.
-- [ ] Começar por um tipo de objeto. Manter montados os itens em edição, foco, seleção e arraste. Preservar ordem das camadas, identidade, texto em composição e posição do cursor. Remontar antes de focar um resultado de busca ou navegar por portal.
-- [ ] Se necessário, simplificar detalhes no zoom distante com limites distintos para entrar e sair do modo simplificado. Limitar caches por bytes e liberar recursos ao fechar a Tree. Nunca substituir imagens originais por miniaturas no salvamento.
-- [ ] Em `pages-ui.js` e `export.js`, validar exportação completa independentemente da câmera. Comparar PNG, PDF, SVG e HTML com elementos fora da tela, Folhas sobrepostas e apresentações.
+- [x] Mapear em `performance.js` a visibilidade e o cache de traços já existentes. Localizar dependências de medidas DOM para seleção, portas, guias, busca e exportação. Extrair limites em coordenadas do quadro, incluindo rotação, espessura e recortes.
+- [x] Comparar consulta linear com índice espacial em grade. Atualizar apenas objetos alterados. Consultar a câmera com margem de segurança e incluir fios que atravessam a tela mesmo com pontas invisíveis.
+- [x] Começar por um tipo de objeto. Manter montados os itens em edição, foco, seleção e arraste. Preservar ordem das camadas, identidade, texto em composição e posição do cursor. Remontar antes de focar um resultado de busca ou navegar por portal.
+- [ ] Opcional, adiado após as medições — simplificar detalhes no zoom distante com limites distintos para entrar e sair do modo simplificado. Limitar caches por bytes e liberar recursos ao fechar a Tree. Nunca substituir imagens originais por miniaturas no salvamento.
+- [x] Em `pages-ui.js` e `export.js`, validar exportação completa independentemente da câmera. Comparar PNG, PDF, SVG e HTML com elementos fora da tela, Folhas sobrepostas e apresentações.
 
 **Aceite proposto** — mantendo a região visível fixa, medir DOM e tempo por quadro ao passar de 400 para 1.000 e 5.000 nós. A quantidade de elementos montados do tipo virtualizado deve acompanhar a área visível. Percorrer a Tree nos dois sentidos sem desaparecimentos. Se houver divergência, voltar à montagem integral desse tipo.
 
@@ -137,3 +137,13 @@ O responsável autorizou a etapa 1, de 1A a 1E. Base a9e07fb, [implementação 3
 - [Protocolo, resultados e limites](DESEMPENHO.md) e [amostras](Medicoes-0191.csv). Em 400 nós, mediana de 53 FPS e p95 de 17 ms no deslocamento. O zoom ainda apresenta tarefas longas. Sem alteração no formato das Trees.
 - npm ci com cache no workspace, npm run build e npm test concluídos, com 18 testes unitários aprovados. A primeira rodada Playwright teve 184 aprovações e uma falha ao reabrir slides com Shift+F5. Após correção, três repetições isoladas e os 15 testes finais de Folhas e navegação passaram, incluindo o novo teste de movimentos no mesmo quadro. A suíte inteira não foi repetida após esse ajuste. Prévia verificada com Chromium na porta 3000.
 - Se necessário, reverter o commit de implementação e recompilar. A próxima ação proposta é obter aprovação para a v0.19.2 e então medir DOM e tempo de quadro com área visível fixa. Não iniciar salvamento incremental nesta etapa.
+
+### 28/12/2026 · v0.19.2 · Virtualização por região
+
+O responsável aprovou a etapa seguinte à v0.19.1. Base 76bbc66, [implementação d9c68c7](https://github.com/nycolasrc/palm-tree/commit/d9c68c794307923758ff91b7307716d26d432b64), [prévia privada](https://ca07df8cc3948191bf4963368d5c88e2--3000--preview.chatgpt.site/).
+
+- performance.js mantém uma grade para fios e usa o observador dos nós para ativar controles. app.js mantém a ordem, as portas e os objetos selecionados. precision.js e pages-ui.js usam os limites medidos antes de desligar o SVG. O cache de traços existente não mudou.
+- Em 5.000 nós a mediana caiu de 48,05 para 20,83 ms por quadro. A contagem total do DOM ainda cresce com o texto. Fios e controles montados permaneceram constantes nas três cargas. [Protocolo](DESEMPENHO.md#v0192--virtualização) e [30 amostras](Medicoes-0192.csv).
+- npm ci, npm run build, npm test (18 aprovados), npm run test:e2e (190 aprovados), test:navigation e test:viewport. Os quatro testes de viewport também passaram no servidor da prévia. PNG, PDF, SVG e HTML foram comparados byte a byte com a câmera próxima e distante.
+- Não foi necessário simplificar o zoom. Os elementos especializados e os textos permanecem conectados. Grupos SVG fora da tela permanecem em memória até a reconstrução ou troca de Tree. Sem migração de dados. Para reverter, desfazer o commit de implementação e recompilar.
+- Aguardar aprovação da v0.19.3. Começar medindo captura, serialização e IndexedDB separadamente. Manter os dados de teste sintéticos.
