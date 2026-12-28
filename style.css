@@ -1759,7 +1759,7 @@ body.zen #precision-panel { display:none }
 .face-photo,#photo-preview img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .node[data-figure=card].card-photo .node-body {align-self:end;padding:6px 0 25px;margin-top:calc(var(--face-h,160px) * .52)}
 .face-ink {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.inking .face-ink {pointer-events:auto;cursor:crosshair;outline:1px dashed var(--accent)}
+.inking .face-ink {z-index:2;pointer-events:auto;cursor:crosshair;outline:1px dashed var(--accent)}
 .face-flip {position:absolute;top:calc(100% + 8px);right:10px;background:var(--panel);border:1px solid var(--border2);border-radius:8px;color:#e0e7f9;font:10px var(--ui-font);cursor:pointer;padding:2px 7px}
 .face-flip:hover {color:var(--accent);border-color:var(--accent)}
 #marker-toggle {color:#ffdc45;cursor:pointer;min-width:32px}
@@ -2027,3 +2027,14 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
   html:not(.motion-off) #shape-formats:popover-open { animation:shapeReveal .16s ease-out }
 }
 @keyframes shapeReveal { from { opacity:0; transform:translateY(-4px) scale(.98) } }
+
+.photo-frame.full-photo { inset:0; width:100%; height:100%; container-type:size; border-radius:5% }
+.node[data-figure=card].card-photo .node-body { z-index:1 }
+#photo-preview { position:relative; border-radius:5%; outline:1px solid var(--accent) }
+#photo-editor strong { margin-right:auto }
+#photo-editor small { text-align:center; color:var(--text2) }
+#photo-editor .photo-modes { flex-wrap:wrap; gap:5px }
+#photo-editor .photo-modes button { flex:auto; padding:6px; font-size:12px }
+#photo-editor button[aria-pressed=true] { color:#97e7bd; border-color:var(--accent); background:#4caf7d22 }
+#photo-editor input { min-width:0 }
+#photo-editor output { width:54px; text-align:right }

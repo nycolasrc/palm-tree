@@ -207,12 +207,21 @@ function exportCreative(ctx,n,img,w,h){
     ctx.restore();
   }
   if(img?.naturalWidth){
-    const {x,y,zoom,angle}=n.photoView||defaultPhotoView;
-    const fw=.86*w,fh=.43*h;
-    const ratio=Math.min(fw/img.naturalWidth,fh/img.naturalHeight)*zoom;
+    const {x=0,y=0,zoom=1,angle=0,fit}=n.photoView||{};
+    const fw=fit?w:.86*w,fh=fit?h:.43*h;
+    const turn=fit&&angle%180;
+    const size=fit==='cover'?Math.max:Math.min;
+    const ratio=size((turn?fh:fw)/img.naturalWidth,(turn?fw:fh)/img.naturalHeight)*zoom;
     const iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
-    ctx.save();ctx.beginPath();ctx.rect(.07*w,.075*h,fw,fh);ctx.clip();
-    ctx.translate(w/2+x*fw,.29*h+y*fh);ctx.rotate(angle*Math.PI/180);
+    ctx.save();
+    if(fit){
+      const outline=new Path2D();
+      outline.addPath(new Path2D(paperPath),new DOMMatrix().scale(w/100,h/100));
+      ctx.clip(outline);
+    }else{
+      ctx.beginPath();ctx.rect(.07*w,.075*h,fw,fh);ctx.clip();
+    }
+    ctx.translate(w/2+x*fw,(fit ? .5 : .29)*h+y*fh);ctx.rotate(angle*Math.PI/180);
     ctx.drawImage(img,-iw/2,-ih/2,iw,ih);ctx.restore();
   }
   ctx.save();drawCardInk(ctx,n,w,h);ctx.restore();
@@ -322,7 +331,7 @@ function setupCreative(){
       const c=document.createElement('canvas');
       c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();
-      if(n.flipped===side)changeCreative(n,()=>{n.photo=c.toDataURL('image/webp',.9);delete n.photoView});
+      if(n.flipped===side)changeCreative(n,()=>{n.photo=c.toDataURL('image/webp',.9);n.photoView={...defaultPhotoView}});
     }catch{alert('Não foi possível abrir a imagem da carta.')}
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape')stopCardInk()});
@@ -390,9 +399,20 @@ function clipCreativeImage(ctx,img,x,y,w,h){
   ctx.clip(path);
 }
 
-const defaultPhotoView={x:0,y:0,zoom:1,angle:0};
-function positionPhoto(img,{x,y,zoom,angle}=defaultPhotoView){
-  img.style.transform='translate('+x*100+'%,'+y*100+'%) rotate('+angle+'deg) scale('+zoom+')';
+const defaultPhotoView={x:0,y:0,zoom:1,angle:0,fit:'contain'};
+function positionPhoto(img,{x,y,zoom,angle,fit}={}){
+  const box=img.parentElement;
+  box.classList.toggle('full-photo',!!fit);
+  if(!fit){
+    img.style.cssText='transform:translate('+(x||0)*100+'%,'+(y||0)*100+'%) rotate('+(angle||0)+'deg) scale('+(zoom||1)+')';
+    return;
+  }
+  const sideways=angle%180!==0;
+  Object.assign(img.style,{
+    position:'absolute',left:(50+x*100)+'%',top:(50+y*100)+'%',
+    width:sideways?'100cqh':'100%',height:sideways?'100cqw':'100%',
+    objectFit:fit,transform:'translate(-50%,-50%) rotate('+angle+'deg) scale('+zoom+')'
+  });
 }
 function editCardPhoto(n){
   if(!n?.photo)return;
@@ -400,39 +420,68 @@ function editCardPhoto(n){
   const dialog=creativeEl('photo-editor'),frame=creativeEl('photo-preview');
   const img=frame.querySelector('img'),slider=creativeEl('photo-zoom');
   const side=n.flipped,source=n.photo;
-  let view={...(n.photoView||defaultPhotoView)},drag=null;
-  frame.style.aspectRatio=2*n.w/n.h;
-  frame.style.width='min(100%,'+80*n.w/n.h+'vh)';
+  const initial=n.photoView||{x:0,y:0,zoom:1,angle:0};
+  let view={...initial},drag=null;
+  frame.style.aspectRatio=n.w/n.h;
+  frame.style.width='min(100%,'+47*n.w/n.h+'dvh)';
   frame.style.backgroundColor=n.color;
   img.src=source;
   function refresh(){
     slider.value=Math.round(view.zoom*100);
-    dialog.querySelector('output').value=slider.value+'%';
+    dialog.querySelector('output').value=Math.round(view.zoom*100)+'%';
+    for(const b of dialog.querySelectorAll('[data-fit]'))
+      b.setAttribute('aria-pressed',String(view.fit===b.dataset.fit&&view.zoom===1&&!view.x&&!view.y));
     positionPhoto(img,view);
   }
-  const limit=v=>Math.max(-.5,Math.min(.5,v));
+  function fullView(){
+    // Preserve the apparent size and center of older half-card photos on first movement.
+    if(view.fit)return;
+    const w=img.naturalWidth||1,h=img.naturalHeight||1;
+    const old=Math.min(.86*n.w/w,.43*n.h/h);
+    const next=view.angle%180?Math.min(n.h/w,n.w/h):Math.min(n.w/w,n.h/h);
+    view={...view,fit:'contain',x:view.x*.86,y:view.y*.43-.21,zoom:bounded(view.zoom*old/next)};
+  }
+  const bounded=z=>Math.min(20,Math.max(.05,Math.round(z*100)/100));
+  for(const b of dialog.querySelectorAll('[data-fit]'))b.onclick=()=>{
+    view={...defaultPhotoView,angle:view.angle,fit:b.dataset.fit};refresh();
+  };
   frame.onpointerdown=e=>{
-    if(e.button!==0)return;
+    if(e.button!==0||drag)return;
     e.preventDefault();
     frame.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,start:{...view}};
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
   };
   frame.onpointermove=e=>{
-    if(!drag)return;
-    view.x=limit(drag.start.x+(e.clientX-drag.x)/frame.clientWidth);
-    view.y=limit(drag.start.y+(e.clientY-drag.y)/frame.clientHeight);
+    if(drag?.id!==e.pointerId)return;
+    fullView();
+    view.x+=(e.clientX-drag.x)/frame.clientWidth;
+    view.y+=(e.clientY-drag.y)/frame.clientHeight;
+    drag.x=e.clientX;drag.y=e.clientY;
     refresh();
   };
   frame.onlostpointercapture=()=>drag=null;
-  slider.oninput=()=>{view.zoom=slider.value/100;refresh()};
-  creativeEl('photo-turn').onclick=()=>{view.angle=(view.angle+90)%360;refresh()};
-  creativeEl('photo-reset').onclick=()=>{view={...defaultPhotoView};refresh()};
+  frame.onwheel=e=>{
+    e.preventDefault();e.stopPropagation();
+    fullView();
+    const rect=frame.getBoundingClientRect();
+    const zoom=bounded(view.zoom*Math.exp(-Math.sign(e.deltaY)*.1));
+    const factor=1-zoom/view.zoom;
+    view.x+=((e.clientX-rect.left)/rect.width-.5-view.x)*factor;
+    view.y+=((e.clientY-rect.top)/rect.height-.5-view.y)*factor;
+    view.zoom=zoom;refresh();
+  };
+  slider.oninput=()=>{fullView();view.zoom=slider.value/100;refresh()};
+  creativeEl('photo-turn').onclick=()=>{fullView();view.angle=(view.angle+90)%360;refresh()};
+  creativeEl('photo-center').onclick=()=>{fullView();view.x=view.y=0;refresh()};
+  creativeEl('photo-reset').onclick=()=>{view={...initial};refresh()};
   dialog.onkeydown=e=>{
     e.stopPropagation();
+    if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();dialog.close('apply')}
     if(e.key.startsWith('Arrow')&&e.target!==slider){
-      e.preventDefault();
-      view.x=limit(view.x+(e.key==='ArrowRight'?.02:e.key==='ArrowLeft'?-.02:0));
-      view.y=limit(view.y+(e.key==='ArrowDown'?.02:e.key==='ArrowUp'?-.02:0));
+      e.preventDefault();fullView();
+      const step=e.shiftKey ? .1 : .02;
+      view.x+=e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0;
+      view.y+=e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0;
       refresh();
     }
   };

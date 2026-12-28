@@ -2,6 +2,10 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Imagens nas cartas
+
+Fotos novas usam a face inteira como área de edição. A prévia mostra o enquadramento na proporção da carta. Fotos antigas preservam a moldura superior até você aplicar um novo ajuste. Confira os controles em **Ajustar imagem** abaixo.
+
 ## Formas personalizadas
 
 Em **Formas → Personalizadas**, escolha um formato das Folhas para criar um retângulo em pixels ou abra **Cartas** para criar uma carta com frente e verso. Há 12 modelos, incluindo Magic, Pokémon, pôquer, Bridge, Euro e USA. Você também pode informar largura e altura, inverter a orientação e conferir a prévia antes de clicar no quadro. Esc cancela a inserção.
@@ -299,7 +303,7 @@ Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles apar
 Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial ou arraste para definir a área. Segure Shift para manter largura e altura iguais.
 
 - **Carta** — Dê dois cliques para escrever. As cartas novas têm fundo cinza e borda verde. A frente é lisa e o verso tem losangos finos. Use **↻ Frente** ou **↻ Verso** abaixo do canto direito para virar a carta. O giro 3D de 180° revela a outra face na metade do movimento e inverte o sentido na volta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles da barra flutuante permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
-- **Ajustar imagem** — Selecione uma carta com imagem e clique no ícone de recorte na barra flutuante. Arraste a imagem na prévia, ajuste o zoom de 25% a 500% ou gire em passos de 90°. **Restaurar** recupera o enquadramento inicial. **Aplicar** salva as mudanças na face atual. Esc cancela.
+- **Ajustar imagem** — Selecione a carta e clique no ícone de recorte. **Fit** preenche a face sem distorcer e corta as sobras. **Inteira** mostra a foto completa. Arraste livremente, use as setas (Shift acelera) ou role sobre um detalhe para ampliar. O zoom vai de 5% a 2000%. **Centralizar** mantém o zoom e a rotação. **Restaurar** recupera o enquadramento salvo. **Aplicar** salva na face atual e Esc cancela.
 - **Nota adesiva** — Dê dois cliques para editar o texto. Mude as cores, ligue ou desligue a sombra e use o painel de precisão para girar. **Converter em nó** mantém texto e conexões.
 - **Marca-texto** — Abra pela ponta larga na barra do lápis. Ajuste a cor, a largura, a opacidade e a ponta redonda ou quadrada. Segure Shift durante o arraste para traçar em linha reta. Os controles são independentes do lápis. Passadas separadas acumulam transparência.
 - **Ícones** — Há 24 desenhos vetoriais originais em quatro categorias, incluídos no próprio editor. Busque por nome, inclusive sem acentos. Ajuste a cor, o tamanho e a espessura. A busca funciona sem rede depois de carregar o editor.

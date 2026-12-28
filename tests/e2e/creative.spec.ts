@@ -116,7 +116,7 @@ test('carta guarda o enquadramento por face e mantém o botão externo',async({p
   await p.keyboard.press('ArrowRight')
   await p.locator('#photo-zoom').press('ArrowRight')
   await p.click('#photo-apply')
-  const state={zoom:1.05,angle:90,x:.02,y:0}
+  const state={fit:"contain",zoom:1.05,angle:90,x:.02,y:0}
   await p.waitForFunction('nodes.n2.photoView')
   expect(await p.evaluate('nodes.n2.photoView')).toEqual(state)
   await p.click('#adjust-photo')
@@ -176,4 +176,48 @@ test('medidas personalizadas e rotação',async({page:p})=>{
   await p.click('#shape-custom button')
   await p.mouse.click(500,350)
   expect(await p.evaluate('nodes.n2')).toMatchObject({figure:'rect',w:120,h:210})
+})
+
+test('Fit ocupa a carta, aceita deslocamento livre e preserva fotos antigas',async({page:p})=>{
+  await place(p,'card',350,260)
+  for(const [w,h] of [[300,100],[100,300]]){
+    const png=await p.evaluate(([w,h])=>{
+      const c=document.createElement('canvas')
+      c.width=w;c.height=h
+      const ctx=c.getContext('2d')!
+      ctx.fillStyle='red';ctx.fillRect(0,0,w,h)
+      return c.toDataURL().split(',')[1]
+    },[w,h])
+    await p.setInputFiles('#face-file',{name:'img.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+    await p.waitForFunction('nodes.n2.photoView?.fit==="contain"')
+    await p.click('#adjust-photo')
+    await p.click('[data-fit=cover]')
+    await p.click('#photo-turn')
+    const preview=(await p.locator('#photo-preview').boundingBox())!
+    const image=(await p.locator('#photo-preview img').boundingBox())!
+    expect(Math.abs(preview.height-image.height)).toBeLessThan(1)
+    expect(Math.abs(preview.width-image.width)).toBeLessThan(1)
+    await p.locator('#photo-preview').hover()
+    await p.mouse.wheel(0,-100)
+    await expect(p.locator('#photo-editor output')).not.toHaveText('100%')
+    await p.click('[data-fit=cover]')
+    for(let i=0;i<8;i++)await p.keyboard.press('Shift+ArrowRight')
+    await p.click('#photo-apply')
+    await p.waitForFunction('nodes.n2.photoView.x>.7')
+    await reload(p)
+    expect(await p.evaluate('nodes.n2.photoView.x')).toBeGreaterThan(.7)
+    await p.click('#n2')
+    await p.click('#adjust-photo')
+    await p.click('#photo-center')
+    await p.click('#photo-apply')
+    await p.waitForFunction('nodes.n2.photoView.x===0')
+    await expect(p.locator('#n2 .face-photo')).toHaveCSS('object-fit','cover')
+  }
+  await p.evaluate('delete nodes.n2.photoView;renderNode("n2")')
+  await expect(p.locator('#n2 .full-photo')).toHaveCount(0)
+  await p.click('#n2')
+  await p.click('#adjust-photo')
+  await p.click('[data-fit=cover]')
+  await p.keyboard.press('Escape')
+  await expect(p.locator('#n2 .full-photo')).toHaveCount(0)
 })
