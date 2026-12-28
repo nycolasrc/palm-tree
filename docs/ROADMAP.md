@@ -170,7 +170,12 @@ Manter o limite de quatro séries, a proteção de áreas descontínuas e a comp
 
 ## Próximas etapas
 
-A v0.19.0 reúne as quatro etapas de Folhas. Leia o [plano de desempenho e continuidade](PLANO-DESEMPENHO.md) antes de começar. A proposta é priorizar navegação, visibilidade, persistência e validação de carga antes da v0.19.5. Cada etapa depende de aprovação, inclusive a numeração sugerida.
+A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao [plano de desempenho e continuidade](PLANO-DESEMPENHO.md). Cada nova implementação depende de aprovação.
+
+- **0.19.1 entregue** — navegação, zoom, guias, menus e atualização de conexões. [Medições e limites](DESEMPENHO.md).
+- **0.19.2 proposta** — virtualização gradual, preservando foco, seleção e exportações.
+- **0.19.3 proposta** — memória, processamento e salvamento incremental.
+- **0.19.4 proposta** — testes de estresse e comparação de desempenho.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 

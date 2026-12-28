@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.1 · Navegação e conexões
+
+O quadro acompanha o botão do meio e o zoom continua ancorado no cursor. Ao mover nós, imagens e grupos, o editor reaproveita as conexões existentes e atualiza os caminhos afetados, incluindo desvios de rotas inteligentes.
+
+No [ensaio com 400 nós](docs/DESEMPENHO.md#v0191--navegação-e-conexões), o deslocamento com o mouse passou de 15 para 53 FPS e o arraste de nó conectado de 15 para 60 FPS. O zoom passou de 12 para 33 FPS e ainda apresenta pausas. Medianas de cinco execuções no Chromium do Cloud. A fluidez varia com o dispositivo, as imagens e a quantidade de rotas automáticas.
+
 ## v0.19.0 · Folhas e apresentações
 
 Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. Ao desenhar no formato Livre, o arraste define o tamanho. Nos demais formatos, o arraste define a posição.
@@ -384,7 +390,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-A v0.19.0 já inclui Folhas e apresentações. A [auditoria](docs/Auditoria-Palm-Tree.md) identificou travamentos em Trees densas. O [plano de desempenho e continuidade para outra IA](docs/PLANO-DESEMPENHO.md) propõe começar pela navegação, antes da v0.19.5. A ordem e a numeração aguardam aprovação. Consulte o [roadmap geral](docs/ROADMAP.md).
+A primeira etapa do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foi entregue. A próxima proposta é medir e reduzir o custo dos elementos fora da tela. Consulte o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -392,7 +398,9 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19.1 a 0.19.4 (proposta) | Navegação, visibilidade, salvamento e testes de carga |
+| 0.19.2 | Virtualização e renderização dos elementos visíveis |
+| 0.19.3 | Salvamento incremental, memória e processamento |
+| 0.19.4 | Testes de estresse e validação de desempenho |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
 | 1.0 | Uso offline, launcher e preparação para abertura do código |
@@ -401,6 +409,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.1 | Otimização da câmera, menus e conexões durante o arraste. Correção da reabertura rápida de apresentações. |
 | 0.19.0 · biblioteca | Controle compacto de miniaturas. Renomear e mover pastas, galeria, modo compacto, prévia rápida, filtros e navegação por caminho. |
 | 0.19.0 · ícones | Símbolos distintos para a borracha do lápis e a universal. |
 | 0.19.0 · guias | Alinhamento de Folhas, linhas livres e bordas de Frames. |

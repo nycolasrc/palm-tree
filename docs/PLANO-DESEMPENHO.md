@@ -1,6 +1,6 @@
 # Palm Tree · Plano de desempenho e continuidade entre IAs
 
-**Estado inicial — v0.19.0 entregue. Auditoria concluída. Nenhuma otimização deste plano foi publicada.** A primeira decisão do responsável é aprovar ou ajustar a etapa 1. Os números 0.19.1 a 0.19.4 são sugestões. No planejamento antigo identificavam partes de Folhas que já saíram juntas na v0.19.0. Confirmar a numeração antes de criar versões ou tags.
+**Estado atual — v0.19.1.** Navegação e conexões aprovadas pelo responsável. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.2, sujeita a aprovação.
 
 ## Comece aqui ao assumir o projeto
 
@@ -33,15 +33,15 @@ Os [24 ensaios complementares em CSV](Medicoes-Palm-Tree.csv) usam outro protoco
 
 Não houve comparação com um cliente desktop. Um launcher que reutilize a mesma interface pode manter o custo de estilos e SVG. Só decidir sobre outra tecnologia depois de medir o que sobra após as correções.
 
-## Etapa 1 · v0.19.1 proposta · Navegar e arrastar
+## Etapa 1 · v0.19.1 · Navegar e arrastar
 
 **Prioridade máxima.** Começar com um teste permanente e uma correção pequena no indicador de zoom. Medir novamente antes de ampliar a intervenção.
 
-- [ ] **1A — referência reproduzível.** Preservar o ensaio original de [tests/performance.mjs](../tests/performance.mjs) com 30 deslocamentos de 18 px e sete salvamentos. Acrescentar casos separados com entrada real via Playwright para deslocar, usar a roda com foco no cursor, arrastar um nó conectado e mover um grupo. Fixar posições e semente. Registrar FPS, p95 do intervalo entre quadros, tarefas acima de 50 ms, estilos, layout, DOM e memória JS.
-- [ ] **1B — percentual.** Em `app.js`, localizar `applyTransform`. Comparar o percentual já formatado com o exibido. Se for igual, não alterar o texto. Se mudar, atualizar o nó de texto existente, tratando o primeiro uso sem remover ícones. Continuar aplicando a câmera com precisão fracionária. Verificar zoom mínimo, máximo, recenter e abertura de uma Tree.
-- [ ] **1C — menus.** Inventariar `body:has` em `tables.css` e `style.css`, incluindo `#width-menu:popover-open`. Mover estado para o contêiner afetado quando possível. Sincronizar pelo evento de abertura e fechamento. Testar Esc, clique externo, teclado, troca de seleção, tabela filtrada, formato numérico e largura. Verificar foco, posição e ausência de barras de rolagem indevidas.
-- [ ] **1D — gestos.** Se persistirem atualizações redundantes, acumular deslocamentos e aplicar uma vez por `requestAnimationFrame`. Ler medidas antes de escrever estilos. Aplicar a última posição ao soltar, cancelar trabalho pendente ao trocar de Tree e preservar um passo de histórico por gesto. Em `precision.js`, medir `guideTargets` e `smartMove`. Em `organize.js`, medir `syncFrames`. Reutilizar alvos durante o gesto e invalidar ao mudar geometria, camada ou visibilidade.
-- [ ] **1E — conexões.** Verificar reconstrução do SVG em `renderWires` e no arraste em `app.js`. Indexar conexões por extremidade e ID. Atualizar caminho, área clicável, rótulo e setas juntos. Recalcular rotas automáticas que cruzem a posição antiga ou nova de um obstáculo, inclusive sem vínculo direto. Manter reconstrução integral para carga, restauração e invalidação incerta.
+- [x] **1A — referência reproduzível.** Preservar o ensaio original de [tests/performance.mjs](../tests/performance.mjs) com 30 deslocamentos de 18 px e sete salvamentos. Acrescentar casos separados com entrada real via Playwright para deslocar, usar a roda com foco no cursor, arrastar um nó conectado e mover um grupo. Fixar posições e semente. Registrar FPS, p95 do intervalo entre quadros, tarefas acima de 50 ms, estilos, layout, DOM e memória JS.
+- [x] **1B — percentual.** Em `app.js`, localizar `applyTransform`. Comparar o percentual já formatado com o exibido. Se for igual, não alterar o texto. Se mudar, atualizar o nó de texto existente, tratando o primeiro uso sem remover ícones. Continuar aplicando a câmera com precisão fracionária. Verificar zoom mínimo, máximo, recenter e abertura de uma Tree.
+- [x] **1C — menus.** Inventariar `body:has` em `tables.css` e `style.css`, incluindo `#width-menu:popover-open`. Mover estado para o contêiner afetado quando possível. Sincronizar pelo evento de abertura e fechamento. Testar Esc, clique externo, teclado, troca de seleção, tabela filtrada, formato numérico e largura. Verificar foco, posição e ausência de barras de rolagem indevidas.
+- [x] **1D — gestos.** Se persistirem atualizações redundantes, acumular deslocamentos e aplicar uma vez por `requestAnimationFrame`. Ler medidas antes de escrever estilos. Aplicar a última posição ao soltar, cancelar trabalho pendente ao trocar de Tree e preservar um passo de histórico por gesto. Em `precision.js`, medir `guideTargets` e `smartMove`. Em `organize.js`, medir `syncFrames`. Reutilizar alvos durante o gesto e invalidar ao mudar geometria, camada ou visibilidade.
+- [x] **1E — conexões.** Verificar reconstrução do SVG em `renderWires` e no arraste em `app.js`. Indexar conexões por extremidade e ID. Atualizar caminho, área clicável, rótulo e setas juntos. Recalcular rotas automáticas que cruzem a posição antiga ou nova de um obstáculo, inclusive sem vínculo direto. Manter reconstrução integral para carga, restauração e invalidação incerta.
 
 **Aceite proposto** — em 400 nós, buscar pelo menos 50 FPS e p95 até 33 ms no deslocamento. Zoom e arraste devem melhorar frente à referência, sem saltos ou perda do último movimento. Comparar portas rotacionadas, guias, grupos, recortes e histórico com a renderização integral. Se uma intervenção não ajudar, registrar a medição e retirar a complexidade sem benefício.
 
@@ -112,7 +112,7 @@ Depois desta frente, confirmar a ordem do [roadmap geral](ROADMAP.md). A v0.19.5
 
 ## Registro de passagem entre sessões
 
-**Ponto de partida** — [código auditado](https://github.com/nycolasrc/palm-tree/tree/b02feb1f562ad707fc1ab7eda02835436a20b788). Última ação realizada foi documentar a auditoria. Falta aprovação para iniciar 1A. Depois da aprovação, confirmar main e reproduzir o ensaio original antes de alterar o indicador de zoom.
+**Ponto de partida histórico** — [código auditado](https://github.com/nycolasrc/palm-tree/tree/b02feb1f562ad707fc1ab7eda02835436a20b788). Última ação realizada foi documentar a auditoria. Falta aprovação para iniciar 1A. Depois da aprovação, confirmar main e reproduzir o ensaio original antes de alterar o indicador de zoom.
 
 Acrescente uma entrada por sessão, mantendo as anteriores. Marque uma caixa apenas com evidência de conclusão.
 
@@ -128,3 +128,12 @@ Acrescente uma entrada por sessão, mantendo as anteriores. Marque uma caixa ape
 ### Mensagem para iniciar outra conversa
 
 > Continue o Palm Tree a partir da última main de nycolasrc/palm-tree. Leia AGENTS.md, README.md, docs/ROADMAP.md e docs/PLANO-DESEMPENHO.md, inclusive o último registro de passagem. Confira o que já existe no código e resuma a próxima ação pendente. Não presuma autorização para implementar uma versão. Preserve os dados locais e compare as medições antes e depois de cada alteração aprovada.
+
+### 28/12/2026 · v0.19.1 · Navegação e conexões
+
+O responsável autorizou a etapa 1, de 1A a 1E. Base a9e07fb, [implementação 3de81a4](https://github.com/nycolasrc/palm-tree/commit/3de81a4991e06bb15db746467f8a2162c2564996), [prévia privada](https://ca07df8cc3948191bf4963368d5c88e2--3000--preview.chatgpt.site/).
+
+- app.js, organize.js e precision.js preservam a âncora da câmera, os alvos das guias por gesto e os grupos SVG. O cálculo de rotas inteligentes é conservador para cobrir a posição anterior e a nova de obstáculos. Menus de largura e números usam estado local. pages-ui.js isola a saída da tela cheia por apresentação.
+- [Protocolo, resultados e limites](DESEMPENHO.md) e [amostras](Medicoes-0191.csv). Em 400 nós, mediana de 53 FPS e p95 de 17 ms no deslocamento. O zoom ainda apresenta tarefas longas. Sem alteração no formato das Trees.
+- npm ci com cache no workspace, npm run build e npm test concluídos, com 18 testes unitários aprovados. A primeira rodada Playwright teve 184 aprovações e uma falha ao reabrir slides com Shift+F5. Após correção, três repetições isoladas e os 15 testes finais de Folhas e navegação passaram, incluindo o novo teste de movimentos no mesmo quadro. A suíte inteira não foi repetida após esse ajuste. Prévia verificada com Chromium na porta 3000.
+- Se necessário, reverter o commit de implementação e recompilar. A próxima ação proposta é obter aprovação para a v0.19.2 e então medir DOM e tempo de quadro com área visível fixa. Não iniciar salvamento incremental nesta etapa.
