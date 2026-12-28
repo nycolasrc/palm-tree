@@ -6,6 +6,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. Ao desenhar no formato Livre, o arraste define o tamanho. Nos demais formatos, o arraste define a posição.
 
+- Em **Formato**, compare as proporções pelas miniaturas e confira as dimensões em pixels. Os seletores do editor usam o tema escuro, com destaque verde para a opção ativa. Navegadores sem suporte a menus personalizáveis mantêm o seletor do sistema.
 - Em **Propriedades**, clique nas amostras de **Borda** ou **Fundo** para usar a paleta do editor. Experimente uma cor e use Esc para cancelar a prévia. Para retirar o fundo, escolha **Transparente** na paleta.
 - Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
 - Clique numa miniatura para navegar. Marque as caixas para combinar Folhas ou use Ctrl ou Cmd. A busca aparece a partir de três Folhas. **Selecionar todas** acrescenta os resultados da busca à seleção. Arraste miniaturas para reordenar. As seções agrupam a lista e os números indicam a ordem de exportação.
@@ -391,6 +392,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.0 · interface | Menus de seleção no tema do editor e dimensões no seletor de formatos de Folhas. |
 | 0.19.0 · exportação | Escala automática até 3×, prévia de maior resolução e melhor amostragem de imagens. |
 | 0.19.0 | Folhas com seleção por caixas, sequência visual de slides, notas, atalhos de apresentação e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |

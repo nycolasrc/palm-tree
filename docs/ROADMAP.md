@@ -176,6 +176,8 @@ Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e M�
 
 ## v0.19.0 · Folhas e apresentações · entregue
 
+Seletores da v0.19.0 — style.css aplica o tema aos menus simples com suporte a base-select. pages-ui.js usa as dimensões dos formatos para desenhar as miniaturas. Preservar a seleção nativa em navegadores sem suporte e conferir teclado e telas estreitas em folhas.spec.ts.
+
 Ajuste de qualidade da v0.19.0 — pages-ui.js escolhe até 3× em Auto e divide o limite de 64 megapixels entre as páginas de PDFs combinados. A largura manual precede a escala. export.js usa até 3× para a Tree e calcula o tamanho físico com a escala efetiva. O PDF continua rasterizado. Validar dimensões do PNG, MediaBox do PDF e largura manual em tests/e2e/folhas.spec.ts.
 
 A suíte de Chromium em `tests/e2e/folhas.spec.ts` cobre criação, histórico, reabertura da Tree, recorte, formatos de exportação, navegação e tela cheia. O SVG ainda usa camadas rasterizadas. No HTML, a visão geral do quadro exige inclusão explícita.

@@ -156,12 +156,22 @@
   for(const button of [toggle,presentToggle])
     button.onclick=()=>setPanel(currentPanel===button?null:button);
   for(const type of ['keydown','keyup','mousedown','wheel','pointerdown','click'])panel.addEventListener(type,e=>{
+    if(type==='keydown'&&e.target.closest('option')){e.stopPropagation();return}
     if(type==='keydown'&&e.key==='Escape'){if(!cpCancelWithin(panel))closePanel();e.stopPropagation();return}
     if(type==='keydown'&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)&&!e.target.matches('input,textarea'))return;
     e.stopPropagation();
   });
   const preset=field(panel,'Formato',Object.keys(presets),'Livre');
   preset.ariaLabel='Formato da Folha';
+  preset.classList.add('pt-format');
+  for(const option of preset.options){
+    const size=presets[option.value];
+    if(!size)continue;
+    const [w,h]=size,unit=16/Math.max(w,h);
+    option.style.setProperty('--paper-w',Math.round(w*unit)+'px');
+    option.style.setProperty('--paper-h',Math.round(h*unit)+'px');
+    option.dataset.dimensions=w+' × '+h;
+  }
   const add=row(panel);
   const pen=btn(add,'＋ Desenhar',()=>{drawing=!drawing;outline()},'Arraste no quadro. Esc cancela');
   const create=btn(add,'Criar',()=>{
