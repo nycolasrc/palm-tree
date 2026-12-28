@@ -56,21 +56,70 @@ const Sheets=(()=>{
     badge.style.color=item.cellLink.style==='signal'?(ratio>=1?'#6be0a8':ratio>=.5?'#ffcb64':'#ff817d'):'#92eac8';
     badge.style.background=item.cellLink.style==='meter'?'linear-gradient(90deg,#245943 '+ratio*100+'%,#212c32 0)':'#212c32';
   }
-  let refreshTimer;
-  function refreshLinks(){
+  let refreshTimer,forceRefresh=false,previousNodes,previousTables=new Map();
+  const rendered=new WeakMap();
+  function tableDependencies(table){
+    const names=new Set();
+    function collect(text){
+      for(const match of String(text).matchAll(/([\p{L}_][\p{L}\d_]*)\s*!/gu))names.add(match[1].toUpperCase());
+    }
+    for(const row of table.rows)for(const v of row){
+      if(v.calc)collect(v.text);
+      for(const rule of stackOf(v))if(rule.op==='formula')collect(rule.value);
+    }
+    return names;
+  }
+  function refreshLinks(full=false){
+    forceRefresh ||= full===true;
     clearTimeout(refreshTimer);
-    refreshTimer=setTimeout(()=>{
-      const cache=new Map(),charts=new Map();
-      for(const n of Object.values(nodes)){
-        if(n.chart){
-          const plot=document.getElementById(n.id)?.querySelector('.tree-chart');
-          if(plot)TreeCharts.render(plot,n.chart,charts,n);
-        }
-        if(n.cellLink)displayLink(document.getElementById(n.id),n,cache);
-        const canvas=n.sheet&&document.getElementById(n.id)?.querySelector('.sheet-preview');
-        if(canvas&&valid(n.sheet)&&n.sheet.rows.some(row=>row.some(v=>v.calc&&v.text.includes('!')||v.rule&&stackOf(v).some(rule=>rule.op==='formula'&&String(rule.value).includes('!')))))redraw(canvas,n);
+    refreshTimer=setTimeout(flushLinks,80);
+  }
+  function flushLinks(){
+    clearTimeout(refreshTimer);
+    const full=forceRefresh||nodes!==previousNodes;
+    forceRefresh=false;
+    const tables=new Map(),dependents=new Map(),dirty=new Set(),items=Object.values(nodes);
+    // Compare mutable tables once per burst. Carry both names across renames and deletions.
+    for(const n of items)if(n.sheet){
+      const old=previousTables.get(n.id),key=JSON.stringify(n.sheet);
+      const table=!full&&old?.key===key ? old : {
+        key,name:n.sheet.name?.toUpperCase(),refs:valid(n.sheet)?tableDependencies(n.sheet):new Set()
+      };
+      tables.set(n.id,table);
+      if(table!==old)dirty.add(n.id);
+      for(const name of table.refs){
+        if(!dependents.has(name))dependents.set(name,[]);
+        dependents.get(name).push(n.id);
       }
-    },80);
+    }
+    for(const id of previousTables.keys())if(!tables.has(id))dirty.add(id);
+    // Set iteration visits newly added dependents once, even for circular formulas.
+    for(const id of dirty){
+      for(const name of [previousTables.get(id)?.name,tables.get(id)?.name]){
+        for(const child of dependents.get(name)||[])dirty.add(child);
+      }
+    }
+    const cache=new Map(),charts=new Map();
+    function update(el,config,draw,style=config){
+      if(!el)return;
+      const key=JSON.stringify(style);
+      if(full||dirty.has(config.source)||rendered.get(el)!==key){
+        draw(el);
+        rendered.set(el,key);
+      }
+    }
+    for(const n of items){
+      if(!n.chart&&!n.cellLink&&!n.sheet)continue;
+      const el=document.getElementById(n.id);
+      if(n.chart)update(el?.querySelector('.tree-chart'),n.chart,plot=>TreeCharts.render(plot,n.chart,charts,n),n);
+      if(n.cellLink)update(el,n.cellLink,item=>displayLink(item,n,cache));
+      if(dirty.has(n.id)&&tables.get(n.id)?.refs.size){
+        const canvas=el?.querySelector('.sheet-preview');
+        if(canvas)redraw(canvas,n);
+      }
+    }
+    previousTables=tables;
+    previousNodes=nodes;
   }
   function renameLinks(oldName,next){
     if(!oldName||oldName===next||named().filter(n=>n.sheet.name.toUpperCase()===oldName.toUpperCase()).length>1)return;
@@ -3317,5 +3366,5 @@ const Sheets=(()=>{
     const marker=document.createElement('i');marker.className='linked-cell';
     if(placeVisible(marker,visibleGrid(canvas,t),i,j))el.append(marker);
   }
-  return {markLinked,chartGrid,displayLink,paintLink,refreshLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  return {markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();

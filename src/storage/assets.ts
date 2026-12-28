@@ -31,16 +31,40 @@ function encodeDrawing(drawing:Drawing) {
   return json
 }
 
-function serialize(tree:Tree,image:(img:ImageRecord)=>string) {
+// Keep large immutable strings separate. Concatenation lets the JS engine
+// share the pixels between undo entries until a flat JSON file is requested.
+function parts(tree:Tree,image:(img:ImageRecord)=>string) {
   const {bgImages,pencilDrawings,...body}=tree
-  if (!bgImages?.length && !pencilDrawings?.length) return JSON.stringify(tree)
+  if (!bgImages?.length && !pencilDrawings?.length) return [JSON.stringify(tree)]
   const json=JSON.stringify(body)
   const fields=json.length>2?[json.slice(1,-1)]:[]
   if(pencilDrawings) fields.push('"pencilDrawings":['+pencilDrawings.map(encodeDrawing).join(',')+']')
-  if(bgImages) fields.push('"bgImages":['+bgImages.map(image).join(',')+']')
-  return '{'+fields.join(',')+'}'
+  const result=['{'+fields.join(',')]
+  if(bgImages) {
+    result.push((fields.length?',':'')+'"bgImages":[')
+    bgImages.forEach((img,i)=>{if(i)result.push(',');result.push(image(img))})
+    result.push(']')
+  }
+  result.push('}')
+  return result
+}
+function assemble(chunks:string[]) {
+  let data=''
+  for(const chunk of chunks)data+=chunk
+  return data
+}
+function serialize(tree:Tree,image:(img:ImageRecord)=>string) {
+  return assemble(parts(tree,image))
 }
 export function serializeTree(tree:Tree) { return serialize(tree,encodeImage) }
+
+interface Capture {chunks:string[];data:string}
+export function captureDraft(tree:Tree,previous?:Capture):Capture {
+  const chunks=parts(tree,encodeImage)
+  if(previous && previous.chunks.length===chunks.length &&
+      chunks.every((chunk,i)=>chunk===previous.chunks[i]))return previous
+  return {chunks,data:assemble(chunks)}
+}
 
 // Each project owns one ordered image bank shared by all retained versions.
 // The cache only follows live projects and successful database transactions.

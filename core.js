@@ -249,17 +249,39 @@ var PalmCore = (function(exports) {
     drawings.set(drawing, { meta, points, length: points.length, json });
     return json;
   }
-  function serialize(tree, image) {
+  function parts(tree, image) {
     const { bgImages, pencilDrawings, ...body } = tree;
-    if (!bgImages?.length && !pencilDrawings?.length) return JSON.stringify(tree);
+    if (!bgImages?.length && !pencilDrawings?.length) return [JSON.stringify(tree)];
     const json = JSON.stringify(body);
     const fields = json.length > 2 ? [json.slice(1, -1)] : [];
     if (pencilDrawings) fields.push('"pencilDrawings":[' + pencilDrawings.map(encodeDrawing).join(",") + "]");
-    if (bgImages) fields.push('"bgImages":[' + bgImages.map(image).join(",") + "]");
-    return "{" + fields.join(",") + "}";
+    const result = ["{" + fields.join(",")];
+    if (bgImages) {
+      result.push((fields.length ? "," : "") + '"bgImages":[');
+      bgImages.forEach((img, i) => {
+        if (i) result.push(",");
+        result.push(image(img));
+      });
+      result.push("]");
+    }
+    result.push("}");
+    return result;
+  }
+  function assemble(chunks) {
+    let data = "";
+    for (const chunk of chunks) data += chunk;
+    return data;
+  }
+  function serialize(tree, image) {
+    return assemble(parts(tree, image));
   }
   function serializeTree(tree) {
     return serialize(tree, encodeImage);
+  }
+  function captureDraft(tree, previous) {
+    const chunks = parts(tree, encodeImage);
+    if (previous && previous.chunks.length === chunks.length && chunks.every((chunk, i) => chunk === previous.chunks[i])) return previous;
+    return { chunks, data: assemble(chunks) };
   }
   const banks = /* @__PURE__ */ new WeakMap();
   const versions = /* @__PURE__ */ new WeakMap();
@@ -645,6 +667,7 @@ var PalmCore = (function(exports) {
   exports.EditorHistory = EditorHistory;
   exports.assetKey = assetKey;
   exports.beautifyStroke = beautifyStroke;
+  exports.captureDraft = captureDraft;
   exports.chooseSides = chooseSides;
   exports.commitProject = commitProject;
   exports.cubicPath = cubicPath;

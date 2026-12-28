@@ -67,7 +67,10 @@ async function refresh() {
 function commitProject(project,expected,activate=false,remove=false) {
   return PalmCore.commitProject(draftDB,project,expected,activate,remove);
 }
+// At most one committed capture and one in-flight transaction per editor.
+let confirmed=null, inFlightId=null;
 function baseline(project) {
+  confirmed=null;
   activeProject = project;
   draftState = project.data;
   draftView = project.view;
@@ -80,8 +83,8 @@ function rescueDraft(){
   if(!ready || !activeProject || library.open) return;
   try {
     const data=_snapshotNow();
-    if(data===draftState && treeName===draftName) sessionStorage.removeItem(rescueKey);
-    else sessionStorage.setItem(rescueKey,JSON.stringify({id:activeProject.id,revision:activeProject.revision,data,name:treeName}));
+    if(!writing && data===draftState && treeName===draftName) sessionStorage.removeItem(rescueKey);
+    else sessionStorage.setItem(rescueKey,JSON.stringify({id:activeProject.id,revision:activeProject.revision,inFlightId,data,name:treeName}));
   } catch { /* Quota exceeded. Keep the normal unload warning. */ }
 }
 window.addEventListener('beforeunload',rescueDraft);
@@ -132,27 +135,39 @@ function protectTree(reason) {
   recoveryQueue.length = Math.min(historyLimit,recoveryQueue.length);
   scheduleDraft();
 }
-function writeDraft(flush=false) {
+function writeDraft(flush=false,automatic=false) {
   clearTimeout(draftTimer);
   clearTimeout(draftDeadline);
   draftDeadline = null;
   if (!draftDB || !activeProject || !ready || (library.open && flush!==true)) return;
-  if (pendingSave) return pendingSave.then(ok => ok && writeDraft(flush));
-  const started=performance.now();
-  const data = _snapshotNow(), view = currentView(), grid = gridPrefs();
-  const old = activeProject;
-  const pending = recoveryQueue.filter(entry=>entry.id===old.id);
-  if (!pending.length && draftState === data && draftName === treeName && view.every((v,i)=>v===draftView[i]) &&
-      JSON.stringify(grid) === JSON.stringify(old.grid)) {
+  if (pendingSave) {
+    const id=activeProject.id;
+    return pendingSave.then(ok=>ok && activeProject?.id===id && writeDraft(flush,automatic));
+  }
+  const started=performance.now(),revision=contentRevision;
+  const old=activeProject,view=currentView(),grid=gridPrefs();
+  const pending=recoveryQueue.filter(entry=>entry.id===old.id);
+  const previous=confirmed?.project===old?confirmed:null;
+  const fields=snapshotFields();
+  const capture=automatic && previous?.revision===revision
+    ? previous.capture : PalmCore.captureDraft(fields,previous?.capture);
+  const changed=previous ? capture!==previous.capture : capture.data!==draftState;
+  if(!pending.length && !changed && draftName===treeName && view.every((v,i)=>v===draftView[i]) &&
+      JSON.stringify(grid)===JSON.stringify(old.grid)){
+    confirmed={...previous,project:old,capture,revision};
     draftStatus('Salvo neste navegador','ok');
     return true;
   }
-  const changed = draftState !== data;
-  const next = {...old,data,view,grid,name:treeName,updated:Date.now(),revision:old.revision+1,
-    history:pending.length
+  const next={...old,data:capture.data,view,grid,name:treeName,updated:Date.now(),revision:old.revision+1,
+    saveId:newID(),history:pending.length
       ? [...pending.map(entry=>entry.version),...old.history].slice(0,historyLimit)
       : changed ? remember(old) : old.history};
-  const packed=PalmCore.packDraft(next,old,snapshotFields());
+  // With unchanged content the stored JSON, history and asset indices remain valid.
+  const packed=!changed && !pending.length && previous?.record
+    ? {record:{...previous.record,view,grid,name:treeName,updated:next.updated,revision:next.revision,saveId:next.saveId},
+       assets:previous.assets,reuse:true}
+    : PalmCore.packDraft(next,old,fields);
+  inFlightId=next.saveId;
   writing = true;
   draftStatus('Salvando…');
   pendingSave = PalmCore.commitProject(draftDB,packed.record,old.revision,false,false,
@@ -163,12 +178,19 @@ function writeDraft(flush=false) {
       const index = recoveryQueue.indexOf(entry);
       if (index>=0) recoveryQueue.splice(index,1);
     }
-    baseline(next);
+    if (activeProject===old) {
+      baseline(next);
+      confirmed={project:next,revision,capture,record:packed.record,assets:packed.assets};
+      if (revision!==contentRevision || view.some((v,i)=>v!==currentView()[i])) {
+        draftStatus('Alterações pendentes…');
+        if (!library.open && !draftDeadline) scheduleViewDraft();
+      }
+    }
     return true;
   }).catch(err => {
     draftStatus(err.message.includes('Outra aba') ? err.message : 'Falha ao salvar · Baixe o JSON','error');
     return false;
-  }).finally(() => { writing=false; pendingSave=null; });
+  }).finally(() => { writing=false; pendingSave=null; inFlightId=null; });
   return pendingSave;
 }
 async function openProject(project) {
@@ -317,7 +339,8 @@ async function startLibrary(retry=false) {
     ready=true;
     try {
       const rescue=JSON.parse(sessionStorage.getItem(rescueKey));
-      if(rescue && activeProject?.id===rescue.id && activeProject.revision===rescue.revision){
+      if(rescue && activeProject?.id===rescue.id && (activeProject.revision===rescue.revision ||
+         (rescue.inFlightId && activeProject.saveId===rescue.inFlightId && activeProject.revision===rescue.revision+1))){
         const state=validateTree(JSON.parse(rescue.data));
         loadState(state);
         treeName=rescue.name;
@@ -1027,13 +1050,19 @@ async function drawMiniature(canvas,state,scale=1) {
     if(!a || !b) continue;
     ctx.beginPath();ctx.moveTo(a.x+a.w/2,a.y+a.h/2);ctx.lineTo(b.x+b.w/2,b.y+b.h/2);ctx.stroke();
   }
+  // One decode per repeated source within this miniature, never a global cache.
+  const decoded=new Map();
   for(const layer of visible) {
     for(const n of pictures.filter(n=>n.layer===layer)) {
-      const img=new Image();
-      img.src=n.src;
+      let img=decoded.get(n.src);
+      if(!img){
+        img=new Image();img.src=n.src;
+        try{await img.decode()}catch{continue}
+        if(decoded.size<8 && img.naturalWidth*img.naturalHeight<=1000000)decoded.set(n.src,img);
+      }
       ctx.save();
       poseCanvas(ctx,n,n.x+n.w/2,n.y+n.h/2);
-      try { await img.decode();clipCreativeImage(ctx,n,n.x,n.y,n.w,n.h);ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
+      try { clipCreativeImage(ctx,n,n.x,n.y,n.w,n.h);ctx.drawImage(img,n.x,n.y,n.w,n.h); } catch {}
       ctx.restore();
     }
     for(const n of cards.filter(n=>n.layer===layer)) {

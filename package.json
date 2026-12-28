@@ -1,7 +1,7 @@
 {
   "name": "palm-tree",
   "private": true,
-  "version": "0.19.2",
+  "version": "0.19.3",
   "type": "module",
   "engines": {
     "node": "^22.12.0 || >=24"
@@ -11,6 +11,7 @@
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
     "test:perf": "node tests/performance.mjs",
+    "test:saving": "node tests/saving.mjs",
     "test:navigation": "node tests/navigation.mjs",
     "test:viewport": "node tests/viewport.mjs",
     "test": "vitest run tests/unit",

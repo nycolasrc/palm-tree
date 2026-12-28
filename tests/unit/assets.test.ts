@@ -1,5 +1,5 @@
 import {expect,test} from 'vitest'
-import {packDraft,retainBank,serializeTree,unpackProject,type Project} from '../../src'
+import {captureDraft,packDraft,retainBank,serializeTree,unpackProject,type Project} from '../../src'
 
 function example(data:string):Project {
   return {data,id:'A',name:'Tree',folder:'',updated:0,created:0,history:[],view:null,
@@ -43,4 +43,17 @@ test('edição de traço invalida cor e geometria sem mudar o JSON anterior',()=
   stroke.points=[[25,36],[50,60]]
   expect(JSON.parse(serializeTree(doc))).toEqual(doc)
   expect(JSON.parse(before).pencilDrawings[0].points[0]).toEqual([2,3])
+})
+
+test('captura reutiliza conteúdo igual e preserva versões após mutação',()=>{
+  const tree={bgImages:[{src:'a',x:1},{src:'a',x:2}],nodes:{n1:{text:'A'}}}
+  const original=structuredClone(tree)
+  const first=captureDraft(tree)
+  expect(captureDraft(tree,first)).toBe(first)
+  tree.bgImages[1].x=7
+  const moved=captureDraft(tree,first)
+  expect(JSON.parse(moved.data)).toEqual(tree)
+  tree.nodes.n1.text='B'
+  expect(JSON.parse(captureDraft(tree,moved).data)).toEqual(tree)
+  expect(JSON.parse(first.data)).toEqual(original)
 })

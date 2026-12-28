@@ -1319,7 +1319,7 @@ window.addEventListener('mouseup', e => {
   if (!isPanning || (e.buttons & panButtonMask)) return;
   e.stopImmediatePropagation();
   stopPan();
-  scheduleDraft();
+  scheduleViewDraft();
 }, true);
 
 canvasWrap.addEventListener('mousedown', e => {
@@ -2282,10 +2282,10 @@ function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
 function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
 function discardPendingUndo() { editorHistory.cancel(); }
 function undo() {
-  if (editorHistory.canUndo) loadState(JSON.parse(editorHistory.undo(_snapshotNow())));
+  if (editorHistory.canUndo) {loadState(JSON.parse(editorHistory.undo(_snapshotNow())));scheduleDraft()}
 }
 function redo() {
-  if (editorHistory.canRedo) loadState(JSON.parse(editorHistory.redo(_snapshotNow())));
+  if (editorHistory.canRedo) {loadState(JSON.parse(editorHistory.redo(_snapshotNow())));scheduleDraft()}
 }
 function loadState(state) {
   stopPan();
@@ -2337,7 +2337,8 @@ function hasChanges() {
   return _snapshotNow() !== savedState;
 }
 window.addEventListener('beforeunload', event => {
-  if (!hasChanges() || (draftDB && !writing && _snapshotNow() === draftState)) return;
+  const data=_snapshotNow();
+  if (!writing && (draftDB ? data===draftState : data===savedState)) return;
   event.preventDefault();
   event.returnValue = true;
 });
@@ -4514,15 +4515,25 @@ function draftStatus(message, state = 'pending') {
 function currentView() {
   return [viewX, viewY, viewScale];
 }
-function scheduleDraft() {
+// Only a known camera gesture may reuse a confirmed content revision.
+// Manual saves, tab changes and imports always inspect the live document.
+let contentRevision=0;
+function scheduleDraft(event) {
+  if ((event?.type==='wheel' && canvasWrap.contains(event.target)) ||
+      (event?.type==='pointerup' && isPanning)) return scheduleViewDraft();
+  contentRevision++;
   window.pageEditor?.changed();
   Sheets.refreshLinks();
+  scheduleViewDraft();
+}
+function scheduleViewDraft() {
   if (!draftDB || library.open) return;
   if (draftIndicator.dataset.state !== "error") draftStatus("Verificando alterações…");
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(writeDraft, 450);
-  draftDeadline ??= setTimeout(writeDraft, 3000);
+  draftTimer = setTimeout(autoDraft, 450);
+  draftDeadline ??= setTimeout(autoDraft, 3000);
 }
+function autoDraft(){return writeDraft(false,true)}
 
 // v0.5 — conexões e ramificações
 const linkDialog = document.getElementById('link-editor');
