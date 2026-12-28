@@ -1987,3 +1987,43 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
   z-index:2147483646;pointer-events:none;padding:8px 14px;border-radius:10px;
   background:#252632;color:#eee;border:1px solid #45475c;font:13px Poppins,sans-serif;
 }
+
+#shape-formats {
+  position:fixed; inset:auto; margin:0; padding:10px;
+  width:min(354px,calc(100vw - 12px)); max-height:calc(100dvh - 16px);
+  overflow:auto; border:1px solid var(--border2); border-radius:12px;
+  background:var(--panel); color:var(--text); font:12px var(--ui-font);
+  box-shadow:0 10px 30px #0006; transform-origin:left top;
+}
+#shape-formats header, #shape-custom, #shape-sizes { display:grid; gap:5px; align-items:center }
+#shape-formats header { grid-template-columns:1fr 1fr 32px }
+#shape-formats button {
+  cursor:pointer; color:inherit; background:transparent; border:1px solid transparent;
+  border-radius:7px; font:inherit; min-height:32px; transition:background .15s;
+}
+#shape-formats button:hover, #shape-formats button[aria-pressed=true], #shape-custom button {
+  color:#97e7bd; background:#4caf7d22; border-color:#4caf7d44;
+}
+#shape-formats svg { width:17px; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.7 }
+#shape-sizes {
+  grid-template-columns:repeat(2,minmax(0,1fr)); max-height:min(344px,50dvh);
+  overflow-y:auto; scrollbar-width:thin; margin:8px 0; padding:6px 0;
+  border-block:1px solid var(--border);
+}
+#shape-sizes button {
+  display:grid; grid-template-columns:27px minmax(0,1fr); column-gap:5px;
+  text-align:left; padding:5px 3px; font-size:11px;
+}
+#shape-sizes i { grid-row:span 2; place-self:center; border:1px solid #87dcb0; border-radius:2px; background:#4caf7d14 }
+#shape-sizes span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#shape-formats small { font-size:10px; color:var(--text2) }
+#shape-formats>small { display:block; margin:7px 0 0; text-align:center }
+#shape-custom { grid-template-columns:1fr auto 1fr auto 32px; color:var(--text2) }
+#shape-custom input {
+  min-width:0; width:100%; padding:6px; font:inherit; color:var(--text);
+  background:#0002; border:1px solid var(--border2); border-radius:6px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.motion-off) #shape-formats:popover-open { animation:shapeReveal .16s ease-out }
+}
+@keyframes shapeReveal { from { opacity:0; transform:translateY(-4px) scale(.98) } }

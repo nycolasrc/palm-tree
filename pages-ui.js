@@ -3,15 +3,7 @@
   const pages=()=>pageBook.pages, uid=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const chosen=new Set(), selected=()=>pages().filter(p=>chosen.has(p.id));
   let active, drawing=false, limits=true, showId, timer;
-  const presets={
-    'Livre':null,'HD':[1280,720],'Full HD':[1920,1080],'4K':[3840,2160],
-    'Clássico 4:3':[1024,768],'Instagram quadrado':[1080,1080],
-    'Instagram vertical':[1080,1350],'Stories / Reels':[1080,1920],
-    'Thumbnail YouTube':[1280,720],'Papel de parede':[screen.width,screen.height]
-  };
-  for(const [name,w,h] of [['A3',1123,1587],['A4',794,1123],['A5',559,794]]){
-    presets[name+' retrato']=[w,h]; presets[name+' paisagem']=[h,w];
-  }
+  const presets=sheetFormats;
   function el(parent,tag,text,cls){
     const n=document.createElement(tag);
     if(text!=null)n.textContent=text;

@@ -361,7 +361,7 @@ function setupCreative(){
     input.value=k==='square'?String(settings.square):settings[k];
     input.oninput=()=>rememberTool('marker',{[k]:k==='square'?input.value==='true':+input.value});
   }
-  el('marker-button').onclick=()=>{menu.hidePopover();clearSelection();setTool('pencil');setPencilSubTool('marker')};
+  setupShapeFormats();
   el('marker-toggle').onclick=()=>setPencilSubTool(pencilSubTool==='marker'?'draw':'marker');
 }
 document.addEventListener('DOMContentLoaded',setupCreative);
@@ -443,4 +443,83 @@ function editCardPhoto(n){
       changeCreative(n,()=>n.photoView=view);
   };
   refresh();dialog.showModal();
+}
+
+const sheetFormats={
+  'Livre':null,'HD':[1280,720],'Full HD':[1920,1080],'4K':[3840,2160],
+  'Clássico 4:3':[1024,768],'Instagram quadrado':[1080,1080],
+  'Instagram vertical':[1080,1350],'Stories / Reels':[1080,1920],
+  'Thumbnail YouTube':[1280,720],'Papel de parede':[screen.width,screen.height]
+};
+for(const [name,w,h] of [['A3',1123,1587],['A4',794,1123],['A5',559,794]]){
+  sheetFormats[name+' retrato']=[w,h]; sheetFormats[name+' paisagem']=[h,w];
+}
+// Nominal trim sizes in millimetres. Keep the original artwork independent
+// from the board scale and reuse the existing two-sided card editor.
+const cardFormats={
+  'Magic · MTG':[63,88], 'Pokémon':[63,88],
+  'Pôquer':[63.5,88.9], 'Bridge':[57,89],
+  'Euro':[59,92], 'USA':[56,87],
+  'Mini Euro':[45,68], 'Mini USA':[41,63],
+  'Tarô':[70,120], 'Quadrada':[70,70],
+  'Japonês':[59,86], 'Grande':[80,120]
+};
+
+function setupShapeFormats(){
+  const panel=creativeEl('shape-formats'), grid=creativeEl('shape-sizes');
+  const tabs=panel.querySelectorAll('[data-set]'), rotate=creativeEl('shape-rotate');
+  const form=creativeEl('shape-custom'), [width,height]=form.querySelectorAll('input');
+  let cards=false,landscape=false;
+  function choose(w,h){
+    const pixels=value=>cards?Math.round(value*96/25.4):value;
+    panel.hidePopover();
+    armFigure(cards?'card':'rect',{w:pixels(w),h:pixels(h)});
+  }
+  function list(){
+    grid.replaceChildren();
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.set==='cards')===cards)));
+    rotate.setAttribute('aria-pressed',String(landscape));
+    const unit=cards?'mm':'px';
+    creativeEl('shape-unit').textContent=unit;
+    for(const [name,size] of Object.entries(cards?cardFormats:sheetFormats)){
+      if(!size)continue;
+      const [w,h]=landscape?[size[1],size[0]]:size;
+      const button=document.createElement('button');
+      const sample=document.createElement('i'),label=document.createElement('span'),measure=document.createElement('small');
+      const scale=23/Math.max(w,h);
+      sample.style.width=w*scale+'px';
+      sample.style.height=h*scale+'px';
+      label.textContent=name;
+      measure.textContent=w.toLocaleString('pt-BR')+' × '+h.toLocaleString('pt-BR')+' '+unit;
+      button.title=name+' · '+measure.textContent;
+      button.append(sample,label,measure);
+      button.onclick=()=>choose(w,h);
+      grid.append(button);
+    }
+    grid.scrollTop=0;
+  }
+  tabs.forEach(b=>b.onclick=()=>{
+    cards=b.dataset.set==='cards';
+    form.reset();
+    list();
+  });
+  rotate.onclick=()=>{
+    landscape=!landscape;
+    [width.value,height.value]=[height.value,width.value];
+    list();
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();
+    choose(width.valueAsNumber,height.valueAsNumber);
+  };
+  panel.onkeydown=e=>e.stopPropagation();
+  creativeEl('open-shape-formats').onclick=()=>{
+    const r=figureButton.getBoundingClientRect();
+    figureMenu.hidePopover();
+    cards=false;landscape=false;form.reset();list();
+    panel.showPopover();
+    panel.style.left=Math.max(6,Math.min(r.left,innerWidth-panel.offsetWidth-6))+'px';
+    panel.style.top=Math.max(6,Math.min(r.bottom+6,innerHeight-panel.offsetHeight-6))+'px';
+    tabs[0].focus({preventScroll:true});
+  };
 }

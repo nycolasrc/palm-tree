@@ -261,9 +261,19 @@ let placing = null;
 function figureSVG(kind) {
   return '<svg aria-hidden="true" viewBox="0 0 ' + (iconKinds.has(kind)?'24 24':'100 100') + '" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="' + figures[kind][1] + '"/></svg>';
 }
-function armFigure(kind) {
+let fixedShape=null,shapeGhost=null;
+function armFigure(kind,size=null) {
   setTool('select');
   placing = kind;
+  fixedShape = size;
+  if(size){
+    shapeGhost=document.createElement('div');
+    shapeGhost.className='figure-preview';
+    shapeGhost.hidden=true;
+    shapeGhost.innerHTML=figureSVG(kind);
+    Object.assign(shapeGhost.style,{width:size.w+'px',height:size.h+'px'});
+    transformRoot.append(shapeGhost);
+  }
   (kind === 'text' ? textButton : figureButton).classList.add('active');
   canvasWrap.classList.add('placing');
   figureMenu.hidePopover();
@@ -350,12 +360,24 @@ function shapeSnap(value) {
   return value + delta * weight;
 }
 
+canvasWrap.addEventListener('mousemove',e=>{
+  if(!shapeGhost)return;
+  const rect=canvasWrap.getBoundingClientRect();
+  const p=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);
+  shapeGhost.hidden=false;
+  shapeGhost.style.left=shapeSnap(p.x-fixedShape.w/2)+'px';
+  shapeGhost.style.top=shapeSnap(p.y-fixedShape.h/2)+'px';
+});
+canvasWrap.addEventListener('mouseleave',()=>{if(shapeGhost)shapeGhost.hidden=true});
+
 canvasWrap.addEventListener('mousedown', event => {
   if (!placing || event.button !== 0) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   document.activeElement.blur();
-  const kind = placing;
+  const kind = placing, size = fixedShape;
+  shapeGhost?.remove();
+  shapeGhost=null;
   const rect = canvasWrap.getBoundingClientRect();
   const point = e => screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
   const start = point(event);
@@ -375,6 +397,13 @@ canvasWrap.addEventListener('mousedown', event => {
       preview.hidden = false;
     }
     const end = dragging ? point(e) : start;
+    if(size){
+      const {w,h}=size;
+      const x=align(end.x-w/2),y=align(end.y-h/2);
+      box={x,y,w,h};
+      Object.assign(preview.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+      return;
+    }
     const minimum = 4 / viewScale;
     const [defaultW,defaultH]=creativeSize(kind);
     let w = dragging ? Math.max(text ? 40 : minimum, Math.abs(align(end.x)-anchor.x)) : defaultW;
@@ -415,7 +444,8 @@ canvasWrap.addEventListener('mousedown', event => {
     if (kind === 'text') editFigure(document.getElementById(id));
     scheduleDraft();
   }
-  preview.hidden = true;
+  if(size) move(event);
+  else preview.hidden = true;
   window.addEventListener('mousemove', move);
   window.addEventListener('mouseup', finish);
   window.addEventListener('blur', cancel);
@@ -1791,7 +1821,9 @@ function setTool(t) {
     document.getElementById('tool-'+name).classList.toggle('active', t===name);
     canvasWrap.classList.toggle(name+'-mode',t===name);
   }
-  placing = null;
+  placing = fixedShape = null;
+  shapeGhost?.remove();
+  shapeGhost=null;
   figureButton.classList.remove('active');
   textButton.classList.remove('active');
   canvasWrap.classList.remove('placing');
