@@ -159,9 +159,9 @@ function pageRect(p){
   return {x:p.x,y:p.y,w:p.width,h:p.height};
 }
 function lineRect(w){
-  const path=document.getElementById('w'+w.id);
+  const path=wirePath(w.id);
   if(!path)return PalmCore.unionRects(anchors(w).map(({x,y})=>({x,y,w:0,h:0})));
-  const {x,y,width:wBox,height:h}=path.getBBox();
+  const {x,y,width:wBox,height:h}=wireBox(w.id);
   return {x,y,w:wBox,h};
 }
 function guideTargets(items){

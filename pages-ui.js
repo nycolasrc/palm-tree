@@ -378,9 +378,9 @@
   function items(){return [...Object.values(nodes),...bgImages,...pencilDrawings,...wires.filter(w=>w.free)]}
   function boxOf(n){
     if(n.free||n.from!=null&&n.to!=null){
-      const path=document.getElementById('w'+n.id);
+      const path=wirePath(n.id);
       if(path){
-        const b=path.getBBox(),pad=Math.max(10,n.width||0,(n.label?.length||0)*7);
+        const b=wireBox(n.id),pad=Math.max(10,n.width||0,(n.label?.length||0)*7);
         return {x:b.x-pad,y:b.y-pad,w:b.width+2*pad,h:b.height+2*pad};
       }
       const a=anchors(n),xs=a.map(p=>p.x),ys=a.map(p=>p.y);
@@ -518,7 +518,7 @@
   function clip(){
     const clips=pages().filter(p=>p.mode==='Recorte');
     if(!clips.length&&!document.querySelector('[data-page-clip]'))return;
-    for(const w of wires)clipWire(w,document.getElementById('w'+w.id)?.parentElement);
+    for(const w of wires)clipWire(w,wirePath(w.id)?.parentElement);
     for(const n of [...Object.values(nodes),...bgImages]){
       const e=document.getElementById(n.id);if(!e)continue;
       const p=clipRegion(n);

@@ -4,6 +4,7 @@ const editorStats={render:null,save:null};
 const viewportWatcher=new IntersectionObserver(entries=>{
   for(const entry of entries) {
     entry.target.classList.toggle('offscreen',!entry.isIntersecting);
+    syncNodeControls(entry.target,entry.isIntersecting);
   }
 },{rootMargin:'180px'});
 const wireWatcher=new IntersectionObserver(entries=>{
@@ -98,3 +99,89 @@ function initMonitor() {
   try { set(localStorage.getItem('palm.monitor')==='1'); } catch { set(false); }
 }
 window.addEventListener('DOMContentLoaded',initMonitor);
+
+// Wire coordinates are in world units. Keep the actual path box for export
+// and guides, and a conservative painted box for viewport queries.
+const wireViewport = (() => {
+  const cells=new Map(), large=new Set(), mounted=new Set();
+  const cell=x=>Math.floor(x/512);
+  let active=false;
+  function reset(){
+    active=false;
+    cells.clear();large.clear();mounted.clear();
+  }
+  function buckets(box,limit,visit){
+    const x0=cell(box.left),x1=cell(box.right),y0=cell(box.top),y1=cell(box.bottom);
+    if(!Number.isFinite((x1-x0+1)*(y1-y0+1)) ||
+       ![x0,x1,y0,y1].every(Number.isSafeInteger) || (x1-x0+1)*(y1-y0+1)>limit)return false;
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)visit(x+','+y);
+    return true;
+  }
+  function index(view){
+    for(const key of view.keys||[]){
+      const bucket=cells.get(key);
+      bucket.delete(view);
+      if(!bucket.size)cells.delete(key);
+    }
+    large.delete(view);
+    view.keys=[];
+    const {x,y,width,height}=view.box;
+    const pad=Math.max(16,(view.w.width||1.5)*3,(view.w.label?.length||0)*14);
+    view.area={left:x-pad,top:y-pad,right:x+width+pad,bottom:y+height+pad};
+    if(!buckets(view.area,64,key=>{
+      if(!cells.has(key))cells.set(key,new Set());
+      cells.get(key).add(view);view.keys.push(key);
+    }))large.add(view);
+  }
+  function query(rect,linear=false){
+    const result=new Set();
+    function add(view){
+      const b=view.area;
+      if(b.right>=rect.left&&b.left<=rect.right&&b.bottom>=rect.top&&b.top<=rect.bottom)result.add(view);
+    }
+    if(linear||!buckets(rect,256,key=>cells.get(key)?.forEach(add)))wireViews.forEach(add);
+    else large.forEach(add);
+    return result;
+  }
+  function show(view){
+    if(!view||!view.slot)return;
+    view.slot.replaceWith(view.group);
+    view.slot=null;
+    mounted.add(view);
+  }
+  function sync(){
+    if(!active)return;
+    const next=query({left:(-180-viewX)/viewScale,top:(-180-viewY)/viewScale,
+      right:(canvasWrap.clientWidth+180-viewX)/viewScale,bottom:(canvasWrap.clientHeight+180-viewY)/viewScale});
+    for(const id of selectedWireIds){
+      const view=wireViews.get(id);
+      if(view)next.add(view);
+    }
+    for(const view of mounted){
+      if(next.has(view)||view.group.contains(document.activeElement)||view.path.classList.contains('erase-preview'))continue;
+      // A comment preserves paint order without keeping the SVG in layout.
+      view.slot=document.createComment('');
+      view.group.replaceWith(view.slot);
+      mounted.delete(view);
+    }
+    next.forEach(show);
+  }
+  function start(){
+    active=wireViews.size>=128;
+    if(!active)return;
+    for(const view of wireViews.values()){
+      view.box=view.path.getBBox();
+      index(view);mounted.add(view);
+    }
+    sync();
+  }
+  function update(changes){
+    if(!active)return;
+    for(const {view} of changes){
+      view.box=view.path.getBBox();
+      index(view);
+    }
+    sync();
+  }
+  return {reset,start,sync,show,update,query,get active(){return active}};
+})();

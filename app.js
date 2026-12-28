@@ -132,6 +132,7 @@ function applyTransform() {
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
   window.pageEditor?.transform();
+  wireViewport.sync();
   drawVectorControls();
   const percent = Math.round(viewScale * 100) + '%';
   if (!zoomText?.isConnected) {
@@ -507,6 +508,11 @@ function renderNode(id) {
   el.style.background = n.color;
   el.style.borderColor = n.border;
 
+  el.virtualControls = !n.figure && !n.sheet && !n.chart && !n.tasks && !n.portal;
+  const deferControls = el.virtualControls && !selectedNodeIds.has(id) &&
+    (el.classList.contains('offscreen') || (!el.controlsInitialized && transformRoot.childElementCount>=128 &&
+      !n.angle && !n.factor && (n.x*viewScale+viewX>gridCanvas.width+180 ||
+      n.y*viewScale+viewY>gridCanvas.height+180)));
   el.innerHTML = `
     ${n.showTitle !== false ? `
     <div class="node-header" style="background:${n.headerColor || 'var(--node-header)'}">
@@ -518,11 +524,7 @@ function renderNode(id) {
       <div class="node-text" contenteditable="true" spellcheck="false" data-ph="Texto..."
       ></div>
     </div>
-    ${portsHTML(id)}
-    <div class="resize-handle resize-nw" data-resize="nw"></div>
-    <div class="resize-handle resize-ne" data-resize="ne"></div>
-    <div class="resize-handle resize-sw" data-resize="sw"></div>
-    <div class="resize-handle resize-se" data-resize="se"></div>
+    ${deferControls ? '' : nodeControlsHTML(id)}
   `;
 
   el.classList.toggle('selected', selectedNodeIds.has(id));
@@ -563,6 +565,35 @@ function renderNode(id) {
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   Tasks.mount(el,n);
+  el.controlsInitialized=true;
+  if (!deferControls) bindNodeControls(el,n);
+}
+
+// Only the interaction controls are disposable. Editable content and layout
+// stay connected for IME, text selection, measurements, search and exports.
+function nodeControlsHTML(id) {
+  return `
+    ${portsHTML(id)}
+    <div class="resize-handle resize-nw" data-resize="nw"></div>
+    <div class="resize-handle resize-ne" data-resize="ne"></div>
+    <div class="resize-handle resize-sw" data-resize="sw"></div>
+    <div class="resize-handle resize-se" data-resize="se"></div>
+  `;
+}
+function syncNodeControls(el,visible) {
+  if(!el.virtualControls || !el.isConnected)return;
+  const n=nodes[el.id];
+  if(!n)return;
+  const needed=visible || selectedNodeIds.has(el.id) || el.contains(document.activeElement);
+  if(needed && !el.querySelector(':scope > .port')){
+    el.insertAdjacentHTML('beforeend',nodeControlsHTML(el.id));
+    bindNodeControls(el,n);
+  }else if(!needed){
+    for(const part of el.querySelectorAll(':scope > .port,:scope > .resize-handle'))part.remove();
+  }
+}
+function bindNodeControls(el,n) {
+  const id=n.id;
   // Bind ports
   el.querySelectorAll('.port').forEach(port => {
     port.addEventListener('mousedown', onPortMouseDown);
@@ -861,7 +892,10 @@ function selectNode(id) {
 function markNode(id) {
   selectedNodeIds.add(id);
   const el = document.getElementById(id);
-  if (el) el.classList.add('selected');
+  if (el) {
+    el.classList.add('selected');
+    syncNodeControls(el,true);
+  }
 }
 
 function clearSelection() {
@@ -872,13 +906,16 @@ function clearSelection() {
   selectedNodeIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('selected');
+    if (el?.virtualControls && el.classList.contains('offscreen'))
+      queueMicrotask(()=>syncNodeControls(el,!el.classList.contains('offscreen')));
   });
   selectedNodeIds.clear();
   selectedWireIds.forEach(wid => {
-    const el = document.getElementById('w' + wid);
+    const el = wirePath(wid);
     if (el) el.classList.remove('selected');
   });
   selectedWireIds.clear();
+  wireViewport.sync();
   // Clear image selection too
   deselectBgImages();
   updateStatus();
@@ -967,6 +1004,13 @@ const wireViews = new Map();
 const incidentWires = new Map();
 const obstacleRoutes = new Set();
 let indexedWires;
+function wirePath(id) {
+  return wireViews.get(id)?.path;
+}
+function wireBox(id) {
+  const view=wireViews.get(id);
+  return view?.box || view?.path.getBBox();
+}
 function movingWireIds(ids) {
   // A moved obstacle can change a smart route even if neither end moved.
   const affected = new Set(obstacleRoutes);
@@ -980,10 +1024,11 @@ function refreshWireGeometry(ids) {
   const changes = [];
   for (const key of movingWireIds(ids)) {
     const view = wireViews.get(key);
-    if (!view || !view.group.isConnected) return renderWires();
+    if (!view || (!view.group.isConnected && !view.slot?.isConnected)) return renderWires();
     const d = vectorPath(view.w);
     if (view.path.getAttribute('d') !== d) changes.push({view,d});
   }
+  for (const {view} of changes) wireViewport.show(view);
   for (const {view:{path,hitPath,group},d} of changes) {
     path.setAttribute('d',d);
     hitPath.setAttribute('d',d);
@@ -991,6 +1036,7 @@ function refreshWireGeometry(ids) {
     path.style.strokeDasharray = '';
     delete path.shaftPattern;
   }
+  wireViewport.update(changes);
   for (const {view:{w,path,group}} of changes) {
     decorateLink(w,path);
     window.pageEditor?.clipWire(w,group);
@@ -1001,6 +1047,7 @@ function refreshWireGeometry(ids) {
 function renderWires() {
   syncFrames();
   wireWatcher.disconnect();
+  wireViewport.reset();
   indexedWires = wires;
   wireViews.clear();
   incidentWires.clear();
@@ -1080,8 +1127,9 @@ function renderWires() {
     pending.push({w,path,group});
   });
   wiresGroup.replaceChildren(fragment);
+  wireViewport.start();
   for(const {w,path,group} of pending){
-    wireWatcher.observe(group);
+    if(!wireViewport.active) wireWatcher.observe(group);
     decorateLink(w,path);
     window.pageEditor?.clipWire(w,group);
   }
@@ -1442,13 +1490,14 @@ document.addEventListener('mousemove', e => {
       const p1 = getPortPos(wire.from, wire.fromSide);
       const p2 = getPortPos(wire.to,   wire.toSide);
       if (!p1 || !p2) return;
-      const path=document.getElementById('w'+wire.id);
+      const path=wirePath(wire.id);
       const mid=path ? path.getPointAtLength(path.getTotalLength()/2) : null;
       const mx = mid?.x ?? (p1.x + p2.x) / 2;
       const my = mid?.y ?? (p1.y + p2.y) / 2;
       if (mx >= wx1 && mx <= wx2 && my >= wy1 && my <= wy2) {
         selectedWireIds.add(wire.id);
-        const wEl = document.getElementById('w' + wire.id);
+        wireViewport.show(wireViews.get(wire.id));
+        const wEl = wirePath(wire.id);
         if (wEl) wEl.classList.add('selected');
       }
     });
@@ -2182,9 +2231,9 @@ function treeBounds() {
   }
   for(const w of wires){
     if(!visibleWire(w))continue;
-    const path=document.getElementById('w'+w.id);
+    const path=wirePath(w.id);
     if(!path)continue;
-    const b=path.getBBox(), pad=w.direction?Math.max(8,(w.width||1.5)*1.25):(w.width||1.5)/2;
+    const b=wireBox(w.id), pad=w.direction?Math.max(8,(w.width||1.5)*1.25):(w.width||1.5)/2;
     include(b.x-pad,b.y-pad,b.width+pad*2,b.height+pad*2);
     if(w.label){const p=path.getPointAtLength(path.getTotalLength()/2);include(p.x-w.label.length*7,p.y-12,w.label.length*14,24)}
   }
@@ -2418,7 +2467,7 @@ function renderExportTile(canvas,minX,minY,scale,options={}) {
     wires.forEach(w => {
       if (layer !== shownLayers[0]) return;
       if ((options.only && !options.only.has(w)) || !visibleWire(w)) return;
-      const path = document.getElementById('w' + w.id);
+      const path = wirePath(w.id);
       if (!path) return;
       ctx.save();
       ctx.translate(ox, oy);
@@ -3911,7 +3960,7 @@ function init() {
   editorHistory.reset();
 }
 
-window.addEventListener('resize', () => { drawGrid(); resizeDrawCanvas(); });
+window.addEventListener('resize', () => { wireViewport.sync(); drawGrid(); resizeDrawCanvas(); });
 const nameField = document.getElementById('tree-name');
 const pattern = document.getElementById('pattern');
 const gridField = document.getElementById('grid-size-input');
