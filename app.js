@@ -2272,12 +2272,20 @@ document.getElementById('btn-load').onclick = loadJSON;
 
 
 // Draw a viewport of the Tree at export resolution, independent of screen zoom.
+async function prepareExportAssets(){
+  await document.fonts.ready;
+  await Promise.all([...document.querySelectorAll('.face-photo'),...bgImages.map(img=>document.getElementById(img.id)?.querySelector('img'))]
+    .filter(img=>img?.src&&!img.complete).map(img=>img.decode()));
+}
+
 function renderExportTile(canvas,minX,minY,scale,options={}) {
   const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id]) && (!options.only || options.only.has(nodes[id]))).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
   const pad = 0;
   const ctx = canvas.getContext('2d',{willReadFrequently:true});
   if (!ctx) throw new Error('Memória insuficiente para renderizar a Tree.');
 
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
   // Background
   if(!options.transparent){
     ctx.fillStyle = options.background || '#1c1c22';

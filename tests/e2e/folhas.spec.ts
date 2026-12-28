@@ -295,3 +295,31 @@ test('Folhas com seleção por caixas, pesquisa e exportação da apresentação
   await panel.getByText('Exportar',{exact:true}).filter({visible:true}).first().click()
   await expect(panel.getByLabel('Origem')).toHaveValue('Apresentação')
 })
+
+test('exporta em alta resolução, preserva o papel e aceita largura manual',async({page:p})=>{
+  const {readFile}=await import('node:fs/promises')
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#pt-open')
+  const panel=p.locator('aside.pt-pages')
+  await panel.getByText('Criar',{exact:true}).click()
+  await panel.locator('summary').filter({hasText:'Exportar'}).click()
+  await p.evaluate(`{const a=pageBook.pages[0];a.width=400;a.height=240;
+    const id=createNode(a.x+10,a.y+10,'Nitidez','Texto pequeno');renderNode(id)}`)
+  async function file(fmt:string){
+    await panel.getByLabel('Formato de saída').selectOption(fmt)
+    const download=p.waitForEvent('download')
+    await panel.getByRole('button',{name:'Exportar',exact:true}).click()
+    return readFile(await (await download).path())
+  }
+  const png=await file('PNG')
+  expect([png.readUInt32BE(16),png.readUInt32BE(20)]).toEqual([1200,720])
+  const pdf=(await file('PDF')).toString('latin1')
+  expect(pdf).toContain('/MediaBox [0 0 300 180]')
+  expect(pdf).toContain('/Width 1200 /Height 720')
+  await panel.getByRole('combobox',{name:'Escala',exact:true}).selectOption('1')
+  expect((await file('PNG')).readUInt32BE(16)).toBe(400)
+  await panel.getByLabel('Largura (px)').fill('800')
+  expect((await file('PNG')).readUInt32BE(16)).toBe(800)
+})

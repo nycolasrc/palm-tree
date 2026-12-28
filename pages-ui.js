@@ -1038,10 +1038,10 @@
   }
 
   // Mantém os caminhos das conexões entre os planos rasterizados, na ordem do editor.
-  function svg(p){
+  function svg(p,k){
     const m=Math.max(0,+margin.value),bleedPx=Math.max(0,+bleed.value),title=titles.checked?36:0;
     const w=p.width+2*(m+bleedPx),h=p.height+2*(m+bleedPx)+title;
-    const k=+pixels.value>0?+pixels.value/w:+density.value;
+
     const width=Math.ceil(w*k),height=Math.ceil(h*k);
     const dom=document.implementation.createDocument('http://www.w3.org/2000/svg','svg');
     function tag(parent,name,attrs){
@@ -1084,9 +1084,12 @@
   const scope=field(downloads,'Origem',['Atual','Selecionadas','Todas','Intervalo','Tree','Elementos','Apresentação'],'Atual');
   const numbers=field(downloads,'Intervalo','text','1');numbers.placeholder='1–5, 8, 12';
   const format=field(downloads,'Formato de saída',['PNG','JPG','WEBP','PDF','SVG','HTML','ZIP'],'PNG');
-  const density=field(downloads,'Escala',['1','2','3','4'],'1');
+  const density=field(downloads,'Escala',['Auto','1','2','3','4'],'Auto');
+  density.options[0].textContent='Auto · até 3×';
+  for(const o of [...density.options].slice(1))o.textContent=o.value+'×';
   const pixels=field(downloads,'Largura (px)','number',0);
-  const quality=field(downloads,'Qualidade (%)','number',92);
+  const quality=field(downloads,'Qualidade (%)','number',98);
+  quality.min=1;quality.max=100;pixels.min=0;pixels.placeholder='Automática';pixels.value='';
   const margin=field(downloads,'Margem (px)','number',0);
   const bleed=field(downloads,'Sangria (px)','number',0);
   const transparent=field(downloads,'Transparente','checkbox',false);
@@ -1106,6 +1109,7 @@
   scope.onchange=format.onchange=pixels.oninput=options;
   options();
   const preview=el(downloads,'canvas');preview.hidden=true;
+  downloads.addEventListener('input',()=>{preview.hidden=true});
   const controls=row(downloads);
   btn(controls,'Prévia',()=>output(true));
   const save=btn(controls,'Exportar',()=>output(false));
@@ -1130,10 +1134,27 @@
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   }
-  function render(p,fmt){
+  function resolution(p,budget){
+    const edge=2*(Math.max(0,+bleed.value)+Math.max(0,+margin.value));
+    const w=p.width+edge,h=p.height+edge+(titles.checked?36:0);
+    let scale=+pixels.value>0?+pixels.value/w:+density.value;
+    if(!(+pixels.value>0)&&density.value==='Auto'){
+      // Round up before testing the canvas budget, including fractional page sizes.
+      let lo=0,hi=3;
+      for(let i=0;i<24;i++){
+        const k=i===0?hi:(lo+hi)/2,x=Math.ceil(w*k),y=Math.ceil(h*k);
+        if(x*y<=budget&&Math.max(x,y)<=16384)lo=k;else hi=k;
+      }
+      scale=lo;
+    }
+    const width=Math.ceil(w*scale),height=Math.ceil(h*scale);
+    if(!(scale>0)||width*height>32000000||Math.max(width,height)>16384)throw Error('Reduza a resolução ou escolha Auto.');
+    return scale;
+  }
+  function render(p,fmt,scale){
     const b=Math.max(0,+bleed.value),m=Math.max(0,+margin.value),t=titles.checked?36:0;
     const w=p.width+2*(b+m),h=p.height+2*(b+m)+t;
-    const scale=+pixels.value>0?+pixels.value/w:+density.value;
+
     if(!Number.isFinite(scale)||w*h*scale*scale>32000000||Math.max(w,h)*scale>16384)throw Error('Reduza a resolução.');
     const alpha=transparent.checked&&!['PDF','JPG'].includes(fmt);
     const c=paint(document.createElement('canvas'),{...p,x:p.x-b,y:p.y-b,width:p.width+2*b,height:p.height+2*b},scale,
@@ -1142,24 +1163,29 @@
     const out=document.createElement('canvas');out.width=Math.ceil(w*scale);out.height=Math.ceil(h*scale);out.density=scale;
     const ctx=out.getContext('2d');
     if(!alpha){ctx.fillStyle='#1c1c22';ctx.fillRect(0,0,out.width,out.height)}
-    ctx.drawImage(c,m*scale,(t+m)*scale);
-    if(t){ctx.font=18*scale+'px sans-serif';ctx.fillStyle='white';ctx.fillText(p.name,m*scale,(m+24)*scale)}
+    ctx.drawImage(c,Math.round(m*scale),Math.round((t+m)*scale));
+    c.width=c.height=0;
+    if(t){ctx.font=18*scale+'px Poppins, sans-serif';ctx.fillStyle='white';ctx.fillText(p.name,m*scale,(m+24)*scale)}
     return out;
   }
   function raster(c,fmt){
     const mime='image/'+(fmt==='JPG'?'jpeg':fmt.toLowerCase());
-    return new Promise((resolve,reject)=>c.toBlob(blob=>blob?.type===mime?resolve(blob):reject(Error('Formato indisponível.')),mime,Math.max(0,Math.min(1,+quality.value/100))));
+    return new Promise((resolve,reject)=>c.toBlob(blob=>blob?.type===mime?resolve(blob):reject(Error('Formato indisponível.')),mime,Math.max(.01,Math.min(1,(quality.valueAsNumber||98)/100))));
   }
   async function output(test){
     try{
       save.disabled=true;message.textContent='Preparando…';
-      await document.fonts.ready;
+      await prepareExportAssets();
       const all=sources(),fmt=format.value;
+      const budget=fmt==='PDF'&&!separate.checked?Math.min(32000000,Math.floor(64000000/all.length)):32000000;
+      const scales=all.map(p=>resolution(p,budget));
       if(test){
-        const c=render(all[0],fmt);
-        preview.width=280;preview.height=Math.min(350,280*c.height/c.width);
+        const c=render(all[0],fmt,scales[0]);
+        preview.width=560;preview.height=Math.max(1,Math.round(Math.min(700,560*c.height/c.width)));
+        preview.style.width='280px';preview.style.height='auto';
         const k=Math.min(280/c.width,preview.height/c.height);
-        preview.getContext('2d').drawImage(c,0,0,c.width*k,c.height*k);preview.hidden=false;
+        const ctx=preview.getContext('2d');ctx.imageSmoothingQuality='high';
+        ctx.drawImage(c,(preview.width-c.width*k)/2,0,c.width*k,c.height*k);preview.hidden=false;
         const sample=await raster(c,['WEBP','JPG'].includes(fmt)?fmt:'PNG');
         message.textContent=all.length+' área(s) · '+c.width+' × '+c.height+' · imagens ≈ '+(sample.size*all.length/1048576).toFixed(2)+' MB';
         return;
@@ -1167,7 +1193,7 @@
       const files=[],images=[],deck=[];
       let memory=0;
       for(const [i,p] of all.entries()){
-        const c=fmt==='SVG'?null:render(p,fmt);
+        const c=fmt==='SVG'?null:render(p,fmt,scales[i]);
         const name=String(i+1).padStart(2,'0')+' - '+p.name.replace(/[^\p{L}\p{N} ._-]/gu,'_');
         let blob;
         if(fmt==='HTML'){
@@ -1179,8 +1205,9 @@
             images.push(c);
           }else blob=await pdf([c]);
         }else if(fmt==='SVG'){
-          blob=svg(p);
+          blob=svg(p,scales[i]);
         }else blob=await raster(c,fmt==='ZIP'?'PNG':fmt);
+        if(c&&(fmt!=='PDF'||separate.checked))c.width=c.height=0;
         if(blob)files.push([name+'.'+(fmt==='ZIP'?'png':fmt.toLowerCase()),blob]);
       }
       if(images.length)download(await pdf(images),treeName+'.pdf');

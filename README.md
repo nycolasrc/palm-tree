@@ -15,6 +15,12 @@ Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações*
 - Com o painel de apresentações aberto, use **F5** para começar do início ou **Shift + F5** para começar no slide selecionado. Durante a apresentação, use as setas para navegar, **B** para alternar a tela preta e **Esc** para sair. A apresentação preserva a câmera do editor. As notas abertas aparecem na mesma tela, inclusive quando compartilhada.
 - Em **Exportar**, escolha a origem, a escala e o formato. Intervalos aceitam `1–5, 8, 12`. Imagens em lote vão em ZIP. O PDF pode reunir formatos de página diferentes. O HTML leva uma cópia das imagens e do reprodutor e funciona sem rede.
 
+### Qualidade de exportação
+
+Em **Folhas → Exportar**, a escala **Auto** desenha a região em até 3×. Uma Folha HD de 1280 × 720 sai em 3840 × 2160 quando há espaço. Para manter as dimensões originais, escolha 1×. Uma largura manual em pixels tem prioridade sobre a escala. Use PNG para textos e linhas finas. JPG e WebP começam em 98% e podem perder detalhes.
+
+Os atalhos de PNG e PDF da Tree também usam até 3×. O PDF preserva o tamanho físico das páginas e contém imagens rasterizadas. Aumentar a resolução não recupera detalhes ausentes na imagem original. Para lotes grandes em PDF, use arquivos separados para aproveitar mais resolução por Folha.
+
 ### Comportamento e limites das Folhas
 
 - A posição dos elementos determina a participação em uma Folha. Em áreas sobrepostas, confira a seleção antes de excluir o conteúdo. Para manter os objetos, escolha **Preservar conteúdo**. A grade mantém as Folhas aninhadas nos contêineres. A duplicação coloca as cópias à direita das Folhas existentes.
@@ -385,6 +391,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.0 · exportação | Escala automática até 3×, prévia de maior resolução e melhor amostragem de imagens. |
 | 0.19.0 | Folhas com seleção por caixas, sequência visual de slides, notas, atalhos de apresentação e exportação por região. |
 | 0.17.9 · gráficos | Detecção automática de rótulos e cabeçalhos com ajuste manual na prévia. |
 | 0.17.9 | Seleção múltipla, colagem especial, filtros no cabeçalho, regras avançadas, sete novos tipos de gráfico e vínculos visuais. |

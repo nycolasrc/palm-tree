@@ -64,7 +64,8 @@
   // Lossless RGB PDF pages with shared dimensions, in reading order.
   async function pdf(area) {
     const {width,height}=area;
-    const cols=Math.ceil(width/3200),rows=Math.ceil(height/3200);
+    const side=Math.max(3200,1600*area.scale);
+    const cols=Math.ceil(width/side),rows=Math.ceil(height/side);
     const w=Math.ceil(width/cols), h=Math.ceil(height/rows);
     const objects=['','<< /Type /Catalog /Pages 2 0 R >>',''];
     const kids=[];
@@ -77,7 +78,7 @@
       }
       const compressed=await new Response(new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'))).blob();
       const id=objects.length;
-      const pw=w*0.375,ph=h*0.375;
+      const pw=+(w*.75/area.scale).toFixed(5),ph=+(h*.75/area.scale).toFixed(5);
       kids.push(id+' 0 R');
       objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im ${id+1} 0 R >> >> /Contents ${id+2} 0 R >>`);
       objects.push(new Blob([`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${compressed.size} >>\nstream\n`,compressed,'\nendstream']));
@@ -101,15 +102,14 @@
     const b=treeBounds();
     if(!b)return alert('A Tree está vazia.');
     const w=b.maxX-b.minX+120,h=b.maxY-b.minY+120;
-    const scale=Math.min(2,Math.sqrt(200000000/(w*h)),1000000/Math.max(w,h));
+    const scale=Math.min(3,Math.sqrt(200000000/(w*h)),1000000/Math.max(w,h));
     if(!Number.isFinite(scale)||scale<=0)return alert('Dimensões inválidas.');
-    if(scale<2 && !confirm('Esta Tree excede o limite de exportação em 2×. Exportar em resolução reduzida?'))return;
+    if(scale<3 && !confirm('Esta Tree excede o limite de exportação em 3×. Exportar em resolução reduzida?'))return;
     const area={x:b.minX-60,y:b.minY-60,width:Math.ceil(w*scale),height:Math.ceil(h*scale),scale};
     status.textContent='Preparando exportação…';
     status.showModal();
     try {
-      await document.fonts.ready;
-      await Promise.all([...document.querySelectorAll('.face-photo')].map(img=>img.decode()));
+      await prepareExportAssets();
       const blob=await (format==='png'?png(area):pdf(area));
       if(!status.open)return;
       const link=document.createElement('a');
