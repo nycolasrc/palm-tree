@@ -935,7 +935,7 @@
       if(closed)return;closed=true;
       clearTimeout(next);clearInterval(tick);cancelAnimationFrame(raf);
       win.removeEventListener('keydown',keys,true);win.removeEventListener('resize',resize);
-      doc.removeEventListener('fullscreenchange',fullscreen);
+      root.removeEventListener('fullscreenchange',fullscreen);
       if(doc.fullscreenElement===root)doc.exitFullscreen().catch(()=>{});
       root.remove();options.onClose?.();
     }
@@ -987,7 +987,8 @@
       ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.14)';ctx.fillRect(0,0,ink.width,ink.height);
       if(performance.now()<fade)raf=requestAnimationFrame(dim);else resize();
     }
-    doc.addEventListener('fullscreenchange',fullscreen);
+    // A delayed exit from an earlier player must not close this one.
+    root.addEventListener('fullscreenchange',fullscreen);
     go(i);
     if(options.full)root.requestFullscreen?.().catch(()=>{});
   }

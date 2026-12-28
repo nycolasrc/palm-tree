@@ -304,6 +304,7 @@ function installWidthMenu(){
     widthPreview=value;
     renderWires();
   }
+  menu.addEventListener('toggle',()=>svgLayer.classList.toggle('preview-width',menu.matches(':popover-open')));
   menu.onbeforetoggle=e=>{
     if(e.newState==='closed'){preview(null);return}
     const rect=trigger.getBoundingClientRect();

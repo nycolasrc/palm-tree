@@ -1502,6 +1502,7 @@ const Sheets=(()=>{
     for(const item of numberMenu.querySelectorAll('[data-step]'))
       item.disabled=+item.dataset.step>0?digits>=12:digits<=0;
   }
+  numberMenu.addEventListener('toggle',()=>numberButton.setAttribute('aria-expanded',String(numberMenu.matches(':popover-open'))));
   numberMenu.onbeforetoggle=e=>{
     if(e.newState!=='open')return;
     const rect=numberButton.getBoundingClientRect();

@@ -1789,8 +1789,8 @@ body.zen #precision-panel { display:none }
 #width-menu button::after {content:'';width:64px;height:var(--sample);background:currentColor;border-radius:2px}
 #width-menu button[aria-pressed=true] {color:#85e3b6;background:#4caf7d26}
 #width-menu button:is(:hover,:focus-visible) {background:var(--border2);color:white}
-body:has(#width-menu:popover-open) .wire {transition:none}
-body:has(#width-menu:popover-open) #vector-overlay {visibility:hidden}
+#svg-layer.preview-width .wire {transition:none}
+#svg-layer.preview-width #vector-overlay {visibility:hidden}
 
 /* The floating strip occupies no space in the camera's coordinate system. */
 #context-row {

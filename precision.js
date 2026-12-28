@@ -211,14 +211,20 @@ function resizeHint(e,r,ignore,targets,keepLines=false) {
   }
   showMeasure(e,labels.join(' × ')+' px');
 }
+// The immutable drag origin must survive changes to other elements.
+function invalidateGuideTargets() {
+  if (smartDrag) smartDrag.others=null;
+  resizeTargets=null;
+}
 function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   if(!smartDrag) {
-    smartDrag={box:origin||extent(items),others:guideTargets(items)};
+    smartDrag={box:origin||extent(items),others:null};
   }
   precisionOverlay.replaceChildren();
   measureLabel.hidden=true;
   if(e.ctrlKey||e.metaKey) return [dx,dy];
   const enabled=precEl('smart-guides').checked;
+  if (enabled) smartDrag.others??=guideTargets(items);
   const {box,others}=smartDrag;
   const r={...box,x:box.x+dx,y:box.y+dy};
   return ['x','y'].map((axis,i)=>{

@@ -32,7 +32,10 @@ const layerIndex = n => layers.findIndex(l => l.id === n.layer);
 const visibleNode = n => !!n && !layers[layerIndex(n)]?.hidden;
 const wireEndpoint = id => nodes[id] || bgImages.find(img=>img.id===id);
 const visibleWire = w => w.free ? visibleNode(w) : visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
-const sizeWatcher = new ResizeObserver(() => syncFrames());
+const sizeWatcher = new ResizeObserver(() => {
+  if (smartDrag) invalidateGuideTargets();
+  syncFrames();
+});
 
 function styleLayer(n,el) {
   el.style.zIndex = depth(n)+9998;
@@ -54,6 +57,7 @@ function copyMembership(src,dest,ids) {
   if (src.frame) dest.frameName = src.frameName;
 }
 function organizeChange(change) {
+  invalidateGuideTargets();
   saveUndo();
   change();
   for (const n of Object.values(nodes)) styleLayer(n,document.getElementById(n.id));
@@ -389,8 +393,8 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
         poseElement(el,n);
       }
     }
-    redrawAllStrokes();
-    renderWires();
+    if (original.some(([n])=>n.points)) redrawAllStrokes();
+    refreshWireGeometry(original.map(([n])=>n.id));
     if(box) resizeHint(e,extent(members),members);
   }
   function finish() {

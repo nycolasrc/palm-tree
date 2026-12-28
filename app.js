@@ -76,6 +76,7 @@ const gridCanvas = document.getElementById('grid-canvas');
 const gridCtx = gridCanvas.getContext('2d');
 const selRect = document.getElementById('sel-rect');
 const ctxMenu = document.getElementById('ctx-menu');
+let zoomText;
 const zoomLabel = document.getElementById('zoom-label');
 const drawCanvas = document.getElementById('draw-canvas');
 const drawCtx = drawCanvas.getContext('2d');
@@ -116,7 +117,15 @@ function paintGrid(ctx, W, H, step, ox, oy) {
 // ═══════════════════════════════════════════════
 //  TRANSFORM
 // ═══════════════════════════════════════════════
+// Keep the exact camera state for every input, including successive wheels at
+// different anchors. Only the paint can be shared across events in one frame.
+let cameraFrame = 0;
+function queueCameraPaint() {
+  if (!cameraFrame) cameraFrame = requestAnimationFrame(applyTransform);
+}
 function applyTransform() {
+  if (cameraFrame) cancelAnimationFrame(cameraFrame);
+  cameraFrame = 0;
   drawCustomGuides();
   const start=performance.now();
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
@@ -124,7 +133,12 @@ function applyTransform() {
   svgLayer.style.transformOrigin = '0 0';
   window.pageEditor?.transform();
   drawVectorControls();
-  zoomLabel.textContent = Math.round(viewScale * 100) + '%';
+  const percent = Math.round(viewScale * 100) + '%';
+  if (!zoomText?.isConnected) {
+    zoomText = [...zoomLabel.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.data.includes('%'))
+      || zoomLabel.appendChild(document.createTextNode(''));
+  }
+  if (zoomText.data !== percent) zoomText.data = percent;
   drawGrid();
   redrawAllStrokes();
   editorStats.render=performance.now()-start;
@@ -947,9 +961,50 @@ function orthogonalPoints(w, start, end) {
   return best;
 }
 let linkPreview = null;
+// Rebuild the index with the SVG. During a geometry-only gesture the paths
+// keep their listeners, selection, observation and stacking order.
+const wireViews = new Map();
+const incidentWires = new Map();
+const obstacleRoutes = new Set();
+let indexedWires;
+function movingWireIds(ids) {
+  // A moved obstacle can change a smart route even if neither end moved.
+  const affected = new Set(obstacleRoutes);
+  for (const id of ids) for (const key of incidentWires.get(id) || []) affected.add(key);
+  return affected;
+}
+
+function refreshWireGeometry(ids) {
+  if (wires !== indexedWires || widthPreview || linkPreview || vectorDrag) return renderWires();
+  syncFrames();
+  const changes = [];
+  for (const key of movingWireIds(ids)) {
+    const view = wireViews.get(key);
+    if (!view || !view.group.isConnected) return renderWires();
+    const d = vectorPath(view.w);
+    if (view.path.getAttribute('d') !== d) changes.push({view,d});
+  }
+  for (const {view:{path,hitPath,group},d} of changes) {
+    path.setAttribute('d',d);
+    hitPath.setAttribute('d',d);
+    while (group.lastChild !== hitPath) group.lastChild.remove();
+    path.style.strokeDasharray = '';
+    delete path.shaftPattern;
+  }
+  for (const {view:{w,path,group}} of changes) {
+    decorateLink(w,path);
+    window.pageEditor?.clipWire(w,group);
+  }
+  drawVectorControls();
+}
+
 function renderWires() {
   syncFrames();
   wireWatcher.disconnect();
+  indexedWires = wires;
+  wireViews.clear();
+  incidentWires.clear();
+  obstacleRoutes.clear();
   // Calcule todas as rotas antes de inserir o SVG. Medir as portas entre
   // inserções força o navegador a recalcular o layout a cada conexão.
   const fragment=document.createDocumentFragment();
@@ -1016,6 +1071,12 @@ function renderWires() {
     const group=document.createElementNS(path.namespaceURI,'g');
     group.append(path,hitPath);
     fragment.appendChild(group);
+    wireViews.set(w.id,{w,path,hitPath,group});
+    if (!w.free) for (const id of [w.from,w.to]) {
+      if (!incidentWires.has(id)) incidentWires.set(id,new Set());
+      incidentWires.get(id).add(w.id);
+    }
+    if (w.route === 'smart') obstacleRoutes.add(w.id);
     pending.push({w,path,group});
   });
   wiresGroup.replaceChildren(fragment);
@@ -1183,6 +1244,7 @@ function startPan(e) {
   canvasWrap.classList.add('panning');
 }
 function stopPan() {
+  if (isPanning && cameraFrame) applyTransform();
   isPanning = false;
   canvasWrap.classList.remove('panning');
 }
@@ -1203,7 +1265,7 @@ window.addEventListener('mousemove', e => {
   e.stopImmediatePropagation();
   viewX = e.clientX - panStartX;
   viewY = e.clientY - panStartY;
-  applyTransform();
+  queueCameraPaint();
 }, true);
 window.addEventListener('mouseup', e => {
   if (!isPanning || (e.buttons & panButtonMask)) return;
@@ -1299,7 +1361,7 @@ document.addEventListener('mousemove', e => {
       if(n.chart)TreeCharts.resize(el,n);
     }
     resizeHint(e,localRect(n),[n]);
-    updateWires();
+    refreshWireGeometry([resizeNodeId]);
     return;
   }
 
@@ -1325,8 +1387,9 @@ document.addEventListener('mousemove', e => {
     });
     // 2. Update wire ports
     const dragged = new Set(Object.keys(dragNodes));
-    wires.forEach(w => {
-      if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) return;
+    for (const key of movingWireIds(dragged)) {
+      const {w} = wireViews.get(key);
+      if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) continue;
       const fromDragged = dragged.has(w.from);
       const toDragged   = dragged.has(w.to);
       if (fromDragged && toDragged) {
@@ -1339,8 +1402,8 @@ document.addEventListener('mousemove', e => {
         w.fromSide = best.fromSide;
         w.toSide   = best.toSide;
       }
-    });
-    renderWires();
+    }
+    refreshWireGeometry(dragged);
     return;
   }
 
@@ -1524,7 +1587,7 @@ canvasWrap.addEventListener('wheel', e => {
   viewX = mx - (mx - viewX) * (newScale / viewScale);
   viewY = my - (my - viewY) * (newScale / viewScale);
   viewScale = newScale;
-  applyTransform();
+  queueCameraPaint();
 }, { passive: false });
 
 canvasWrap.addEventListener('contextmenu', e => {
@@ -2176,6 +2239,9 @@ function redo() {
   if (editorHistory.canRedo) loadState(JSON.parse(editorHistory.redo(_snapshotNow())));
 }
 function loadState(state) {
+  stopPan();
+  if (cameraFrame) applyTransform();
+  isDragging = isResizing = bgImgDragging = bgImgResizing = false;
   pageBook=state.pageBook || {pages:[],shows:[]};
   window.pageEditor?.reset();
   treeGuides=state.guides||[];drawCustomGuides();endPrecisionGesture();setMeasure(false);
@@ -3256,7 +3322,9 @@ document.addEventListener('mousemove', e => {
     resizeHint(e,img,[img]);
     renderBgImage(selectedBgImageId);
   }
-  if ((bgImgDragging || bgImgResizing) && wires.length) updateWires();
+  if ((bgImgDragging || bgImgResizing) && wires.length) {
+    refreshWireGeometry(bgImgResizing ? [selectedBgImageId] : [...selectedBgImageIds,selectedBgImageId]);
+  }
 });
 
 document.addEventListener('mouseup', e => {
@@ -3795,6 +3863,7 @@ function updateStatus() {
   const cards = [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n && n.type !== 'junction');
   const nodeGroup = document.querySelector('.tb-node');
   const format = document.querySelector('.tb-format');
+  document.getElementById('context-bar').classList.toggle('sheet-selected',cards.some(n=>n.sheet));
   const alignable = cards.some(canAlign);
   const formatted=cards.some(n=>!iconKinds.has(n.figure));
   syncCreative(cards.length===1?cards[0]:null);
