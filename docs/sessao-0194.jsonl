@@ -1,0 +1,8 @@
+{"browser":"156.0.8078.79","cpu":"AMD EPYC 9V74 80-Core Processor","os":"linux","node":"v24.22.3"}
+{"elapsedMin":0.02,"cycle":1,"before":{"heapMiB":3.71,"dom":2257},"reopened":{"heapMiB":3.73,"dom":2257},"reloaded":{"heapMiB":2.64,"dom":2156}}
+{"elapsedMin":5.03,"cycle":21,"before":{"heapMiB":3.68,"dom":2230},"reopened":{"heapMiB":3.66,"dom":2230},"reloaded":{"heapMiB":2.68,"dom":2156}}
+{"elapsedMin":10.02,"cycle":41,"before":{"heapMiB":3.7,"dom":2230},"reopened":{"heapMiB":3.68,"dom":2230},"reloaded":{"heapMiB":2.69,"dom":2156}}
+{"elapsedMin":15.02,"cycle":61,"before":{"heapMiB":3.73,"dom":2230},"reopened":{"heapMiB":3.69,"dom":2230},"reloaded":{"heapMiB":2.77,"dom":2156}}
+{"elapsedMin":20.02,"cycle":81,"before":{"heapMiB":3.76,"dom":2230},"reopened":{"heapMiB":3.73,"dom":2230},"reloaded":{"heapMiB":2.77,"dom":2156}}
+{"elapsedMin":25.02,"cycle":101,"before":{"heapMiB":3.78,"dom":2230},"reopened":{"heapMiB":3.74,"dom":2230},"reloaded":{"heapMiB":2.82,"dom":2156}}
+{"elapsedMin":30.03,"cycle":121,"before":{"heapMiB":3.81,"dom":2230},"reopened":{"heapMiB":3.77,"dom":2230},"reloaded":{"heapMiB":2.8,"dom":2156}}

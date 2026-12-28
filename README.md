@@ -2,6 +2,14 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.4 · Carga e estabilidade
+
+Na Cloud, mil nós atingiram 60 FPS espalhados e 42,4 FPS concentrados. A partir de 5 mil nós, os dois cenários ficaram abaixo de 30 FPS. O teste de 30 minutos recuperou a edição esperada em todos os 121 ciclos.
+
+O [relatório de desempenho](docs/CARGA-0194.md) compara Trees de 20 a 10.000 nós, mede importação de imagens repetidas e distintas e registra 30 minutos de edição, apresentações, trocas de Tree e recuperação. Use `npm run test:stress` e `npm run test:session` com o servidor do guia. Os testes usam perfis descartáveis e não alteram a biblioteca pessoal.
+
+A versão adiciona os ensaios e a documentação. O experimento que remove nós distantes só roda no diagnóstico. Não houve mudança no formato dos arquivos ou na renderização do editor.
+
 ## v0.19.3 · Imagens em lote
 
 Clique em **Inserir imagens** e selecione vários arquivos com Ctrl, Cmd ou Shift. Também é possível arrastar uma ou mais imagens de uma pasta diretamente para o quadro. O seletor centraliza o lote na área visível. Ao arrastar, a grade fica centrada no ponto em que você soltar.
@@ -408,7 +416,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-As três primeiras etapas do [plano de desempenho](docs/PLANO-DESEMPENHO.md) foram entregues. A próxima proposta é validar a estabilidade e o desempenho sob carga. Consulte o [roadmap geral](docs/ROADMAP.md).
+A [etapa de carga](docs/PLANO-DESEMPENHO.md) foi executada na Cloud. Faltam medições em máquina física. Antes da v0.19.5, decidir se vale priorizar a montagem seletiva de nós distantes. A próxima implementação aguarda aprovação. Consulte o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -416,7 +424,6 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
-| 0.19.4 | Testes de estresse e validação de desempenho |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
 | 1.0 | Uso offline, launcher e preparação para abertura do código |
@@ -425,6 +432,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.4 | Testes de carga, sessão de 30 minutos, imagens em lote e diagnóstico de nós distantes. |
 | 0.19.3 | Inserção múltipla e arraste de imagens para o quadro. Reuso de capturas e imagens, recuperação de edições pendentes e recálculo por tabela. |
 | 0.19.2 | Renderização por região para conexões e controles de nós, com exportação independente da câmera. |
 | 0.19.1 | Otimização da câmera, menus e conexões durante o arraste. Correção da reabertura rápida de apresentações. |

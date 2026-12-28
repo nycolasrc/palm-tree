@@ -1,6 +1,6 @@
 # Palm Tree · Plano de desempenho e continuidade entre IAs
 
-**Estado atual — v0.19.3.** Navegação, virtualização e salvamento entregues. Os números 0.19.1 a 0.19.4 agora identificam as etapas de desempenho. As etapas de Folhas foram entregues juntas na v0.19.0. A próxima proposta é a 0.19.4, sujeita a aprovação.
+**Estado atual — v0.19.4 validada na Cloud.** [Resultados e limites](CARGA-0194.md). A repetição em máquina física aguarda acesso. As etapas de Folhas foram entregues juntas na v0.19.0. Não iniciar uma nova versão sem aprovação.
 
 ## Comece aqui ao assumir o projeto
 
@@ -69,19 +69,19 @@ A [medição](DESEMPENHO.md#v0193--salvamento-e-recálculo) cobre captura, prepa
 
 **Critério de aceite** — reduzir o p95 de bloqueio da interface durante salvamento e edição. Reabrir e comparar conteúdo, IDs, referências e anexos após cada cenário. Qualquer perda de dados bloqueia a publicação. Preservar o caminho anterior de gravação até validar a recuperação.
 
-## Etapa 4 · v0.19.4 proposta · Validar escala e decidir os próximos passos
+## Etapa 4 · v0.19.4 na Cloud · Validar escala e decidir os próximos passos
 
-| Carga | Meta exploratória de navegação | Situação inicial |
+| Carga | Meta exploratória de navegação | Situação |
 |---|---|---|
-| 20 a 400 nós mistos | próximo de 60 FPS | medido acima |
-| 1.000 mistos | 45–60 FPS | há ensaio de nós simples |
-| 5.000 mistos | 30–60 FPS | pendente |
-| 10.000 mistos | pelo menos 30 FPS | pendente |
+| 20 a 400 nós mistos | próximo de 60 FPS | medido na Cloud |
+| 1.000 mistos | 45–60 FPS | medido na Cloud |
+| 5.000 mistos | 30–60 FPS | medido na Cloud |
+| 10.000 mistos | pelo menos 30 FPS | medido na Cloud |
 
-- [ ] Aumentar a carga gradualmente. Comparar quadro espalhado e quadro denso, imagens distintas, planilhas com fórmulas, gráficos, desenhos, grupos e Folhas. Registrar a composição exata e interromper se houver risco de esgotamento de memória.
-- [ ] Executar uma sessão de 30 minutos alternando edição, zoom, apresentações, troca de Trees e recuperação. Medir a cada cinco minutos. Comparar memória após fechar e reabrir. O heap JS não inclui toda a memória nativa, gráfica ou de imagens.
+- [x] Aumentar a carga gradualmente. Comparar quadro espalhado e quadro denso, imagens distintas, planilhas com fórmulas, gráficos, desenhos, grupos e Folhas. Registrar a composição exata e interromper se houver risco de esgotamento de memória.
+- [x] Executar uma sessão de 30 minutos alternando edição, zoom, apresentações, troca de Trees e recuperação. Medir a cada cinco minutos. Comparar memória após fechar e reabrir. O heap JS não inclui toda a memória nativa, gráfica ou de imagens.
 - [ ] Repetir em máquina física com aceleração gráfica documentada. Relatar diferenças frente à Cloud. Se indisponível, marcar como pendente. Registrar limites práticos por tipo de conteúdo.
-- [ ] Publicar comparativo por cenário com revisão, ambiente, amostras, resultados e gargalo restante. Propor pesquisa de Canvas/WebGL apenas se pintura ou composição continuarem dominantes. Preservar edição acessível, seleção, exportação e compatibilidade.
+- [x] Publicar comparativo por cenário com revisão, ambiente, amostras, resultados e gargalo restante. Propor pesquisa de Canvas/WebGL apenas se pintura ou composição continuarem dominantes. Preservar edição acessível, seleção, exportação e compatibilidade.
 
 **Aceite** — resultados reproduzíveis, falhas e limites documentados. Metas são critérios de investigação, sem promessa de capacidade em qualquer computador. Solicitar decisão do responsável sobre pendências antes de encerrar a frente.
 
@@ -159,4 +159,11 @@ O responsável aprovou a etapa seguinte à v0.19.1. Base 76bbc66, [implementaç�
 
 ### Complemento da v0.19.3 · Imagens em lote
 
-O seletor e o arraste de arquivos locais usam `insertBoardImages` em `app.js`. A leitura é sequencial, com uma captura de histórico e uma solicitação de salvamento por lote. Na futura v0.19.4, comparar a entrada de imagens distintas com a de cópias repetidas, medindo tempo até a seleção, gravação, uso de memória e reabertura. A etapa de carga aguarda aprovação.
+O seletor e o arraste de arquivos locais usam `insertBoardImages` em `app.js`. A leitura é sequencial, com uma captura de histórico e uma solicitação de salvamento por lote. Na v0.19.4, comparar a entrada de imagens distintas com a de cópias repetidas, medindo tempo até a seleção, gravação, uso de memória e reabertura. Ver resultados abaixo.
+
+### v0.19.4 · Validação de escala
+
+- Autorizada após a importação múltipla. Base 89d7bbe. Os testes estão em `tests/load-tools.mjs`, `tests/session.mjs` e `tests/stress.mjs`. [Resultado, dados brutos e reprodução](CARGA-0194.md).
+- Compilação, 19 testes unitários e 198 de navegador aprovados. Sessão com 121 ciclos de edição, apresentação e troca de Trees, incluindo sete verificações após recarregar. Prévia privada conferida na porta 3000.
+- Pendente a comparação em equipamento físico. As metas de fluidez não foram atingidas em todos os cenários. A remoção experimental de nós distantes não está ativa no editor. Reverter o commit de testes não exige migração de dados.
+- Próxima decisão do responsável — priorizar um protótipo de montagem seletiva dos nós ou seguir para os blocos da v0.19.5. Para o protótipo, começar com limites geométricos independentes do DOM e repetir o teste com deslocamento em dois eixos. Aguardar aprovação.

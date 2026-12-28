@@ -1,7 +1,7 @@
 {
   "name": "palm-tree",
   "private": true,
-  "version": "0.19.3",
+  "version": "0.19.4",
   "type": "module",
   "engines": {
     "node": "^22.12.0 || >=24"
@@ -14,6 +14,8 @@
     "test:saving": "node tests/saving.mjs",
     "test:navigation": "node tests/navigation.mjs",
     "test:viewport": "node tests/viewport.mjs",
+    "test:stress": "node tests/stress.mjs",
+    "test:session": "node tests/session.mjs",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test"
   },

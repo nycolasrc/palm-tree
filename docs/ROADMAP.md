@@ -176,7 +176,9 @@ A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao
 - **0.19.2 entregue** — grade espacial para conexões, montagem dos controles dos nós por visibilidade e [testes com 5.000 nós](DESEMPENHO.md#v0192--virtualização).
 - **0.19.3 entregue** — reuso de capturas e imagens no salvamento, recuperação durante a gravação e recálculo por tabela. [Medições e limites](DESEMPENHO.md#v0193--salvamento-e-recálculo).
 - **Complemento da 0.19.3 entregue** — seletor múltiplo e arraste de imagens locais. O lote entra em grade na camada ativa e pode ser desfeito de uma vez. Validar importação parcial, zoom, troca de Tree e reabertura em `tests/e2e/image-import.spec.ts`.
-- **0.19.4 proposta** — testes de estresse e comparação de desempenho.
+- **0.19.4 entregue na Cloud** — [testes de carga e estabilidade](CARGA-0194.md) até 10.000 nós, lotes de imagens e recuperação durante 30 minutos. A repetição em máquina física segue pendente.
+
+Decisão em aberto antes da v0.19.5 — avaliar a montagem seletiva dos próprios nós. O ensaio de câmera fixa no eixo vertical removeu elementos distantes somente em um perfil descartável. Para uso real, provar remontagem, navegação, edição, exportação e integridade do histórico. Aguardar aprovação da próxima etapa.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 
