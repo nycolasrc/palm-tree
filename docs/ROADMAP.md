@@ -226,4 +226,4 @@ Números históricos do planejamento de Folhas, já entregues juntos na v0.19.0.
 
 ## Ajuste de formas no editor web
 
-Entregue o controle Cantos para formas poligonais, inclusive setas e estrelas. O ajuste é proporcional e compartilhado pelo quadro, miniaturas e exportação. A etapa de blocos e documentos segue pendente de aprovação.
+Atualizado o controle Cantos com o visual compacto da barra de miniaturas da biblioteca. Disponível para formas poligonais, inclusive setas e estrelas. O ajuste é proporcional e compartilhado pelo quadro, miniaturas e exportação. A etapa de blocos e documentos segue pendente de aprovação.

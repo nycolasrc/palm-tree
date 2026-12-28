@@ -1382,21 +1382,21 @@ html:not(.motion-off) :is(#library,#lib-detail)[open] {animation:panel-enter .28
 #lib-items {flex:1;min-height:0}
 #library footer {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
 #lib-density {display:flex;align-items:center;gap:8px;color:#c2c6d4;font-size:12px}
-#lib-density svg{color:#a3a8bc}
-#lib-density:is(:hover,:focus-within) svg{color:#79dbaa}
-#library #lib-size{
+:is(#lib-density,#corner-tools) svg{color:#a3a8bc}
+:is(#lib-density,#corner-tools):is(:hover,:focus-within) svg{color:#79dbaa}
+#library #lib-size, #context-bar #corner-round{
   appearance:none;width:96px;height:24px;padding:0;border:0;cursor:pointer;
   background:linear-gradient(to right,#79dbaa var(--fill),#414453 var(--fill)) center/100% 3px no-repeat;
 }
-#lib-size::-webkit-slider-thumb{
+:is(#lib-size,#corner-round)::-webkit-slider-thumb{
   appearance:none;width:10px;height:10px;border-radius:50%;background:#83e1b6;
   box-shadow:0 0 0 2px #191a22;
 }
-#lib-size::-moz-range-thumb{
+:is(#lib-size,#corner-round)::-moz-range-thumb{
   width:10px;height:10px;border:0;border-radius:50%;background:#83e1b6;
   box-shadow:0 0 0 2px #191a22;
 }
-#lib-size:focus-visible{outline:1px solid var(--accent)}
+:is(#lib-size,#corner-round):focus-visible{outline:1px solid var(--accent)}
 #lib-items.list + footer #lib-density {display:none}
 #lib-files {position:relative;flex:none}
 #lib-files summary {list-style:none;cursor:pointer;border:1px solid #393c48;border-radius:8px;padding:10px 13px;white-space:nowrap}
@@ -2039,7 +2039,6 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
 #photo-editor input { min-width:0 }
 #photo-editor output { width:54px; text-align:right }
 
-#corner-tools {gap:6px;font-size:11px;color:var(--text2)}
-#corner-tools label {display:flex;align-items:center;gap:4px}
-#corner-round {width:76px;accent-color:var(--accent);cursor:pointer;margin:0}
-#corner-value {min-width:32px;text-align:right;font-variant-numeric:tabular-nums}
+#corner-tools {gap:8px}
+#corner-tools label {display:flex;align-items:center}
+#corner-round {margin:0}

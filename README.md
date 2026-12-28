@@ -4,7 +4,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Cantos arredondados
 
-Selecione uma ou mais formas de lados retos e arraste **Cantos** na barra flutuante. O ajuste de 0 a 100% aparece na hora e fica salvo na Tree. Volte a 0% para recuperar o contorno original. Cartas, notas, ícones e formas curvas mantêm seus contornos próprios.
+Selecione uma ou mais formas de lados retos e arraste a barra ao lado do ícone de canto arredondado na barra flutuante. O ajuste de 0 a 100% aparece na hora e fica salvo na Tree. Volte a 0% para recuperar o contorno original. Cartas, notas, ícones e formas curvas mantêm seus contornos próprios.
 
 ## Imagens nas cartas
 

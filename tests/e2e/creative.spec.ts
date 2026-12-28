@@ -257,6 +257,7 @@ test('cantos na barra flutuante preservam o ajuste e voltam ao original',async({
   const original=await path.getAttribute('d')
   await slider.focus()
   await p.keyboard.press('End')
+  await expect(slider).toHaveCSS('--fill','100%')
   await expect(path).toHaveAttribute('d',/Q0 0/)
   await reload(p)
   await expect(path).toHaveAttribute('d',/Q0 0/)

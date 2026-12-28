@@ -272,14 +272,22 @@ function beginCardInk(n){
   };
 }
 
+function syncCornerSlider(value,mixed=false){
+  const slider=creativeEl('corner-round');
+  slider.value=value;
+  slider.style.setProperty('--fill',value+'%');
+  const text=mixed?'Valores diferentes':value+'%';
+  slider.title='Arredondar cantos · '+text;
+  slider.setAttribute('aria-valuetext',text);
+}
+
 function syncCreative(n){
   if(drawingCard && (drawingCard!==n||!creativeEl(n.id)?.classList.contains('inking')))stopCardInk();
   const rounded=cornerTargets();
   creativeEl('corner-tools').hidden=!rounded.length;
   if(rounded.length){
     const value=rounded[0].cornerRound||0;
-    creativeEl('corner-round').value=value;
-    creativeEl('corner-value').value=rounded.every(item=>(item.cornerRound||0)===value)?value+'%':'—';
+    syncCornerSlider(value,rounded.some(item=>(item.cornerRound||0)!==value));
   }
   const panel=creativeEl('creative-controls');
   const icon=iconKinds.has(n?.figure);
@@ -370,7 +378,7 @@ function setupCreative(){
       else delete item.cornerRound;
       el(item.id).querySelector('svg path').setAttribute('d',creativePath(item));
     }
-    el('corner-value').value=value+'%';
+    syncCornerSlider(value);
     scheduleDraft();
   };
   corners.onchange=corners.onblur=()=>{editingCorners=false;};
