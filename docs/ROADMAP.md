@@ -176,6 +176,8 @@ Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e M�
 
 ## v0.19.0 · Folhas e apresentações · entregue
 
+Interface da v0.19.0 — a borracha do lápis usa um traço e a universal usa um brilho. Os atalhos continuam E e Shift+E.
+
 Guias da v0.19.0 — precision.js compartilha referências entre itens visíveis, Frames, linhas livres e Folhas com limites ativos. Ao mover um contêiner, excluir os objetos e as Folhas que se deslocam com ele. Na criação de formatos fixos encaixar a origem sem mudar as dimensões. As conexões vinculadas continuam seguindo as portas. Cobertura em folhas.spec.ts, precision.spec.ts e vectors.spec.ts.
 
 Seletores da v0.19.0 — style.css aplica o tema aos menus simples com suporte a base-select. pages-ui.js usa as dimensões dos formatos para desenhar as miniaturas. Preservar a seleção nativa em navegadores sem suporte e conferir teclado e telas estreitas em folhas.spec.ts.
