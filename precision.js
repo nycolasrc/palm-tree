@@ -1,5 +1,5 @@
 // All dimensions and guide positions live in Tree coordinates.
-let treeGuides=[], smartDrag=null, measuring=false;
+let treeGuides=[], smartDrag=null, resizeTargets=null, measuring=false;
 const precEl=id=>document.getElementById(id);
 const precisionPanel=precEl('precision-panel');
 const precisionOverlay=precEl('precision-overlay');
@@ -153,17 +153,56 @@ function showMeasure(e,text) {
 function endPrecisionGesture() {
   precisionOverlay.replaceChildren();
   measureLabel.hidden=true;
-  smartDrag=null;
+  smartDrag=null;resizeTargets=null;
 }
-function resizeHint(e,r,ignore) {
-  const labels=['w','h'].map(k=>formatDim(r[k]));
+function pageRect(p){
+  return {x:p.x,y:p.y,w:p.width,h:p.height};
+}
+function lineRect(w){
+  const path=document.getElementById('w'+w.id);
+  if(!path)return PalmCore.unionRects(anchors(w).map(({x,y})=>({x,y,w:0,h:0})));
+  const {x,y,width:wBox,height:h}=path.getBBox();
+  return {x,y,w:wBox,h};
+}
+function guideTargets(items){
+  const moving=new Set(items);
+  const targets=allItems().filter(n=>!moving.has(n)&&visibleNode(n)).map(itemRect);
+  for(const p of window.pageEditor?.guidePages()||[])if(!moving.has(p))targets.push(pageRect(p));
+  for(const w of wires)if(w.free&&!moving.has(w)&&visibleWire(w))targets.push(lineRect(w));
+  for(const f of frameBoxes())if(!f.members.some(n=>moving.has(n)))targets.push(f);
+  return targets;
+}
+// Only move the dragged edge. The opposite corner must stay fixed.
+function guideCorner(point,targets,e){
   precisionOverlay.replaceChildren();
-  if(precEl('smart-guides').checked&&!e.ctrlKey) {
+  measureLabel.hidden=true;
+  if(e.ctrlKey||e.metaKey)return point;
+  const result={...point};
+  for(const axis of ['x','y']){
+    let best=5/viewScale,line;
+    function consider(value){
+      const distance=Math.abs(value-point[axis]);
+      if(distance<=best){line=value;best=distance}
+    }
+    for(const g of treeGuides)if(g.axis===axis)consider(g.position);
+    if(precEl('smart-guides').checked)for(const r of targets){
+      const size=axis==='x'?r.w:r.h;
+      for(const ratio of [0,.5,1])consider(r[axis]+size*ratio);
+    }
+    if(line!=null){result[axis]=line;guideLine(precisionOverlay,axis,line)}
+  }
+  return result;
+}
+function resizeHint(e,r,ignore,targets,keepLines=false) {
+  const labels=['w','h'].map(k=>formatDim(r[k]));
+  if(!keepLines)precisionOverlay.replaceChildren();
+  if(precEl('smart-guides').checked&&!e.ctrlKey&&!e.metaKey) {
+    targets??=(resizeTargets??=guideTargets(ignore));
     for(const [i,k] of ['w','h'].entries()) {
       const axis=i?'y':'x';
-      const other=allItems().find(n=>visibleNode(n)&&!ignore.includes(n)&&Math.abs(itemRect(n)[k]-r[k])*viewScale<1);
+      const other=targets.find(n=>Math.abs(n[k]-r[k])*viewScale<1);
       if(other) {
-        const b=itemRect(other);
+        const b=other;
         guideLine(precisionOverlay,axis,b[axis]);
         guideLine(precisionOverlay,axis,b[axis]+b[k]);
         labels[i]='= '+labels[i];
@@ -172,10 +211,9 @@ function resizeHint(e,r,ignore) {
   }
   showMeasure(e,labels.join(' × ')+' px');
 }
-function smartMove(items,dx,dy,e,gridX=dx,gridY=dy) {
+function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   if(!smartDrag) {
-    const moving=new Set(items);
-    smartDrag={box:extent(items),others:allItems().filter(n=>!moving.has(n)&&visibleNode(n)).map(itemRect)};
+    smartDrag={box:origin||extent(items),others:guideTargets(items)};
   }
   precisionOverlay.replaceChildren();
   measureLabel.hidden=true;

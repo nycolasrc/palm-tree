@@ -347,3 +347,68 @@ test('menus de Folhas e biblioteca no tema do editor em tela estreita',async({pa
   for(const selector of ['#lib-sort','#view-order','.pt-format'])
     await expect(p.locator(selector)).toHaveCSS('appearance','base-select')
 })
+
+test('guias alinham Folhas nos dois sentidos e respeitam Ctrl',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.click('#pt-open')
+  await p.evaluate('viewScale=1;viewX=viewY=0;applyTransform();moveNode("n1",850,400)')
+  await p.locator('aside.pt-pages').getByText('＋ Desenhar').click()
+  const mouse=p.mouse
+  await mouse.move(450,200)
+  await mouse.down()
+  await mouse.move(847,398)
+  const guide=p.locator('#precision-overlay .x')
+  await expect(guide).toHaveCount(1)
+  await mouse.up()
+  await expect(guide).toHaveCount(0)
+  expect(await p.evaluate('pageBook.pages[0].width')).toBe(400)
+  async function start(selector:string){
+    const r=(await p.locator(selector).boundingBox())!
+    const x=r.x+r.width/2,y=r.y+r.height/2
+    await mouse.move(x,y);await mouse.down()
+    return {x,y}
+  }
+  const grip=await start('.pt-grip')
+  await mouse.move(grip.x-60,grip.y-60)
+  await mouse.move(grip.x-3,grip.y-3)
+  await mouse.up()
+  expect(await p.evaluate('pageBook.pages[0].width')).toBe(400)
+  const tag=await start('.pt-tag')
+  await mouse.move(tag.x+397,tag.y+50)
+  expect(await p.evaluate('pageBook.pages[0].x')).toBe(850)
+  await p.keyboard.down('Control')
+  await mouse.move(tag.x+396,tag.y+50)
+  expect(await p.evaluate('pageBook.pages[0].x')).toBe(846)
+  await mouse.up();await p.keyboard.up('Control')
+  expect(await p.evaluate('smartMove([nodes.n1],-2,0,{})[0]')).toBe(-4)
+  await p.evaluate('endPrecisionGesture();document.getElementById("smart-guides").checked=false')
+  expect(await p.evaluate('smartMove([nodes.n1],-2,0,{})[0]')).toBe(-2)
+})
+
+test('linha livre e borda do Frame encaixam em uma Folha visível',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.evaluate(`{
+    viewScale=1;viewX=viewY=0;applyTransform();
+    pageBook.pages.push(TreePages.create('p','Alvo',{x:800,y:420},{x:1100,y:600}));
+    pageEditor.reset();
+    moveNode('n1',450,240);nodes.n1.frame='f';syncFrames();
+    wires.push({id:wireIdCounter++,layer:activeLayer,free:[{x:400,y:510},{x:600,y:510}]});renderWires()
+  }`)
+  const handle=p.locator('.tree-frame button')
+  const r=(await handle.boundingBox())!
+  await p.mouse.move(r.x+6,r.y+6)
+  await p.mouse.down()
+  await p.mouse.move(r.x+6+371,r.y+6)
+  await p.mouse.up()
+  expect(await p.evaluate('frameBoxes()[0].x')).toBe(800)
+  const path=(await p.locator('.wire').first().boundingBox())!
+  await p.mouse.move(path.x+40,path.y)
+  await p.mouse.down()
+  await p.mouse.move(path.x+237,path.y)
+  await p.mouse.up()
+  expect(await p.evaluate('wires[0].free[1].x')).toBe(800)
+})

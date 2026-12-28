@@ -6,6 +6,7 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Na barra superior, abra **Folhas** ao lado de Links. O botão **Apresentações** fica logo ao lado e mantém a seleção de Folhas ao alternar os painéis. Use **Desenhar** para delimitar uma região, **Criar** para inserir um formato no centro ou **Da seleção** para envolver os objetos selecionados. Ao desenhar no formato Livre, o arraste define o tamanho. Nos demais formatos, o arraste define a posição.
 
+- **Guias inteligentes** — arraste a etiqueta de uma Folha para alinhar bordas e centros ou use o canto inferior direito para ajustar o tamanho. O desenho livre encaixa os dois cantos. Os formatos fixos mantêm suas dimensões. Folhas com limites visíveis também servem de referência para outros objetos. Segure Ctrl ou Cmd para suspender o encaixe durante o arraste.
 - Em **Formato**, compare as proporções pelas miniaturas e confira as dimensões em pixels. Os seletores do editor usam o tema escuro, com destaque verde para a opção ativa. Navegadores sem suporte a menus personalizáveis mantêm o seletor do sistema.
 - Em **Propriedades**, clique nas amostras de **Borda** ou **Fundo** para usar a paleta do editor. Experimente uma cor e use Esc para cancelar a prévia. Para retirar o fundo, escolha **Transparente** na paleta.
 - Arraste o nome para mover a Folha. O modo Contêiner leva os objetos desbloqueados cujo centro está dentro dela. Alt move apenas a região. O modo Livre mantém os objetos no lugar. Recorte limita a área visível de nós, imagens, traços e conexões. Se houver vários recortes no centro do objeto, prevalece o menor. Em caso de empate, vale o último na lista.
@@ -392,6 +393,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.0 · guias | Alinhamento de Folhas, linhas livres e bordas de Frames. |
 | 0.19.0 · interface | Menus de seleção no tema do editor e dimensões no seletor de formatos de Folhas. |
 | 0.19.0 · exportação | Escala automática até 3×, prévia de maior resolução e melhor amostragem de imagens. |
 | 0.19.0 | Folhas com seleção por caixas, sequência visual de slides, notas, atalhos de apresentação e exportação por região. |

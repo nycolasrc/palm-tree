@@ -373,7 +373,7 @@
     clearTimeout(timer);
     timer=setTimeout(()=>{clip();if(!panel.hidden){if(currentPanel===toggle)list();else thumbnails()}},150);
   }
-  window.pageEditor={transform,reset,clipCanvas,clipWire,changed};
+  window.pageEditor={transform,reset,clipCanvas,clipWire,changed,guidePages:()=>limits?pages():[]};
 
   function items(){return [...Object.values(nodes),...bgImages,...pencilDrawings,...wires.filter(w=>w.free)]}
   function boxOf(n){
@@ -540,12 +540,13 @@
   canvasWrap.addEventListener('pointerup',()=>requestAnimationFrame(clip));
   function world(e){const r=canvasWrap.getBoundingClientRect();return screenToWorld(e.clientX-r.left,e.clientY-r.top)}
   function gesture(e,update,end){
-    const move=ev=>{if(ev.pointerId===e.pointerId)update(world(ev))};
+    const move=ev=>{if(ev.pointerId===e.pointerId)update(world(ev),ev)};
     function stop(ev){
       if(ev.pointerId!==e.pointerId)return;
       window.removeEventListener('pointermove',move,true);
       window.removeEventListener('pointerup',stop,true);
       window.removeEventListener('pointercancel',stop,true);
+      endPrecisionGesture();
       end(ev.type==='pointercancel');
     }
     window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',stop,true);window.addEventListener('pointercancel',stop,true);
@@ -554,22 +555,30 @@
     if(e.button!==0||drawing)return;
     e.stopPropagation();e.preventDefault();
     if(panel.hidden)toggle.click();
-    pick(p,e.ctrlKey||e.metaKey||e.shiftKey);
+    const toggleOnClick=!p.locked&&chosen.has(p.id)&&(e.ctrlKey||e.metaKey);
+    if(!toggleOnClick)pick(p,e.ctrlKey||e.metaKey||e.shiftKey);
     if(p.locked||!chosen.has(p.id))return;
     const start=world(e),initial={...p},group=!size&&p.mode!=='Livre'&&!e.altKey;
     const set=group?members([p]):new Set(),children=group?pages().filter(q=>!q.locked&&nested(p,q)):[];
+    const moving=[p,...children,...set],origin=pageRect(initial);
+    const targets=size?guideTargets([p]):null;
     let changed=false;
-    gesture(e,q=>{
+    gesture(e,(q,ev)=>{
       if(!changed){capturePendingUndo();changed=true}
-      const dx=q.x-start.x,dy=q.y-start.y;
-      if(size){p.width=Math.max(1,initial.width+dx);p.height=Math.max(1,initial.height+dy)}
-      else{
+      let dx=q.x-start.x,dy=q.y-start.y;
+      if(size){
+        const corner=guideCorner({x:p.x+origin.w+dx,y:p.y+origin.h+dy},targets,ev);
+        p.width=Math.max(1,corner.x-p.x);p.height=Math.max(1,corner.y-p.y);
+        resizeHint(ev,pageRect(p),[p],targets,true);
+      }else{
+        [dx,dy]=smartMove(moving,dx,dy,ev,dx,dy,origin);
         const x=initial.x+dx-p.x,y=initial.y+dy-p.y;
         for(const a of [p,...children]){a.x+=x;a.y+=y}
         if(set.size)move(set,x,y);
       }
       outline();
     },cancel=>{
+      if(toggleOnClick&&!changed&&!cancel)return pick(p,true);
       if(changed){commitPendingUndo();if(cancel)undo();scheduleDraft()}
       refresh();
     });
@@ -577,10 +586,12 @@
   canvasWrap.addEventListener('pointerdown',e=>{
     if(!drawing||e.button!==0)return;
     e.preventDefault();e.stopImmediatePropagation();
-    const start=world(e),ghost=el(plane,'div',null,'pt-outline');
+    const targets=guideTargets([]),start=guideCorner(world(e),targets,e),ghost=el(plane,'div',null,'pt-outline');
     ghost.style.border=2/viewScale+'px dashed #62dba4';
     let area;
-    gesture(e,q=>{
+    gesture(e,(q,ev)=>{
+      if(!drawing)return;
+      if(!presets[preset.value])q=guideCorner(q,targets,ev);
       const dx=q.x-start.x,dy=q.y-start.y;
       const [w,h]=presets[preset.value]||[Math.abs(dx),Math.abs(dy)];
       area=[start.x-(dx<0?w:0),start.y-(dy<0?h:0),w,h];
@@ -588,7 +599,7 @@
     },cancel=>{ghost.remove();if(!cancel&&drawing&&area)make(...area)});
   },true);
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&drawing){e.stopImmediatePropagation();drawing=false;outline()}
+    if(e.key==='Escape'&&drawing){e.stopImmediatePropagation();drawing=false;endPrecisionGesture();outline()}
   },true);
 
   const effects=['Câmera','Fade','Zoom','Deslizar','Rotação','Instantânea','Panorama'];

@@ -119,9 +119,10 @@ function syncFrames() {
         if (e.button !== 0) return;
         e.preventDefault();
         e.stopPropagation();
-        const members = frameBoxes().find(box => box.id === f.id).members;
+        const frame = frameBoxes().find(box => box.id === f.id);
+        const members = frame.members;
         selectMembers(members);
-        transformMembers(e,members);
+        transformMembers(e,members,null,'',null,frame);
       };
       el.append(handle);
       transformRoot.append(el);
@@ -345,7 +346,7 @@ function drawGroups() {
 }
 
 // One immutable origin per gesture avoids drift and preserves pressure samples.
-function transformMembers(event,members,box=null,corner='',duplicateMove=null) {
+function transformMembers(event,members,box=null,corner='',duplicateMove=null,origin=null) {
   const original = members.filter(n => !n.locked).map(n => [n,{...n}]);
   const sx = corner.includes('e') ? 1 : -1;
   const sy = corner.includes('s') ? 1 : -1;
@@ -357,7 +358,7 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null) {
     let dx = (e.clientX-event.clientX)/viewScale, dy = (e.clientY-event.clientY)/viewScale;
     if (!moved && Math.hypot(dx,dy)*viewScale < 2) return;
     if (!moved && !duplicateMove) capturePendingUndo();
-    if (!box) [dx,dy]=smartMove(members,dx,dy,e);
+    if (!box) [dx,dy]=smartMove(members,dx,dy,e,dx,dy,origin);
     moved = true;
     let ratio = 1;
     if (box) {

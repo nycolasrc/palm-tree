@@ -136,7 +136,11 @@ function dragVector(e){
   if(!g.draft && Math.hypot(delta.x,delta.y)*viewScale<3)return;
   const copy=structuredClone(w),pts=anchors(copy);
   g.draft=copy;
-  if(kind==='move')g.draft=shiftVector(w,delta.x,delta.y);
+  if(kind==='move'){
+    g.origin??=lineRect(w);
+    const [dx,dy]=smartMove([w],delta.x,delta.y,e,delta.x,delta.y,g.origin);
+    g.draft=shiftVector(w,dx,dy);
+  }
   else if(kind==='anchor'){
     Object.assign(pts[i],p);
   }else if(kind==='insert'){
@@ -158,6 +162,7 @@ function dragVector(e){
   renderWires();
 }
 function cancelVector(){
+  if(vectorDrag?.kind==='move')endPrecisionGesture();
   const repaint=!!vectorDrag?.w;
   vectorMode='';penDraft=null;vectorDrag=null;
   vectorEl('vector-button').classList.remove('active');
