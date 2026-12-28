@@ -384,7 +384,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-A próxima etapa proposta é a v0.19.5, sujeita a aprovação. O [plano de entregas](docs/ROADMAP.md) lista as etapas seguintes.
+A v0.19.0 já inclui Folhas e apresentações. A [auditoria](docs/Auditoria-Palm-Tree.md) identificou travamentos em Trees densas. O [plano de desempenho e continuidade para outra IA](docs/PLANO-DESEMPENHO.md) propõe começar pela navegação, antes da v0.19.5. A ordem e a numeração aguardam aprovação. Consulte o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -392,6 +392,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão proposta | Foco |
 | --- | --- |
+| 0.19.1 a 0.19.4 (proposta) | Navegação, visibilidade, salvamento e testes de carga |
 | 0.19.5 | Blocos, documentos, propriedades e bancos de dados |
 | 0.20 | Arquitetura, anexos e formato .palmtree |
 | 1.0 | Uso offline, launcher e preparação para abertura do código |

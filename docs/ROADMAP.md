@@ -170,7 +170,7 @@ Manter o limite de quatro séries, a proteção de áreas descontínuas e a comp
 
 ## Próximas etapas
 
-A v0.19.0 reúne as quatro etapas de Folhas. A v0.19.5 aguarda aprovação.
+A v0.19.0 reúne as quatro etapas de Folhas. Leia o [plano de desempenho e continuidade](PLANO-DESEMPENHO.md) antes de começar. A proposta é priorizar navegação, visibilidade, persistência e validação de carga antes da v0.19.5. Cada etapa depende de aprovação, inclusive a numeração sugerida.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 
@@ -191,6 +191,8 @@ A suíte de Chromium em `tests/e2e/folhas.spec.ts` cobre criação, histórico, 
 Folhas e Apresentações têm botões próprios na barra superior e usam os diálogos do editor. Borda e fundo reutilizam a paleta compartilhada com prévia e cancelamento. O nome da Folha mantém uma folga acima da borda ao mudar o zoom. As Folhas delimitam regiões do quadro e coexistem com os Frames atuais. Documentos antigos podem omitir o livro de Folhas.
 
 Validação local da v0.19.0 no Cloud com Chromium 156 — compilação TypeScript, 18 testes unitários e 172 testes Playwright aprovados. O ensaio isolado de desempenho com 400 nós, conexões, traços e imagens abriu em 451 ms e registrou 10 fps durante a navegação. A inserção de conexões em lote reduziu o tempo de abertura. A fluidez de Trees densas ainda precisa melhorar. Os tempos variam conforme a máquina e a carga.
+
+Números históricos do planejamento de Folhas, já entregues juntos na v0.19.0. Não reimplementar estes itens.
 
 - 0.19.1 — criação de Folhas.
 - 0.19.2 — gerenciamento de Folhas com miniaturas, dimensões, busca, caixas de seleção e ações em lote.

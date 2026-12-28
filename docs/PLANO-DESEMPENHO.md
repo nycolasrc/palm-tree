@@ -1,0 +1,130 @@
+# Palm Tree · Plano de desempenho e continuidade entre IAs
+
+**Estado inicial — v0.19.0 entregue. Auditoria concluída. Nenhuma otimização deste plano foi publicada.** A primeira decisão do responsável é aprovar ou ajustar a etapa 1. Os números 0.19.1 a 0.19.4 são sugestões. No planejamento antigo identificavam partes de Folhas que já saíram juntas na v0.19.0. Confirmar a numeração antes de criar versões ou tags.
+
+## Comece aqui ao assumir o projeto
+
+1. Confira a última revisão de [main](https://github.com/nycolasrc/palm-tree/tree/main) e as mudanças locais. Preserve trabalho em andamento. Leia [AGENTS.md](../AGENTS.md), [README](../README.md), [roadmap geral](ROADMAP.md) e o registro no fim deste arquivo. Compare com os commits posteriores à última medição.
+2. Identifique o pedido vigente. Uma análise ou sugestão termina com o plano. Para implementar, registre a etapa autorizada pelo usuário. Se a autorização estiver ambígua, confirme o escopo. Pare ao concluir cada versão.
+3. Trabalhe com perfil de teste isolado e dados sintéticos. Para reproduzir uma Tree real, use uma cópia autorizada com backup restaurável. Nunca publique dados pessoais, anexos ou conteúdo dessa Tree.
+4. Registre a medição inicial antes de editar. Faça uma alteração por vez e repita o mesmo cenário. Se o código já mudou, siga os nomes das funções e confirme as hipóteses no perfil atual.
+
+O Palm Tree é um quadro infinito local. Uma Tree reúne nós, conexões, desenhos, imagens, textos, grupos, camadas, Frames, planilhas, gráficos e Folhas. Frames organizam objetos. Folhas delimitam áreas para exportar e apresentar. Ambos devem coexistir. Preserve o tema escuro, Poppins, controles compactos, atalhos e transições discretas. Mantenha edição offline, compatibilidade JSON, biblioteca IndexedDB, anexos, recuperação automática e desfazer/refazer.
+
+## Por que começar pela câmera
+
+Consulte também o [guia do monitor de desempenho](DESEMPENHO.md).
+
+Na [auditoria de b02feb1](Auditoria-Palm-Tree.md), o Chromium 156 sem interface gráfica rodou a 1280 × 800 com cota de 2 CPUs e 8 GiB. Cada linha inclui conexões, traços e imagens além dos nós.
+
+| Nós | Abertura após iniciar loadState | Navegação | Mediana de applyTransform | Mediana de writeDraft |
+|---:|---:|---:|---:|---:|
+| 20 | 90 ms | 49 FPS | 9,8 ms | 22,1 ms |
+| 120 | 284 ms | 20 FPS | 35,5 ms | 73,1 ms |
+| 400 | 495 ms | 8 FPS | 119,6 ms | 129,9 ms |
+
+A abertura exclui a leitura do banco. O tempo de salvamento inclui espera assíncrona. Para saber quanto a interface trava, medir separadamente o trabalho síncrono. O cenário de 400 inclui 380 conexões, 400 traços de 90 pontos e quatro imagens com a mesma origem.
+
+Os [24 ensaios complementares em CSV](Medicoes-Palm-Tree.csv) usam outro protocolo. Com 400 nós e imagens havia 9.116 elementos DOM, mesmo com 370 nós marcados fora da tela. Por passo, recalcular estilos custou 110,1 ms e calcular o layout custou 0,6 ms. A 60 FPS há cerca de 16,7 ms para o quadro inteiro.
+
+- Evitar reescrever o percentual idêntico elevou a navegação de 8–9 para 58–62 FPS em ensaios temporários. No zoom combinado, atualizar o texto existente melhorou de 7 para 19 FPS. Testar ambos os movimentos separadamente.
+- Sem imagens, desabilitar em conjunto regras globais com `body:has` elevou a navegação de 9 para 48 FPS e o arraste de 4 para 25 FPS. Alterações isoladas não explicaram todo o ganho. Preservar o comportamento de cada menu ao substituir as regras.
+- Esses experimentos foram temporários. Os ganhos não se somam. O teste original está no repositório. Para repetir as variantes será preciso instrumentar o navegador novamente.
+
+Não houve comparação com um cliente desktop. Um launcher que reutilize a mesma interface pode manter o custo de estilos e SVG. Só decidir sobre outra tecnologia depois de medir o que sobra após as correções.
+
+## Etapa 1 · v0.19.1 proposta · Navegar e arrastar
+
+**Prioridade máxima.** Começar com um teste permanente e uma correção pequena no indicador de zoom. Medir novamente antes de ampliar a intervenção.
+
+- [ ] **1A — referência reproduzível.** Preservar o ensaio original de [tests/performance.mjs](../tests/performance.mjs) com 30 deslocamentos de 18 px e sete salvamentos. Acrescentar casos separados com entrada real via Playwright para deslocar, usar a roda com foco no cursor, arrastar um nó conectado e mover um grupo. Fixar posições e semente. Registrar FPS, p95 do intervalo entre quadros, tarefas acima de 50 ms, estilos, layout, DOM e memória JS.
+- [ ] **1B — percentual.** Em `app.js`, localizar `applyTransform`. Comparar o percentual já formatado com o exibido. Se for igual, não alterar o texto. Se mudar, atualizar o nó de texto existente, tratando o primeiro uso sem remover ícones. Continuar aplicando a câmera com precisão fracionária. Verificar zoom mínimo, máximo, recenter e abertura de uma Tree.
+- [ ] **1C — menus.** Inventariar `body:has` em `tables.css` e `style.css`, incluindo `#width-menu:popover-open`. Mover estado para o contêiner afetado quando possível. Sincronizar pelo evento de abertura e fechamento. Testar Esc, clique externo, teclado, troca de seleção, tabela filtrada, formato numérico e largura. Verificar foco, posição e ausência de barras de rolagem indevidas.
+- [ ] **1D — gestos.** Se persistirem atualizações redundantes, acumular deslocamentos e aplicar uma vez por `requestAnimationFrame`. Ler medidas antes de escrever estilos. Aplicar a última posição ao soltar, cancelar trabalho pendente ao trocar de Tree e preservar um passo de histórico por gesto. Em `precision.js`, medir `guideTargets` e `smartMove`. Em `organize.js`, medir `syncFrames`. Reutilizar alvos durante o gesto e invalidar ao mudar geometria, camada ou visibilidade.
+- [ ] **1E — conexões.** Verificar reconstrução do SVG em `renderWires` e no arraste em `app.js`. Indexar conexões por extremidade e ID. Atualizar caminho, área clicável, rótulo e setas juntos. Recalcular rotas automáticas que cruzem a posição antiga ou nova de um obstáculo, inclusive sem vínculo direto. Manter reconstrução integral para carga, restauração e invalidação incerta.
+
+**Aceite proposto** — em 400 nós, buscar pelo menos 50 FPS e p95 até 33 ms no deslocamento. Zoom e arraste devem melhorar frente à referência, sem saltos ou perda do último movimento. Comparar portas rotacionadas, guias, grupos, recortes e histórico com a renderização integral. Se uma intervenção não ajudar, registrar a medição e retirar a complexidade sem benefício.
+
+## Etapa 2 · v0.19.2 proposta · Reduzir o custo fora da tela
+
+**Entrada** — repetir o perfil após a etapa 1. Se os custos não crescerem com objetos invisíveis, adiar a virtualização e documentar a evidência.
+
+- [ ] Mapear em `performance.js` a visibilidade e o cache de traços já existentes. Localizar dependências de medidas DOM para seleção, portas, guias, busca e exportação. Extrair limites em coordenadas do quadro, incluindo rotação, espessura e recortes.
+- [ ] Comparar consulta linear com índice espacial em grade. Atualizar apenas objetos alterados. Consultar a câmera com margem de segurança e incluir fios que atravessam a tela mesmo com pontas invisíveis.
+- [ ] Começar por um tipo de objeto. Manter montados os itens em edição, foco, seleção e arraste. Preservar ordem das camadas, identidade, texto em composição e posição do cursor. Remontar antes de focar um resultado de busca ou navegar por portal.
+- [ ] Se necessário, simplificar detalhes no zoom distante com limites distintos para entrar e sair do modo simplificado. Limitar caches por bytes e liberar recursos ao fechar a Tree. Nunca substituir imagens originais por miniaturas no salvamento.
+- [ ] Em `pages-ui.js` e `export.js`, validar exportação completa independentemente da câmera. Comparar PNG, PDF, SVG e HTML com elementos fora da tela, Folhas sobrepostas e apresentações.
+
+**Aceite proposto** — mantendo a região visível fixa, medir DOM e tempo por quadro ao passar de 400 para 1.000 e 5.000 nós. A quantidade de elementos montados do tipo virtualizado deve acompanhar a área visível. Percorrer a Tree nos dois sentidos sem desaparecimentos. Se houver divergência, voltar à montagem integral desse tipo.
+
+## Etapa 3 · v0.19.3 proposta · Salvar e recalcular sem interromper a edição
+
+- [ ] Medir separadamente `_snapshotNow` e `scheduleDraft` em `app.js`, serialização em `library.js/writeDraft`, escrita IndexedDB e atualização de miniaturas. Comparar textos, imagens repetidas e imagens únicas. Contar snapshots por gesto.
+- [ ] Detectar mudanças por revisão antes de serializar. Cobrir todos os tipos de mutação, inclusive desfazer/refazer. Preservar o cache de `src/storage/assets.ts`. Só adotar gravação incremental com restauração integral comprovada e caminho de leitura para documentos antigos.
+- [ ] Serializar escritas por Tree. Confirmar a revisão apenas depois da transação concluída. Uma conclusão atrasada não pode apagar alterações mais novas. Testar duas abas, falha de quota, fechamento durante gravação, recarga e restauração do último estado confirmado.
+- [ ] Medir `Sheets.refreshLinks` em `tables.js` e atualizações em `charts.js`. Rastrear dependências entre células, regras condicionais, gráficos, textos e nós. Recalcular apenas dependentes. Testar renomeação, ciclos, filtros, colagem em massa e referências cruzadas. Comparar com recálculo completo.
+- [ ] Considerar Web Worker só para trabalho puro cujo custo supere a transferência. Identificar mensagens por Tree e revisão, descartar respostas antigas e oferecer execução local em caso de falha.
+
+**Aceite proposto** — reduzir o p95 de bloqueio da interface durante salvamento e edição. Reabrir e comparar conteúdo, IDs, referências e anexos após cada cenário. Qualquer perda de dados bloqueia a publicação. Preservar o caminho anterior de gravação até validar a recuperação.
+
+## Etapa 4 · v0.19.4 proposta · Validar escala e decidir os próximos passos
+
+| Carga | Meta exploratória de navegação | Situação inicial |
+|---|---|---|
+| 20 a 400 nós mistos | próximo de 60 FPS | medido acima |
+| 1.000 mistos | 45–60 FPS | há ensaio de nós simples |
+| 5.000 mistos | 30–60 FPS | pendente |
+| 10.000 mistos | pelo menos 30 FPS | pendente |
+
+- [ ] Aumentar a carga gradualmente. Comparar quadro espalhado e quadro denso, imagens distintas, planilhas com fórmulas, gráficos, desenhos, grupos e Folhas. Registrar a composição exata e interromper se houver risco de esgotamento de memória.
+- [ ] Executar uma sessão de 30 minutos alternando edição, zoom, apresentações, troca de Trees e recuperação. Medir a cada cinco minutos. Comparar memória após fechar e reabrir. O heap JS não inclui toda a memória nativa, gráfica ou de imagens.
+- [ ] Repetir em máquina física com aceleração gráfica documentada. Relatar diferenças frente à Cloud. Se indisponível, marcar como pendente. Registrar limites práticos por tipo de conteúdo.
+- [ ] Publicar comparativo por cenário com revisão, ambiente, amostras, resultados e gargalo restante. Propor pesquisa de Canvas/WebGL apenas se pintura ou composição continuarem dominantes. Preservar edição acessível, seleção, exportação e compatibilidade.
+
+**Aceite** — resultados reproduzíveis, falhas e limites documentados. Metas são critérios de investigação, sem promessa de capacidade em qualquer computador. Solicitar decisão do responsável sobre pendências antes de encerrar a frente.
+
+## Como validar cada entrega
+
+Usar a versão de Node indicada em `package.json` e um perfil de navegador descartável. Na raiz do projeto, com Chromium do Playwright instalado, executar em sequência.
+
+```sh
+npm ci
+npm run build
+npm test
+npm run test:e2e
+npx vite preview --host 127.0.0.1 --port 4174 --strictPort
+```
+
+Com o servidor ativo, executar em outro terminal.
+
+```sh
+PALM_URL=http://127.0.0.1:4174 npm run test:perf
+```
+
+1. Fazer um aquecimento e cinco execuções por revisão na mesma máquina, sem outros testes simultâneos. Comparar medianas e guardar as amostras. Para p95, ordenar os intervalos entre quadros de cada execução e registrar o percentil 95. Não misturar ensaios com instrumentação diferente.
+2. Investigar piora superior a 10% em abertura, tempo de quadro ou salvamento repetindo a medição. Separar variação do ambiente de regressão confirmada. Se confirmada, isolar e reverter a mudança responsável antes da entrega.
+3. Revisar em `tests/e2e` os casos de editor, precisão, vetores, Folhas, biblioteca, tabelas e gráficos. Acrescentar um teste para cada falha reproduzida. Conferir teclado, mouse, zoom, modo offline e reabertura de JSON antigo.
+4. Atualizar README, roadmap e registro abaixo. Publicar somente o escopo aprovado no GitHub, confirmar o SHA em main e fornecer prévia verificada da revisão entregue. Informar testes pendentes e aguardar aprovação da próxima versão.
+
+## Continuidade do produto
+
+Depois desta frente, confirmar a ordem do [roadmap geral](ROADMAP.md). A v0.19.5 prevê blocos, documentos, propriedades e bancos de dados. A v0.20 trata de modularização, TypeScript, formato .palmtree, anexos e segurança. Pesquisa de GPU depende de evidência. O cliente instalável, launcher, atualização e operação offline completa ficam para a v1.0. A v0.18, o minimapa e o Kanban seguem adiados.
+
+## Registro de passagem entre sessões
+
+**Ponto de partida** — [código auditado](https://github.com/nycolasrc/palm-tree/tree/b02feb1f562ad707fc1ab7eda02835436a20b788). Última ação realizada foi documentar a auditoria. Falta aprovação para iniciar 1A. Depois da aprovação, confirmar main e reproduzir o ensaio original antes de alterar o indicador de zoom.
+
+Acrescente uma entrada por sessão, mantendo as anteriores. Marque uma caixa apenas com evidência de conclusão.
+
+| Campo | Preencher ao encerrar |
+|---|---|
+| Data, versão e autorização | Pedido aprovado e limites de escopo |
+| Base e entrega | SHA inicial, commit publicado e link da prévia |
+| Trabalho realizado | Itens concluídos, arquivos e decisões justificadas |
+| Evidência | Ambiente, comandos, antes/depois, falhas e testes omitidos |
+| Riscos | Compatibilidade, dados afetados e como desfazer a mudança |
+| Próxima ação | Primeira tarefa pendente, bloqueio e aprovação necessária |
+
+### Mensagem para iniciar outra conversa
+
+> Continue o Palm Tree a partir da última main de nycolasrc/palm-tree. Leia AGENTS.md, README.md, docs/ROADMAP.md e docs/PLANO-DESEMPENHO.md, inclusive o último registro de passagem. Confira o que já existe no código e resuma a próxima ação pendente. Não presuma autorização para implementar uma versão. Preserve os dados locais e compare as medições antes e depois de cada alteração aprovada.
