@@ -178,7 +178,7 @@ A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao
 - **Complemento da 0.19.3 entregue** — seletor múltiplo e arraste de imagens locais. O lote entra em grade na camada ativa e pode ser desfeito de uma vez. Validar importação parcial, zoom, troca de Tree e reabertura em `tests/e2e/image-import.spec.ts`.
 - **0.19.4 entregue na Cloud** — [testes de carga e estabilidade](CARGA-0194.md) até 10.000 nós, lotes de imagens e recuperação durante 30 minutos. A repetição em máquina física segue pendente.
 
-Decisão em aberto antes da v0.19.5 — avaliar a montagem seletiva dos próprios nós. O ensaio de câmera fixa no eixo vertical removeu elementos distantes somente em um perfil descartável. Para uso real, provar remontagem, navegação, edição, exportação e integridade do histórico. Aguardar aprovação da próxima etapa.
+- **0.19.4.1 entregue** — [virtualização de nós simples](DESEMPENHO.md#v01941--virtualização-de-nós) nos dois eixos e no zoom. A partir de 128 nós elegíveis, a câmera controla a montagem com margem de 240 px. Em cenas médias a montagem se adapta à concentração de nós. Conteúdo especializado permanece conectado. O próximo passo de produto é a v0.19.5, sujeita a aprovação.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 

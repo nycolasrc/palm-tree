@@ -132,6 +132,7 @@ function applyTransform() {
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
   window.pageEditor?.transform();
+  nodeViewport.sync();
   wireViewport.sync();
   drawVectorControls();
   const percent = Math.round(viewScale * 100) + '%';
@@ -487,7 +488,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
 
 function renderNode(id) {
   const n = nodes[id];
-  let el = document.getElementById(id);
+  let el = nodeViewport.mount(id);
   if (!el) {
     el = document.createElement('div');
     el.className = 'node';
@@ -567,10 +568,10 @@ function renderNode(id) {
   Tasks.mount(el,n);
   el.controlsInitialized=true;
   if (!deferControls) bindNodeControls(el,n);
+  nodeViewport.track(n,el);
 }
 
-// Only the interaction controls are disposable. Editable content and layout
-// stay connected for IME, text selection, measurements, search and exports.
+// Rebuild disposable interaction controls when cards return to the viewport.
 function nodeControlsHTML(id) {
   return `
     ${portsHTML(id)}
@@ -651,7 +652,7 @@ function bindNodeEvents(el, id) {
 
 function moveNode(id, x, y) {
   nodes[id].x = x; nodes[id].y = y;
-  const el = document.getElementById(id);
+  const el = nodeViewport.element(id);
   if (el) { el.style.left = x + 'px'; el.style.top = y + 'px'; }
   updateWires();
 }
@@ -843,6 +844,7 @@ function removeSelection(frames) {
   // Delete nodes
   selectedNodeIds.forEach(id => {
     wires = wires.filter(w => w.from !== id && w.to !== id);
+    nodeViewport.forget(id);
     delete nodes[id];
     const el = document.getElementById(id);
     if (el) el.remove();
@@ -891,7 +893,7 @@ function selectNode(id) {
 }
 function markNode(id) {
   selectedNodeIds.add(id);
-  const el = document.getElementById(id);
+  const el = nodeViewport.mount(id);
   if (el) {
     el.classList.add('selected');
     syncNodeControls(el,true);
@@ -910,6 +912,7 @@ function clearSelection() {
       queueMicrotask(()=>syncNodeControls(el,!el.classList.contains('offscreen')));
   });
   selectedNodeIds.clear();
+  nodeViewport.schedule();
   selectedWireIds.forEach(wid => {
     const el = wirePath(wid);
     if (el) el.classList.remove('selected');
@@ -931,8 +934,7 @@ function portsHTML(id) {
 }
 function getPortPos(nodeId, side) {
   const n = wireEndpoint(nodeId);
-  const el = document.getElementById(nodeId);
-  if (!el || !n) return { x: 0, y: 0 };
+  if (!n) return { x: 0, y: 0 };
 
   return portPoint(n,side);
 }
@@ -1019,6 +1021,7 @@ function movingWireIds(ids) {
 }
 
 function refreshWireGeometry(ids) {
+  nodeViewport.update(ids);
   if (wires !== indexedWires || widthPreview || linkPreview || vectorDrag) return renderWires();
   syncFrames();
   const changes = [];
@@ -1045,6 +1048,7 @@ function refreshWireGeometry(ids) {
 }
 
 function renderWires() {
+  nodeViewport.refresh();
   syncFrames();
   wireWatcher.disconnect();
   wireViewport.reset();
@@ -1725,6 +1729,7 @@ document.getElementById('ctx-clear').onclick = () => {
     saveUndo();
     clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
     nodes = {}; wires = []; pageBook={pages:[],shows:[]}; window.pageEditor?.reset(); treeGuides=[];drawCustomGuides();
+    nodeViewport.reset();
     transformRoot.replaceChildren(bgImagesLayer); renderWires(); updateStatus();
     pencilDrawings = []; pencilRedoStack = [];
     redrawAllStrokes(); updatePencilHistoryBtns();
@@ -2299,6 +2304,7 @@ function loadState(state) {
   activeLayer = state.activeLayer || layers[0].id;
   nodes = state.nodes; wires = state.wires;
   nodeIdCounter = state.nodeIdCounter; wireIdCounter = state.wireIdCounter;
+  nodeViewport.reset();
   transformRoot.replaceChildren(bgImagesLayer);
   Object.keys(nodes).forEach(id => {
     if (nodes[id].type === 'junction') renderJunctionNode(id);
@@ -2395,6 +2401,10 @@ async function prepareExportAssets(){
 }
 
 function renderExportTile(canvas,minX,minY,scale,options={}) {
+  const rect={x:minX-32,y:minY-32,w:canvas.width/scale+64,h:canvas.height/scale+64};
+  return nodeViewport.exportTile(rect,options.only,()=>drawExportTile(canvas,minX,minY,scale,options));
+}
+function drawExportTile(canvas,minX,minY,scale,options) {
   const ids = Object.keys(nodes).filter(id => visibleNode(nodes[id]) && (!options.only || options.only.has(nodes[id]))).sort((a,b) => layerIndex(nodes[a])-layerIndex(nodes[b]));
   const pad = 0;
   const ctx = canvas.getContext('2d',{willReadFrequently:true});
@@ -4048,7 +4058,7 @@ function init() {
   editorHistory.reset();
 }
 
-window.addEventListener('resize', () => { wireViewport.sync(); drawGrid(); resizeDrawCanvas(); });
+window.addEventListener('resize', () => { nodeViewport.sync(); wireViewport.sync(); drawGrid(); resizeDrawCanvas(); });
 const nameField = document.getElementById('tree-name');
 const pattern = document.getElementById('pattern');
 const gridField = document.getElementById('grid-size-input');

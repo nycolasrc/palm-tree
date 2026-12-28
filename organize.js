@@ -21,6 +21,8 @@ function localRect(n) {
     return {x:b.minX,y:b.minY,w:b.maxX-b.minX,h:b.maxY-b.minY};
   }
   if (n.src) return {x:n.x,y:n.y,w:n.w,h:n.h};
+  const cached=nodeViewport.cached(n);
+  if(cached)return {x:n.x,y:n.y,w:cached.width*(n.factor||1),h:cached.height*(n.factor||1)};
   const el = document.getElementById(n.id);
   return {x:n.x,y:n.y,w:(el?.offsetWidth || n.w || 140)*(n.factor || 1),
     h:(el?.offsetHeight || n.h || 40)*(n.factor || 1)};
@@ -32,7 +34,8 @@ const layerIndex = n => layers.findIndex(l => l.id === n.layer);
 const visibleNode = n => !!n && !layers[layerIndex(n)]?.hidden;
 const wireEndpoint = id => nodes[id] || bgImages.find(img=>img.id===id);
 const visibleWire = w => w.free ? visibleNode(w) : visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
-const sizeWatcher = new ResizeObserver(() => {
+const sizeWatcher = new ResizeObserver(entries => {
+  if(!nodeViewport.resized(entries))return;
   if (smartDrag) invalidateGuideTargets();
   syncFrames();
 });
@@ -41,6 +44,7 @@ function styleLayer(n,el) {
   el.style.zIndex = depth(n)+9998;
   poseElement(el,n);
   el.style.visibility = visibleNode(n) ? '' : 'hidden';
+  if(!el.isConnected)return;
   sizeWatcher.observe(el);
   viewportWatcher.observe(el);
 }
@@ -60,7 +64,7 @@ function organizeChange(change) {
   invalidateGuideTargets();
   saveUndo();
   change();
-  for (const n of Object.values(nodes)) styleLayer(n,document.getElementById(n.id));
+  for (const n of Object.values(nodes)) styleLayer(n,nodeViewport.element(n.id));
   bgImages.forEach(img => renderBgImage(img.id));
   redrawAllStrokes();
   renderWires();
@@ -387,7 +391,7 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
         n.borderRadius = (src.borderRadius || 0)*ratio;
         renderBgImage(n.id);
       } else {
-        const el = document.getElementById(n.id);
+        const el = nodeViewport.element(n.id);
         if (box) n.factor = (src.factor || 1)*ratio;
         Object.assign(el.style,{left:n.x+'px',top:n.y+'px'});
         poseElement(el,n);

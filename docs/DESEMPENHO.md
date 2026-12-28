@@ -129,3 +129,58 @@ Em `tests/e2e/saving193.spec.ts`, oito tabelas independentes alimentam oito grá
 ## v0.19.4 · Carga e estabilidade
 
 O [relatório com amostras e instruções](CARGA-0194.md) reúne a navegação em 12 cenas, a sessão prolongada, os lotes de imagens, o perfil do Chromium e o experimento com nós distantes. O relatório separa as medições do editor atual das variantes de diagnóstico.
+
+## v0.19.4.1 · Virtualização de nós
+
+A partir de 128 nós simples, o editor usa uma grade espacial de 512 unidades e uma margem de 240 pixels na tela. Cada consulta considera a posição nos dois eixos, o zoom, a rotação e o tamanho medido do cartão. Os cartões fora da área deixam de participar do layout. O elemento é mantido em memória, incluindo os eventos e o conteúdo editável. Um marcador conserva sua posição em relação aos demais objetos.
+
+Busca e seleção remontam o cartão. O foco e a seleção impedem sua retirada. Tabelas, gráficos, tarefas, portais, figuras e itens vinculados a células continuam montados. A exportação remonta temporariamente os nós da região solicitada, inclusive para Folhas e apresentações. A leitura do JSON, o armazenamento e o histórico mantêm os formatos anteriores.
+
+### Comparação com a v0.19.4
+
+Medianas de cinco percursos de 60 quadros após um aquecimento. O navegador foi Chromium 156.0.8078.79, Linux Cloud em AMD EPYC 9V74, 2 CPUs, 8 GiB, 1280 × 800, sem interface gráfica. Cada cenário usa a mesma composição de objetos da [v0.19.4](CARGA-0194.md). A observação de DOM conta elementos conectados, excluindo marcadores e elementos retidos fora da página. O p95 mede o intervalo entre quadros na horizontal em milissegundos. A coluna vertical em branco indica que esse teste foi reservado para as três maiores cargas.
+
+| Nós | Cena | FPS horiz. anterior | FPS horiz. atual | p95 atual | FPS vert. atual | DOM anterior | DOM atual |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 20 | Espalhada | 60 | 55,4 | 16,8 | — | 1755 | 1755 |
+| 20 | Densa | 60 | 54,5 | 16,8 | — | 1923 | 1923 |
+| 120 | Espalhada | 60 | 59 | 16,7 | — | 2752 | 2752 |
+| 120 | Densa | 60 | 60 | 16,7 | — | 3832 | 3832 |
+| 400 | Espalhada | 60 | 59 | 16,7 | — | 3686 | 2282 |
+| 400 | Densa | 50 | 48,7 | 33,3 | — | 8918 | 8918 |
+| 1000 | Espalhada | 60 | 60 | 16,7 | 60 | 6320 | 2532 |
+| 1000 | Densa | 42,4 | 45,6 | 33,4 | 34,3 | 11723 | 11723 |
+| 5000 | Espalhada | 27,9 | 58,1 | 16,8 | 60 | 23730 | 4022 |
+| 5000 | Densa | 20,2 | 45 | 33,4 | 24,2 | 29133 | 11141 |
+| 10000 | Espalhada | 14,3 | 52,2 | 33,3 | 56,3 | 45470 | 5858 |
+| 10000 | Densa | 13,3 | 31,9 | 66,6 | 24,3 | 50873 | 12977 |
+
+Com 10 mil nós espalhados, o p95 horizontal caiu de 100,1 para 33,3 ms. Na cena densa caiu de 116,8 para 66,6 ms. Em cenas pequenas houve variação para baixo, inclusive abaixo de 128 nós, quando a montagem seletiva está inativa. Não há evidência de ganho em todas as cargas. A primeira abertura da Tree ainda cria os cartões para medir a geometria. Com 10 mil nós, o heap JavaScript após o percurso horizontal passou de aproximadamente 44 para 46 MiB. Reduzir o DOM conectado não libera todo o conteúdo da memória.
+
+### Deslocamento vertical
+
+Na grade densa, várias linhas de 20 cartões atravessam a margem durante o percurso vertical. É um teste diferente do horizontal, no qual o quadro denso já cabe quase inteiro na largura da janela.
+
+| Nós | Cena | FPS anterior | FPS atual | p95 anterior · ms | p95 atual · ms |
+|---:|---|---:|---:|---:|---:|
+| 1000 | Espalhada | 53,7 | 60 | 16,7 | 16,8 |
+| 1000 | Densa | 33 | 34,3 | 50 | 50 |
+| 5000 | Espalhada | 35 | 60 | 33,4 | 16,8 |
+| 5000 | Densa | 18,9 | 24,2 | 66,8 | 66,6 |
+| 10000 | Espalhada | 17,2 | 56,3 | 99,9 | 16,8 |
+| 10000 | Densa | 11,1 | 24,3 | 133,4 | 66,6 |
+
+Com mil nós densos, as duas primeiras séries da montagem seletiva atingiram 28,8 e 27,1 FPS na vertical, frente a 33 FPS nas duas séries anteriores. Para reduzir a troca de cartões na margem, até 1.536 nós elegíveis o editor mantém todos conectados quando pelo menos 40% estão na região ampliada. A montagem seletiva volta abaixo de 25%. A diferença entre os limites evita alternâncias a cada pequeno movimento. Com essa regra, o cenário chegou a 34,3 FPS. As tabelas incorporam as repetições após o ajuste para os tamanhos afetados, 400 e 1.000 nós na horizontal e 1.000 na vertical. Os demais tamanhos foram medidos antes da regra adaptativa, fora da sua faixa de atuação.
+
+O resultado de 60 FPS da experiência de remoção estática da v0.19.4 não se repetiu de forma constante com remontagem real. O quadro denso de 10 mil nós ainda ficou abaixo de 30 FPS na vertical. A próxima investigação pode medir o custo de recolocar linhas inteiras, incluindo portas, controles e conexões, sem comprometer foco ou edição.
+
+### Reprodução
+
+Com o servidor do [guia de carga](CARGA-0194.md) na porta 4174, executar separadamente os comandos abaixo. Para comparar na vertical, apontar PALM_URL também para um servidor com o editor da revisão ab76f69 e manter o script atual. A diferença entre os eixos é a direção do movimento de 18 px por quadro.
+
+```sh
+npm run --silent test:stress
+PALM_COUNTS=1000,5000,10000 PALM_VERTICAL=1 npm run --silent test:stress
+```
+
+Amostras horizontais da [v0.19.4](carga-0194.jsonl) e da [v0.19.4.1](carga-01941.jsonl). Amostras verticais da [v0.19.4](vertical-0194.jsonl) e da [v0.19.4.1](vertical-01941.jsonl). A comparação em máquina física continua pendente.

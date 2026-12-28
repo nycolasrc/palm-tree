@@ -1,8 +1,9 @@
-// Keep DOM geometry available to fit, hit testing and exports. Observe each
+// Keep measured geometry for fit, hit testing and exports. Observe each
 // full SVG group, so a crossing line is visible even with both ends outside.
 const editorStats={render:null,save:null};
 const viewportWatcher=new IntersectionObserver(entries=>{
   for(const entry of entries) {
+    if(!entry.target.isConnected)continue;
     entry.target.classList.toggle('offscreen',!entry.isIntersecting);
     syncNodeControls(entry.target,entry.isIntersecting);
   }
@@ -184,4 +185,168 @@ const wireViewport = (() => {
     sync();
   }
   return {reset,start,sync,show,update,query,get active(){return active}};
+})();
+
+// Keep the editable element and its listeners, but remove distant cards from
+// layout. A comment preserves paint order even for overlapping equal-z nodes.
+const nodeViewport = (() => {
+  const entries=new Map(), cells=new Map(), large=new Set(), mounted=new Set(), dirty=new Set();
+  const threshold=128, cell=x=>Math.floor(x/512);
+  let pending=0, keepAll=false;
+  function buckets(r,limit,visit){
+    const x0=cell(r.x),x1=cell(r.x+r.w),y0=cell(r.y),y1=cell(r.y+r.h);
+    if(![x0,x1,y0,y1].every(Number.isSafeInteger)||(x1-x0+1)*(y1-y0+1)>limit)return false;
+    for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)visit(x+','+y);
+    return true;
+  }
+  function unindex(v){
+    large.delete(v);
+    for(const key of v.keys){
+      const set=cells.get(key);
+      set.delete(v);
+      if(!set.size)cells.delete(key);
+    }
+    v.keys=[];
+  }
+  function forget(id){
+    const v=entries.get(id);
+    if(!v)return;
+    unindex(v);
+    v.slot?.remove();
+    mounted.delete(v);
+    dirty.delete(v);
+    entries.delete(id);
+  }
+  function reset(){
+    cancelAnimationFrame(pending);
+    pending=0;
+    keepAll=false;
+    entries.clear();cells.clear();large.clear();mounted.clear();dirty.clear();
+  }
+  function measure(v){
+    const {n,el}=v;
+    if(nodes[n.id]!==n || !(v.slot||el).isConnected){forget(n.id);return}
+    if(!v.slot){
+      v.width=el.offsetWidth||n.w||140;
+      v.height=el.offsetHeight||n.h||40;
+    }
+    const f=n.factor||1;
+    const box=PalmCore.rotatedRect({x:n.x,y:n.y,w:v.width*f,h:v.height*f},n.angle);
+    if(v.box && ['x','y','w','h'].every(k=>box[k]===v.box[k]))return;
+    unindex(v);
+    v.box=box;
+    if(!buckets(box,64,key=>{
+      if(!cells.has(key))cells.set(key,new Set());
+      cells.get(key).add(v);
+      v.keys.push(key);
+    }))large.add(v);
+  }
+  function show(v){
+    if(!v?.slot)return;
+    v.slot.replaceWith(v.el);
+    v.slot=null;
+    mounted.add(v);
+    v.el.classList.remove('offscreen');
+    sizeWatcher.observe(v.el);
+    viewportWatcher.observe(v.el);
+  }
+  function hide(v){
+    if(v.slot || selectedNodeIds.has(v.n.id) || v.el.contains(document.activeElement) ||
+        v.el.classList.contains('erase-preview'))return;
+    sizeWatcher.unobserve(v.el);
+    viewportWatcher.unobserve(v.el);
+    syncNodeControls(v.el,false);
+    v.slot=document.createComment('');
+    v.el.replaceWith(v.slot);
+    mounted.delete(v);
+  }
+  function inside(a,b){
+    return a.x<=b.x+b.w && a.x+a.w>=b.x && a.y<=b.y+b.h && a.y+a.h>=b.y;
+  }
+  function sync(){
+    if(pending){cancelAnimationFrame(pending);pending=0}
+    if(entries.size<threshold){
+      if(entries.size!==mounted.size)entries.forEach(show);
+      return;
+    }
+    dirty.forEach(measure);
+    dirty.clear();
+    const margin=240;
+    const rect={x:(-viewX-margin)/viewScale,y:(-viewY-margin)/viewScale,
+      w:(canvasWrap.clientWidth+2*margin)/viewScale,h:(canvasWrap.clientHeight+2*margin)/viewScale};
+    const next=new Set();
+    const add=v=>{if(inside(v.box,rect))next.add(v)};
+    if(!buckets(rect,2048,key=>cells.get(key)?.forEach(add)))entries.forEach(add);
+    else large.forEach(add);
+    // Swapping entire rows costs more than keeping a few hundred nearby
+    // cards. Separate enter/exit thresholds avoid churn at the boundary.
+    keepAll=entries.size<=1536 && next.size>=entries.size*(keepAll ? .25 : .4);
+    if(keepAll){
+      if(entries.size!==mounted.size)entries.forEach(show);
+      return;
+    }
+    for(const v of mounted)if(!next.has(v))hide(v);
+    next.forEach(show);
+  }
+  function schedule(){
+    if(!pending)pending=requestAnimationFrame(sync);
+  }
+  function track(n,el){
+    if(!el.virtualControls || n.cellLink){forget(n.id);return}
+    let v=entries.get(n.id);
+    if(!v || v.el!==el || v.n!==n){
+      forget(n.id);
+      v={n,el,keys:[],slot:null};
+      entries.set(n.id,v);
+      mounted.add(v);
+    }
+    dirty.add(v);
+    schedule();
+  }
+  function resized(records){
+    // Re-observing a remounted card emits a resize even if its size is unchanged.
+    const changed=records.filter(({target:el,borderBoxSize})=>{
+      const v=entries.get(el.id),size=borderBoxSize?.[0];
+      return el.isConnected && (!v || !size ||
+        Math.round(size.inlineSize)!==v.width || Math.round(size.blockSize)!==v.height);
+    });
+    if(!changed.length)return false;
+    update(changed.map(entry=>entry.target.id));
+    return true;
+  }
+  function update(ids){
+    for(const id of ids){
+      const v=entries.get(id);
+      if(v)dirty.add(v);
+    }
+    schedule();
+  }
+  function refresh(){
+    if(entries.size>=threshold)entries.forEach(v=>dirty.add(v));
+    schedule();
+  }
+  function mount(id){
+    const v=entries.get(id);
+    show(v);
+    return v?.el||document.getElementById(id);
+  }
+  function element(id){return entries.get(id)?.el||document.getElementById(id)}
+  function cached(n){
+    const v=entries.get(n.id);
+    return v?.slot && v.n===n ? v : null;
+  }
+  function exportTile(rect,only,draw){
+    if(entries.size===mounted.size)return draw();
+    const temporary=[];
+    dirty.forEach(measure);
+    dirty.clear();
+    for(const v of entries.values()){
+      if(!v.slot || (only&&!only.has(v.n)) || !inside(v.box,rect))continue;
+      temporary.push(v);
+      show(v);
+    }
+    try{return draw()}
+    finally{temporary.forEach(hide)}
+  }
+  return {sync,track,reset,forget,update,resized,refresh,mount,element,cached,exportTile,schedule};
 })();

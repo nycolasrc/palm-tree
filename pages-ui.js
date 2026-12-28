@@ -412,7 +412,7 @@
       if(n.free||n.from!=null&&n.to!=null){Object.assign(n,shiftVector(n,dx,dy));continue}
       shiftItem(n,dx,dy);
       if(!n.points){
-        const e=document.getElementById(n.id);
+        const e=nodeViewport.element(n.id);
         if(e){e.style.left=n.x+'px';e.style.top=n.y+'px'}
       }
     }
@@ -515,12 +515,15 @@
       move(groups[i],a-p.x,b-p.y);p.x=a;p.y=b;
     }));
   }
+  // The last clipped item may be detached when its page changes mode.
+  let hadClips=false;
   function clip(){
     const clips=pages().filter(p=>p.mode==='Recorte');
-    if(!clips.length&&!document.querySelector('[data-page-clip]'))return;
+    if(!clips.length&&!hadClips&&!document.querySelector('[data-page-clip]'))return;
+    hadClips=clips.length>0;
     for(const w of wires)clipWire(w,wirePath(w.id)?.parentElement);
     for(const n of [...Object.values(nodes),...bgImages]){
-      const e=document.getElementById(n.id);if(!e)continue;
+      const e=nodeViewport.element(n.id);if(!e)continue;
       const p=clipRegion(n);
       if(!p){if(e.dataset.pageClip){e.style.clipPath=e.dataset.previousClip||'';delete e.dataset.pageClip;delete e.dataset.previousClip}continue}
       const r=localRect(n);

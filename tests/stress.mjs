@@ -64,13 +64,15 @@ async function build({count,dense}){
     sheets,charts,pages:pageBook.pages.length}
 }
 
-async function navigate(){
+async function navigate(vertical=false){
   const intervals=[],sync=[]
   const frame=()=>new Promise(requestAnimationFrame)
   let previous=await frame()
   for(let i=0;i<60;i++){
     const start=performance.now()
-    viewX=-18*Math.min(i,59-i)
+    const shift=-18*Math.min(i,59-i)
+    viewX=vertical?0:shift
+    viewY=vertical?shift:0
     applyTransform()
     sync.push(performance.now()-start)
     const now=await frame()
@@ -117,7 +119,7 @@ async function profile(page){
     }
   })
   await cdp.send('Tracing.start',{categories:'devtools.timeline,blink,cc',transferMode:'ReportEvents'})
-  const run=await page.evaluate(navigate)
+  const run=await page.evaluate(navigate,vertical)
   const done=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve))
   await cdp.send('Tracing.end')
   const {dataLossOccurred}=await done
@@ -127,6 +129,7 @@ async function profile(page){
   return {run,msPerFrame}
 }
 
+const vertical=process.env.PALM_VERTICAL==='1'
 const samples=Number(process.env.PALM_SAMPLES||5)
 const counts=(process.env.PALM_COUNTS||'20,120,400,1000,5000,10000').split(',').map(Number)
 assert.ok(Number.isInteger(samples) && samples>0)
@@ -137,13 +140,13 @@ try {
     memoryGuard()
     const {page,memory}=await board(browser)
     const stats=await page.evaluate(build,{count,dense})
-    await page.evaluate(navigate)
+    await page.evaluate(navigate,vertical)
     if(process.env.PALM_PROBE){
       // Diagnostic only. All modified nodes lie beyond the entire camera path.
       // Discard this isolated context without persisting or reusing the DOM.
       for(const mode of ['base','unobserve','detach']){
         const affected=await page.evaluate(mode=>{
-          const far=Object.values(nodes).filter(n=>n.y>1600)
+          const far=Object.values(nodes).filter(n=>n.y>1600 && document.getElementById(n.id))
           if(mode!=='base')for(const n of far){
             const el=document.getElementById(n.id)
             viewportWatcher.unobserve(el)
@@ -151,11 +154,11 @@ try {
           }
           return far.length
         },mode)
-        await page.evaluate(navigate)
+        await page.evaluate(navigate,vertical)
         const runs=[]
         for(let i=0;i<samples;i++){
           memoryGuard()
-          runs.push(await page.evaluate(navigate))
+          runs.push(await page.evaluate(navigate,vertical))
         }
         console.log(JSON.stringify({count,dense,mode,affected,runs}))
       }
@@ -170,7 +173,7 @@ try {
     const runs=[]
     for(let i=0;i<samples;i++){
       memoryGuard()
-      runs.push(await page.evaluate(navigate))
+      runs.push(await page.evaluate(navigate,vertical))
     }
     const mem=await memory()
     await page.reload({timeout:120000})
@@ -178,10 +181,10 @@ try {
     assert.deepEqual(await page.evaluate(`[Object.keys(nodes).length,wires.length,pencilDrawings.length,bgImages.length,
       pageBook.pages.length,GridMath.calculate(nodes.n1.sheet.rows)[1][1],nodes.n2.chart.source]`),
       [count,stats.wires,stats.strokes,stats.images,stats.pages,'14','n1'])
-    console.log(JSON.stringify({...stats,...mem,runs,reopened:await memory()}))
+    console.log(JSON.stringify({...stats,vertical,...mem,runs,reopened:await memory()}))
     await page.context().close()
   }
-  for(const unique of (process.env.PALM_PROBE||process.env.PALM_TRACE)?[]:[false,true])for(let i=-1;i<samples;i++){
+  for(const unique of (vertical||process.env.PALM_PROBE||process.env.PALM_TRACE)?[]:[false,true])for(let i=-1;i<samples;i++){
     memoryGuard()
     const {page,memory}=await board(browser)
     const stats=await page.evaluate(images,unique)

@@ -1,6 +1,6 @@
 # Palm Tree · Plano de desempenho e continuidade entre IAs
 
-**Estado atual — v0.19.4 validada na Cloud.** [Resultados e limites](CARGA-0194.md). A repetição em máquina física aguarda acesso. As etapas de Folhas foram entregues juntas na v0.19.0. Não iniciar uma nova versão sem aprovação.
+**Estado atual — v0.19.4.1.** Virtualização de nós simples implementada após os [ensaios da v0.19.4](CARGA-0194.md). Veja o [comparativo](DESEMPENHO.md#v01941--virtualização-de-nós) e a última passagem de sessão. A v0.19.5 aguarda aprovação.
 
 ## Comece aqui ao assumir o projeto
 
@@ -167,3 +167,14 @@ O seletor e o arraste de arquivos locais usam `insertBoardImages` em `app.js`. A
 - Compilação, 19 testes unitários e 198 de navegador aprovados. Sessão com 121 ciclos de edição, apresentação e troca de Trees, incluindo sete verificações após recarregar. Prévia privada conferida na porta 3000.
 - Pendente a comparação em equipamento físico. As metas de fluidez não foram atingidas em todos os cenários. A remoção experimental de nós distantes não está ativa no editor. Reverter o commit de testes não exige migração de dados.
 - Próxima decisão do responsável — priorizar um protótipo de montagem seletiva dos nós ou seguir para os blocos da v0.19.5. Para o protótipo, começar com limites geométricos independentes do DOM e repetir o teste com deslocamento em dois eixos. Aguardar aprovação.
+
+### v0.19.4.1 · Virtualização de nós simples
+
+- Aprovada após os ensaios da revisão ab76f69. Identificação pública v0.19.4.1, representada por 0.19.4+1 nos metadados npm para manter três campos numéricos.
+- Em `performance.js`, `nodeViewport` indexa limites rotacionados e retém elementos desconectados com marcadores de ordem. Em `app.js`, a câmera, a seleção, a carga da Tree e a exportação usam esse índice. Em `organize.js`, `localRect` consulta medidas em cache. Em `pages-ui.js`, mover Folhas e remover recortes alcança também os nós distantes.
+- Ao adicionar novos tipos de nó, verificar elegibilidade em `track`. Operações em massa que alterem elementos fora da tela devem usar `nodeViewport.element`. Para focar um nó, selecioná-lo antes. Ao alterar geometria, atualizar o índice via `refreshWireGeometry` ou `renderWires`. Evitar exigir um elemento conectado para calcular portas ou guias.
+- Testes em `nodes1941.spec.ts` e `viewport192.spec.ts`. Conferir também o [comparativo](DESEMPENHO.md#v01941--virtualização-de-nós). O diagnóstico antigo PALM_PROBE só considera os elementos ainda conectados. Para reproduzir o estudo original de remoção, usar ab76f69.
+- Não houve migração de dados. Em caso de regressão, reverter o commit e recompilar. Pendências de medição incluem hardware físico, uso de memória em sessões prolongadas desta revisão e Trees dominadas por tabelas, gráficos e desenhos. O ensaio de 30 minutos anterior pertence à v0.19.4.
+- Aguardar aprovação para iniciar a v0.19.5. A próxima IA deve conferir a main e o escopo de blocos e documentos antes de implementar.
+- Correção após a comparação vertical — em Trees com até 1.536 cartões elegíveis, manter todos conectados quando pelo menos 40% estiverem na área ampliada. Voltar à montagem seletiva abaixo de 25%. O teste da mudança de densidade está em `nodes1941.spec.ts`.
+- Validação — 202 testes de navegador na primeira bateria. Depois dos ajustes de recorte e densidade, repetidos os 19 testes unitários e os 17 de navegador de desempenho, navegação e virtualização, incluindo os dois casos adicionais.

@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## v0.19.4.1 · Virtualização de nós
+
+A partir de 128 nós simples, o editor prioriza os cartões perto da câmera, selecionados ou em edição. Em Trees médias com muitos cartões próximos, ele mantém o conjunto montado para evitar trocas excessivas. Ao navegar ou alterar o zoom, os demais voltam automaticamente na ordem original. A busca continua encontrando os nós distantes. A exportação usa a região solicitada, inclusive fora da tela.
+
+O editor preserva o conteúdo e as dimensões dos nós em memória. Tabelas, gráficos, checklists, portais, indicadores vinculados e figuras continuam montados. Consulte o [comparativo com a v0.19.4](docs/DESEMPENHO.md#v01941--virtualização-de-nós) para entender o alcance e os limites da mudança.
+
 ## v0.19.4 · Carga e estabilidade
 
 Na Cloud, mil nós atingiram 60 FPS espalhados e 42,4 FPS concentrados. A partir de 5 mil nós, os dois cenários ficaram abaixo de 30 FPS. O teste de 30 minutos recuperou a edição esperada em todos os 121 ciclos.
@@ -416,7 +422,7 @@ No clique direito em uma área vazia do quadro, as primeiras opções são **Adi
 
 ## Próximos passos
 
-A [etapa de carga](docs/PLANO-DESEMPENHO.md) foi executada na Cloud. Faltam medições em máquina física. Antes da v0.19.5, decidir se vale priorizar a montagem seletiva de nós distantes. A próxima implementação aguarda aprovação. Consulte o [roadmap geral](docs/ROADMAP.md).
+A v0.19.5 prevê blocos e documentos e aguarda aprovação. A comparação em equipamento físico e o estudo de Trees com muitos elementos especializados continuam pendentes. Consulte o [plano de desempenho](docs/PLANO-DESEMPENHO.md) e o [roadmap geral](docs/ROADMAP.md).
 
 ### Planos futuros
 
@@ -432,6 +438,7 @@ A v0.18, o minimapa e o Kanban foram adiados.
 
 | Versão | O que mudou |
 | --- | --- |
+| 0.19.4.1 | Montagem seletiva de nós simples com preservação de foco, ordem, conexões e exportações. |
 | 0.19.4 | Testes de carga, sessão de 30 minutos, imagens em lote e diagnóstico de nós distantes. |
 | 0.19.3 | Inserção múltipla e arraste de imagens para o quadro. Reuso de capturas e imagens, recuperação de edições pendentes e recálculo por tabela. |
 | 0.19.2 | Renderização por região para conexões e controles de nós, com exportação independente da câmera. |
