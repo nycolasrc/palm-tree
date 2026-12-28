@@ -506,6 +506,7 @@ var PalmCore = (function(exports) {
       if (n.portal != null) check(typeof n.portal === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(n.portal) && !n.figure && n.type !== "junction");
       if (n.figure != null) {
         check(typeof n.figure === "string" && Object.hasOwn(figures, n.figure) && typeof n.text === "string");
+        if (n.cornerRound != null) check(finite(n.cornerRound) && n.cornerRound >= 0 && n.cornerRound <= 100);
         n.showTitle = false;
       }
       if (n.figure === "card") {

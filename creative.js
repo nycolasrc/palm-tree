@@ -113,7 +113,7 @@ function paintCardCanvas(canvas,n){
 }
 function decorateCreative(el,n){
   const svg=el.firstElementChild;
-  if(n.figure==='polygon')svg.firstElementChild.setAttribute('d',creativePath(n));
+  if(n.figure==='polygon'||n.cornerRound)svg.firstElementChild.setAttribute('d',creativePath(n));
   if(iconKinds.has(n.figure)){
     svg.style.fill='none';svg.style.stroke=n.color;svg.style.strokeWidth=n.iconWeight||2;
     svg.style.strokeLinecap=svg.style.strokeLinejoin='round';
@@ -274,6 +274,13 @@ function beginCardInk(n){
 
 function syncCreative(n){
   if(drawingCard && (drawingCard!==n||!creativeEl(n.id)?.classList.contains('inking')))stopCardInk();
+  const rounded=cornerTargets();
+  creativeEl('corner-tools').hidden=!rounded.length;
+  if(rounded.length){
+    const value=rounded[0].cornerRound||0;
+    creativeEl('corner-round').value=value;
+    creativeEl('corner-value').value=rounded.every(item=>(item.cornerRound||0)===value)?value+'%':'—';
+  }
   const panel=creativeEl('creative-controls');
   const icon=iconKinds.has(n?.figure);
   const color=creativeEl('node-bg-color');
@@ -350,6 +357,23 @@ function setupCreative(){
     const n=selected(),iconWeight=+e.target.value;
     changeCreative(n,()=>{n.iconWeight=iconWeight;});
   };
+  const corners=el('corner-round');
+  let editingCorners=false;
+  corners.oninput=()=>{
+    const targets=cornerTargets();
+    if(!targets.length)return;
+    if(!editingCorners)saveUndo();
+    editingCorners=true;
+    const value=corners.valueAsNumber;
+    for(const item of targets){
+      if(value)item.cornerRound=value;
+      else delete item.cornerRound;
+      el(item.id).querySelector('svg path').setAttribute('d',creativePath(item));
+    }
+    el('corner-value').value=value+'%';
+    scheduleDraft();
+  };
+  corners.onchange=corners.onblur=()=>{editingCorners=false;};
   el('polygon-count').onchange=e=>{
     const n=selected(),sides=Math.max(3,Math.min(24,Math.round(+e.target.value)));
     changeCreative(n,()=>{n.sides=sides;});
@@ -383,8 +407,31 @@ function polygonPath(count){
     return [50+50*Math.sin(angle),50-50*Math.cos(angle)].join(' ');
   }).join('L')+'Z';
 }
+// Only closed, straight-sided silhouettes. Decorative folds and card faces
+// have separate overlays that must keep their original outlines.
+function cornerTargets(){
+  return [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n?.figure &&
+    n.figure!=='sticky' && !iconKinds.has(n.figure) && /^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]));
+}
 function creativePath(n){
-  return n.figure==='polygon'?polygonPath(n.sides):figures[n.figure][1];
+  const path=n.figure==='polygon'?polygonPath(n.sides):figures[n.figure][1];
+  if(!n.cornerRound || !/^M[0-9 .LHV]+Z$/.test(path))return path;
+  // Expand absolute M/L/H/V commands, including implicit line segments.
+  const points=[];
+  for(const [,cmd,args] of path.matchAll(/([MLHV])([0-9 .]+)/g)){
+    const values=args.trim().split(/ +/).map(Number);
+    if(cmd==='H')points.push([values[0],points.at(-1)[1]]);
+    else if(cmd==='V')points.push([points.at(-1)[0],values[0]]);
+    else for(let i=0;i<values.length;i+=2)points.push(values.slice(i,i+2));
+  }
+  // Limit both tangents to half the shorter adjacent edge.
+  const length=([x,y],[u,v])=>Math.hypot(u-x,v-y);
+  return points.map((p,i)=>{
+    const prev=points.at(i-1),next=points[(i+1)%points.length];
+    const trim=Math.min(length(p,prev),length(p,next))*n.cornerRound/200;
+    const toward=q=>p.map((v,j)=>v+(q[j]-v)*trim/length(p,q)).join(' ');
+    return (i?'L':'M')+toward(prev)+'Q'+p.join(' ')+' '+toward(next);
+  }).join('')+'Z';
 }
 const shapeMasks={
   ellipse:'ellipse(50% 50% at 50% 50%)',

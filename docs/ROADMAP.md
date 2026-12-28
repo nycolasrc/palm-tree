@@ -223,3 +223,7 @@ Números históricos do planejamento de Folhas, já entregues juntos na v0.19.0.
 
 - Verificar a execução completa sem rede, incluindo fontes e ícones (124). Preparar launcher instalável e associação de arquivos para abrir por duplo clique.
 - Antes de tornar o projeto público, decidir a licença com o responsável, revisar licenças de terceiros e preparar guias de instalação, arquitetura, desenvolvimento, contribuição, segurança, changelog e modelos para bugs e sugestões (127). A publicação pública requer decisão própria.
+
+## Ajuste de formas no editor web
+
+Entregue o controle Cantos para formas poligonais, inclusive setas e estrelas. O ajuste é proporcional e compartilhado pelo quadro, miniaturas e exportação. A etapa de blocos e documentos segue pendente de aprovação.

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=cardfit2">
+<link rel="stylesheet" href="style.css?v=corners1">
 <link rel="stylesheet" href="components.css?v=0172b">
 <link rel="stylesheet" href="tables.css?v=0191">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
@@ -187,6 +187,11 @@
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4M6 13l8-6M6 7l8 6"/></svg>
       <span id="wire-count"></span>
     </button>
+  </div>
+  <div class="tb-group" id="corner-tools" hidden>
+    <label for="corner-round" title="Arredondar cantos"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18V11Q3 3 11 3H18"/><path d="M3 7V3H7" stroke-dasharray="2 2" opacity=".5"/></svg>Cantos</label>
+    <input id="corner-round" type="range" min="0" max="100" aria-label="Arredondar cantos">
+    <output for="corner-round" id="corner-value"></output>
   </div>
   <div id="creative-controls" class="tb-group" hidden>
     <div class="card-tools">
@@ -627,7 +632,7 @@
   </section>
 </dialog>
 <dialog id="lib-detail"><form method="dialog"><header><strong></strong><button type="button" aria-label="Fechar">×</button></header><div></div></form></dialog>
-<script src="core.js?v=cardfit2"></script>
+<script src="core.js?v=corners1"></script>
 <aside id="perf-panel" hidden aria-label="Monitor de desempenho">
   <header>Desempenho <button aria-label="Fechar monitor">×</button></header>
   <div>FPS<output>—</output></div>
@@ -645,7 +650,7 @@
 <script src="organize.js?v=01941"></script>
 <script src="typography.js?v=grid179"></script>
 <script src="vectors.js?v=0191"></script>
-<script src="creative.js?v=cardfit2"></script>
+<script src="creative.js?v=corners1"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
   <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
