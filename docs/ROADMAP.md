@@ -273,3 +273,7 @@ O painel aplica cada campo às Folhas selecionadas, indica valores diferentes e 
 ### Ajuda de Componentes e modelos
 
 As instruções de criação e inserção ficam no botão **?** do cabeçalho e começam recolhidas a cada abertura. Avisos de operação continuam visíveis. A próxima etapa aguarda aprovação.
+
+### Galerias simplificadas
+
+Formas usa uma grade única sem categorias. Formas e Elementos deixaram de exibir e registrar favoritos e recentes. As preferências anteriores permanecem no navegador sem uso. A próxima etapa aguarda aprovação.

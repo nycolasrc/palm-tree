@@ -24,10 +24,10 @@ test('seleção e câmera',async({page:p})=>{
   await p.click('#btn-delete')
   await expect(p.locator('.node')).toHaveCount(0)
 })
-test('formas, favoritos e borda',async({page:p})=>{
+test('grade única de formas e borda',async({page:p})=>{
   await p.click('#figure-button')
-  await p.click('[data-star=rect]')
-  await p.click('#shape-shortcuts button')
+  await expect(p.locator('#figure-menu strong,#figure-menu [data-star]')).toHaveCount(0)
+  await p.click('#figure-menu [data-figure=rect]')
   await p.mouse.click(130,260)
   await expect(p.locator('.tb-format')).toBeHidden()
   await p.click('#edge-open')
@@ -36,7 +36,7 @@ test('formas, favoritos e borda',async({page:p})=>{
   await p.click('#figure-text')
   await expect(p.locator('.tb-format')).toBeVisible()
   await p.click('#figure-button')
-  await expect(p.locator('#shape-shortcuts button')).toHaveCount(2)
+  await expect(p.locator('#figure-menu [data-figure]')).toHaveCount(20)
 })
 test('inserção em tela estreita',async({page:p})=>{
   await p.setViewportSize({width:390,height:800})
@@ -130,18 +130,18 @@ test('copiar e colar estilo pelo botão direito preserva texto e permite desfaze
   expect(await p.evaluate('nodes.n2.color')).not.toBe('#dd9944')
 })
 
-test('cartas e notas ficam em Elementos com favoritos e recentes',async({page:p})=>{
+test('cartas e notas ficam em Elementos sem favoritos e recentes',async({page:p})=>{
   await p.click('#figure-button')
   await expect(p.locator('#figure-menu [data-figure=card],#figure-menu [data-figure=sticky]')).toHaveCount(0)
   await p.click('#elements-open')
-  await p.click('[data-pin=card]')
+  await expect(p.locator('#elements-menu [data-pin]')).toHaveCount(0)
   await p.click('#insert-note')
   await p.mouse.click(120,260)
   await p.reload()
   await p.click('#lib-close')
   await p.click('#elements-open')
-  await expect(p.locator('#element-shortcuts button')).toHaveCount(2)
-  await p.click('#element-shortcuts [aria-label=Carta]')
+  await expect(p.locator('#element-shortcuts')).toHaveCount(0)
+  await p.click('#insert-card')
   await p.click('#card-default')
   await p.mouse.click(400,380)
   await expect(p.locator('.node[data-figure=card]')).toHaveCount(1)

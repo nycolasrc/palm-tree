@@ -42,8 +42,6 @@
   by('open-icons').after(elements);
   by('text-button').after(by('btn-insert-image'));
   const insert=menu(elements,'elements-menu');
-  const elementShortcuts=make(insert,'div','element-shortcuts');
-  const entries=new Map();
   for(const [title,items] of [
     ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva']]],
     ['Organização',[['table','new-table','Tabela'],['task','add-task','Checklist']]],
@@ -66,46 +64,8 @@
       action.append(label);
       if(key==='sticky')action.onclick=()=>armFigure('sticky');
       if(key==='card')action.setAttribute('aria-haspopup','dialog');
-      const pin=button(row,null,'Favoritar '+label,()=>{
-        const i=pinned.indexOf(key);
-        if(i<0)pinned.push(key);else pinned.splice(i,1);
-        store('palm.elements.favorites',pinned);refreshElements();
-      });
-      pin.dataset.pin=key;
-      entries.set(key,{action,pin,label});
-      action.addEventListener('click',()=>{
-        used.splice(0,used.length,...[key,...used.filter(k=>k!==key)].slice(0,3));
-        store('palm.elements.recent',used);
-      });
     }
   }
-  // Carry over cards and sticky notes pinned in the previous gallery.
-  function elementList(name,legacy){
-    try{
-      const saved=localStorage.getItem('palm.elements.'+name);
-      const keys=JSON.parse(saved??localStorage.getItem(legacy)??'[]');
-      return [...new Set(keys.filter(k=>entries.has(k)))];
-    }catch{return []}
-  }
-  const pinned=elementList('favorites','palm.favorites'),used=elementList('recent','palm.recent');
-  store('palm.elements.favorites',pinned);store('palm.elements.recent',used);
-  function refreshElements(){
-    elementShortcuts.replaceChildren();
-    for(const [title,list] of [['Favoritos',pinned],['Recentes',used.filter(k=>!pinned.includes(k))]]){
-      if(!list.length)continue;
-      make(elementShortcuts,'strong',null,title);
-      for(const k of list){
-        const {action,label}=entries.get(k);
-        const b=button(elementShortcuts,null,label,()=>action.click());
-        b.replaceChildren(action.querySelector('svg').cloneNode(true));
-      }
-    }
-    for(const [key,{pin}] of entries){
-      pin.textContent=pinned.includes(key)?'★':'☆';
-      pin.setAttribute('aria-pressed',pinned.includes(key));
-    }
-  }
-  insert.addEventListener('beforetoggle',e=>{if(e.newState==='open')refreshElements()});
   const exportButton=button(files,'export-open','Exportar',null,'Exportar ↓');
   files.prepend(exportButton);
   const exports=menu(exportButton,'export-menu');
@@ -235,56 +195,8 @@
     by(id).innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>';
   updateStatus();
 
-  // A single gallery. Shortcuts refer to the original buttons, keeping the
-  // same sizing and placement logic for custom shapes and card faces.
-  const sections={
-    Básicas:['rect','ellipse','triangle','diamond'],
-    Polígonos:['pentagon','hexagon','octagon','polygon'],
-    Setas:['leftArrow','rightArrow','upArrow','downArrow'],
-    Fluxogramas:['terminal','data','documentShape','database'],
-    Criativas:['star','heart','cloud','speech'],
-  };
-  const original=new Map([...figureMenu.querySelectorAll('[data-figure]')].map(b=>[b.dataset.figure,b]));
-  function read(key){
-    try{return [...new Set(JSON.parse(localStorage.getItem(key)||'[]').filter(k=>original.has(k)))]}
-    catch{return []}
-  }
-  function store(key,list){try{localStorage.setItem(key,JSON.stringify(list))}catch{}}
-  const favorites=read('palm.favorites'),recent=read('palm.recent');
-  const shortcuts=make(figureMenu,'div','shape-shortcuts');
-  function refresh(){
-    shortcuts.replaceChildren();
-    for(const [label,list] of [['Favoritas',favorites],['Recentes',recent]]){
-      if(!list.length)continue;
-      make(shortcuts,'strong',null,label);
-      for(const k of list){
-        const b=button(shortcuts,null,figures[k][0],()=>original.get(k).click());
-        b.innerHTML=figureSVG(k);
-      }
-    }
-    for(const b of figureMenu.querySelectorAll('[data-star]')){
-      const active=favorites.includes(b.dataset.star);
-      b.textContent=active?'★':'☆';b.setAttribute('aria-pressed',active);
-    }
-  }
-  for(const [label,kinds] of Object.entries(sections)){
-    make(figureMenu,'strong',null,label);
-    for(const k of kinds){
-      const cell=make(figureMenu,'div');cell.className='shape-cell';
-      const b=original.get(k);cell.append(b);b.title=figures[k][0];
-      b.addEventListener('click',()=>{
-        recent.splice(0,recent.length,...[k,...recent.filter(id=>id!==k)].slice(0,5));
-        store('palm.recent',recent);
-      });
-      const pin=button(cell,null,'Favoritar '+figures[k][0],()=>{
-        const i=favorites.indexOf(k);
-        if(i<0)favorites.push(k);else favorites.splice(i,1);
-        store('palm.favorites',favorites);refresh();
-      });
-      pin.dataset.star=k;
-    }
-  }
-  figureMenu.addEventListener('beforetoggle',e=>{if(e.newState==='open')refresh()});
+  const firstShapes=['rect','ellipse','triangle','diamond','pentagon','hexagon','octagon','polygon'];
+  by('open-shape-formats').after(...firstShapes.map(kind=>figureMenu.querySelector('[data-figure='+kind+']')));
   figureMenu.addEventListener('toggle',()=>{if(figureMenu.matches(':popover-open'))figureMenu.scrollTop=0});
 
   // On narrow screens keep frequent commands on one row. Anchor hidden
