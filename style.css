@@ -2142,3 +2142,8 @@ body.zen #camera-tools {display:none}
 #precision-panel #prec-angle {padding-inline:3px;text-align:center}
 .prec-rotation :enabled {cursor:ew-resize;touch-action:none}
 .prec-rotation span {color:var(--text2)}
+#prec-layout {border-block:1px solid var(--border);margin:10px 0;padding:8px 0}
+#prec-layout summary {cursor:pointer;font-weight:500}
+.prec-pair,.prec-layout-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+.prec-pair input {width:100%;appearance:textfield}
+.prec-layout-buttons {grid-template-columns:repeat(3,1fr)}

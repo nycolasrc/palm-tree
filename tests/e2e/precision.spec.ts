@@ -205,3 +205,33 @@ test('zerar traço e seleção com ângulos diferentes',async({page})=>{
   await expect(angle).toHaveValue('0')
   expect(await page.evaluate('pencilDrawings[0].points')).toEqual([[630,420,.3],[660,440,.8]])
 })
+
+test('grade interna mantém o grupo e permite mover pelo canto superior esquerdo',async({page})=>{
+  await page.evaluate("Object.values(nodes).forEach(n=>n.group='g');selectMembers(Object.values(nodes))")
+  await page.click('#prec-layout summary')
+  await page.fill('#prec-gap','28')
+  await page.click('[data-layout="grid"]')
+  expect(await page.evaluate(`(()=>{
+    const [a,b,c]=Object.values(nodes).map(itemRect)
+    return [b.x-a.x-Math.max(a.w,c.w),b.y-a.y,c.x-a.x,c.y-a.y-Math.max(a.h,b.h)]
+  })()`)).toEqual([28,0,0,28])
+  await page.fill('#prec-x','-20')
+  await page.press('#prec-x','Enter')
+  expect(await page.evaluate('nodes.n1.x')).toBe(-20)
+  await page.keyboard.press('Control+z')
+  expect(await page.evaluate('nodes.n1.x')).toBe(370)
+  expect(await page.evaluate('Object.values(nodes).every(n=>n.group==="g")')).toBe(true)
+})
+test('linha e coluna preservam distâncias internas de grupos e respeitam rotação',async({page})=>{
+  await page.evaluate("nodes.n1.group=nodes.n2.group='g';nodes.n3.angle=45;selectMembers(Object.values(nodes))")
+  await page.click('#prec-layout summary')
+  for(const mode of ['row','column']){
+    await page.click('[data-layout="'+mode+'"]')
+    const result=await page.evaluate(`(()=>{
+      const a=extent([nodes.n1,nodes.n2]),b=itemRect(nodes.n3)
+      return [nodes.n2.x-nodes.n1.x,nodes.n2.y-nodes.n1.y,Math.round(b.x-a.x-a.w),Math.round(b.y-a.y-a.h)]
+    })()`) as number[]
+    expect(result.slice(0,2)).toEqual([220,40])
+    expect(result[mode==='row'?2:3]).toBe(16)
+  }
+})

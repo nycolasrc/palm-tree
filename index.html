@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=rotation1">
+<link rel="stylesheet" href="style.css?v=layout2">
 <link rel="stylesheet" href="components.css?v=0172b">
 <link rel="stylesheet" href="tables.css?v=0191">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
@@ -502,6 +502,21 @@
     <button data-action="flipX" aria-label="Espelhar horizontalmente" title="Espelhar horizontalmente"><svg viewBox="0 0 20 20"><path d="M10 2v16M7 5 2 15h5zM13 5l5 10h-5z"/></svg></button>
     <button data-action="flipY" aria-label="Espelhar verticalmente" title="Espelhar verticalmente"><svg viewBox="0 0 20 20"><path transform="rotate(90 10 10)" d="M10 2v16M7 5 2 15h5zM13 5l5 10h-5z"/></svg></button>
   </div>
+  <details id="prec-layout" hidden>
+    <summary>Organizar seleção</summary>
+    <small id="prec-scope"></small>
+    <div class="prec-pair">
+      <label>X<input id="prec-x" type="number" step="any" aria-label="Posição X da seleção"></label>
+      <label>Y<input id="prec-y" type="number" step="any" aria-label="Posição Y da seleção"></label>
+      <label>Espaço<input id="prec-gap" required type="number" min="0" max="10000" value="16" title="Distância em pixels"></label>
+      <label>Colunas<input id="prec-cols" required type="number" min="1" value="2" title="Colunas da grade"></label>
+    </div>
+    <div class="prec-layout-buttons">
+      <button data-layout="row">Linha</button>
+      <button data-layout="column">Coluna</button>
+      <button data-layout="grid">Grade</button>
+    </div>
+  </details>
   <label><input id="smart-guides" type="checkbox" checked> Guias inteligentes</label>
   <div class="prec-tools">
     <button id="prec-ruler" aria-pressed="false" title="Arraste no quadro para medir">Medir</button>
@@ -659,8 +674,8 @@
   <small>Última gravação e atualização da câmera</small>
 </aside>
 <script src="performance.js?v=01941"></script>
-<script src="precision.js?v=rotation1"></script>
-<script src="organize.js?v=rotation1"></script>
+<script src="precision.js?v=layout2"></script>
+<script src="organize.js?v=layout2"></script>
 <script src="typography.js?v=elements1"></script>
 <script src="vectors.js?v=0191"></script>
 <script src="creative.js?v=elements1"></script>

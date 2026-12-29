@@ -253,3 +253,7 @@ O painel e a barra flutuante mantêm pelo menos 16 px entre os limites dos bloco
 ### Giro no painel Precisão
 
 Implementado o retorno a 0° por número ou botão, com prévia durante o arraste horizontal, encaixe de 15° com Shift e cancelamento com Esc. Cada arraste gera uma única etapa de desfazer. Traços antigos sem ângulo registrado usam a orientação salva como referência de 0°.
+
+### Organização de grupos em Precisão e guias
+
+Adicionados X e Y da seleção, linha, coluna e grade com distância e número de colunas ajustáveis. Os blocos seguem a ordem da seleção e usam o canto superior esquerdo como referência. A grade reserva espaço para o maior bloco de cada linha e coluna. Objetos bloqueados ou externos ficam fora do cálculo e podem ocupar a área de destino. A próxima etapa do plano segue pendente de aprovação.

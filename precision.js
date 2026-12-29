@@ -108,6 +108,16 @@ function syncPrecision() {
   if(precisionPanel.hidden) return;
   const blocks=movable(),items=blocks.flat(),one=items.length===1;
   const r=one?localRect(items[0]):null;
+  const layout=precEl('prec-layout');
+  layout.hidden=items.length<2;
+  if(!layout.hidden){
+    precEl('prec-scope').textContent=blocks.length===1?'Dentro do grupo · posição em px':'Cada grupo ocupa uma célula · posição em px';
+    const box=extent(items);
+    for(const axis of ['x','y']){
+      const field=precEl('prec-'+axis);
+      if(document.activeElement!==field)field.value=formatDim(box[axis]);
+    }
+  }
   const angle=commonAngle(items);
   precEl('prec-zero').disabled=!items.length;
   precEl('prec-angle').placeholder=angle===null?'—':'';
@@ -125,11 +135,41 @@ function syncPrecision() {
   precEl('prec-summary').textContent=!items.length?'Selecione objetos no quadro':one?
     (items[0].points?'Traço':'Dimensões locais em px'):items.length+' objetos'+(angle===null?' · ângulos diferentes':'');
 }
+// A single selected group can be laid out internally without losing its ID.
+function arrangeBlocks(blocks,mode,gap,columns){
+  const boxes=blocks.map(extent);
+  const count=mode==='row'?blocks.length:mode==='column'?1:Math.min(columns,blocks.length);
+  const origin=extent(blocks.flat());
+  const widths=Array(count).fill(0);
+  const heights=Array(Math.ceil(blocks.length/count)).fill(0);
+  boxes.forEach(({w,h},i)=>{
+    const col=i%count,row=Math.floor(i/count);
+    widths[col]=Math.max(widths[col],w);
+    heights[row]=Math.max(heights[row],h);
+  });
+  function offsets(sizes,start){
+    return sizes.map(size=>{
+      const pos=start;
+      start+=size+gap;
+      return pos;
+    });
+  }
+  const xs=offsets(widths,origin.x),ys=offsets(heights,origin.y);
+  blocks.forEach((block,i)=>{
+    const dx=xs[i%count]-boxes[i].x,dy=ys[Math.floor(i/count)]-boxes[i].y;
+    block.forEach(n=>shiftItem(n,dx,dy));
+  });
+}
 function precisionAction(action,value) {
   const blocks=movable(),items=blocks.flat();
   if(!items.length) return;
   capturePendingUndo();
-  if(action.includes(':')) {
+  if(action==='layout'){
+    arrangeBlocks(blocks.length===1?items.map(n=>[n]):blocks,value.mode,value.gap,value.columns);
+  }else if(action==='x'||action==='y'){
+    const delta=value-extent(items)[action];
+    items.forEach(n=>shiftItem(n,action==='x'?delta:0,action==='y'?delta:0));
+  }else if(action.includes(':')) {
     const [axis,edge]=action.split(':');
     const moves=PalmCore.layoutMoves(blocks.map(extent),axis,edge==='space'?edge:Number(edge));
     blocks.forEach((block,i)=>block.forEach(n=>shiftItem(n,moves[i].x,moves[i].y)));
@@ -320,12 +360,17 @@ precisionPanel.onkeydown=e=>{
   e.stopPropagation();
   if(e.key==='Enter') e.target.blur();
   if(e.key==='Escape') {
-    if(e.target.matches('input')) { e.target.value='';e.target.blur();syncPrecision(); }
+    if(e.target.matches('input')) { e.target.value=e.target.defaultValue;e.target.blur();syncPrecision(); }
     else openPrecision(false);
   }
 };
 precisionPanel.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=()=>precisionAction(btn.dataset.action));
-for(const key of ['w','h','angle']) {
+precisionPanel.querySelectorAll('[data-layout]').forEach(btn=>btn.onclick=()=>{
+  const gap=precEl('prec-gap'),cols=precEl('prec-cols');
+  if(!gap.reportValidity()||(btn.dataset.layout==='grid'&&!cols.reportValidity()))return;
+  precisionAction('layout',{mode:btn.dataset.layout,gap:gap.valueAsNumber,columns:cols.valueAsNumber});
+});
+for(const key of ['w','h','angle','x','y']) {
   const field=precEl('prec-'+key);
   field.onchange=()=>{
     if(field.value && field.checkValidity()) precisionAction(key,field.valueAsNumber);
