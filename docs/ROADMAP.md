@@ -257,3 +257,7 @@ Implementado o retorno a 0° por número ou botão, com prévia durante o arrast
 ### Organização de grupos em Precisão e guias
 
 Adicionados X e Y da seleção, linha, coluna e grade com distância e número de colunas ajustáveis. Os blocos seguem a ordem da seleção e usam o canto superior esquerdo como referência. A grade reserva espaço para o maior bloco de cada linha e coluna. Objetos bloqueados ou externos ficam fora do cálculo e podem ocupar a área de destino. A próxima etapa do plano segue pendente de aprovação.
+
+### Contorno das formas
+
+A barra flutuante separa estilo e espessura em menus independentes. As opções disponíveis e o formato salvo permanecem iguais. A próxima etapa do plano aguarda aprovação.

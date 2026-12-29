@@ -2049,7 +2049,7 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
 
 #elements-open,#insert-open,#figure-text,#quick-group,#quick-split,#arrange-open {font-size:18px}
 #context-bar.shape-mode:not(.show-type) .tb-format,
-#context-bar.shape-mode.show-type :is(.tb-node,#corner-tools,#edge-open){display:none!important}
+#context-bar.shape-mode.show-type :is(.tb-node,#corner-tools,#edge-style-open,#edge-open){display:none!important}
 #figure-text[aria-pressed=true],.workspace-menu button[aria-pressed=true]{color:var(--accent);background:#4caf7d20}
 #context-bar #btn-delete:hover {color:#ff777c;background:#ff505018}
 #context-bar #object-actions {order:10;border-right:0}

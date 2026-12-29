@@ -175,13 +175,14 @@
   actions.append(by('wire-color'),by('btn-duplicate'),by('btn-delete'));
   const properties=make(context,'div','figure-properties');properties.className='tb-group';
   by('corner-tools').before(properties);
-  const border=button(properties,'edge-open','Espessura e estilo da borda',null,'☰');
-  const edges=menu(border,'edge-options');
+  const styles=menu(button(properties,'edge-style-open','Estilo da borda',null,'┄'),'edge-styles');
+  const widths=menu(button(properties,'edge-open','Espessura da borda',null,'☰'),'edge-options');
   const text=button(properties,'figure-text','Formatação de texto',()=>{
     context.classList.toggle('show-type');syncText();
   },'T');
   const shapes=()=>selection().filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
   for(const [key,values] of [['edgeWidth',[1,2,3,4,6,8]],['edgeDash',['','8 5','2 4']]]){
+    const edges=key==='edgeWidth'?widths:styles;
     make(edges,'strong',null,key==='edgeWidth'?'Espessura':'Estilo');
     for(const [i,value] of values.entries()){
       const b=button(edges,null,key==='edgeWidth'?value+' px':['Contínua','Tracejada','Pontilhada'][i],()=>{
@@ -228,6 +229,7 @@
   };
   const icons={
     'elements-open':'M3 3H9V9H3ZM15 3H21V9H15ZM3 15H9V21H3ZM15 18H21M18 15V21',
+    'edge-style-open':'M3 6H21M3 12H7M10 12H14M17 12H21M3 18h.1M7.5 18h.1M12 18h.1M16.5 18h.1M21 18h.1',
     'edge-open':'M3 5H21M3 11H21V12H3ZM3 17H21V20H3Z',
     'arrange-open':'M4 3V21M8 6H21V10H8ZM8 14H16V18H8Z',
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
