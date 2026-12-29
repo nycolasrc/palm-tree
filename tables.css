@@ -402,3 +402,29 @@
 #chart-hover div { display:flex; justify-content:space-between; gap:18px; color:#bdc4d6 }
 #chart-hover .current { color:#8de9bf }
 #chart-hover b { text-align:right; font-weight:600 }
+
+/* Dados da tabela */
+#sheet-data{width:min(432px,96vw);padding:16px;box-sizing:border-box}
+#sheet-data #data-count{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}
+#sheet-data .data-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid #414450;margin:8px 0 14px}
+#sheet-data .data-tabs button{padding:9px 0;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;font-size:11px;color:#bfc4d6}
+#sheet-data .data-tabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#sheet-data .data-tabs button:hover{color:#fff}
+#sheet-data .sort-scope{display:flex;grid-column:1/-1;background:#191b22;padding:3px;border-radius:9px;margin-bottom:3px}
+#sheet-data .sort-scope button{flex:1;padding:5px;background:transparent;border-color:transparent;color:#bfc4d6}
+#sheet-data .sort-scope [aria-pressed=true]{background:#23463c;color:#92e8c7;border-color:#356955}
+#sheet-data #view-settings label{display:grid;gap:4px;font-size:11px;color:#bfc4d6}
+#sheet-data #view-settings label select{width:100%;color:#eeeef5;font-size:12px;height:34px}
+#sheet-data #view-settings input{align-self:end;height:34px;box-sizing:border-box}
+#sheet-data #view-info:empty{display:none}
+#sheet-data #view-info{color:var(--accent)}
+#sheet-data .data-preview-label{font-size:11px;color:#bfc4d6;border-top:1px solid #383a45;margin:14px 0 6px;padding-top:10px}
+#sheet-data canvas{margin:6px auto 10px}
+#sheet-data footer{margin-top:6px;padding-bottom:2px}
+#sheet-data #data-clear{border-color:transparent;padding-inline:2px}
+@media(max-width:390px){
+  #sheet-data{padding:11px}
+  #sheet-data .data-tabs button,#sheet-data footer button{font-size:10px}
+  #sheet-data footer{gap:4px}
+}
+#sheet-data #view-settings label:has(#view-op):has(+ #view-value[hidden]){grid-column:1/-1}

@@ -216,9 +216,10 @@ const Sheets=(()=>{
     if(rule.op==='filled')return !blank;
     const term=String(rule.value??'').trim();
     if(rule.op==='contains')return fold(String(display)).includes(fold(term));
-    const number=Number(term.replace(',','.'));
+    const grouped=/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(term);
+    const number=Number((grouped?term.replaceAll('.',''):term).replace(',','.'));
     const numeric=typeof value==='number'&&Number.isFinite(number);
-    const cmp=numeric?value-number:collator.compare(String(display),term);
+    const cmp=numeric?Number(value.toPrecision(15))-number:collator.compare(String(display),term);
     if(rule.op==='eq')return cmp===0;
     if(rule.op==='ne')return cmp!==0;
     if(blank||(!numeric&&Number.isFinite(number)))return false;
@@ -309,6 +310,37 @@ const Sheets=(()=>{
     }
     return p;
   }
+  function compareRows(raw,{col,dir,rank}){
+    if(Array.isArray(rank)&&rank.length===raw.length&&rank.every(Number.isInteger))
+      return (i,k)=>rank[i]-rank[k];
+    return (i,k)=>{
+      const a=raw[i][col],b=raw[k][col];
+      const empty=x=>x==null||x==='';
+      if(empty(a)||empty(b))return +empty(a)- +empty(b);
+      const cmp=typeof a==='number'&&typeof b==='number'?a-b:collator.compare(String(a),String(b));
+      return dir==='desc'?-cmp:cmp;
+    };
+  }
+  function columnSelection(box){
+    return box&&box[1]===box[3]&&box[0]!==box[2];
+  }
+  // Only permute cells in visible slots. Keep any existing row projection.
+  function sortedColumn(t,order){
+    if(!order)return t;
+    const copy=structuredClone(t),{col}=order;
+    const {indices,raw}=project(t,calculate(t.rows));
+    // An earlier whole-table sort must not immediately undo this cell move.
+    const previous=copy.view?.order;
+    if(previous&&!previous.rank&&(previous.col===col||t.rows.some(row=>row[previous.col].calc))){
+      const all=t.rows.map((_,i)=>i).sort(compareRows(raw,previous));
+      previous.rank=all.map((_,i)=>all.indexOf(i));
+    }
+    const slots=indices.filter(i=>!t.header||i!==0);
+    const sources=slots.slice().sort(compareRows(raw||calculate(t.rows,null,true),order));
+    const cells=sources.map(i=>copy.rows[i][col]);
+    slots.forEach((row,i)=>copy.rows[row][col]=cells[i]);
+    return copy;
+  }
   // Project already calculated values. Never move cells or rewrite formula coordinates.
   function project(t,text,pinned){
     const active=hasView(t);
@@ -319,13 +351,7 @@ const Sheets=(()=>{
       if(t.header)indices.shift();
       if(Array.isArray(filters))indices=indices.filter(i=>filters.every(f=>
         !f||!Number.isInteger(f.col)||!t.w[f.col]||matches(raw[i][f.col],f,text[i][f.col])));
-      if(order&&Number.isInteger(order.col)&&t.w[order.col])indices.sort((i,k)=>{
-        const a=raw[i][order.col],b=raw[k][order.col];
-        const empty=x=>x==null||x==='';
-        if(empty(a)||empty(b))return +empty(a)- +empty(b);
-        const cmp=typeof a==='number'&&typeof b==='number'?a-b:collator.compare(String(a),String(b));
-        return order.dir==='desc'?-cmp:cmp;
-      });
+      if(order)indices.sort(compareRows(raw,order));
       if(t.header)indices.unshift(0);
     }
     if(active&&Array.isArray(t.view.rows))indices=indices.filter(i=>!t.view.rows.includes(i));
@@ -342,7 +368,7 @@ const Sheets=(()=>{
     select.add(new Option(prefix==='view'?'Todos':'Sem destaque',''));
     for(const [op,label] of Object.entries(prefix==="rule"?{...comparisons,...extraOps}:comparisons))select.add(new Option(label,op));
   }
-  function configure(n,box,initial,style,indices){
+  function configure(n,box,initial,style,indices,scope,keyColumn){
     const original=n?n.sheet:s;
     const draft=structuredClone(original);
     let [a,b,d,f]=box;
@@ -350,9 +376,33 @@ const Sheets=(()=>{
     const view=draft.view=validView(original)?structuredClone(original.view):{filters:[]};
     const rule=draft.rows[a][b].rule;
     let mode='view',ruleChanged=false;
+    let single=!!columnSelection(box)||scope==='column',pending=null;
+    let scopeChosen=single||b!==f;
+    let baseOrder=view.order;
+    const only=dataEl('sort-one'),whole=dataEl('sort-all');
+    const result=()=>sortedColumn(draft,pending);
+    function setScope(next){
+      scopeChosen=true;
+      if(single===next)return;
+      single=next;
+      const dir=orderField.value;
+      pending=null;
+      if(single)view.order=baseOrder;
+      if(dir&&dir!=='rank')changeOrder();
+      else loadColumn();
+      refresh();
+    }
+    function changeOrder(){
+      if(orderField.value==='rank'){view.order=baseOrder;return}
+      const order=orderField.value?{col:+viewColumn.value,dir:orderField.value}:null;
+      if(single)pending=order;
+      else view.order=order;
+    }
+    only.onclick=()=>setScope(true);
+    whole.onclick=()=>setScope(false);
     viewColumn.replaceChildren();
-    draft.w.forEach((_,j)=>viewColumn.add(new Option(letter(j)+(draft.header?' · '+values[0][j].slice(0,24):''),j)));
-    viewColumn.value=String(view.order?.col??view.filters[0]?.col??b);
+    draft.w.forEach((_,j)=>viewColumn.add(new Option(letter(j)+(draft.header&&values[0][j].trim()?' · '+values[0][j].slice(0,24):''),j)));
+    viewColumn.value=String(scope==='badge'?(view.order?.col??view.filters[0]?.col??b):(keyColumn??b));
     dataEl('rule-range').textContent='Seleção original · '+ref(a,b)+(a===d&&b===f?'':' até '+ref(d,f));
     dataEl('rule-op').value=rule?.op||'';
     dataEl('rule-value').value=rule?.value||'';
@@ -524,7 +574,14 @@ const Sheets=(()=>{
       const filter=view.filters.find(x=>x.col===+viewColumn.value);
       dataEl('view-op').value=filter?.op||'';
       dataEl('view-value').value=filter?.value||'';
-      orderField.value=view.order?.col===+viewColumn.value?view.order.dir:'';
+      const current=single?pending:view.order;
+      orderField.querySelector('[value="rank"]')?.remove();
+      if(current?.rank&&current.col===+viewColumn.value){
+        orderField.add(new Option('Posições mantidas','rank'));
+        orderField.value='rank';
+        return;
+      }
+      orderField.value=current?.col===+viewColumn.value?current.dir:'';
     }
     function refresh(){
       const col=+viewColumn.value;
@@ -558,15 +615,20 @@ const Sheets=(()=>{
         index.selectedOptions[0].textContent=(slot+1)+' · '+(extraOps[op]||comparisons[op]||'Sem destaque');
         ruleChanged=false;listRules();
       }
-      dataEl('view-info').textContent=[view.order?'Ordem em '+letter(view.order.col):'',view.filters.length?'Filtros em '+view.filters.map(x=>letter(x.col)).join(', '):''].filter(Boolean).join(' · ');
-      const count=project(draft,values).indices.length;
+      only.textContent='Só coluna '+letter(col);
+      only.setAttribute('aria-pressed',String(single));
+      whole.setAttribute('aria-pressed',String(!single));
+      dataEl('view-value').hidden=!dataEl('view-op').value||noValue.includes(dataEl('view-op').value);
+      dataEl('view-info').textContent=[pending?'Ordenar '+letter(pending.col)+(pending.dir==='asc'?' ↑':' ↓'):'',view.order?.rank?'Posições mantidas':view.order?'Ordem em '+letter(view.order.col):'',view.filters.length?'Filtros em '+view.filters.map(x=>letter(x.col)).join(', '):''].filter(Boolean).join(' · ');
+      const shown=result();
+      const count=project(shown,pending?calculate(shown.rows):values).indices.length;
       dataEl('data-count').textContent=(count-Number(draft.header===true&&!view.rows?.includes(0)))+' de '+(draft.h.length-Number(draft.header===true))+' linhas';
-      dataEl('data-note').textContent=badCuts?'Use limites crescentes. Percentuais e percentis vão de 0 a 100.':mode==='link'?'O vínculo acompanha o valor da célula. Cada destino aceita um vínculo.':mode==='organize'?'A grade de edição mantém os dados ocultos.':incomplete?(op==='formula'?'Comece por = e use a primeira célula como base.':op==='between'?'Informe os dois limites em ordem crescente.':'Informe um valor.'):mode==='rule'?'A primeira regra válida tem prioridade. Use + para adicionar outra.':draft.spans.length?'Separe as células mescladas para filtrar ou ordenar.':'O quadro e o CSV usam esta visão. A grade de edição mantém a ordem original.';
+      dataEl('data-note').textContent=badCuts?'Use limites crescentes. Percentuais e percentis vão de 0 a 100.':mode==='link'?'O vínculo acompanha o valor da célula. Cada destino aceita um vínculo.':mode==='organize'?'A grade de edição mantém os dados ocultos.':incomplete?(op==='formula'?'Comece por = e use a primeira célula como base.':op==='between'?'Informe os dois limites em ordem crescente.':'Informe um valor.'):mode==='rule'?'A primeira regra válida tem prioridade. Use + para adicionar outra.':draft.spans.length?'Separe as células mescladas para filtrar ou ordenar.':pending?'Move apenas as células visíveis de '+letter(pending.col)+'. Ctrl+Z desfaz a alteração.':single?'Ordene só esta coluna. O filtro oculta linhas inteiras.':'As linhas ficam juntas no quadro e no CSV.';
       const scale=Math.min(360/sum(draft.w),150/sum(draft.h));
       previewData.width=Math.ceil(sum(draft.w)*scale*2);
       previewData.height=Math.ceil(sum(draft.h)*scale*2);
       previewData.style.width=previewData.width/2+'px';
-      paint(previewData.getContext('2d'),draft,0,0,previewData.width,previewData.height,2);
+      paint(previewData.getContext('2d'),shown,0,0,previewData.width,previewData.height,2);
     }
     function tab(next){
       mode=next;
@@ -601,17 +663,26 @@ const Sheets=(()=>{
       else if(mode==='rule')ruleChanged=true;
       if(e.target===dest)loadLink();
       if(e.target===dataEl('freeze-head'))draft.freeze=e.target.checked;
-      if(e.target===viewColumn)loadColumn();
-      if(e.target===orderField)view.order=orderField.value?{col:+viewColumn.value,dir:orderField.value}:null;
+      if(e.target===viewColumn){
+        if(!scopeChosen&&!view.order)single=true;
+        if(pending)pending={...pending,col:+viewColumn.value};
+        loadColumn();
+      }
+      if(e.target===orderField){scopeChosen=true;changeOrder()}
       refresh();
     };
     dataEl('data-clear').onclick=()=>{
-      if(mode==='view'){view.filters=[];view.order=null;loadColumn()}
+      if(mode==='view'){view.filters=[];view.order=null;baseOrder=null;pending=null;loadColumn()}
       else{modify((list,i,j,k)=>list.splice(k,1));slot=0;loadRule()}
       refresh();
     };
     dataEl('data-back').onclick=()=>dataDialog.close();
     dataEl('data-save').onclick=()=>{
+      if(pending){
+        const sorted=result();
+        draft.rows=sorted.rows;
+        view.order=sorted.view.order;
+      }
       if(!hasView(draft))delete draft.view;
       dataDialog.close();
       if(mode==='link'){
@@ -1444,6 +1515,16 @@ const Sheets=(()=>{
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
+    if(!live.editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
+      e.preventDefault();
+      const {el,n,canvas,b,sortKey}=live;
+      const {rows,cols}=visibleGrid(canvas,n.sheet);
+      if(!rows.length||!cols.length)return;
+      edit(el,n,canvas,rows[0],cols[0]);
+      live.sortKey=sortKey??b;
+      selectRange(rows.at(-1),cols.at(-1));
+      return;
+    }
     if(!live.editing&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
       e.preventDefault();finish();
       if(e.shiftKey||e.key.toLowerCase()==='y')redo();else undo();
@@ -1540,8 +1621,8 @@ const Sheets=(()=>{
     if(!live)return;
     const {n,a,b,box}=live;
     const selection=box||[a,b,a,b];
-    const {indices}=live;
-    finish();configure(n,selection,null,null,indices);
+    const {indices,sortKey,columnFilter}=live;
+    finish();configure(n,selection,null,null,indices,columnFilter?'column':null,sortKey??b);
   };
   document.querySelector('#grid-data').onclick=()=>configure(null,range());
   const wrapButton=document.querySelector('[data-wrap]');
@@ -1665,7 +1746,14 @@ const Sheets=(()=>{
     const {n,a,b,box}=live,t=structuredClone(n.sheet);
     const [y,x,k,l]=box||[a,b,a,b];
     const view=t.view??={filters:[]};
-    if(action==='asc'||action==='desc')view.order={col:b,dir:action};
+    if(action==='asc'||action==='desc'){
+      const order={col:live.sortKey??b,dir:action};
+      if(columnSelection(box)||live.columnFilter){
+        if(!hasView(t))delete t.view;
+        return sortedColumn(t,order);
+      }
+      view.order=order;
+    }
     else if(action==='original')delete view.order;
     else if(action==='clear')delete t.view;
     else if(action==='freeze')t.freeze=!t.freeze;
@@ -1709,7 +1797,7 @@ const Sheets=(()=>{
   }
   function runQuick(action){
     if(!live)return;
-    const {n,a,b,box,axis,end,multi}=live;
+    const {n,a,b,box,axis,end,multi,sortKey}=live;
     const next=quickDraft(action);
     closeQuick();applyGrid(n,next);
     const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
@@ -1717,6 +1805,7 @@ const Sheets=(()=>{
     else edit(el,n,canvas,a,b);
     if(live&&multi)return;
     if(live&&box&&live.a===a&&live.b===b){
+      live.sortKey=sortKey;
       const [y,x,k,l]=box;
       selectRange(end?.[0]??(a===y?k:y),end?.[1]??(b===x?l:x),axis);
     }
@@ -1754,7 +1843,8 @@ const Sheets=(()=>{
       btn.type='button';btn.className='quick-more';btn.textContent=title+'  ›';
       btn.onclick=()=>{
         const {indices}=live;
-        closeQuick();finish();configure(n,[y,x,k,l],tab,style,indices);
+        const scope=live.columnFilter?'column':null;
+        closeQuick();finish();configure(n,[y,x,k,l],tab,style,indices,scope);
       };
       gallery.append(btn);
       return btn;
@@ -1849,7 +1939,7 @@ const Sheets=(()=>{
         finish();TreeCharts.open(n,range);
       };
     }else if(key==='asc'||key==='desc'){
-      btn.onmouseenter=btn.onfocus=()=>{if(!btn.disabled&&!gallery.matches(':popover-open'))previewQuick(key,title)};
+      btn.onmouseenter=btn.onfocus=()=>{if(!btn.disabled&&!gallery.matches(':popover-open'))previewQuick(key,btn.title)};
       btn.onmouseleave=btn.onblur=clearQuickPreview;
       btn.onclick=()=>runQuick(key);
     }else{
@@ -1918,9 +2008,14 @@ const Sheets=(()=>{
     const {n,b}=live,t=n.sheet;
     for(const btn of quick.querySelectorAll('[data-quick]')){
       const key=btn.dataset.quick;
+      if(key==='asc'||key==='desc'){
+        const scope=columnSelection(live.box)||live.columnFilter?'só coluna '+letter(b):'tabela por '+letter(live.sortKey??b);
+        btn.title=(key==='asc'?'Crescente · ':'Decrescente · ')+scope;
+        btn.setAttribute('aria-label',btn.title);
+      }
       btn.disabled=!!live.multi&&key!=='rule'||!!t.spans.length&&!['link','rule','chart'].includes(key);
       btn.classList.toggle('on',key==='view'?!!t.view?.filters.some(f=>f.col===b):key==='rule'?!!live.v.rule:
-        key==='organize'?!!(t.freeze||t.view?.rows?.length||t.view?.cols?.length):key===t.view?.order?.dir&&b===t.view.order.col);
+        key==='organize'?!!(t.freeze||t.view?.rows?.length||t.view?.cols?.length):!t.view?.order?.rank&&key===t.view?.order?.dir&&b===t.view.order.col);
     }
   }
   function syncWrap(){
@@ -2501,6 +2596,7 @@ const Sheets=(()=>{
             if(!layout?.rows.length&&layout){configure(n,[0,index,0,index],'view');return}
             if(live?.n!==n){clearSelection();selectNode(n.id)}
             edit(el,n,el.querySelector('.sheet-preview'),layout?.rows[0]??0,index);
+            if(live){live.columnFilter=true;syncQuick()}
             quick.querySelector('[data-quick=view]').click();
           };
           label.append(filter);
@@ -2562,7 +2658,8 @@ const Sheets=(()=>{
     if(!canvas?.layout)return;
     const {rows,cols}=canvas.layout;
     if(!rows.length||!cols.length)return;
-    const first=rows.find(k=>!n.sheet.header||k!==0)??rows[0];
+    const first=rows.find(k=>!n.sheet.header||k!==0);
+    if(first===undefined)return;
     edit(el,n,canvas,rows.includes(i)?i:first,cols.includes(j)?j:cols[0]);
   }
   function mount(el,n){
@@ -2589,9 +2686,9 @@ const Sheets=(()=>{
     else{
       const badge=document.createElement('button');
       badge.className='view-badge';badge.title='Editar filtros e ordenação';
-      badge.textContent='⇅ '+(n.sheet.view.order?.dir==='desc'?'↓':n.sheet.view.order?'↑':'')+' '+n.sheet.view.filters.map(x=>letter(x.col)).join(' · ');
+      badge.textContent='⇅ '+(n.sheet.view.order?.rank?'':n.sheet.view.order?.dir==='desc'?'↓':n.sheet.view.order?'↑':'')+' '+n.sheet.view.filters.map(x=>letter(x.col)).join(' · ');
       badge.onmousedown=e=>e.stopPropagation();
-      badge.onclick=e=>{e.stopPropagation();configure(n,[0,0,0,0])};
+      badge.onclick=e=>{e.stopPropagation();configure(n,[0,0,0,0],null,null,null,'badge')};
       el.append(badge);
     }
     canvas.onclick=e=>{
@@ -3035,6 +3132,7 @@ const Sheets=(()=>{
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
     if(s.view&&!validView(s))delete s.view;
     if(s.view){
+      if(row&&s.view.order)delete s.view.order.rank;
       const key=row?'rows':'cols';
       s.view[key]=(s.view[key]||[]).filter(i=>!remove||i!==at).map(i=>i>=at?i+(remove?-1:1):i);
       if(s.view[key].length>=axis.length+(remove?-1:1))s.view[key]=[];

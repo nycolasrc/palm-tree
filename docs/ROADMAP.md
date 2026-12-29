@@ -310,3 +310,9 @@ Ajuste visual aprovado · Rótulos da barra de cores restaurados para 8 px e cor
 Correções de arredondamento, comparações, vazios, critérios, erros em intervalos e números em argumentos de SOMA. A edição preserva o histórico ao cancelar, protege o cabeçalho ao perder a última linha e respeita referências coladas em ordem visual. Regressões em tests/unit/gridmath.test.ts e tests/e2e/audit.spec.ts.
 
 O ponto de milhar brasileiro vale para digitação nova. Não migrar valores existentes automaticamente. Como próxima revisão opcional, testar importações com separadores internacionais e oferecer escolha de localidade antes de converter. Aguardar aprovação para a próxima etapa.
+
+### Escopo da ordenação e painel de dados
+
+Entregue no editor web. A seleção de coluna ordena células visíveis e altera o conteúdo. A tabela inteira usa a projeção de linhas existente. Ctrl+A no quadro preserva a coluna de origem para ordenar. A combinação de ordem geral com ordenação isolada pode guardar posições em view.order.rank. Uma nova ordenação geral ou alteração estrutural de linhas libera essa ordem fixa.
+
+O painel separa alcance, coluna, ordem, condição e prévia. A filtragem continua operando em linhas. Cenários de regressão em tests/e2e/sort-scope.spec.ts cobrem cancelar, reaplicar, desfazer, refazer, persistência, valores brasileiros, fórmulas e tela estreita. Próxima revisão opcional, mediante aprovação, é avaliar referências relativas ao mover células com fórmulas. Manter o planejamento das próximas versões.

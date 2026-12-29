@@ -2,6 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Ordenação e filtros da tabela
+
+- Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer. Limpar visão remove filtros e ordem visual, sem restaurar dados movidos.
+- Para manter cada registro junto, selecione uma célula de B e use **Ctrl+A** fora da edição de texto. Escolha a ordem na barra ou em **Dados da tabela → Filtros → Tabela inteira**. A ordem das linhas muda no quadro e no CSV. A grade de edição mantém as coordenadas originais.
+- O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. Filtros ocultam linhas completas. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
+- Os critérios numéricos aceitam ponto de milhar brasileiro. O painel respeita a coluna selecionada mesmo com outro filtro ativo.
+- Se uma coluna for ordenada isoladamente após ordenar o conjunto pela mesma coluna, a posição das outras colunas é mantida. Selecione uma nova ordem geral para retomar a ordenação dinâmica.
+- Próxima revisão sugerida, sujeita a aprovação, é definir como tratar movimentação de fórmulas relativas. A ordenação isolada leva a fórmula escrita com a célula, preservando os endereços.
+
 ## Correções da auditoria de tabelas
 
 - ARRED trata empates decimais. Comparações numéricas usam os 15 dígitos da exibição. Critérios numéricos distinguem células vazias de zero.
