@@ -24,6 +24,8 @@ O quadro ocupa o espaço principal. A barra fixa cria elementos e a barra contex
 | Foco e ferramenta ativa | --accent |
 | Aviso, perigo, informação | --ui-warn, --ui-danger, --ui-info |
 
+Na barra contextual, preserve as legendas compactas de Exibir, Fundo, Título, Borda e Barra em 8 px com a cor --text2.
+
 Use o verde para ações e estados ativos. Mantenha a operação por teclado e o foco visível. Alertas destrutivos dão foco a Cancelar. Ofereça acesso por toque às ações que aparecem ao passar o mouse. As transições respeitam movimento reduzido e a preferência do editor.
 
 ## Verificação antes da entrega

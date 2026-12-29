@@ -302,3 +302,5 @@ Formatos e Cartas usam a barra fina com trilho transparente do editor. A próxim
 - G · Destaque da Tree atual, ações contextuais e estados vazios na biblioteca.
 
 Próxima etapa de produto sujeita à aprovação do usuário. Não iniciar o launcher nesta fase. Ao criar novos controles, conferir teclado, zoom e telas estreitas e preservar o formato dos documentos existentes.
+
+Ajuste visual aprovado · Rótulos da barra de cores restaurados para 8 px e cor secundária, mantendo os ícones e controles.

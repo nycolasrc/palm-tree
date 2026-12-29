@@ -4,6 +4,8 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Revisão visual do editor
 
+- Os rótulos Exibir, Fundo, Título, Borda e Barra voltaram ao tamanho compacto de 8 px e à cor secundária original.
+
 - As pontas do lápis mostram exemplos do traço. Os botões das cartas e do enquadramento usam ícones com descrições. Passe o mouse sobre cada um para consultar sua função.
 - Em **Camadas**, arraste a alça pontilhada para reordenar ou use as setas. O ícone de camadas ao lado da alça abre a lista de elementos. Clique em um item para selecioná-lo. A lista carrega até 40 itens por vez.
 - Em **Precisão**, abra **Atalhos e dicas** para consultar os modificadores. Em **Folhas**, a miniatura ao lado do formato reflete a orientação escolhida.
