@@ -6,12 +6,15 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 - **Colar estilo** preserva os endereços dos links nos trechos do título e do corpo. Nas formas, negrito e itálico ficam à mão. Use **T** para abrir a formatação completa.
 - **Espaço** alterna entre enquadrar a Tree e voltar a 100%. A tecla **0** vai direto a 100%. Clique no percentual para abrir as opções de zoom.
-- **Precisão** inclui linhas livres na seleção, rotação, alinhamento e distribuição. Você pode agrupá-las com outros objetos. Para editar os pontos de uma linha agrupada, dê um duplo clique na linha. Dimensões sem extensão, como a altura de uma linha horizontal, ficam desabilitadas. Conexões entre nós acompanham os pontos de origem e destino.
-- **Duplicar** uma tabela junto com seus indicadores, gráficos ou tabelas dependentes mantém as relações entre as cópias. Tabelas nomeadas no conjunto recebem nomes exclusivos, como `Vendas_copia`. Se copiar somente o indicador, ele continua lendo o original. A mesma regra vale ao inserir modelos e duplicar Folhas.
+- **Precisão** inclui linhas livres na seleção, rotação, alinhamento e distribuição. Você pode agrupá-las com outros objetos. Uma linha duplicada isoladamente fica livre para edição. Para editar os pontos de uma linha agrupada, dê um duplo clique na linha. Dimensões sem extensão, como a altura de uma linha horizontal, ficam desabilitadas. Conexões entre nós acompanham os pontos de origem e destino.
+- **Duplicar** uma tabela junto com seus indicadores, gráficos ou tabelas dependentes mantém as relações entre as cópias. Tabelas nomeadas no conjunto recebem nomes exclusivos, como `Vendas_copia`. Na mesma Tree, copiar só o indicador mantém o vínculo original. Em outra Tree, inclua a tabela no modelo ou selecione a célula de origem e use **Dados → Vincular** para reconectar o indicador. Gráficos sem a tabela mostram que a origem está indisponível.
 - **Checklists** mantêm quebras de linha, progresso, marcação e texto riscado na exportação. O texto longo quebra conforme a largura disponível.
 - Fórmulas como `=Vendas ! A2` e `=Vendas!A2` acompanham as mesmas alterações na tabela de origem.
 
 ## Cálculos e edição de tabelas
+
+- No menu da célula, **Recortar** preserva os endereços das fórmulas ao mover. **Copiar** ajusta referências relativas. **Colar · Fórmulas** mantém o destino onde a origem não contém fórmula. **Colar · Valores** usa vírgula decimal para que a edição de `1,234` preserve o valor.
+- Substituir a tabela por CSV descarta inserções e exclusões de linhas e colunas ainda em edição. As referências externas usam as coordenadas do arquivo importado.
 
 - **Σ AutoSoma** no quadro usa as células visíveis no momento da criação. Agrupa endereços adjacentes e avisa quando há intervalos demais. A fórmula continua apontando para essas células se o filtro mudar.
 - Para acompanhar um filtro, em **Dados → Filtros** escolha a coluna ou todas as colunas e use **Fixar no quadro → Aplicar**. O selo mostra uma soma por tabela, ignora cabeçalho, datas e valores ocultos e acompanha as alterações. Para trocar de coluna, desafixe o total anterior. **Limpar Filtros** mantém o total.

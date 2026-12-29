@@ -23,6 +23,7 @@ const Sheets=(()=>{
   }
   function linkedValue(item,cache=new Map()){
     const link=item.cellLink,source=nodes[link.source]?.sheet;
+    if(link.needsReconnect)return {text:'Reconecte em Dados → Vincular',ratio:0};
     if(!source||link.row<0||link.col<0)return {text:'#REF!',ratio:0};
     if(!cache.has(source))cache.set(source,[calculate(source.rows),calculate(source.rows,null,true)]);
     const [text,raw]=cache.get(source),x=raw[link.row]?.[link.col];
@@ -1508,9 +1509,9 @@ const Sheets=(()=>{
   contextual.onclick=e=>e.stopPropagation();
   contextual.oncontextmenu=e=>e.preventDefault();
   let copiedBlock,paintStyle;
-  function rememberBlock(t,rows,cols){
+  function rememberBlock(t,rows,cols,cut=false){
     const values=calculate(t.rows,null,true);
-    copiedBlock={rows,cols,cells:rows.map(y=>cols.map(x=>structuredClone(visibleCell(t,y,x)))),
+    copiedBlock={cut,rows,cols,cells:rows.map(y=>cols.map(x=>structuredClone(visibleCell(t,y,x)))),
       values:rows.map(y=>cols.map(x=>live?.canvas.masked?.has(y*limit+x)?null:values[y][x]))};
   }
   function pickStyle(v){
@@ -1545,7 +1546,7 @@ const Sheets=(()=>{
       edit(el,n,el.querySelector('.sheet-preview'),Math.min(a,next.h.length-1),Math.min(b,next.w.length-1));
     }
     function copy(cut){
-      rememberBlock(t,rows,cols);
+      rememberBlock(t,rows,cols,cut);
       navigator.clipboard?.writeText(tabText(copiedBlock.cells)).catch(()=>{});
       if(cut){saveUndo();visit((y,x)=>GridMath.set(t.rows[y][x],''));redraw(canvas,n);edit(canvas.parentElement,n,canvas,a,b);scheduleDraft()}
     }
@@ -1564,8 +1565,12 @@ const Sheets=(()=>{
           if(canvas.masked?.has(y*limit+x))return;
           const r=u%clip.rows.length,c=v%clip.cols.length,src=clip.cells[r][c],dest=next.rows[y][x];
           if(mode==='Estilo'||mode==='Tudo')brush(dest,pickStyle(src));
-          if(mode==='Valores'){dest.text=String(clip.values[r][c]??'');delete dest.calc}
-          if(mode==='Tudo'||mode==='Fórmulas')replicate(dest,src,y-clip.rows[r],x-clip.cols[c]);
+          if(mode==='Valores'){
+            const value=clip.values[r][c];
+            dest.text=typeof value==='number'?String(value).replace('.',','):String(value??'');
+            delete dest.calc;
+          }
+          if(mode==='Tudo'||(mode==='Fórmulas'&&src.calc))replicate(dest,src,clip.cut?0:y-clip.rows[r],clip.cut?0:x-clip.cols[c]);
         }));
         commit(next);
       },!copiedBlock||!!live.multi||!!t.spans.length);
@@ -3792,7 +3797,7 @@ const Sheets=(()=>{
     if(!pendingGrid)return;
     const replace=destination.value==='replace';
     s=pendingGrid;
-    if(replace)r=c=0;
+    if(replace){pendingAxes=[];r=c=0}
     endR=r;endC=c;
     review.close();draw();showSample();
     if(replace)area.scrollTo(0,0);

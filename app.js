@@ -764,7 +764,7 @@ function copySelected() {
   // Copy selected images (first one is "primary" for single-paste compat)
   const copiedImages = imagesToCopy.map(img => JSON.parse(JSON.stringify(img)));
 
-  clipboard = { nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
+  clipboard = { treeId:activeProject?.id??null, nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
 function pasteClipboard(duplicate = false, distance=30, placement=null, record=true, batch=null) {
@@ -785,6 +785,8 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
 
   // Paste nodes
   const copies = new Map();
+  const foreign=Object.hasOwn(clipboard,'treeId')&&(!clipboard.treeId||clipboard.treeId!==activeProject?.id);
+  const sources=new Set(clipboard.nodes.filter(n=>n.sheet).map(n=>n.id));
   clipboard.nodes.forEach(n => {
     let nid;
     if (n.type === 'junction') {
@@ -796,6 +798,11 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
       nodes[nid] = { ...structuredClone(n), id:nid, layer:activeLayer,
         x:n.x + offsetX, y:n.y + offsetY,
         title:duplicate && !n.figure ? n.title + ' (cópia)' : n.title };
+      if(foreign){
+        for(const link of [nodes[nid].cellLink,nodes[nid].chart]){
+          if(link&&!sources.has(link.source))Object.assign(link,{source:null,needsReconnect:true});
+        }
+      }
       if(nodes[nid].sheet?.name)delete nodes[nid].sheet.name;
       renderNode(nid);
     }
@@ -843,6 +850,17 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     else Object.assign(copy,{from,to});
     wires.push(copy);
   });
+
+  // An isolated copy must not inherit a one-member group.
+  if(copies.size){
+    const singles=new Map([...copies.values()].map(id=>[id,null]));
+    for(const item of groupItems()){
+      if(!singles.has(item.group))continue;
+      if(singles.get(item.group))singles.delete(item.group);
+      else singles.set(item.group,item);
+    }
+    for(const item of singles.values())if(item)delete item.group;
+  }
 
   // Select pasted nodes/wires/strokes
   clearSelection(); // this also deselectBgImages — we re-select images below

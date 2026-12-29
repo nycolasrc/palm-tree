@@ -366,3 +366,7 @@ O painel explica a diferença entre **Só as células** e **Linhas inteiras** ju
 As cópias em conjunto preservam referências internas de tabelas, indicadores e gráficos. A edição de referências aceita espaços em torno de !. Colar estilo conserva links por trecho. Os atalhos de zoom acessam o comando diretamente. As formas exibem negrito e itálico na barra compacta. Linhas livres participam da precisão e de grupos. A exportação desenha tarefas em várias linhas, com progresso e conclusão.
 
 Dimensões nulas de linhas livres não são redimensionáveis por escala. As conexões entre nós mantêm o comportamento próprio. As melhorias preventivas da etapa 8 aguardam aprovação.
+
+### Revisão de cópias, vínculos e importação
+
+Corrigimos a colagem de decimais e de blocos com fórmulas, a movimentação de referências pelo menu Recortar e a substituição por CSV após edições estruturais. Linhas duplicadas isoladamente recuperam os controles. Modelos inseridos em outra Tree sem a tabela de origem deixam indicadores e gráficos desconectados. Para transportar os vínculos, inclua a tabela no modelo. Vínculos já gravados em Trees antigas exigem conferência manual. A etapa 8 segue aguardando aprovação.
