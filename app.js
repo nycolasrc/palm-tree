@@ -4475,7 +4475,7 @@ savedState = _snapshotNow();
         return;
       }
       // A mixed range can already have this color in its first cell.
-      if (currentTarget.dataset.value === color && !(sheetColorKey()&&Sheets.current())) return;
+      if (currentTarget.dataset.value === color && !currentTarget.dataset.mixed && !(sheetColorKey()&&Sheets.current())) return;
       if (!['pencil-color','laser-color','marker-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();
         recorded = true;

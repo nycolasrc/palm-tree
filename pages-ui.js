@@ -270,20 +270,40 @@
   function properties(){
     cpCancelWithin(props);
     props.replaceChildren();edit.hidden=!active||currentPanel!==toggle;if(edit.hidden)return;
-    const p=active;
+    const selection=selected(),editable=selection.filter(q=>!q.locked);
+    const targets=new Set(editable);
+    const p=targets.has(active)?active:editable[0];
+    const mixed=key=>editable.some(q=>q[key]!==p[key]);
+    if(selection.length>1)el(props,'p',selection.length+' selecionadas · '+editable.length+' editáveis');
     const set=(key,v)=>{
-      saveUndo();p[key]=v;outline();redrawAllStrokes();list();scheduleDraft();
-      if(key==='locked'||key==='fill')properties();
+      const items=key==='locked'?selection:editable;
+      if(items.every(q=>q[key]===v))return;
+      saveUndo();
+      for(const q of items)q[key]=v;
+      outline();redrawAllStrokes();list();scheduleDraft();
+      if(key==='locked')properties();
       if(key==='name')configure();
     };
-    const lock=field(props,'Bloquear','checkbox',!!p.locked,v=>set('locked',v));
-    if(p.locked)return;
-    field(props,'Nome','text',p.name,v=>{set('name',v.trim()||p.name);properties()});
-    const group=field(props,'Seção','text',p.section||'',v=>set('section',v.trim()));group.placeholder='Sem seção';
-    field(props,'Modo',['Contêiner','Livre','Recorte'],p.mode,v=>set('mode',v));
+    const lock=field(props,'Bloquear','checkbox',!editable.length,v=>set('locked',v));
+    lock.indeterminate=editable.length>0&&editable.length<selection.length;
+    if(!p)return;
+    const name=field(props,'Nome','text',mixed('name')?'':p.name,v=>{
+      if(v.trim())set('name',v.trim());
+      properties();
+    });
+    name.placeholder='Vários nomes';
+    const group=field(props,'Seção','text',mixed('section')?'':p.section||'',v=>set('section',v.trim()));
+    group.placeholder=mixed('section')?'Várias seções':'Sem seção';
+    const mode=field(props,'Modo',['Contêiner','Livre','Recorte'],p.mode,v=>set('mode',v));
+    if(mixed('mode')){
+      const option=new Option('Vários modos','',true,true);
+      option.disabled=true;mode.add(option,0);
+    }
     const dimensions=el(props,'div',null,'pt-dimensions');
-    for(const [k,label] of [['width','Largura'],['height','Altura']])
-      field(dimensions,label,'number',p[k],v=>Number.isFinite(v)&&v>=1?set(k,v):properties()).min=1;
+    for(const [k,label] of [['width','Largura'],['height','Altura']]){
+      const size=field(dimensions,label,'number',mixed(k)?'':p[k],v=>Number.isFinite(v)&&v>=1?set(k,v):properties());
+      size.min=1;size.placeholder='—';
+    }
     const colors=el(props,'div',null,'pt-colors');
     for(const [key,label] of [['border','Borda'],['fill','Fundo']]){
       const swatch=btn(el(colors,'label',label),'',null,label);
@@ -291,10 +311,16 @@
       swatch.dataset.opaque=String(key==='border');
       swatch.style.background=p[key];
       swatch.dataset.value=p[key];
-      swatch.previewColor=color=>outline(p,key,color);
+      if(mixed(key)){
+        swatch.dataset.mixed='true';
+        swatch.style.background='linear-gradient(135deg,'+p[key]+' 50%,var(--text2) 50%)';
+      }
+      swatch.previewColor=color=>outline(targets,key,color);
       swatch.addEventListener('cp-change',e=>{
         // O seletor compartilhado já registrou o estado anterior.
-        p[key]=e.detail;
+        for(const q of editable)q[key]=e.detail;
+        delete swatch.dataset.mixed;
+        outline();redrawAllStrokes();
         list();scheduleDraft();
       });
       cpBindSwatch(swatch);
@@ -312,19 +338,19 @@
     }
   }
   function rect(box,p){Object.assign(box.style,{left:p.x+'px',top:p.y+'px',width:p.width+'px',height:p.height+'px'})}
-  function outline(target,key,color){
+  function outline(targets,key,color){
     plane.replaceChildren();pen.classList.toggle('on',drawing);
     canvasWrap.style.cursor=drawing?'crosshair':'';
     transformRoot.querySelectorAll('.pt-fill').forEach(n=>n.remove());
     for(const p of pages()){
-      const background=p===target&&key==='fill'&&color?color:p.fill;
+      const background=targets?.has(p)&&key==='fill'&&color?color:p.fill;
       if(background!=='transparent'){
         const fill=el(transformRoot,'div',null,'pt-fill pt-outline');
         fill.style.background=background;fill.style.zIndex='-1';rect(fill,p);
       }
       if(!limits)continue;
       const box=el(plane,'div',null,'pt-outline');rect(box,p);
-      box.style.border='1px '+(chosen.has(p.id)?'solid':'dashed')+' '+(p===target&&key==='border'&&color?color:p.border);
+      box.style.border='1px '+(chosen.has(p.id)?'solid':'dashed')+' '+(targets?.has(p)&&key==='border'&&color?color:p.border);
       const tag=btn(box,(p.locked?'🔒 ':'')+p.name,()=>{},p.name);tag.className='pt-tag';
       tag.onpointerdown=e=>drag(e,p,false);
       if(chosen.has(p.id)&&!p.locked){

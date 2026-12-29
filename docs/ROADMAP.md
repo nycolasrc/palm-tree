@@ -265,3 +265,7 @@ A barra flutuante separa estilo e espessura em menus independentes. As opções 
 ### Atalhos da barra inferior esquerda
 
 Componentes e modelos voltou ao lado do nome da Tree e saiu de Elementos. A seta foi removida. Duplicar Tree passou para Arquivo no menu superior. A próxima etapa aguarda aprovação.
+
+### Propriedades de várias Folhas
+
+O painel aplica cada campo às Folhas selecionadas, indica valores diferentes e permite desfazer a edição em uma etapa. Folhas bloqueadas só participam do controle de bloqueio. Alterar o nome em conjunto atribui o mesmo nome às Folhas editáveis. A próxima etapa continua pendente de aprovação.
