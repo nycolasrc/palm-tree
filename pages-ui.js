@@ -460,6 +460,7 @@
     search.value='';
     const originals=pages().slice();
     const groups=ps.map(p=>members([p]));
+    const bridges=wires.filter(w=>!w.free&&!groups.some(set=>set.has(w)));
     let nextX=Math.max(...originals.map(p=>p.x+p.width))+40;
     const prev=clipboard;
     change(()=>{
@@ -477,7 +478,23 @@
           for(const child of originals)if(nested(p,child))
             pages().push({...child,id:uid(),x:child.x+dx});
         }
+        // Local wires were already copied with their page. Join the remaining
+        // endpoints only once both copies exist, interpolating waypoint offsets.
+        const owners=new Map();
+        for(const group of batch)for(const id of Object.keys(group.idMap))owners.set(id,group);
+        for(const w of bridges){
+          const a=owners.get(w.from),b=owners.get(w.to);
+          if(!a||!b||a===b)continue;
+          const copy=structuredClone(w);
+          copy.via?.forEach((p,i)=>{
+            const t=(i+1)/(copy.via.length+1);
+            p.x+=a.offsetX*(1-t)+b.offsetX*t;
+            p.y+=a.offsetY*(1-t)+b.offsetY*t;
+          });
+          wires.push({...copy,id:wireIdCounter++,from:a.idMap[w.from],to:b.idMap[w.to]});
+        }
         Sheets.remapCopies(batch);
+        renderWires();
       }finally{clipboard=prev}
     });focusPage(active);
   }

@@ -191,7 +191,25 @@ const GridMath=(()=>{
   const formatters=new Map();
   const automatic=new Intl.NumberFormat('pt-BR',{maximumSignificantDigits:15});
   const money=['BRL','USD','EUR'];
+  function setLiteral(v,value){
+    delete v.calc;
+    delete v.literalType;
+    if(typeof value==='number'){
+      // Expand scientific notation so the decimal stays editable in pt-BR.
+      const [base,exp]=String(Math.abs(value)).split('e');
+      const digits=base.replace('.','');
+      const point=base.split('.')[0].length+Number(exp||0);
+      const decimal=point<=0?'0,'+'0'.repeat(-point)+digits:
+        point>=digits.length?digits.padEnd(point,'0'):digits.slice(0,point)+','+digits.slice(point);
+      v.text=(value<0?'-':'')+decimal;
+    }else{
+      v.text=text(value);
+      if(value!=null)v.literalType=typeof value;
+    }
+  }
   function cellValue(v){
+    if(v.literalType==='string')return v.text;
+    if(v.literalType==='boolean'&&/^(VERDADEIRO|FALSO)$/.test(v.text))return v.text==='VERDADEIRO';
     if(!v.text)return null;
     if(v.numberFormat==='text')return v.text;
     let input=v.text.trim();
@@ -285,6 +303,7 @@ const GridMath=(()=>{
       token=>token.startsWith('"')?token:token.replaceAll('.',''));
   }
   function set(v,value){
+    if(v.text!==value)delete v.literalType;
     v.text=value;
     if(v.numberFormat!=='text'&&value.startsWith('='))v.calc=true;else delete v.calc;
   }
@@ -319,5 +338,5 @@ const GridMath=(()=>{
       });
     }
   }
-  return {calculate,set,shift,cellValue,brazilian,typeRank};
+  return {calculate,set,setLiteral,shift,cellValue,brazilian,typeRank};
 })();

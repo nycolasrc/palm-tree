@@ -370,3 +370,9 @@ Dimensões nulas de linhas livres não são redimensionáveis por escala. As con
 ### Revisão de cópias, vínculos e importação
 
 Corrigimos a colagem de decimais e de blocos com fórmulas, a movimentação de referências pelo menu Recortar e a substituição por CSV após edições estruturais. Linhas duplicadas isoladamente recuperam os controles. Modelos inseridos em outra Tree sem a tabela de origem deixam indicadores e gráficos desconectados. Para transportar os vínculos, inclua a tabela no modelo. Vínculos já gravados em Trees antigas exigem conferência manual. A etapa 8 segue aguardando aprovação.
+
+### Revisão de histórico, tipos de célula e Folhas
+
+Ao desfazer a criação de uma tabela, o editor reserva o identificador para evitar que um modelo antigo passe a ler uma tabela nova. Fórmulas e regras de modelos de outra Tree usam as tabelas incluídas na cópia. Referências ausentes viram `#REF!`. Vínculos antigos já gravados continuam exigindo conferência manual.
+
+Colar valores preserva resultados de texto, números pequenos e valores lógicos. A exclusão libera o último membro de um grupo e a duplicação conjunta de Folhas preserva conexões entre elas. Para trajetos manuais, os pontos intermediários acompanham proporcionalmente o deslocamento das duas pontas. A etapa 8 permanece pendente de aprovação.

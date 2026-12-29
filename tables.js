@@ -122,10 +122,14 @@ const Sheets=(()=>{
     previousTables=tables;
     previousNodes=nodes;
   }
-  function remapNames(table,names){
-    if(!valid(table)||!names.size)return;
-    const rename=text=>text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)(?=\s*!)/gu,
+  function remapNames(table,names,foreign=false){
+    if(!valid(table)||(!foreign&&!names.size))return;
+    const rename=text=>{
+      if(foreign)text=text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)\s*!\s*\$?[\p{L}]+\$?\d+(?:\s*:\s*\$?[\p{L}]+\$?\d+)?/gu,
+        (token,key)=>key&&!names.has(key.toUpperCase())?'#REF!':token);
+      return text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)(?=\s*!)/gu,
       (token,key)=>key?names.get(key.toUpperCase())??token:token);
+    };
     for(const row of table.rows)for(const v of row){
       if(v.calc)v.text=rename(v.text);
       for(const rule of stackOf(v))if(rule.op==='formula')rule.value=rename(String(rule.value));
@@ -147,7 +151,7 @@ const Sheets=(()=>{
       for(const original of group.originals){
         const id=group.idMap[original.id],name=original.sheet?.name;
         allIds.set(original.id,id);
-        if(!name||count===1)continue;
+        if(!name||(count===1&&!group.foreign))continue;
         let i=1,next;
         do{
           const suffix='_copia'+(i===1?'':i);
@@ -166,7 +170,7 @@ const Sheets=(()=>{
         for(const link of [copy.chart,copy.cellLink]){
           if(link&&allIds.has(link.source))link.source=group.idMap[link.source]??allIds.get(link.source);
         }
-        remapNames(copy.sheet,names);
+        remapNames(copy.sheet,names,group.foreign);
       }
     }
     for(const {originals,idMap} of groups)for(const n of originals){
@@ -1448,7 +1452,11 @@ const Sheets=(()=>{
   }
   function replicate(dest,source,di,dj){
     if(source.external)source={...source,text:dest.numberFormat==='text'?source.text:GridMath.brazilian(source.text)};
-    if(!source.calc){dest.text=source.text;delete dest.calc;return}
+    if(!source.calc){
+      dest.text=source.text;delete dest.calc;
+      if(source.literalType)dest.literalType=source.literalType;else delete dest.literalType;
+      return;
+    }
     let value=source.text;
     if(di||dj){
       for(const token of references(value).reverse()){
@@ -1516,7 +1524,7 @@ const Sheets=(()=>{
   }
   function pickStyle(v){
     const copy=structuredClone(v);
-    for(const key of ['text','calc','rule','otherRules'])delete copy[key];
+    for(const key of ['text','calc','literalType','rule','otherRules'])delete copy[key];
     return copy;
   }
   function brush(v,style){
@@ -1566,9 +1574,7 @@ const Sheets=(()=>{
           const r=u%clip.rows.length,c=v%clip.cols.length,src=clip.cells[r][c],dest=next.rows[y][x];
           if(mode==='Estilo'||mode==='Tudo')brush(dest,pickStyle(src));
           if(mode==='Valores'){
-            const value=clip.values[r][c];
-            dest.text=typeof value==='number'?String(value).replace('.',','):String(value??'');
-            delete dest.calc;
+            GridMath.setLiteral(dest,clip.values[r][c]);
           }
           if(mode==='Tudo'||(mode==='Fórmulas'&&src.calc))replicate(dest,src,clip.cut?0:y-clip.rows[r],clip.cut?0:x-clip.cols[c]);
         }));
@@ -1704,7 +1710,7 @@ const Sheets=(()=>{
     field.readOnly=formula.readOnly=masked;
     const w=sum(t.w),h=sum(t.h);
     const address=ref(a,b);
-    live={field,n,el,canvas,a,b,v,original:v.text,wasFormula:v.calc,changed:false};
+    live={field,n,el,canvas,a,b,v,original:v.text,wasFormula:v.calc,originalType:v.literalType,changed:false};
     if(bar.hidden)bar.hidden=false;
     el.querySelector('.sheet-cols').children[canvas.layout?canvas.layout.cols.indexOf(b):b].classList.add('current');
     el.querySelector('.sheet-rows').children[canvas.layout?canvas.layout.rows.indexOf(a):a].classList.add('current');
@@ -1887,6 +1893,7 @@ const Sheets=(()=>{
       if(live.changed){
         live.cancelHistory?.();
         live.v.text=live.original;
+        if(live.originalType)live.v.literalType=live.originalType;else delete live.v.literalType;
         if(live.wasFormula)live.v.calc=true;else delete live.v.calc;
         redraw(live.canvas,live.n);scheduleDraft();
       }
@@ -2000,7 +2007,7 @@ const Sheets=(()=>{
       live.field.value=calculate(n.sheet.rows)[live.a][live.b];
       live.editing=live.explicit=false;
       live.field.classList.add('cell-selected');
-      live.changed=false;live.original=live.v.text;live.wasFormula=live.v.calc;
+      live.changed=false;live.original=live.v.text;live.wasFormula=live.v.calc;live.originalType=live.v.literalType;
       closeFx();showReferences(false);
     }
     sync();scheduleDraft();

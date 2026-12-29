@@ -811,7 +811,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     newIds.push(nid);
   });
 
-  const group={originals:clipboard.nodes,idMap};
+  const group={originals:clipboard.nodes,idMap,foreign,offsetX,offsetY};
   if(batch)batch.push(group);
   else Sheets.remapCopies([group]);
   // Paste strokes
@@ -891,6 +891,13 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
   updateStatus();
 }
 
+function releaseSingleMembers(){
+  const singles=new Map();
+  for(const item of groupItems()){
+    if(item.group)singles.set(item.group,singles.has(item.group)?null:item);
+  }
+  for(const item of singles.values())if(item)delete item.group;
+}
 function deleteSelected() { if(!Sheets.deleteSelection()) removeSelection(new Set()); }
 function removeSelection(frames) {
   const hasNodes = selectedNodeIds.size > 0;
@@ -938,6 +945,7 @@ function removeSelection(frames) {
   const removedImages = new Set(imagesToDelete);
   wires = wires.filter(w=>!removedImages.has(w.from) && !removedImages.has(w.to));
   bgImages = bgImages.filter(i => !removedImages.has(i.id));
+  releaseSingleMembers();
   deselectBgImages();
   renderWires(); updateStatus();
 }
@@ -2385,7 +2393,10 @@ function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
 function discardPendingUndo() { editorHistory.cancel(); }
 function restoreHistory(snapshot){
   const card=drawingCard,tool=pencilSubTool;
-  loadState(JSON.parse(snapshot));
+  const state=JSON.parse(snapshot);
+  // Saved components outlive undo branches. Never recycle their source IDs.
+  state.nodeIdCounter=Math.max(nodeIdCounter,state.nodeIdCounter);
+  loadState(state);
   const face=card&&nodes[card.id];
   if(face?.figure==='card'&&face.flipped===card.flipped&&visibleNode(face)){
     selectNode(face.id);
@@ -2439,7 +2450,7 @@ function loadState(state) {
     redrawAllStrokes();
     updatePencilHistoryBtns();
   }
-
+  releaseSingleMembers();
   renderWires(); updateStatus();
 }
 
