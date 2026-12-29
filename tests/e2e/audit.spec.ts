@@ -28,6 +28,7 @@ test('último resultado removido pelo filtro não transfere edição ao título'
 
 test('colar TSV em ordem inversa mantém endereços após reabrir',async({page:p})=>{
   await p.click('#grid-data')
+  await p.click('#order-options summary')
   await p.selectOption('#view-order','asc')
   await p.click('#data-save')
   await p.click('#sheet [data-op=apply]')

@@ -48,11 +48,12 @@ test('trocar move o filtro, adicionar combina e OU persiste',async({page:p})=>{
 test('todas as colunas, máscaras e limpeza independente da ordem',async({page:p})=>{
   await p.selectOption('#view-column','-1')
   await expect(p.locator('#data-count')).toHaveText('2 de 4 linhas')
-  await p.selectOption('#filter-scope','cells')
+  await p.click('#filter-cells')
   await expect(p.locator('#data-count')).toHaveText('2 de 16 células')
+  await p.click('#order-options summary')
   await p.selectOption('#order-column','1')
   await p.selectOption('#view-order','desc')
-  await p.click('#filters-clear')
+  await p.click('#data-clear')
   await expect(p.locator('#view-order')).toHaveValue('desc')
   await expect(p.locator('#filter-list span')).toHaveCount(0)
   await p.click('#data-back')
@@ -61,7 +62,7 @@ test('todas as colunas, máscaras e limpeza independente da ordem',async({page:p
 
 test('busca global aplicada mantém somente as células correspondentes após recarga',async({page:p})=>{
   await p.selectOption('#view-column','-1')
-  await p.selectOption('#filter-scope','cells')
+  await p.click('#filter-cells')
   await p.click('#data-save')
   await p.waitForFunction('draftState===_snapshotNow()')
   await p.reload()
@@ -71,4 +72,19 @@ test('busca global aplicada mantém somente as células correspondentes após re
   await p.click('.view-badge')
   await expect(p.locator('#view-column')).toHaveValue('-1')
   await expect(p.locator('#data-count')).toHaveText('2 de 16 células')
+})
+
+test('alcance e ordenação pelo teclado',async({page:p})=>{
+  await expect(p.locator('#data-clear')).toHaveText('Limpar Filtros')
+  await expect(p.locator('#view-order')).toBeHidden()
+  await p.locator('#filter-cells').press('Space')
+  await expect(p.locator('#filter-cells')).toHaveAttribute('aria-pressed','true')
+  await expect(p.locator('#data-count')).toHaveText('1 de 4 células')
+  await p.locator('#filter-rows').press('Space')
+  await expect(p.locator('#data-count')).toHaveText('1 de 4 linhas')
+  await p.locator('#order-options summary').press('Enter')
+  await p.selectOption('#view-order','desc')
+  await p.locator('#order-reset').press('Enter')
+  await expect(p.locator('#view-order')).toHaveValue('')
+  await expect(p.locator('#data-count')).toHaveText('1 de 4 linhas')
 })

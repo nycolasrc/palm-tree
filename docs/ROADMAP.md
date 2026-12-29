@@ -349,3 +349,7 @@ O limite é uma condição por coluna e mais uma global. Os filtros de células 
 ### Revisão das condições de filtro
 
 As 15 condições têm testes em linhas e células com dados mistos. A prévia realça os valores correspondentes do filtro de linha ativo. Novas buscas globais começam em células individuais e ignoram colunas ocultas. Filtros existentes preservam o alcance. Um número de série sem formato de data continua sendo número. Próxima etapa sujeita a aprovação.
+
+### Filtros simplificados
+
+O painel explica a diferença entre **Só as células** e **Linhas inteiras** junto aos controles. A ordenação começa recolhida. **Limpar Filtros** preserva a ordem no painel e no funil. **Limpar ordenação** remove a ordem visual. Para desfazer o movimento de células já aplicado, use Ctrl+Z.

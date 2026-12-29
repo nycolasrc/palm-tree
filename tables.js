@@ -419,7 +419,7 @@ const Sheets=(()=>{
   const previewData=dataDialog.querySelector('canvas');
   for(const prefix of ['view','rule']){
     const select=dataEl(prefix+'-op');
-    select.add(new Option(prefix==='view'?'Todos':'Sem destaque',''));
+    select.add(new Option(prefix==='view'?'Escolha a condição':'Sem destaque',''));
     if(prefix==='rule'){
       for(const [op,label] of Object.entries({...comparisons,...extraOps}))select.add(new Option(label,op));
     }else{
@@ -443,8 +443,14 @@ const Sheets=(()=>{
     const pending=new Map();
 
     let baseOrder=view.order;
-    const sortColumn=dataEl('order-column'),target=dataEl('filter-scope'),combine=dataEl('filter-combine');
-    target.value=single?'cells':'rows';
+    const sortColumn=dataEl('order-column'),combine=dataEl('filter-combine');
+    let filterScope=single?'cells':'rows';
+    dataEl('order-options').open=false;
+    for(const scopeName of ['cells','rows']){
+      dataEl('filter-'+scopeName).onclick=()=>{
+        scopeChosen=true;filterScope=scopeName;refresh();
+      };
+    }
     combine.value=view.combine==='or'?'or':'and';
     let editing,scopeChosen=false;
 
@@ -652,8 +658,8 @@ const Sheets=(()=>{
       editing=+viewColumn.value;
       const filter=view.filters.find(x=>x.col===editing);
       scopeChosen=!!filter;
-      if(filter)target.value=filter.solo?'cells':'rows';
-      else if(editing===-1)target.value='cells';
+      if(filter)filterScope=filter.solo?'cells':'rows';
+      else if(editing===-1)filterScope='cells';
       const sample=editing<0?null:draft.rows.slice(draft.header?1:0).map(row=>row[editing]).find(v=>v.text.trim());
       const preferred=!sample?'Células':sample.numberFormat==='date'||dateTerm.test(sample.text)?'Datas':
         typeof GridMath.cellValue(sample)==='number'||sample.calc?'Números':'Texto';
@@ -702,14 +708,22 @@ const Sheets=(()=>{
       else if(!incomplete){delete view.combine;combine.value='and'}
       dataEl('filter-add').disabled=!view.filters.some(f=>f.col===editing)||view.filters.length>draft.w.length;
       dataEl('filter-clear').disabled=!dataEl('view-op').value;
-      dataEl('filters-clear').disabled=!view.filters.length;
+      dataEl('filter-clear').hidden=!dataEl('view-op').value;
+      dataEl('filter-add').hidden=dataEl('filter-add').disabled;
+      for(const key of ['cells','rows'])dataEl('filter-'+key).setAttribute('aria-pressed',String(key===filterScope));
+      const all=editing===-1;
+      dataEl('scope-tip').textContent=filterScope==='cells'
+        ?all?'Só aparecem os valores que atendem à condição.':'Oculta os outros valores de '+letter(editing)+' e mantém as demais colunas.'
+        :all?'Se uma célula corresponder, a linha toda aparece.':'Mostra a linha completa quando '+letter(editing)+' atende à condição.';
     }
     dataEl('filter-add').onclick=()=>{
       const free=[...viewColumn.options].find(o=>!view.filters.some(f=>f.col===+o.value));
       if(free){viewColumn.value=free.value;loadColumn();refresh();viewColumn.focus()}
     };
     dataEl('filter-clear').onclick=()=>removeFilter(editing);
-    dataEl('filters-clear').onclick=()=>{view.filters=[];loadColumn();refresh()};
+    dataEl('order-reset').onclick=()=>{
+      storeOrders(draft);view.order=null;baseOrder=null;pending.clear();loadOrder();refresh();
+    };
     function refresh(){
       const col=+viewColumn.value;
       const op=dataEl(mode+'-op')?.value||'';
@@ -736,7 +750,7 @@ const Sheets=(()=>{
       dataEl('data-save').disabled=incomplete;
       if(mode==='view'){
         const index=view.filters.findIndex(x=>x.col===col);
-        if(op&&!incomplete)view.filters[index<0?view.filters.length:index]={op,value,col,solo:target.value==='cells'};
+        if(op&&!incomplete)view.filters[index<0?view.filters.length:index]={op,value,col,solo:filterScope==='cells'};
         else if(index>=0)view.filters.splice(index,1);
         renderFilters(incomplete);
       }else if(mode==='rule'&&ruleChanged&&!incomplete){
@@ -754,8 +768,11 @@ const Sheets=(()=>{
       only.textContent='Só coluna '+letter(+sortColumn.value);
       only.setAttribute('aria-pressed',String(single));
       whole.setAttribute('aria-pressed',String(!single));
-      dataEl('view-value').hidden=!dataEl('view-op').value||noValue.includes(dataEl('view-op').value);
+      dataEl('filter-input').hidden=!dataEl('view-op').value||noValue.includes(dataEl('view-op').value);
       dataEl('view-info').textContent=[[...pending.values()].map(o=>letter(o.col)+(o.dir==='asc'?' ↑':' ↓')).join(', '),view.order?.rank?'Posições mantidas':view.order?'Ordem em '+letter(view.order.col):''].filter(Boolean).join(' · ');
+      dataEl('order-reset').hidden=!view.order&&!pending.size&&!columnOrders(draft).length;
+      if(!dataEl('view-info').textContent&&columnOrders(draft).length)
+        dataEl('view-info').textContent=columnOrders(draft).map(o=>letter(o.col)+(o.dir==='asc'?' ↑':' ↓')).join(', ');
       const shown=result();
       const projection=project(shown,pending.size?calculate(shown.rows):values);
       const count=projection.indices.length;
@@ -770,11 +787,9 @@ const Sheets=(()=>{
         if(local)dataEl('data-count').textContent=found+' de '+total+' células';
         dataEl('data-note').textContent=invalidDate?'Use uma data válida em DD/MM/AAAA.':invalidNumber?'Informe um número ou uma data válida.':incomplete?'Informe um valor.':
           !data.length||local&&!found?'Sem resultados. Ajuste ou limpe o filtro.':
-          col===-1&&op&&!local?'A linha inteira aparece se uma célula atender ao filtro. Veja as correspondências em verde.':
-          col===-1&&local?'Apenas as células que atendem ao filtro ficam visíveis.':
-          op==='display'?'Compara o texto exato, incluindo símbolos, espaços e casas decimais.':
-          op==='eq'?'Compara o valor da célula, independentemente da formatação.':
-          target.value==='cells'?'Oculta valores sem mover as outras células.':'Mantém as linhas que atendem ao filtro.';
+          !op?'Escolha uma condição para filtrar.':
+          op==='display'?'Compara o texto exatamente como aparece.':
+          !local?'As células em verde atendem à condição selecionada.':'';
         if(pending.size&&!incomplete)dataEl('data-note').textContent+=' A ordenação move células. Ctrl+Z desfaz.';
       }
       const scale=Math.min(360/sum(draft.w),150/sum(draft.h));
@@ -793,7 +808,7 @@ const Sheets=(()=>{
       dataEl('data-clear').hidden=!['view','rule'].includes(mode);
       dataEl('data-save').textContent=mode==='link'?'Vincular':'Aplicar';
       dataEl('data-back').textContent='Cancelar';
-      dataEl('data-clear').textContent=mode==='view'?'Limpar visão':'Remover destaque';
+      dataEl('data-clear').textContent=mode==='view'?'Limpar Filtros':'Remover destaque';
       refresh();
     }
     dataDialog.onkeydown=e=>e.stopPropagation();
@@ -817,7 +832,6 @@ const Sheets=(()=>{
       else if(mode==='rule')ruleChanged=true;
       if(e.target===dest)loadLink();
       if(e.target===dataEl('freeze-head'))draft.freeze=e.target.checked;
-      if(e.target===target)scopeChosen=true;
       if(e.target===viewColumn){
         // Switching to an occupied column edits its existing condition.
         // Otherwise move the current condition, unless Add started a blank one.
@@ -826,7 +840,7 @@ const Sheets=(()=>{
         else{
           const previous=view.filters.find(f=>f.col===editing);
           if(previous)previous.col=next;
-          else if(!scopeChosen)target.value=next===-1||scope==='column'||(!scope&&columnSelection(box))?'cells':'rows';
+          else if(!scopeChosen)filterScope=next===-1||scope==='column'||(!scope&&columnSelection(box))?'cells':'rows';
           editing=next;
         }
       }
@@ -836,9 +850,7 @@ const Sheets=(()=>{
     };
     dataEl('data-clear').onclick=()=>{
       if(mode==='view'){
-        storeOrders(draft);
-        view.filters=[];view.order=null;baseOrder=null;pending.clear();
-        loadColumn();loadOrder();
+        view.filters=[];loadColumn();
       }
       else{modify((list,i,j,k)=>list.splice(k,1));slot=0;loadRule()}
       refresh();
@@ -869,7 +881,7 @@ const Sheets=(()=>{
       applyGrid(n,draft,changes);
       if(n){
         const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
-        if(scope==='column'&&mode==='view'&&target.value==='cells'&&+viewColumn.value>=0&&selectVisibleColumn(el,n,canvas,+viewColumn.value))return;
+        if(scope==='column'&&mode==='view'&&filterScope==='cells'&&+viewColumn.value>=0&&selectVisibleColumn(el,n,canvas,+viewColumn.value))return;
         if(canvas.layout)resumeView(n,a,b);else edit(el,n,canvas,Math.min(a,draft.h.length-1),Math.min(b,draft.w.length-1));
       }
     };
@@ -1989,7 +2001,8 @@ const Sheets=(()=>{
       view.order=order;
     }
     else if(action==='original')delete view.order;
-    else if(action==='clear'){delete t.view;storeOrders(t)}
+    else if(action==='clear'){view.filters=[];delete view.combine}
+    else if(action==='clearOrder'){delete view.order;storeOrders(t)}
     else if(action==='clearColumn'){
       view.filters=view.filters.filter(f=>f.col!==b);
       storeOrders(t,columnOrders(t).filter(o=>o.col!==b));
@@ -2147,8 +2160,8 @@ const Sheets=(()=>{
         if(seen.has(value))continue;
         seen.add(value);option(value?{op:'display',value}:{op:'empty',value:''},value||'(Vazias)');
       }
-      if(t.view?.order)option('original','Ordem original');
-      if(hasView(t)||columnOrders(t).length)option('clear','Limpar visão');
+      if(t.view?.filters.length)option('clear','Limpar Filtros');
+      if(t.view?.order||columnOrders(t).length)option('clearOrder','Limpar ordenação');
       more('Filtro por condição');
     }else if(kind==='organize'){
       const view=t.view||{};

@@ -4,14 +4,14 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Filtros no quadro
 
-Em **Dados da tabela → Filtros**, escolha **Onde procurar**, **O que filtrar** e a condição. A prévia muda antes de aplicar. **Cancelar** descarta as alterações.
+Em **Dados da tabela → Filtros**, escolha **Onde procurar**, a condição e como mostrar os resultados. A prévia muda antes de aplicar. **Cancelar** descarta as alterações.
 
-- Ao começar um filtro em **Todas as colunas**, o painel sugere **Células individuais**. Com **Igual a 15**, só os valores iguais a 15 aparecem. Ao mover um filtro existente, o painel preserva o alcance. A busca global considera as colunas visíveis.
+- Ao começar um filtro em **Todas as colunas**, o painel sugere **Só as células**. Com **Igual a 15**, só os valores iguais a 15 aparecem. Ao mover um filtro existente, o painel preserva o alcance. A busca global considera as colunas visíveis.
 - **Linhas inteiras** mantém os registros que atendem ao critério. Em **Todas as colunas**, basta uma célula da linha atender à comparação. A prévia destaca em verde as correspondências do filtro de linha em edição.
-- **Células individuais** oculta os valores que não passam, preservando a posição das outras células. Em **Todas as colunas**, cada célula é testada separadamente.
+- **Só as células** oculta os valores que não passam, preservando a posição das outras células. Em **Todas as colunas**, cada célula é testada separadamente.
 - Trocar para uma coluna livre move a condição atual. Selecionar uma coluna já filtrada abre sua condição. Use **+ Adicionar filtro** para manter a condição atual e criar outra. Cada coluna aceita uma condição, além da busca em todas as colunas.
 - Com dois ou mais filtros de linha, **E** exige todas as condições e **OU** exige ao menos uma. Os filtros de células atuam separadamente nas linhas restantes.
-- Clique em uma condição para editar ou no **×** para removê-la. **Limpar filtro atual** e **Limpar todos** preservam a ordenação. **Limpar visão** remove também a ordem visual.
+- Clique em uma condição para editar ou no **×** para removê-la. **Limpar Filtros** remove todas as condições e mantém a ordem. Abra **Ordenação** para mudar ou limpar a ordem.
 - **Ordenação** tem sua própria coluna. Por exemplo, filtre D por 10 e ordene as linhas por A.
 
 ### Atalhos do funil
@@ -34,11 +34,11 @@ No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na 
 - O funil verde identifica a coluna filtrada ou ordenada. Passe o ponteiro sobre ele para conferir o alcance e a direção. No modo Só coluna, cada coluna mantém seu próprio indicador enquanto seus valores visíveis continuarem na direção escolhida.
 - Ordene B e depois C pelos atalhos ou configure as duas no painel antes de aplicar. Os dois funis ficam verdes. No funil de B, **Limpar só B** remove o filtro e a marcação dessa coluna, mantendo C. Essa ação preserva os valores já movidos.
 - O selo clicável **Filtro B · 1/2** indica uma linha visível em duas. **Tabela B↑** indica linhas inteiras em ordem crescente por B. O selo combina os dois estados quando necessário.
-- Limpar visão remove os indicadores de filtro e ordenação. Para desfazer o movimento das células de uma coluna, use Ctrl+Z.
+- Use **Limpar Filtros** e **Limpar ordenação** separadamente. Para desfazer o movimento das células de uma coluna, use Ctrl+Z.
 
 ## Ordenação e filtros da tabela
 
-- Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer. Limpar visão remove filtros e ordem visual, sem restaurar dados movidos.
+- Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer.
 - Para manter cada registro junto, selecione uma célula de B e use **Ctrl+A** fora da edição de texto. Escolha a ordem na barra ou em **Dados da tabela → Filtros → Ordenação → Linhas inteiras**. A ordem das linhas muda no quadro e no CSV. A grade de edição mantém as coordenadas originais.
 - O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. O filtro **Linhas inteiras** oculta registros completos. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
 - Os critérios numéricos aceitam ponto de milhar brasileiro. O painel respeita a coluna selecionada mesmo com outro filtro ativo.
@@ -246,7 +246,7 @@ Selecione uma célula ou intervalo e clique em **⇅** na barra de fórmulas ou 
 
 - **Filtro e ordem** permite ordenar uma coluna em ordem crescente ou decrescente e combinar um filtro por coluna. Selecione outra coluna para acrescentar uma condição. A linha de cabeçalho fica fixa. Números e resultados numéricos usam o valor antes do arredondamento. Na ordenação, células vazias ficam por último.
 - **Destacar células** aplica regras por célula da seleção. O destaque acompanha o valor calculado e preserva a formatação de base. Para remover a regra, selecione as células e clique em **Remover destaque**.
-- **Limpar visão** restaura todas as linhas na ordem original. Para remover só um filtro, selecione a coluna e escolha **Todos**.
+- **Limpar Filtros** restaura as linhas sem alterar a ordenação. Para remover só um filtro, clique no **×** ao lado dele.
 
 O quadro, as imagens exportadas e o CSV mostram as linhas visíveis na ordem escolhida. Fórmulas continuam usando os endereços originais, inclusive nas linhas ocultas. O JSON preserva os dados completos, os filtros e as regras. Com a visão ativa, clique na célula para editar no quadro ou em ⇅ junto à tabela para ajustar a visão. O botão **Editar tabela** abre a grade original. Para filtrar ou ordenar uma tabela com mesclas, separe as células primeiro.
 

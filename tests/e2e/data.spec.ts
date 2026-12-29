@@ -11,6 +11,7 @@ test.beforeEach(async({page:p})=>{
 })
 test('ordena resultados, combina filtros, preserva endereços e desfaz',async({page:p})=>{
   await p.click('#grid-data')
+  await p.click('#order-options summary')
   await p.selectOption('#view-order','asc')
   await p.click('#data-save')
   await p.click('#sheet [data-op=apply]')
@@ -36,7 +37,7 @@ test('ordena resultados, combina filtros, preserva endereços e desfaz',async({p
   await p.click('.view-badge')
   await p.click('#data-clear')
   await p.click('#data-save')
-  expect(await visible()).toEqual([0,1,2])
+  expect(await visible()).toEqual([0,2,1])
   await p.keyboard.press('Control+z')
   expect(await visible()).toEqual([0,1])
 })
@@ -62,6 +63,7 @@ test('destaque condicional acompanha recálculo, cancelar preserva a regra',asyn
 })
 test('CSV e clique no quadro usam a visão, editor mantém a linha original',async({page:p})=>{
   await p.click('#grid-data')
+  await p.click('#order-options summary')
   await p.selectOption('#view-order','asc')
   await p.selectOption('#view-op','lt')
   await p.fill('#view-value','10')
@@ -108,6 +110,7 @@ test('filtro mantém barra, eixos e edição direta nas coordenadas originais',a
 
 test('ordem visual e colunas ocultas respeitam Tab, Enter e clique duplo',async({page:p})=>{
   await p.click('#grid-data')
+  await p.click('#order-options summary')
   await p.selectOption('#view-order','asc')
   await p.click('#organize-tab')
   await p.locator('#visible-cols input').nth(1).uncheck()
