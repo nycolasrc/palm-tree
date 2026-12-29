@@ -345,3 +345,7 @@ O canto entre os eixos ganhou um botão no quadro e no editor completo. No quadr
 O painel separa a coluna de pesquisa, o alcance e a ordenação. Uma condição pode mudar de coluna sem deixar uma cópia. Há remoção individual, limpeza em lote e combinação E ou OU para linhas. A prévia centraliza o aviso vazio. A pesquisa global é armazenada com coluna -1, reservada para filtros. As condições anteriores continuam usando E por padrão.
 
 O limite é uma condição por coluna e mais uma global. Os filtros de células continuam independentes da combinação de linhas. A próxima etapa aguarda aprovação.
+
+### Revisão das condições de filtro
+
+As 15 condições têm testes em linhas e células com dados mistos. A prévia realça os valores correspondentes do filtro de linha ativo. Novas buscas globais começam em células individuais e ignoram colunas ocultas. Filtros existentes preservam o alcance. Um número de série sem formato de data continua sendo número. Próxima etapa sujeita a aprovação.

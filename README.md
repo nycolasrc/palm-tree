@@ -6,7 +6,8 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Em **Dados da tabela → Filtros**, escolha **Onde procurar**, **O que filtrar** e a condição. A prévia muda antes de aplicar. **Cancelar** descarta as alterações.
 
-- **Linhas inteiras** mantém os registros que atendem ao critério. Em **Todas as colunas**, basta uma célula da linha atender à comparação.
+- Ao começar um filtro em **Todas as colunas**, o painel sugere **Células individuais**. Com **Igual a 15**, só os valores iguais a 15 aparecem. Ao mover um filtro existente, o painel preserva o alcance. A busca global considera as colunas visíveis.
+- **Linhas inteiras** mantém os registros que atendem ao critério. Em **Todas as colunas**, basta uma célula da linha atender à comparação. A prévia destaca em verde as correspondências do filtro de linha em edição.
 - **Células individuais** oculta os valores que não passam, preservando a posição das outras células. Em **Todas as colunas**, cada célula é testada separadamente.
 - Trocar para uma coluna livre move a condição atual. Selecionar uma coluna já filtrada abre sua condição. Use **+ Adicionar filtro** para manter a condição atual e criar outra. Cada coluna aceita uma condição, além da busca em todas as colunas.
 - Com dois ou mais filtros de linha, **E** exige todas as condições e **OU** exige ao menos uma. Os filtros de células atuam separadamente nas linhas restantes.
@@ -17,7 +18,7 @@ Em **Dados da tabela → Filtros**, escolha **Onde procurar**, **O que filtrar**
 
 - Abra o funil de B e escolha **Só B** para ocultar apenas os valores que não atendem à condição. Os espaços ficam marcados e protegidos contra edição no quadro. Repita em C para combinar filtros independentes. Limpar só B preserva C.
 - Use **Linhas inteiras** para ocultar registros completos. As linhas mantêm a altura original e a tabela conserva seu espaço no quadro. Se nenhum registro passar, o cabeçalho e o aviso continuam visíveis.
-- **Valor exibido** compara o texto formatado. **Igual a** compara o valor da célula. Use datas como `31/12/2026` e porcentagens como `15%`. **Diferente de** exclui vazios.
+- **Valor exibido** compara o texto formatado. **Igual a** compara o valor da célula. Use datas como `31/12/2026` e porcentagens como `15%`. **Diferente de** exclui vazios. As comparações de grandeza exigem números ou datas do mesmo tipo. Datas usam o dia, sem a fração de hora.
 - O painel recupera o alcance salvo por coluna. Filtros antigos continuam valendo para a tabela inteira. As fórmulas usam os dados originais. O CSV segue a visão filtrada.
 
 ## Selecionar a tabela inteira

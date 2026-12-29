@@ -215,24 +215,37 @@ const Sheets=(()=>{
     return GridMath.cellValue({text:grouped?term.replaceAll('.',''):term});
   }
   const dateTerm=/^(?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})$/;
-  function matches(value,rule,display){
+  const inequalities=['gt','ge','lt','le'];
+  const dateOps=['before','onDate','after'];
+  function matches(value,rule,display,cell){
+    const {op}=rule;
     const blank=value==null||value==='';
-    if(rule.op==='display')return String(display)===rule.value;
-    if(rule.op==='empty')return blank;
-    if(rule.op==='filled')return !blank;
-    const term=String(rule.value??'').trim();
+    if(op==='display')return String(display)===rule.value;
+    if(op==='empty')return blank;
+    if(op==='filled')return !blank;
     if(blank)return false;
-    if(rule.op==='contains')return fold(String(display)).includes(fold(term));
-    if(rule.op==='starts')return fold(String(display)).startsWith(fold(term));
-    if(rule.op==='ends')return fold(String(display)).endsWith(fold(term));
+    const term=String(rule.value??'').trim();
+    if(!term)return false;
+    if(op==='contains')return fold(String(display)).includes(fold(term));
+    if(op==='starts')return fold(String(display)).startsWith(fold(term));
+    if(op==='ends')return fold(String(display)).endsWith(fold(term));
     const number=criterion(term);
     const numeric=typeof value==='number'&&typeof number==='number';
-    const cmp=numeric?Number(value.toPrecision(15))-number:collator.compare(String(display),term);
-    if(rule.op==='eq')return cmp===0;
-    if(rule.op==='ne')return cmp!==0;
-    if(rule.op==='onDate')return numeric&&cmp===0;
-    if(!numeric&&(typeof number==='number'||typeof value==='number'))return false;
-    return {gt:cmp>0,ge:cmp>=0,lt:cmp<0,le:cmp<=0,before:numeric&&cmp<0,after:numeric&&cmp>0}[rule.op]||false;
+    // Dates and ordinary numbers share a serial representation in formulas.
+    const date=dateTerm.test(term);
+    if(dateOps.includes(op)&&!date)return false;
+    if(cell&&typeof value==='number'){
+      const isDate=cell.numberFormat==='date'||dateTerm.test(cell.text.trim())||dateTerm.test(String(display));
+      if(date!==isDate)return op==='ne';
+    }
+    if(!numeric){
+      if(op!=='eq'&&op!=='ne')return false;
+      const equal=typeof value!=='number'&&fold(String(display))===fold(term);
+      return op==='eq'?equal:!equal;
+    }
+    const actual=date?Math.floor(value):value;
+    const cmp=Number(actual.toPrecision(15))-Number(number.toPrecision(15));
+    return {eq:cmp===0,ne:cmp!==0,onDate:cmp===0,gt:cmp>0,ge:cmp>=0,lt:cmp<0,le:cmp<=0,before:cmp<0,after:cmp>0}[op]||false;
   }
   const stackOf=v=>v.rule?[v.rule,...(Array.isArray(v.otherRules)?v.otherRules:[])].filter(Boolean):[];
   function setStack(v,list){
@@ -374,14 +387,16 @@ const Sheets=(()=>{
     const active=hasView(t);
     const raw=active||t.columnOrders||t.columnOrder||t.rows.some(row=>row.some(v=>v.rule))?calculate(t.rows,null,true):null;
     const masked=new Set();
+    const visibleCols=t.w.map((_,j)=>j).filter(j=>!active||!t.view.cols?.includes(j));
+    const hit=(i,j,f)=>matches(raw[i][j],f,text[i][j],t.rows[i][j]);
     let indices=t.rows.map((_,i)=>i);
     if(active){
       const {filters,order}=t.view;
       if(t.header)indices.shift();
       const rows=filters.filter(f=>!f.solo);
       const test=(i,f)=>f.col===-1
-        ?raw[i].some((v,j)=>matches(v,f,text[i][j]))
-        :matches(raw[i][f.col],f,text[i][f.col]);
+        ?visibleCols.some(j=>hit(i,j,f))
+        :hit(i,f.col,f);
       if(rows.length)indices=indices.filter(i=>t.view.combine==='or'
         ?rows.some(f=>test(i,f)):rows.every(f=>test(i,f)));
       if(order)indices.sort(compareRows(raw,order));
@@ -391,12 +406,12 @@ const Sheets=(()=>{
     if(active&&pinned)indices=pinned;
     if(active)for(const f of t.view.filters){
       if(!f.solo)continue;
-      const columns=f.col===-1?t.w.keys():[f.col];
+      const columns=f.col===-1?visibleCols:[f.col];
       for(const j of columns)for(const i of indices)
-        if((!t.header||i!==0)&&!matches(raw[i][j],f,text[i][j]))masked.add(i*limit+j);
+        if((!t.header||i!==0)&&!hit(i,j,f))masked.add(i*limit+j);
     }
     const widths=active&&Array.isArray(t.view.cols)?t.w.map((w,j)=>t.view.cols.includes(j)?0:w):t.w;
-    return {indices,raw,masked,grid:active?{...t,w:widths,rows:indices.map(i=>t.rows[i]),h:indices.map(i=>t.h[i])}:t};
+    return {indices,raw,masked,visibleCols,hit,grid:active?{...t,w:widths,rows:indices.map(i=>t.rows[i]),h:indices.map(i=>t.h[i])}:t};
   }
   const dataDialog=document.querySelector('#sheet-data');
   const dataEl=id=>dataDialog.querySelector('#'+id);
@@ -431,7 +446,7 @@ const Sheets=(()=>{
     const sortColumn=dataEl('order-column'),target=dataEl('filter-scope'),combine=dataEl('filter-combine');
     target.value=single?'cells':'rows';
     combine.value=view.combine==='or'?'or':'and';
-    let editing;
+    let editing,scopeChosen=false;
 
     const only=dataEl('sort-one'),whole=dataEl('sort-all');
     const result=()=>sortColumns(draft,[...pending.values()]);
@@ -636,7 +651,9 @@ const Sheets=(()=>{
     function loadColumn(){
       editing=+viewColumn.value;
       const filter=view.filters.find(x=>x.col===editing);
+      scopeChosen=!!filter;
       if(filter)target.value=filter.solo?'cells':'rows';
+      else if(editing===-1)target.value='cells';
       const sample=editing<0?null:draft.rows.slice(draft.header?1:0).map(row=>row[editing]).find(v=>v.text.trim());
       const preferred=!sample?'Células':sample.numberFormat==='date'||dateTerm.test(sample.text)?'Datas':
         typeof GridMath.cellValue(sample)==='number'||sample.calc?'Números':'Texto';
@@ -707,13 +724,14 @@ const Sheets=(()=>{
       const options=RuleTools.read();
       const cuts=Object.keys(options).filter(k=>/^v\d+$/.test(k)).map(k=>options[k]);
       const badCuts=mode==='rule'&&cuts.some((v,i)=>(i&&v<=cuts[i-1])||(options.unit!=='number'&&(v<0||v>100)));
-      const dateOp=['before','after','onDate'].includes(op);
+      const dateOp=dateOps.includes(op);
+      const invalidNumber=mode==='view'&&value&&inequalities.includes(op)&&typeof criterion(value)!=='number';
       const invalidDate=mode==='view'&&value&&(dateOp||(['gt','lt','ge','le','eq','ne'].includes(op)&&dateTerm.test(value)))&&
         (!dateTerm.test(value)||typeof criterion(value)!=='number');
       if(mode==='view'){
         input.placeholder=dateOp?'DD/MM/AAAA':op==='display'?'Exatamente como aparece':op==='contains'?'Trecho do texto':'Valor ou texto';
       }
-      const incomplete=invalidDate||badCuts||(['top','bottom'].includes(op)&&(!Number.isInteger(+value)||+value<1))||(!input.disabled&&!value)||(op==='formula'&&!value.startsWith('='))||
+      const incomplete=invalidDate||invalidNumber||badCuts||(['top','bottom'].includes(op)&&(!Number.isInteger(+value)||+value<1))||(!input.disabled&&!value)||(op==='formula'&&!value.startsWith('='))||
         (op==='between'&&(!upper||!(Number(value.replace(',','.'))<=Number(upper.replace(',','.')))));
       dataEl('data-save').disabled=incomplete;
       if(mode==='view'){
@@ -746,12 +764,14 @@ const Sheets=(()=>{
       if(mode==='view'){
         const local=view.filters.find(f=>f.col===col&&f.solo);
         const data=projection.indices.filter(i=>!draft.header||i!==0);
-        const cols=col===-1?[...draft.w.keys()]:[col];
+        const cols=col===-1?projection.visibleCols:[col];
         const total=data.length*cols.length;
         const found=local?cols.reduce((n,j)=>n+data.filter(i=>!projection.masked.has(i*limit+j)).length,0):0;
         if(local)dataEl('data-count').textContent=found+' de '+total+' células';
-        dataEl('data-note').textContent=invalidDate?'Use uma data válida em DD/MM/AAAA.':incomplete?'Informe um valor.':
+        dataEl('data-note').textContent=invalidDate?'Use uma data válida em DD/MM/AAAA.':invalidNumber?'Informe um número ou uma data válida.':incomplete?'Informe um valor.':
           !data.length||local&&!found?'Sem resultados. Ajuste ou limpe o filtro.':
+          col===-1&&op&&!local?'A linha inteira aparece se uma célula atender ao filtro. Veja as correspondências em verde.':
+          col===-1&&local?'Apenas as células que atendem ao filtro ficam visíveis.':
           op==='display'?'Compara o texto exato, incluindo símbolos, espaços e casas decimais.':
           op==='eq'?'Compara o valor da célula, independentemente da formatação.':
           target.value==='cells'?'Oculta valores sem mover as outras células.':'Mantém as linhas que atendem ao filtro.';
@@ -761,7 +781,8 @@ const Sheets=(()=>{
       previewData.width=Math.ceil(sum(draft.w)*scale*2);
       previewData.height=Math.ceil(sum(draft.h)*scale*2);
       previewData.style.width=previewData.width/2+'px';
-      paint(previewData.getContext('2d'),shown,0,0,previewData.width,previewData.height,2);
+      const highlight=mode==='view'?view.filters.find(f=>f.col===col&&!f.solo):null;
+      paint(previewData.getContext('2d'),shown,0,0,previewData.width,previewData.height,2,{projection,highlight});
     }
     function tab(next){
       mode=next;
@@ -796,6 +817,7 @@ const Sheets=(()=>{
       else if(mode==='rule')ruleChanged=true;
       if(e.target===dest)loadLink();
       if(e.target===dataEl('freeze-head'))draft.freeze=e.target.checked;
+      if(e.target===target)scopeChosen=true;
       if(e.target===viewColumn){
         // Switching to an occupied column edits its existing condition.
         // Otherwise move the current condition, unless Add started a blank one.
@@ -804,6 +826,7 @@ const Sheets=(()=>{
         else{
           const previous=view.filters.find(f=>f.col===editing);
           if(previous)previous.col=next;
+          else if(!scopeChosen)target.value=next===-1||scope==='column'||(!scope&&columnSelection(box))?'cells':'rows';
           editing=next;
         }
       }
@@ -863,7 +886,9 @@ const Sheets=(()=>{
     // Defer filtering and resorting until the current edit is committed.
     const pinned=live?.canvas===ctx.canvas?ctx.canvas.layout?.rows:null;
     const fullHeight=sum(t.h);
-    const {indices,grid,raw,masked}=project(t,results,pinned);
+    const highlight=cached?.highlight;
+    const accent=highlight&&getComputedStyle(ctx.canvas).getPropertyValue('--accent').trim();
+    const {indices,grid,raw,masked,hit}=cached?.projection??project(t,results,pinned);
     if(ctx.canvas.classList.contains('sheet-preview')){
       ctx.canvas.viewRows=indices;
       ctx.canvas.masked=masked;
@@ -924,6 +949,13 @@ const Sheets=(()=>{
       ctx.roundRect(x+dx,y+dy,w-dx-(end?2*unit:unit),h-dy-(base?2*unit:unit),
         radii.map(r=>Math.max(0,r-2*unit)));
       ctx.fill('evenodd');
+      if(highlight&&!hidden&&(!t.header||source!==0)&&(highlight.col===-1||highlight.col===j)&&hit(source,j,highlight)){
+        ctx.save();
+        ctx.fillStyle=ctx.strokeStyle=accent;
+        ctx.globalAlpha=.22;ctx.fillRect(x,y,w,h);
+        ctx.globalAlpha=1;ctx.lineWidth=1.5;ctx.strokeRect(x+1,y+1,w-2,h-2);
+        ctx.restore();
+      }
       if(hidden){
         ctx.fillStyle='#94a0b51c';ctx.fillRect(x+1,y+1,w-2,h-2);
         return;
