@@ -124,7 +124,7 @@ test('funil verde somente em B, selo de linhas e limpeza',async({page:p})=>{
   await expect(active).toHaveCount(1)
   await expect(active).toHaveAttribute('data-column','1')
   await expect(active).toHaveCSS('color','rgb(113, 230, 172)')
-  await expect(p.locator('.view-badge')).toHaveText('Filtro B · 1/2')
+  await expect(p.locator('.view-badge')).toHaveText('Filtro B · 1/2 · 3 células ocultas')
   await p.click('.view-badge')
   await p.click('#data-clear')
   await p.click('#data-save')

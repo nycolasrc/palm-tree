@@ -2,6 +2,14 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Cálculos e edição de tabelas
+
+- **Σ AutoSoma** no quadro usa as células visíveis no momento da criação. Agrupa endereços adjacentes e avisa quando há intervalos demais. A fórmula continua apontando para essas células se o filtro mudar.
+- Para acompanhar um filtro, em **Dados → Filtros** escolha a coluna ou todas as colunas e use **Fixar no quadro → Aplicar**. O selo mostra uma soma por tabela, ignora cabeçalho, datas e valores ocultos e acompanha as alterações. Para trocar de coluna, desafixe o total anterior. **Limpar Filtros** mantém o total.
+- Com uma visão ativa, **Editar tabela → Visão atual** permite editar células individuais na ordem do quadro. Enter reaplica a ordenação e os filtros. Use **Dados originais** para colar blocos, mexer na estrutura ou preencher intervalos. **Cancelar** descarta as alterações do editor.
+- Ao escrever fórmulas, confira a prévia ou a orientação sobre erros. Ao selecionar um intervalo, veja quantidade, soma, média e extremos. O aviso de número armazenado como texto indica quando trocar o formato.
+- Nas fórmulas, números vêm antes de textos, seguidos de valores lógicos. SE, E, OU e NÃO interpretam zero e FALSO como falsos. Textos lógicos inválidos geram #VALOR!. SOMA, MÉDIA, MÍNIMO, MÁXIMO, MED e PRODUTO aceitam números entre aspas como argumentos diretos.
+
 ## Filtros no quadro
 
 Em **Dados da tabela → Filtros**, escolha **Onde procurar**, a condição e como mostrar os resultados. A prévia muda antes de aplicar. **Cancelar** descarta as alterações.
@@ -43,14 +51,14 @@ No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na 
 - O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. O filtro **Linhas inteiras** oculta registros completos. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
 - Os critérios numéricos aceitam ponto de milhar brasileiro. O painel respeita a coluna selecionada mesmo com outro filtro ativo.
 - Se uma coluna for ordenada isoladamente após ordenar o conjunto pela mesma coluna, a posição das outras colunas é mantida. Selecione uma nova ordem geral para retomar a ordenação dinâmica.
-- Próxima revisão sugerida, sujeita a aprovação, é definir como tratar movimentação de fórmulas relativas. A ordenação isolada leva a fórmula escrita com a célula, preservando os endereços.
+- A ordenação comum mantém linhas inteiras. Selecionar o cabeçalho de uma coluna ou escolher **Só coluna** move as células isoladamente. Ao mover uma fórmula, as referências relativas acompanham o deslocamento e as absolutas permanecem fixas. Por exemplo, ao mover da linha 2 para a 5, `=A2+$B$2` vira `=A5+$B$2`. O resultado pode mudar após o recálculo.
 
 ## Correções da auditoria de tabelas
 
 - ARRED trata empates decimais. Comparações numéricas usam os 15 dígitos da exibição. Critérios numéricos distinguem células vazias de zero.
 - PROCX e SOMASE consultam os resultados das linhas correspondentes. CONT.NÚM ignora erros de cálculo no intervalo e SOMA aceita números entre aspas como argumentos diretos.
 - Colar texto tabulado em uma tabela ordenada preserva as fórmulas. Ao filtrar a última linha de dados, Enter encerra a edição. Esc preserva desfazer e refazer.
-- Para novas entradas manuais, use **1.234** para mil duzentos e trinta e quatro e **1,234** para o decimal. Textos, valores antigos, importações e literais dentro de fórmulas mantêm a interpretação anterior. Fórmulas já salvas com #REF! precisam ser revisadas.
+- Para novas entradas manuais, use **1.234** para mil duzentos e trinta e quatro e **1,234** para o decimal. O agrupamento também vale em novas fórmulas e ao colar blocos de texto. Textos entre aspas, valores salvos e importações CSV mantêm a interpretação anterior. Fórmulas já salvas com #REF! precisam ser revisadas.
 - Próximo passo sugerido, sujeito a aprovação, é validar a interpretação de separadores nas importações de planilhas de outros idiomas.
 
 ## Revisão visual do editor

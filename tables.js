@@ -206,13 +206,12 @@ const Sheets=(()=>{
       t.view.filters.every(item=>(column(item)||item?.col===-1)&&Object.hasOwn(filterOps,item.op))&&
       (!t.view.order||column(t.view.order)&&['asc','desc'].includes(t.view.order.dir));
   }
-  const hasView=t=>!t.spans.length&&validView(t)&&!!(t.view.order||t.view.filters.length||t.view.rows?.length||t.view.cols?.length);
+  const hasView=t=>!t.spans.length&&validView(t)&&!!(Number.isInteger(t.view.total)||t.view.order||t.view.filters.length||t.view.rows?.length||t.view.cols?.length);
   const collator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
   const comparisons={display:'Valor exibido',contains:'Contém',eq:'Igual a',ne:'Diferente de',gt:'Maior que',ge:'Maior ou igual',lt:'Menor que',le:'Menor ou igual',empty:'Em branco',filled:'Preenchido'};
   const filterOps={...comparisons,before:'Antes de',after:'Depois de',onDate:'Na data',starts:'Começa com',ends:'Termina com'};
   function criterion(term){
-    const grouped=/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?%?$/.test(term);
-    return GridMath.cellValue({text:grouped?term.replaceAll('.',''):term});
+    return GridMath.cellValue({text:GridMath.brazilian(term)});
   }
   const dateTerm=/^(?:\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})$/;
   const inequalities=['gt','ge','lt','le'];
@@ -318,7 +317,7 @@ const Sheets=(()=>{
       }else if(op==='formula'){
         if(!context.check(value))continue;
       }else if(op==='between'){
-        if(!numeric||x<Number(String(value).replace(',','.'))||x>Number(String(rule.upper).replace(',','.')))continue;
+        if(!numeric||x<criterion(String(value))||x>criterion(String(rule.upper)))continue;
       }else if(op==='duplicate'){
         if(!(g.counts.get(String(x).trim().toUpperCase())>1))continue;
       }else if(['heat','scale','icons'].includes(op)){
@@ -339,7 +338,8 @@ const Sheets=(()=>{
       const a=raw[i][col],b=raw[k][col];
       const empty=x=>x==null||x==='';
       if(empty(a)||empty(b))return +empty(a)- +empty(b);
-      const cmp=typeof a==='number'&&typeof b==='number'?a-b:collator.compare(String(a),String(b));
+      const cmp=typeof a==='number'&&typeof b==='number'?a-b:
+        typeof a!==typeof b?GridMath.typeRank(a)-GridMath.typeRank(b):collator.compare(String(a),String(b));
       return dir==='desc'?-cmp:cmp;
     };
   }
@@ -374,13 +374,29 @@ const Sheets=(()=>{
       const targets=slots.filter(i=>!masked.has(i*limit+col));
       const sources=targets.slice().sort(compareRows(values,order));
       const cells=sources.map(i=>copy.rows[i][col]);
-      targets.forEach((row,i)=>copy.rows[row][col]=cells[i]);
+      targets.forEach((row,i)=>{
+        const v=cells[i];
+        if(v.calc&&row!==sources[i])replicate(v,v,row-sources[i],0);
+        copy.rows[row][col]=v;
+      });
       active.set(col,order);
     }
     storeOrders(copy,[...active.values()]);
     return copy;
   }
   // -1 is a search across all columns, never a sorting key.
+  function visibleSum(t,raw,indices,visibleCols,masked,col){
+    const cols=col===-1?visibleCols:visibleCols.filter(j=>j===col);
+    let total=0;
+    for(const i of indices){
+      if(i===0&&t.header)continue;
+      for(const j of cols){
+        if(masked.has(i*limit+j)||t.rows[i][j].numberFormat==='date')continue;
+        if(typeof raw[i][j]==='number'&&!dateTerm.test(t.rows[i][j].text.trim()))total+=raw[i][j];
+      }
+    }
+    return 'Soma visível · '+filterName(col)+' · '+total.toLocaleString('pt-BR',{maximumSignificantDigits:12});
+  }
   const filterName=col=>col===-1?'Todas as colunas':letter(col);
   // Project already calculated values. Never move cells or rewrite formula coordinates.
   function project(t,text,pinned){
@@ -439,7 +455,7 @@ const Sheets=(()=>{
     const view=draft.view=validView(original)?structuredClone(original.view):{filters:[]};
     const rule=draft.rows[a][b].rule;
     let mode='view',ruleChanged=false;
-    let single=scope==='column'||(!scope&&!!columnSelection(box));
+    let single=scope==='column'||(!n&&dialogAxis===false&&!!columnSelection(box));
     const pending=new Map();
 
     let baseOrder=view.order;
@@ -721,6 +737,12 @@ const Sheets=(()=>{
       if(free){viewColumn.value=free.value;loadColumn();refresh();viewColumn.focus()}
     };
     dataEl('filter-clear').onclick=()=>removeFilter(editing);
+    const totalButton=dataEl('visible-total');
+    totalButton.onclick=()=>{
+      if(Number.isInteger(view.total))delete view.total;
+      else view.total=+viewColumn.value;
+      refresh();
+    };
     dataEl('order-reset').onclick=()=>{
       storeOrders(draft);view.order=null;baseOrder=null;pending.clear();loadOrder();refresh();
     };
@@ -746,7 +768,7 @@ const Sheets=(()=>{
         input.placeholder=dateOp?'DD/MM/AAAA':op==='display'?'Exatamente como aparece':op==='contains'?'Trecho do texto':'Valor ou texto';
       }
       const incomplete=invalidDate||invalidNumber||badCuts||(['top','bottom'].includes(op)&&(!Number.isInteger(+value)||+value<1))||(!input.disabled&&!value)||(op==='formula'&&!value.startsWith('='))||
-        (op==='between'&&(!upper||!(Number(value.replace(',','.'))<=Number(upper.replace(',','.')))));
+        (op==='between'&&(!upper||typeof criterion(value)!=='number'||typeof criterion(upper)!=='number'||criterion(value)>criterion(upper)));
       dataEl('data-save').disabled=incomplete;
       if(mode==='view'){
         const index=view.filters.findIndex(x=>x.col===col);
@@ -766,6 +788,8 @@ const Sheets=(()=>{
         ruleChanged=false;listRules();
       }
       only.textContent='Só coluna '+letter(+sortColumn.value);
+      dataEl('movement-note').hidden=!single&&!columnOrders(draft).length;
+      dataEl('movement-note').textContent=single?'Move células e ajusta referências relativas. Pode separar registros. Ctrl+Z desfaz após aplicar.':'Limpar a ordem visual mantém as células já movidas. Use Ctrl+Z para desfazer o movimento.';
       only.setAttribute('aria-pressed',String(single));
       whole.setAttribute('aria-pressed',String(!single));
       dataEl('filter-input').hidden=!dataEl('view-op').value||noValue.includes(dataEl('view-op').value);
@@ -790,7 +814,10 @@ const Sheets=(()=>{
           !op?'Escolha uma condição para filtrar.':
           op==='display'?'Compara o texto exatamente como aparece.':
           !local?'As células em verde atendem à condição selecionada.':'';
-        if(pending.size&&!incomplete)dataEl('data-note').textContent+=' A ordenação move células. Ctrl+Z desfaz.';
+        const raw=projection.raw||calculate(shown.rows,null,true);
+        const pinned=Number.isInteger(view.total);
+        totalButton.setAttribute('aria-pressed',String(pinned));
+        totalButton.textContent=visibleSum(shown,raw,projection.indices,projection.visibleCols,projection.masked,pinned?view.total:col)+(pinned?' · Desafixar':' · Fixar no quadro');
       }
       const scale=Math.min(360/sum(draft.w),150/sum(draft.h));
       previewData.width=Math.ceil(sum(draft.w)*scale*2);
@@ -801,6 +828,7 @@ const Sheets=(()=>{
     }
     function tab(next){
       mode=next;
+      dataEl('visible-total').hidden=mode!=='view';
       for(const key of ['view','rule','organize','link']){
         dataEl(key+'-settings').hidden=key!==mode;
         dataEl(key+'-tab').setAttribute('aria-pressed',String(key===mode));
@@ -888,7 +916,7 @@ const Sheets=(()=>{
     if(initial==='link'&&style)dataEl('link-style').value=style;
     sortColumn.value=String(scope==='badge'&&view.order?view.order.col:(keyColumn??b));
     if(scope==='badge'){
-      single=!view.order && !!view.filters[0]?.solo;
+      single=false;
       if(!view.order&&view.filters[0]?.col>=0)sortColumn.value=String(view.filters[0].col);
     }
     loadColumn();loadOrder();tab(initial||(draft.spans.length?'rule':'view'));dataDialog.showModal();
@@ -902,6 +930,8 @@ const Sheets=(()=>{
     const accent=highlight&&getComputedStyle(ctx.canvas).getPropertyValue('--accent').trim();
     const {indices,grid,raw,masked,hit}=cached?.projection??project(t,results,pinned);
     if(ctx.canvas.classList.contains('sheet-preview')){
+      ctx.canvas.totalLabel=hasView(t)&&Number.isInteger(t.view.total)
+        ?visibleSum(t,raw,indices,t.w.map((_,j)=>j).filter(j=>!t.view.cols?.includes(j)),masked,t.view.total):'';
       ctx.canvas.viewRows=indices;
       ctx.canvas.masked=masked;
       // A column-only sort moves cells once. Stop highlighting it if edits break the order.
@@ -1378,6 +1408,7 @@ const Sheets=(()=>{
     field.setSelectionRange(field.value.length,field.value.length);
   }
   function replicate(dest,source,di,dj){
+    if(source.external)source={...source,text:dest.numberFormat==='text'?source.text:GridMath.brazilian(source.text)};
     if(!source.calc){dest.text=source.text;delete dest.calc;return}
     let value=source.text;
     if(di||dj){
@@ -1673,8 +1704,7 @@ const Sheets=(()=>{
   }
   // Canonicalize only newly typed Brazilian thousands, never stored decimals.
   function typeValue(v,value){
-    if(v.numberFormat!=='text'&&/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+$/.test(value))
-      value=value.replaceAll('.','');
+    if(v.numberFormat!=='text')value=GridMath.brazilian(value);
     GridMath.set(v,value);
   }
   function update(e){
@@ -1688,7 +1718,7 @@ const Sheets=(()=>{
     }
     typeValue(v,e.target.value);
     (e.target===field?formula:field).value=v.text;
-    showReferences(false);redraw(canvas,n);
+    showReferences(false);redraw(canvas,n);summarize(false);
     scheduleDraft();
   }
   function moveCell(di,dj){
@@ -1869,7 +1899,7 @@ const Sheets=(()=>{
     const columnFilter=singleColumnAxis();
     finish();configure(n,selection,null,null,indices,columnFilter?'column':null,sortKey??b);
   };
-  document.querySelector('#grid-data').onclick=()=>configure(null,range());
+  document.querySelector('#grid-data').onclick=()=>{if(!projected.hidden)draw();configure(null,range())};
   const wrapButton=document.querySelector('[data-wrap]');
   function wrapTarget(){
     if(!current())return null;
@@ -1993,7 +2023,7 @@ const Sheets=(()=>{
     const view=t.view??={filters:[]};
     if(action==='asc'||action==='desc'){
       const order={col:live.sortKey??b,dir:action};
-      if(columnSelection(box)||singleColumnAxis()){
+      if(singleColumnAxis()){
         if(!hasView(t))delete t.view;
         return sortColumns(t,[order]);
       }
@@ -2281,7 +2311,7 @@ const Sheets=(()=>{
     for(const btn of quick.querySelectorAll('[data-quick]')){
       const key=btn.dataset.quick;
       if(key==='asc'||key==='desc'){
-        const scope=columnSelection(live.box)||singleColumnAxis()?'só coluna '+letter(b):'tabela por '+letter(live.sortKey??b);
+        const scope=singleColumnAxis()?'só coluna '+letter(b)+' · move células e ajusta fórmulas · Ctrl+Z desfaz':'tabela por '+letter(live.sortKey??b);
         btn.title=(key==='asc'?'Crescente · ':'Decrescente · ')+scope;
         btn.setAttribute('aria-label',btn.title);
       }
@@ -2499,8 +2529,8 @@ const Sheets=(()=>{
   }
 
   const errorText={'#N/D':'PROCX não encontrou a chave. Confira a busca ou informe uma alternativa.','#DIV/0!':'Divisão por zero · verifique se o divisor está vazio ou vale zero','#CIRC!':'Referência circular · remova a dependência da própria célula','#REF!':'Referência fora da tabela · confira o nome da origem e os limites do intervalo',
-    '#VALOR!':'Valor ou argumento inválido','#NOME?':'Função desconhecida · consulte a lista fx','#NÚM!':'Número inválido',
-    '#LIMITE!':'Limite de cálculo excedido','#ERRO!':'Confira a sintaxe da fórmula · use ; entre argumentos e feche aspas e parênteses'};
+    '#VALOR!':'Valor inválido · confira o formato e os argumentos da função','#NOME?':'Função desconhecida · consulte a lista fx','#NÚM!':'Número inválido',
+    '#LIMITE!':'Limite de cálculo excedido · divida a fórmula em intervalos menores','#ERRO!':'Confira a sintaxe da fórmula · use ; entre argumentos e feche aspas e parênteses'};
   function markError(field,code){
     field.classList.toggle('formula-error',!!code);
     field.title=errorText[code]||'';
@@ -2512,6 +2542,7 @@ const Sheets=(()=>{
   }
   function autoSum(full){
     if(!full&&!live)return;
+    if(!full&&live.canvas.masked?.has(live.a*limit+live.b)&&!live.box)return notice(live.n,'Selecione uma célula visível.');
     if(!full&&live.multi)return notice(live.n,'Selecione uma área contínua.');
     const n=full?null:live.n,t=structuredClone(full?s:n.sheet);
     let [a,b,d,f]=full?range():live.box||[live.a,live.b,live.a,live.b];
@@ -2527,7 +2558,7 @@ const Sheets=(()=>{
     let y=d,x=f;
     if(a===d&&b===f&&!grid[a][b].text){
       const values=calculate(t.rows,null,true);
-      const numeric=(i,j)=>typeof values[layout?layout.rows[i]:i]?.[layout?layout.cols[j]:j]==='number';
+      const numeric=(i,j)=>!(layout&&live.canvas.masked.has(layout.rows[i]*limit+layout.cols[j]))&&typeof values[layout?layout.rows[i]:i]?.[layout?layout.cols[j]:j]==='number';
       if(numeric(a-1,b)){
         d--;while(numeric(a-1,b))a--;
       }else if(numeric(a,b-1)){
@@ -2542,12 +2573,30 @@ const Sheets=(()=>{
     if(layout){
       const {rows,cols}=layout;
       const terms=[];
-      for(let i=a;i<=d;i++)for(let j=b;j<=f;j++)terms.push(ref(rows[i],cols[j]));
-      args=terms.join(';');
+      // Coalesce adjacent rows and columns without spanning filtered holes.
+      const runs=new Map();
+      for(const i of rows.slice(a,d+1).sort((u,v)=>u-v)){
+        for(let j=b;j<=f;j++){
+          if(live.canvas.masked.has(i*limit+cols[j]))continue;
+          const start=cols[j];
+          while(j<f&&cols[j+1]===cols[j]+1&&!live.canvas.masked.has(i*limit+cols[j+1]))j++;
+          const key=start+'-'+cols[j],last=runs.get(key);
+          if(last&&last.end===i-1)last.end=i;
+          else{
+            const run={first:i,end:i,start,right:cols[j]};
+            terms.push(run);runs.set(key,run);
+          }
+        }
+      }
+      if(!terms.length)return notice(n,'A seleção não tem células visíveis.');
+      if(terms.reduce((k,v)=>k+(v.first===v.end&&v.start===v.right?2:4),2)>512)
+        return notice(n,'Muitos intervalos separados. Reduza a seleção ou ajuste o filtro.');
+      args=terms.map(({first,end,start,right})=>ref(first,start)+(first===end&&start===right?'':':'+ref(end,right))).join(';');
       if(args.length>4088)return notice(n,'Selecione menos células para a AutoSoma.');
       y=rows[y]??t.h.length;x=cols[x]??t.w.length;
     }
     if(y>=limit||x>=limit)return notice(n,'Sem espaço para o total na tabela.');
+    if(layout&&live.canvas.masked.has(y*limit+x))return notice(n,'Destino oculto pelo filtro. Escolha uma célula visível.');
     if(t.rows[y]?.[x]?.text)return notice(n,'A célula '+ref(y,x)+' já tem conteúdo. Escolha um destino vazio.');
     if(t.spans.some(span=>inside(span,y,x)))return notice(n,'Escolha um destino sem mescla.');
     if(y===t.h.length){t.h.push(36);t.rows.push(t.w.map(cell))}
@@ -2688,12 +2737,19 @@ const Sheets=(()=>{
   }
   const summary=document.createElement('span');
   summary.className='selection-stats';
+  summary.setAttribute('role','status');
   document.body.append(summary);
   function summarize(full){
     const output=full?msg:summary;
     const box=full?range():live?.box;
     if(!box||box[0]===box[2]&&box[1]===box[3]){
-      if(!full)summary.textContent='';
+      const t=full?s:live.n.sheet,i=full?r:live.a,j=full?c:live.b;
+      const v=full?t.rows[i][j]:live.v;
+      if(v.calc){
+        const errors=new Map(),value=calculate(t.rows,errors)[i][j];
+        output.textContent=errorText[errors.get(v)]||'Resultado · '+value;
+      }else if(v.numberFormat==='text'&&typeof criterion(v.text)==='number')output.textContent='Número armazenado como texto · use o formato Número para calcular';
+      else if(!full||output.textContent.startsWith('Resultado')||output.textContent.startsWith('Número armazenado')||Object.values(errorText).includes(output.textContent))output.textContent='';
       return;
     }
     const t=full?s:live.n.sheet;
@@ -2955,7 +3011,10 @@ const Sheets=(()=>{
           parts.push('Só '+letter(f.col)+' · '+(count-hidden)+'/'+count);
         }
         if(order)parts.push('Tabela '+letter(order.col)+arrow(order));
+        if(canvas.totalLabel)parts.push(canvas.totalLabel);
         if(!parts.length)parts.push(view.order?.rank?'Posições mantidas':'Dados ocultos');
+        const hidden=t.h.length*t.w.length-layout.rows.length*layout.cols.length+canvas.masked.size;
+        if(hidden)parts.push(hidden===1?'1 célula oculta':hidden+' células ocultas');
         const caption=parts.join(' · ');
         if(badge.textContent!==caption){
           badge.textContent=caption;
@@ -3302,6 +3361,76 @@ const Sheets=(()=>{
     typeValue(s.rows[r][c],entry.value);
     refreshResults();
   };
+  // Keep structural operations in the source grid. Projected fields edit
+  // the original cell by address, even when two visible rows are not adjacent.
+  const modeSwitch=dialog.querySelector('#grid-mode');
+  const projected=document.createElement('section');
+  projected.id='grid-projected';
+  projected.hidden=true;
+
+  function switchGrid(current){
+    current=current&&hasView(s);
+    dialog.classList.toggle('projected',current);
+    projected.hidden=!current;
+    modeSwitch.children[0].setAttribute('aria-pressed',String(!current));
+    modeSwitch.children[1].setAttribute('aria-pressed',String(current));
+    projected.replaceChildren();
+    if(!current){projected.remove();return}
+    area.after(projected);
+    const values=calculate(s.rows),{indices,visibleCols,masked}=project(s,values);
+    const fields=[];
+    projected.style.gridTemplateColumns='34px '+visibleCols.map(j=>s.w[j]+'px').join(' ');
+    projected.style.gridTemplateRows='28px '+indices.map(i=>s.h[i]+'px').join(' ');
+    const label=text=>{
+      const el=document.createElement('div');
+      el.textContent=text;projected.append(el);
+    };
+    label('');
+    visibleCols.forEach(j=>label(letter(j)));
+    for(const i of indices){
+      label(i+1);
+      for(const j of visibleCols){
+        const v=s.rows[i][j],field=document.createElement('textarea');
+        projected.append(field);
+        field.setAttribute('aria-label',ref(i,j));
+        decorate(field,appearance(s,v,i));
+        if(masked.has(i*limit+j)){field.disabled=true;field.title='Valor filtrado';continue}
+        fields.push({field,i,j});
+        field.value=values[i][j];
+        field.onfocus=()=>{
+          r=endR=i;c=endC=j;field.value=v.text;
+          dialog.querySelector('#grid-ref').textContent=ref(i,j);
+        };
+        field.oninput=()=>{
+          typeValue(v,field.value);
+          const errors=new Map(),results=calculate(s.rows,errors);
+          for(const item of fields){
+            const {field:other,i:y,j:x}=item;
+            if(other!==field)other.value=results[y][x];
+            markError(other,errors.get(s.rows[y][x]));
+          }
+          msg.textContent=errorText[errors.get(v)]||'Resultado · '+results[i][j]+' · Enter atualiza a visão';
+        };
+        field.onpaste=e=>{
+          if(/[\t\n]/.test(e.clipboardData.getData('text/plain'))){
+            e.preventDefault();msg.textContent='Para colar um intervalo, selecione Dados originais.';
+          }
+        };
+        field.onblur=()=>{field.value=calculate(s.rows)[i][j]};
+        field.onkeydown=e=>{
+          if(e.key!=='Enter'||e.altKey)return;
+          e.preventDefault();
+          const next=indices[indices.indexOf(i)+1];
+          switchGrid(true);
+          const find=y=>projected.querySelector('textarea[aria-label="'+ref(y,j)+'"]:enabled');
+          ((next!=null&&find(next))||find(i)||projected.querySelector('textarea:enabled')||modeSwitch.children[0]).focus();
+        };
+      }
+    }
+    msg.textContent=indices.some(i=>!s.header||i!==0)?'Edite uma célula · Enter atualiza filtros e ordem · Para editar intervalos, use Dados originais':'Nenhuma linha visível. Ajuste os filtros em Dados.';
+  }
+  modeSwitch.children[0].onclick=()=>draw();
+  modeSwitch.children[1].onclick=()=>switchGrid(true);
   function open(n,i=0,j=0){
     pendingAxes=[];target=n;
     nameField.value=n?.sheet.name||"";
@@ -3358,6 +3487,8 @@ const Sheets=(()=>{
     }
   }
   function draw(axis){
+    modeSwitch.hidden=!hasView(s);
+    switchGrid(false);
     area.classList.toggle("freeze-head",!!s.freeze&&s.header);
     area.replaceChildren();
     area.style.gridTemplateColumns="34px "+s.w.map(v=>v+'px').join(' ');
@@ -3484,6 +3615,8 @@ const Sheets=(()=>{
         if(item.col>=at)item.col+=remove?-1:1;
         return true;
       };
+      if(remove&&s.view.total===at)delete s.view.total;
+      else if(s.view.total>=at)s.view.total+=remove?-1:1;
       s.view.filters=s.view.filters.filter(keep);
       if(s.view.order&&!keep(s.view.order))s.view.order=null;
       if(!hasView(s))delete s.view;
@@ -3739,7 +3872,7 @@ const Sheets=(()=>{
     }
     const raw=plain.replace(/\n$/,'');
     if(!block&&!/[\t\n]/.test(raw)||!plain)return;
-    const rows=raw.split('\n').map(line=>line.split('\t').map(text=>({text,calc:text.startsWith('=')})));
+    const rows=raw.split('\n').map(line=>line.split('\t').map(text=>({text,calc:text.startsWith('='),external:true})));
     return {rows};
   }
   function insertValues(t,[a,b,d,f],clip,layout){

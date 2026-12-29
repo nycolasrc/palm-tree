@@ -486,3 +486,20 @@
 #sheet-data #order-reset{grid-column:1/-1;justify-self:end;font-size:11px;background:none;border:0;padding:0;color:var(--ui-muted)}
 #sheet-data :is(button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #sheet-data #data-note:empty{display:none}
+
+#sheet #grid-mode[hidden],#sheet #grid-projected[hidden],#sheet.projected > section:not(#grid-projected),#sheet.projected #sheet-entry,#sheet.projected nav:first-of-type,#sheet.projected nav:last-of-type > :not(#grid-mode,#grid-data),#sheet.projected #csv-open{display:none}
+#sheet #grid-projected textarea:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#sheet #grid-projected textarea:disabled{opacity:.45}
+#visible-total:not(:empty){color:var(--accent);font-variant-numeric:tabular-nums}
+#visible-total:empty{display:none}
+#movement-note{color:var(--ui-muted)}
+#context-row:has(> #cell-bar:not([hidden])){max-width:calc(100vw - 12px);box-sizing:border-box}
+@media(max-width:940px){
+  #context-row:has(> #cell-bar:not([hidden])) #context-bar{max-width:calc(100vw - 84px);box-sizing:border-box}
+}
+#sheet-data #visible-total{font-size:11px;padding:4px 8px;margin:3px auto;max-width:100%;white-space:normal}
+#sheet-data #visible-total[aria-pressed=true]{background:#29463d;color:#8de7bf}
+.node .view-badge{max-width:min(440px,70vw);white-space:normal;text-align:left;overflow-wrap:anywhere}
+@media(max-width:1199px){
+  #context-row:has(> #cell-bar:not([hidden])) #context-bar > :is(.tb-format,#node-alignment,.tb-node){display:none}
+}

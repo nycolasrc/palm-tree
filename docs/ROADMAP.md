@@ -353,3 +353,10 @@ As 15 condições têm testes em linhas e células com dados mistos. A prévia r
 ### Filtros simplificados
 
 O painel explica a diferença entre **Só as células** e **Linhas inteiras** junto aos controles. A ordenação começa recolhida. **Limpar Filtros** preserva a ordem no painel e no funil. **Limpar ordenação** remove a ordem visual. Para desfazer o movimento de células já aplicado, use Ctrl+Z.
+
+### Segunda revisão das planilhas e dos cálculos
+
+- AutoSoma do quadro exclui as células ocultas, agrupa intervalos e valida os limites antes de inserir a fórmula. A soma fixada no selo acompanha os filtros.
+- Entradas brasileiras, lógica, tipos mistos e agregações receberam testes. A barra mostra resultados e dicas de erro. O editor permite alternar entre a grade original e as células visíveis.
+- A ordenação de registros é visual. A ordenação isolada pelo cabeçalho ou por **Só coluna** move dados e ajusta referências relativas. Ctrl+Z desfaz esse movimento. A revisão também cobre o encaixe das barras em telas estreitas.
+- Limitações atuais incluem um total fixado por tabela e edição individual na visão atual. Operações em bloco continuam na grade original. Próxima etapa sujeita a aprovação.

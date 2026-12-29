@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=visual2">
 <link rel="stylesheet" href="components.css?v=help1">
-<link rel="stylesheet" href="tables.css?v=filterui4">
+<link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 <link rel="stylesheet" href="design.css?v=2">
 <script src="design.js?v=2"></script>
@@ -705,7 +705,7 @@
     <label>Ordenar por<select id="order-column"></select></label>
     <label>Ordem<select id="view-order"><option value="">Sem ordenar</option><option value="asc">↑ Crescente</option><option value="desc">↓ Decrescente</option></select></label>
     <div class="sort-scope" role="group" aria-label="Alcance da ordenação"><button id="sort-one">Só coluna</button><button id="sort-all">Linhas inteiras</button></div>
-      <button id="order-reset">Limpar ordenação</button>
+      <small id="movement-note" hidden></small><button id="order-reset">Limpar ordenação</button>
       </div>
     </details>
   </div>
@@ -742,7 +742,7 @@
   </div>
   <div class="data-preview-label">Prévia</div>
   <canvas aria-label="Prévia dos dados"></canvas>
-  <small id="data-note" role="status"></small>
+  <button id="visible-total" type="button" aria-pressed="false"></button><small id="data-note" role="status"></small>
   <footer><button id="data-clear">Limpar Filtros</button><button id="data-back">Cancelar</button><button id="data-save">Aplicar</button></footer>
 </dialog>
 <dialog id="sheet" aria-labelledby="sheet-title">
@@ -760,6 +760,7 @@
 <div role="group" aria-label="Mesclagem"><button data-op="merge" title="Mesclar seleção">Mesclar</button><button data-op="split" title="Separar células mescladas">Separar</button></div>
 </nav>
 <nav aria-label="Estrutura e dados da tabela">
+<div id="grid-mode" role="group" aria-label="Visão da grade" hidden><button id="grid-original" aria-pressed="true">Dados originais</button><button id="grid-current" aria-pressed="false">Visão atual</button></div>
 <button id="grid-data" title="Filtrar, ordenar e destacar">⇅ Dados</button>
 <div role="group" aria-label="Linhas"><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
 <div role="group" aria-label="Colunas"><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
@@ -799,10 +800,10 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=filterview2"></script>
+<script src="formulas.js?v=gridreview5"></script>
 <script src="charts.js?v=visual2"></script>
 <script src="conditionals.js?v=grid179"></script>
-<script src="tables.js?v=filterui4"></script>
+<script src="tables.js?v=gridreview5"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=visual2"></script>
 <script src="library.js?v=visual2"></script>

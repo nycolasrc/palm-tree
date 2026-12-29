@@ -24,3 +24,20 @@ test('erros em linhas descartadas e selecionadas',()=>{
   expect(rows[0].slice(2)).toEqual(['10','10'])
   expect(rows[1].slice(2)).toEqual(['1','#DIV/0!'])
 })
+
+test('comparações entre tipos respeitam uma única ordem',()=>{
+  const rows=calc([['5','="5"','=A1=B1','=A1<>B1','=A1<=B1','=A1>=B1']])
+  expect(rows[0].slice(2)).toEqual(['FALSO','VERDADEIRO','VERDADEIRO','FALSO'])
+})
+test('condições e agregações convertem argumentos diretos',()=>{
+  expect(calc([['=SE("0";1;2)','=OU("0";0)','=SE("FALSO";1;2)','=NÃO("0")','=E("VERDADEIRO";1)','=SE("abc";1;2)']])[0])
+    .toEqual(['2','FALSO','2','VERDADEIRO','VERDADEIRO','#VALOR!'])
+  expect(calc([['SOMA','MÉDIA','MÍNIMO','MÁXIMO','MED','PRODUTO'].map(fn=>'='+fn+'("5";2)')])[0])
+    .toEqual(['7','3,5','2','5','3,5','10'])
+})
+test('milhares em novas entradas, sem alterar literais de texto nem decimais antigos',()=>{
+  expect(math.brazilian('=1.234+2.345.678,90')).toBe('=1234+2345678,90')
+  expect(math.brazilian('="1.234"&0.125')).toBe('="1.234"&0.125')
+  expect(math.brazilian('-1.234,50%')).toBe('-1234,50%')
+  expect(calc([['=1.234']])[0][0]).toBe('1,234')
+})

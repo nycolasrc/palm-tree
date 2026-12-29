@@ -12,6 +12,7 @@ const GridMath=(()=>{
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000+25569;
   const text=x=>typeof x==='boolean'?(x?'VERDADEIRO':'FALSO'):typeof x==='number'?String(+x.toPrecision(15)).replace('.',','):String(x??'');
   const priority=new Map([['=',1],['<>',1],['<',1],['>',1],['<=',1],['>=',1],['&',2],['+',3],['-',3],['*',4],['/',4],['^',5]]);
+  const typeRank=x=>typeof x==='number'?0:typeof x==='string'?1:2;
   function binary(op,a,b){
     if(Array.isArray(a)||Array.isArray(b))fail('#VALOR!');
     if(op==='&'){
@@ -22,6 +23,10 @@ const GridMath=(()=>{
       const blank=typeof a==='string'||typeof b==='string'?'':0;
       const norm=x=>typeof x==='string'?x.toUpperCase():typeof x==='number'?+x.toPrecision(15):x??blank;
       a=norm(a);b=norm(b);
+      // Keep text distinct from numbers without JavaScript's implicit conversion.
+      if(typeof a!==typeof b){
+        a=typeRank(a);b=typeRank(b);
+      }
       return {'=':a===b,'<>':a!==b,'<':a<b,'>':a>b,'<=':a<=b,'>=':a>=b}[op];
     }
     a=num(a);b=num(b);
@@ -34,12 +39,20 @@ const GridMath=(()=>{
     }
     fail();
   }
+  function logical(value){
+    if(Array.isArray(value))fail('#VALOR!');
+    if(typeof value==='string'){
+      const word=value.trim().toUpperCase();
+      if(word==='FALSO'||word==='VERDADEIRO')return word==='VERDADEIRO';
+    }
+    return num(value)!==0;
+  }
   function call(name,args){
     const arg=i=>args[i]();
     // Only read a return cell when the lookup or criterion selects its row.
     const readers=i=>args[i].range?.()??[args[i]];
     const count=(min,max=min)=>{if(args.length<min||args.length>max)fail('#VALOR!')};
-    if(name==='SE'){count(2,3);return arg(0)?arg(1):args.length===3?arg(2):false}
+    if(name==='SE'){count(2,3);return logical(arg(0))?arg(1):args.length===3?arg(2):false}
     if(name==='SEERRO'){
       count(2);
       try{return arg(0)}catch(e){if(e.message==='#CIRC!'||e.message==='#LIMITE!')throw e;return arg(1)}
@@ -53,7 +66,7 @@ const GridMath=(()=>{
       return i>=0?results[i]():args[3]?arg(3):fail('#N/D');
     }
     if(name==='ABS'){count(1);return Math.abs(num(arg(0)))}
-    if(name==='NAO'){count(1);return !num(arg(0))}
+    if(name==='NAO'){count(1);return !logical(arg(0))}
     if(name==='ARRED'){
       count(2);
       const x=num(arg(0)),digits=Math.trunc(num(arg(1)));
@@ -94,12 +107,12 @@ const GridMath=(()=>{
         }
       });
       const value=fn();
-      return name==='SOMA'&&fn.quoted?num(value):value;
+      return ['SOMA','MEDIA','MINIMO','MAXIMO','MED','PRODUTO'].includes(name)&&fn.quoted?num(value):value;
     }),nums=values.filter(x=>typeof x==='number');
     const total=()=>finite(nums.reduce((x,y)=>x+y,0));
     switch(name){
-      case 'E':return values.every(v=>num(v)!==0);
-      case 'OU':return values.some(v=>num(v)!==0);
+      case 'E':return values.every(logical);
+      case 'OU':return values.some(logical);
       case 'PRODUTO':return nums.length?finite(nums.reduce((x,y)=>x*y,1)):0;
       case 'MED':{
         if(!nums.length)fail('#NÚM!');
@@ -265,6 +278,12 @@ const GridMath=(()=>{
       }
     }));
   }
+  // Only normalize new input. Existing Trees may use a decimal point.
+  function brazilian(value){
+    if(!value.startsWith('='))return /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?%?$/.test(value.trim())?value.replaceAll('.',''):value;
+    return value.replace(/"(?:[^"]|"")*(?:"|$)|(?<![\p{L}\d_.,])[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?(?![\p{L}\d_.,])/gu,
+      token=>token.startsWith('"')?token:token.replaceAll('.',''));
+  }
   function set(v,value){
     v.text=value;
     if(v.numberFormat!=='text'&&value.startsWith('='))v.calc=true;else delete v.calc;
@@ -300,5 +319,5 @@ const GridMath=(()=>{
       });
     }
   }
-  return {calculate,set,shift,cellValue};
+  return {calculate,set,shift,cellValue,brazilian,typeRank};
 })();
