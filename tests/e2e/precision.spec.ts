@@ -149,3 +149,59 @@ test('oito nós em duas fileiras não se empilham no painel ou na barra flutuant
   const distributed=(await positions()).sort((a,b)=>a.y-b.y)
   distributed.slice(1).forEach((r,i)=>expect(r.y-distributed[i].y-distributed[i].h).toBeCloseTo(16))
 })
+
+test('giro numérico de vários objetos volta a zero sem deslocamento',async({page})=>{
+  const angle=page.locator('#prec-angle')
+  await angle.fill('37')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('37')
+  await angle.fill('0')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('0')
+  const after=await page.evaluate('Object.values(nodes).map(n=>[n.x,n.y,n.angle])') as number[][]
+  after.forEach(([x,y,a],i)=>{
+    expect(x).toBeCloseTo([370,590,930][i])
+    expect(y).toBeCloseTo([160,200,300][i])
+    expect(a).toBe(0)
+  })
+})
+test('arrastar gira com prévia, desfaz em um passo e aceita Esc e zerar',async({page})=>{
+  const angle=page.locator('#prec-angle')
+  async function drag(id:string,dx:number){
+    const r=(await page.locator(id).boundingBox())!
+    await page.mouse.move(r.x+10,r.y+10)
+    await page.mouse.down()
+    await page.mouse.move(r.x+10+dx,r.y+10,{steps:6})
+  }
+  await drag('#prec-angle',42)
+  await expect(angle).toHaveValue('42')
+  await page.mouse.up()
+  await page.keyboard.press('Control+z')
+  expect(await page.evaluate('nodes.n1.angle||0')).toBe(0)
+  await page.evaluate('selectMembers([nodes.n1])')
+  await drag('#prec-zero',60)
+  await page.mouse.up()
+  await expect(angle).toHaveValue('60')
+  await drag('#prec-angle',-30)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(angle).toHaveValue('60')
+  await page.click('#prec-zero')
+  await expect(angle).toHaveValue('0')
+})
+
+test('zerar traço e seleção com ângulos diferentes',async({page})=>{
+  await page.evaluate(`{
+    pencilDrawings.push({layer:activeLayer,size:3,points:[[630,420,.3],[660,440,.8]]})
+    selectMembers([pencilDrawings[0]])
+  }`)
+  await page.click('[data-action="rotate"]')
+  const angle=page.locator('#prec-angle')
+  await expect(angle).toHaveValue('90')
+  await page.evaluate('selectMembers([nodes.n1,pencilDrawings[0]])')
+  await expect(angle).toHaveValue('')
+  await angle.fill('0')
+  await angle.press('Enter')
+  await expect(angle).toHaveValue('0')
+  expect(await page.evaluate('pencilDrawings[0].points')).toEqual([[630,420,.3],[660,440,.8]])
+})

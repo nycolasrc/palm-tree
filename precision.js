@@ -67,30 +67,55 @@ function resizeItem(n,w,h) {
     n.w=w/(n.factor||1); n.h=h/(n.factor||1);
   }
 }
-function changePose(items,action,value) {
-  const r=extent(items),cx=r.x+r.w/2,cy=r.y+r.h/2;
+function commonAngle(items){
+  const angle=items[0]?.angle||0;
+  return items.every(n=>Math.abs(((n.angle||0)-angle)%360)<1e-9)?angle:null;
+}
+// The centroid moves with the selection, so applying the inverse rotation
+// restores even an asymmetric arrangement without recalculating a new pivot.
+function rotationCenter(items){
+  let x=0,y=0;
+  for(const n of items){
+    if(n.points){
+      const pts=normPts(n);
+      for(const p of pts){x+=p.x/pts.length;y+=p.y/pts.length}
+    }else{
+      const b=localRect(n);
+      x+=b.x+b.w/2;y+=b.y+b.h/2;
+    }
+  }
+  return {x:x/items.length,y:y/items.length};
+}
+function changePose(items,action,value,center){
+  const r=action==='angle'?null:extent(items);
+  const {x:cx,y:cy}=r?{x:r.x+r.w/2,y:r.y+r.h/2}:center||rotationCenter(items);
   const pose=action==='angle'?{angle:value}:{[action]:true};
   function map(x,y) {
     const v=PalmCore.turn({x:x-cx,y:y-cy},pose);
     return {x:cx+v.x,y:cy+v.y};
   }
   for(const n of items) {
-    if(n.points) { changePoints(n,map); continue; }
-    const b=localRect(n),q=map(b.x+b.w/2,b.y+b.h/2);
-    n.x=q.x-b.w/2;n.y=q.y-b.h/2;
+    if(n.points)changePoints(n,map);
+    else if(items.length>1){
+      const b=localRect(n),q=map(b.x+b.w/2,b.y+b.h/2);
+      n.x=q.x-b.w/2;n.y=q.y-b.h/2;
+    }
     if(action==='angle') n.angle=((n.angle||0)+value)%360;
-    else { n.angle=-(n.angle||0); n[action]=!n[action]; }
+    else { n.angle=-(n.angle||0); if(!n.points)n[action]=!n[action]; }
   }
 }
 function syncPrecision() {
   if(precisionPanel.hidden) return;
   const blocks=movable(),items=blocks.flat(),one=items.length===1;
   const r=one?localRect(items[0]):null;
+  const angle=commonAngle(items);
+  precEl('prec-zero').disabled=!items.length;
+  precEl('prec-angle').placeholder=angle===null?'—':'';
   for(const key of ['w','h','angle']) {
     const field=precEl('prec-'+key);
     field.disabled=key==='angle'?!items.length:!one;
     if(document.activeElement!==field) field.value=field.disabled?'':key==='angle'?
-      (one&&!items[0].points?formatDim(items[0].angle||0):0):formatDim(r[key]);
+      (angle===null?'':formatDim(angle)):formatDim(r[key]);
   }
   precisionPanel.querySelectorAll('[data-action]').forEach(btn=>{
     const action=btn.dataset.action;
@@ -98,7 +123,7 @@ function syncPrecision() {
       action.includes('space')?blocks.length<3:action.includes(':')?blocks.length<2:!items.length;
   });
   precEl('prec-summary').textContent=!items.length?'Selecione objetos no quadro':one?
-    (items[0].points?'Traço · giro relativo':'Dimensões locais em px'):items.length+' objetos · giro relativo';
+    (items[0].points?'Traço':'Dimensões locais em px'):items.length+' objetos'+(angle===null?' · ângulos diferentes':'');
 }
 function precisionAction(action,value) {
   const blocks=movable(),items=blocks.flat();
@@ -118,9 +143,16 @@ function precisionAction(action,value) {
       items[0][action]=value/(items[0].factor||1);
     } else resizeItem(items[0],action==='w'?value:r.w,action==='h'?value:r.h);
   } else {
-    const angle=action==='rotate'?90:value-(items.length===1?(items[0].angle||0):0);
-    changePose(items,action==='rotate'?'angle':action,angle);
+    if(action==='angle'&&commonAngle(items)===null){
+      for(const n of items)changePose([n],'angle',value-(n.angle||0));
+    }else if(action==='angle'||action==='rotate'){
+      changePose(items,'angle',action==='rotate'?90:value-(items[0].angle||0));
+    }else changePose(items,action,value);
   }
+  paintPrecision(items);
+  updateStatus();commitPendingUndo();scheduleDraft();
+}
+function paintPrecision(items){
   for(const n of items) {
     if(n.points) continue;
     if(n.src) renderBgImage(n.id);
@@ -133,8 +165,7 @@ function precisionAction(action,value) {
       else if(n.h) el.style.height=n.h+'px';
     }
   }
-  renderWires();redrawAllStrokes();updateStatus();
-  commitPendingUndo();scheduleDraft();syncPrecision();
+  renderWires();redrawAllStrokes();
 }
 
 function guideLine(parent,axis,position) {
@@ -380,3 +411,73 @@ function orientedSide(n,side,inverse=false) {
   const flip=j=>(j%2?n.flipY:n.flipX)?(j+2)%4:j;
   return cycle[inverse?flip(((i-rotation)%4+4)%4):((flip(i)+rotation)%4+4)%4];
 }
+
+// Scrub from the original coordinates on every frame, never from the last
+// preview. Only the release commits a history entry.
+function installRotationDrag(){
+  const field=precEl('prec-angle'),reset=precEl('prec-zero');
+  let suppressClick=false;
+  reset.onclick=e=>{
+    if(!suppressClick||!e.detail)precisionAction('angle',0);
+    suppressClick=false;
+  };
+  function start(e){
+    if(e.button!==0||!e.isPrimary)return;
+    suppressClick=false;
+    const handle=e.currentTarget,id=e.pointerId;
+    const items=movable().flat();
+    if(!items.length)return;
+    const initial=items.map(n=>n.points?{angle:n.angle,points:n.points}:{angle:n.angle,x:n.x,y:n.y});
+    const angle=commonAngle(items)??0,center=rotationCenter(items);
+    let started=false,delta=0,frame=0;
+    const restore=()=>items.forEach((n,i)=>Object.assign(n,initial[i]));
+    function preview(){
+      frame=0;
+      restore();
+      if(delta)changePose(items,'angle',delta,center);
+      paintPrecision(items);
+      field.value=formatDim((angle+delta)%360);
+    }
+    function move(ev){
+      if(ev.pointerId!==id)return;
+      const dx=ev.clientX-e.clientX;
+      if(!started){
+        if(Math.abs(dx)<3)return;
+        started=true;
+        suppressClick=true;
+        capturePendingUndo();
+        handle.setPointerCapture(id);
+        field.blur();
+      }
+      delta=ev.shiftKey?Math.round((angle+dx)/15)*15-angle:Math.round(dx);
+      if(!frame)frame=requestAnimationFrame(preview);
+    }
+    function end(ev){
+      if(ev.pointerId!=null&&ev.pointerId!==id)return;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',end);
+      window.removeEventListener('pointercancel',end);
+      window.removeEventListener('blur',end);
+      window.removeEventListener('keydown',key,true);
+      if(!started)return;
+      cancelAnimationFrame(frame);
+      if(ev.type==='pointerup'&&delta%360){
+        preview();commitPendingUndo();scheduleDraft();
+      }else{
+        restore();paintPrecision(items);discardPendingUndo();
+      }
+      updateStatus();
+    }
+    function key(ev){
+      if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();end(ev)}
+      else if(started){ev.preventDefault();ev.stopPropagation()}
+    }
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',end);
+    window.addEventListener('pointercancel',end);
+    window.addEventListener('blur',end);
+    window.addEventListener('keydown',key,true);
+  }
+  reset.onpointerdown=field.onpointerdown=start;
+}
+installRotationDrag();

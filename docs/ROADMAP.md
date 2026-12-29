@@ -249,3 +249,7 @@ Cartas e notas adesivas passaram de Formas para Elementos, com favoritos e recen
 ### Precisão e distribuição sem sobreposição
 
 O painel e a barra flutuante mantêm pelo menos 16 px entre os limites dos blocos ao alinhar ou distribuir. A operação considera a rotação e preserva a posição relativa dos membros do mesmo grupo. Objetos fora da seleção não são reposicionados. A próxima etapa permanece pendente de aprovação.
+
+### Giro no painel Precisão
+
+Implementado o retorno a 0° por número ou botão, com prévia durante o arraste horizontal, encaixe de 15° com Shift e cancelamento com Esc. Cada arraste gera uma única etapa de desfazer. Traços antigos sem ângulo registrado usam a orientação salva como referência de 0°.

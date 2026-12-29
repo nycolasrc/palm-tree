@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=elements1">
+<link rel="stylesheet" href="style.css?v=rotation1">
 <link rel="stylesheet" href="components.css?v=0172b">
 <link rel="stylesheet" href="tables.css?v=0191">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
@@ -481,7 +481,12 @@
   <div class="prec-fields">
     <label>L<input id="prec-w" aria-label="Largura" type="number" min="1" max="1000000" step="any"></label>
     <label>A<input id="prec-h" aria-label="Altura" type="number" min="1" max="1000000" step="any"></label>
-    <label>°<input id="prec-angle" aria-label="Giro em graus" type="number" step="any" min="-3600" max="3600"></label>
+    <div class="prec-rotation">
+      <button id="prec-zero" aria-label="Zerar rotação" title="Clique para zerar ou arraste para girar">
+        <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 5"/></svg>
+      </button>
+      <input id="prec-angle" aria-label="Giro em graus" title="Digite o ângulo ou arraste na horizontal. Shift ajusta de 15° em 15°." type="number" step="any" min="-3600" max="3600"><span>°</span>
+    </div>
   </div>
   <div class="prec-actions">
     <button data-action="x:0" aria-label="Alinhar à esquerda" title="Alinhar à esquerda"><svg viewBox="0 0 20 20"><path d="M3 2v16M6 5h11v3H6zM6 12h7v3H6z"/></svg></button>
@@ -654,8 +659,8 @@
   <small>Última gravação e atualização da câmera</small>
 </aside>
 <script src="performance.js?v=01941"></script>
-<script src="precision.js?v=layout2"></script>
-<script src="organize.js?v=01941"></script>
+<script src="precision.js?v=rotation1"></script>
+<script src="organize.js?v=rotation1"></script>
 <script src="typography.js?v=elements1"></script>
 <script src="vectors.js?v=0191"></script>
 <script src="creative.js?v=elements1"></script>

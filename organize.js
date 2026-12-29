@@ -14,7 +14,8 @@ function selection() {
     ...bgImages.filter(img => selectedBgImageIds.has(img.id)),
     ...[...selectedStrokeIds].map(i => pencilDrawings[i])].filter(visibleNode);
 }
-function itemRect(n) { return PalmCore.rotatedRect(localRect(n),n.angle); }
+// Stroke points are already transformed. Their angle only tracks the tool setting.
+function itemRect(n) { return n.points?localRect(n):PalmCore.rotatedRect(localRect(n),n.angle); }
 function localRect(n) {
   if (n.points) {
     const b = strokeBBox(n);

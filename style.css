@@ -2135,3 +2135,10 @@ body.zen #camera-tools {display:none}
 #shape-formats header {grid-template-columns:1fr auto 32px}
 #shape-rotate {grid-column:3}
 #shape-formats #card-default {color:var(--accent);background:#4caf7d14;padding-inline:10px}
+
+.prec-rotation {display:flex;align-items:center;min-width:0;gap:2px}
+#precision-panel #prec-zero {flex:none;width:22px;padding:0;background:transparent;color:var(--text2)}
+#precision-panel #prec-zero:enabled:hover {color:var(--accent);background:var(--bg3)}
+#precision-panel #prec-angle {padding-inline:3px;text-align:center}
+.prec-rotation :enabled {cursor:ew-resize;touch-action:none}
+.prec-rotation span {color:var(--text2)}
