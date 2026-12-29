@@ -147,6 +147,8 @@ function action(row,label,title,fn,disabled=false) {
   b.textContent = label;
   const glyph = {"↳":"M5 4v11h14m-5-5 5 5-5 5","⌖":"M12 1v5m0 12v5M1 12h5m12 0h5M12 5a7 7 0 1 0 .01 0"}[label];
   if (glyph) b.innerHTML = '<svg viewBox="0 0 24 24"><path d="'+glyph+'"/></svg>';
+  const key={'↑':'up','↓':'down','×':'close','▣':'frame','+':'plus'}[label];
+  if(key)b.innerHTML=PalmUI.icon(key);
   b.title = title;
   b.setAttribute('aria-label',title);
   b.disabled = disabled;
@@ -181,6 +183,58 @@ function scheduleOrganization() {
     syncFrames();
     updateOrganization();
   });
+}
+const expandedLayers=new WeakSet();
+function layerTools(row,layer,members){
+  const grip=document.createElement('span');
+  grip.className='layer-grip';grip.title='Arraste para reordenar a camada';
+  grip.innerHTML=PalmUI.icon('grip');grip.draggable=true;
+  const mime='application/x-palm-layer';
+  grip.ondragstart=e=>{e.dataTransfer.setData(mime,layer.id);e.dataTransfer.effectAllowed='move'};
+  row.ondragover=e=>{
+    if(!e.dataTransfer.types.includes(mime))return;
+    e.preventDefault();row.classList.add('layer-target');
+  };
+  row.ondragleave=()=>row.classList.remove('layer-target');
+  row.ondrop=e=>{
+    row.classList.remove('layer-target');
+    const source=layers.findIndex(l=>l.id===e.dataTransfer.getData(mime));
+    const dest=layers.indexOf(layer);
+    if(source<0||source===dest||dest<0)return;
+    e.preventDefault();e.stopPropagation();
+    organizeChange(()=>layers.splice(dest,0,layers.splice(source,1)[0]));
+    updateOrganization();
+  };
+  const expand=action(row,'','Elementos de '+layer.name,()=>{
+    if(expandedLayers.has(layer))expandedLayers.delete(layer);
+    else expandedLayers.add(layer);
+    updateOrganization();
+  },!members.length);
+  expand.innerHTML=PalmUI.icon('layers');
+  expand.setAttribute('aria-expanded',String(expandedLayers.has(layer)));
+  row.prepend(grip,expand);
+  if(!members.length||!expandedLayers.has(layer))return;
+  const list=document.createElement('div');
+  list.className='layer-members';row.after(list);
+  let offset=0;
+  function more(){
+    const end=Math.min(members.length,offset+40);
+    for(;offset<end;offset++){
+      const n=members[offset];
+      const [key,type]=n.free?['wire','Linha']:n.points?['pencil','Traço']:n.src?['image','Imagem']:
+        n.tasks?['tasks','Checklist']:n.sheet?['table','Tabela']:n.chart?['chart','Gráfico']:n.figure==='card'?['card','Carta']:
+        n.figure==='text'?['text','Texto']:n.figure?['shape',figures[n.figure]?.[0]||'Forma']:['node','Nó'];
+      const title=String(n.title||n.text||n.sheet?.name||n.name||type).slice(0,80);
+      const b=action(list,'',type+' · '+title,()=>selectMembers([n],true),layer.hidden||n.locked);
+      b.innerHTML=PalmUI.icon(key);
+      const label=document.createElement('span');label.textContent=title;b.append(label);
+      b.classList.toggle('nested',!!(n.group||n.frame));
+    }
+    if(end<members.length){
+      action(list,'Mais elementos','Mostrar mais elementos',e=>{e.currentTarget.remove();more()});
+    }
+  }
+  more();
 }
 function updateOrganization() {
   if (panel.hidden) return;
@@ -220,6 +274,7 @@ function updateOrganization() {
       if (activeLayer === l.id) activeLayer = layers.find(other => !other.hidden).id;
     }),members.length > 0 || !layers.some(other => other !== l && !other.hidden));
     layerList.prepend(row);
+    layerTools(row,l,members);
   }
   document.getElementById('selection-count').textContent = movable.length ? movable.length+' na seleção' : 'Selecione no quadro';
   document.getElementById('make-group').disabled = chosen.length < 2;

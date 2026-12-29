@@ -141,6 +141,7 @@ test('cores independentes por série, coluna oculta e fatia',async({page:p})=>{
   await chart.dblclick({position:{x:60,y:65}})
   await p.click('#chart-editor [data-type=ring]')
   await expect(p.locator('#chart-colors input')).toHaveCount(2)
+  await p.click('[data-chart-tab=look]')
   await p.locator('#chart-colors input').last().fill('#ad0055')
   await p.click('#chart-editor [type=submit]')
   await expect(p.locator('#chart-color-2')).toHaveAttribute('data-value','#ad0055')
@@ -149,7 +150,7 @@ test('Auto detecta categorias, preserva medidas e respeita escolhas manuais',asy
   const options=p.locator('#chart-detection input')
   const state=()=>options.evaluateAll(items=>items.map(el=>(el as HTMLInputElement).checked))
   expect(await state()).toEqual([true,true])
-  await p.click('#chart-settings summary')
+  await p.click('[data-chart-tab=data]')
   await p.fill('#chart-range','B1:C3')
   expect(await state()).toEqual([false,true])
   await p.fill('#chart-range','B2:C3')
@@ -174,6 +175,7 @@ test('Auto detecta categorias, preserva medidas e respeita escolhas manuais',asy
 })
 
 test('valores exatos, comparação de séries e exportação',async({page:p})=>{
+  await p.click('[data-chart-tab=values]')
   await p.check('#chart-exact')
   await p.click('#chart-editor [type=submit]')
   const chart=p.locator('.tree-chart'),toggle=p.locator('#chart-show-values')

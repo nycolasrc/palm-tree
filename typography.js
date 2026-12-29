@@ -368,9 +368,13 @@ function installTypography(){
   function tool(label,fn){
     const btn=button(menu,label,label,fn);btn.className='type-tool';
   }
-  tool('Link web',()=>{
-    const url=prompt('Endereço https ou http. Deixe vazio para remover.',richValue('url',''));
+  tool('Link web',async()=>{
+    const saved=richSelection();
+    const url=await PalmUI.prompt('Endereço https ou http. Deixe vazio para remover.',richValue('url',''));
+    if(saved?.field.isConnected)textRange={field:saved.field,range:restoreOffsets(saved.field,saved.start,saved.end,true)};
+    if(url===null){resumeText();return}
     if(url===''||validLink(url))changeRich({url});
+    else {resumeText();PalmUI.notice('Use um endereço iniciado por https:// ou http://.')}
   });
   tool('Ajuste automático',()=>{
     const targets=[...selectedNodeIds].map(id=>nodes[id]).filter(n=>n.figure==='text');
@@ -423,10 +427,10 @@ function installTypography(){
     };
     reload();menu.append(select);
     select.onchange=()=>{if(select.value)putStyle(toolPrefs(kind)[select.value]);select.selectedIndex=0};
-    tool('+ '+title,()=>{
+    tool('+ '+title,async()=>{
       const style=getStyle();
       if(!style?.text)return;
-      const name=prompt('Nome para salvar neste navegador')?.trim();
+      const name=(await PalmUI.prompt('Nome para salvar neste navegador'))?.trim();
       if(!name)return;
       if(kind==='palettes'){
         delete style.outline;

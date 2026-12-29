@@ -2,9 +2,18 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Revisão visual do editor
+
+- As pontas do lápis mostram exemplos do traço. Os botões das cartas e do enquadramento usam ícones com descrições. Passe o mouse sobre cada um para consultar sua função.
+- Em **Camadas**, arraste a alça pontilhada para reordenar ou use as setas. O ícone de camadas ao lado da alça abre a lista de elementos. Clique em um item para selecioná-lo. A lista carrega até 40 itens por vez.
+- Em **Precisão**, abra **Atalhos e dicas** para consultar os modificadores. Em **Folhas**, a miniatura ao lado do formato reflete a orientação escolhida.
+- Em **Biblioteca**, a borda verde identifica a Tree aberta. Ações dos cartões aparecem no foco, ao passar o mouse e nas telas de toque.
+- A edição de tabelas agrupa operações relacionadas. O editor de gráficos organiza **Dados**, **Aparência** e **Valores** ao lado da prévia em telas largas e abaixo dela em telas pequenas.
+- A interface agora usa os [componentes visuais compartilhados](docs/DESIGN.md). Os diálogos de confirmação, aviso e entrada de texto seguem o tema escuro.
+
 ## Valores exatos nos gráficos
 
-Selecione o gráfico e clique em **123** para mostrar ou ocultar os números no quadro e nas exportações. Na criação, marque **Valores exatos no gráfico** para conferir a prévia. Em pizza, rosca ou colunas de 100%, essa opção mostra os valores de origem em vez dos percentuais calculados pelo gráfico.
+Selecione o gráfico e clique no ícone **Mostrar ou ocultar valores exatos** para mostrar ou ocultar os números no quadro e nas exportações. Na criação, abra **Valores** e marque **Valores exatos no gráfico** para conferir a prévia. Em pizza, rosca ou colunas de 100%, essa opção mostra os valores de origem em vez dos percentuais calculados pelo gráfico.
 
 Passe o mouse sobre uma barra, ponto ou fatia para consultar a categoria e comparar as séries visíveis. Se a célula tiver uma apresentação diferente, como moeda ou percentual, a dica também mostra o número usado no cálculo. Em gráficos densos, consulte a dica para ler números longos.
 
@@ -19,7 +28,7 @@ Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolhe
 Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
 
 - **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela e Checklist. Abra **Lápis** para acessar o Laser.
-- **Formas** mostra todas as opções em uma grade única. Use **Personalizadas** para definir medidas. A lista de formatos usa a barra de rolagem fina do editor.
+- **Formas** agrupa os ícones por categoria e mostra até seis formas recentes, salvas neste navegador. Use **Personalizadas** para definir medidas. A lista de formatos usa a barra de rolagem fina do editor.
 - **Seleção** mostra as ações compatíveis. Use **Estilo da borda** para escolher contínua, tracejada ou pontilhada e **Espessura da borda** à direita para ajustar a largura em pixels. Ajuste os cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
 - **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
 - **Visualização** reúne grade, encaixe e câmera no canto inferior direito. Clique na porcentagem para escolher um zoom ou enquadrar tudo ou os objetos selecionados.
@@ -338,7 +347,7 @@ Ao selecionar um nó, carta, texto, forma, conexão ou imagem, os controles apar
 Abra **Formas** na barra superior. Clique no quadro para usar o tamanho inicial ou arraste para definir a área. Segure Shift para manter largura e altura iguais.
 
 - **Carta** — Dê dois cliques para escrever. As cartas novas têm fundo cinza e borda verde. A frente é lisa e o verso tem losangos finos. Use **↻ Frente** ou **↻ Verso** abaixo do canto direito para virar a carta. O giro 3D de 180° revela a outra face na metade do movimento e inverte o sentido na volta. Cada face guarda texto formatado, uma imagem e desenhos próprios. Os controles da barra flutuante permitem substituir ou remover a imagem, desenhar com a cor e a espessura do lápis e apagar o último traço. Esc encerra o desenho. As animações respeitam a preferência de movimento do editor.
-- **Ajustar imagem** — Selecione a carta e clique no ícone de recorte. **Fit** preenche a face sem distorcer e corta as sobras. **Inteira** mostra a foto completa. **Exata** encaixa as quatro bordas sem cortes nem faixas, alterando a proporção quando necessário. Arraste livremente, use as setas (Shift acelera) ou role sobre um detalhe para ampliar. O zoom vai de 5% a 2000%. **Centralizar** mantém o zoom e a rotação. **Restaurar** recupera o enquadramento salvo. **Aplicar** salva na face atual e Esc cancela.
+- **Ajustar imagem** — Selecione a carta e clique no ícone de recorte. **Preencher** cobre a face sem distorcer e corta as sobras. **Inteira** mostra a foto completa. **Exata** encaixa as quatro bordas sem cortes nem faixas, alterando a proporção quando necessário. Arraste livremente, use as setas (Shift acelera) ou role sobre um detalhe para ampliar. O zoom vai de 5% a 2000%. **Centralizar** mantém o zoom e a rotação. **Restaurar** recupera o enquadramento salvo. **Aplicar** salva na face atual e Esc cancela.
 - **Nota adesiva** — Dê dois cliques para editar o texto. Mude as cores, ligue ou desligue a sombra e use o painel de precisão para girar. **Converter em nó** mantém texto e conexões.
 - **Marca-texto** — Abra pela ponta larga na barra do lápis. Ajuste a cor, a largura, a opacidade e a ponta redonda ou quadrada. Segure Shift durante o arraste para traçar em linha reta. Os controles são independentes do lápis. Passadas separadas acumulam transparência.
 - **Ícones** — Há 24 desenhos vetoriais originais em quatro categorias, incluídos no próprio editor. Busque por nome, inclusive sem acentos. Ajuste a cor, o tamanho e a espessura. A busca funciona sem rede depois de carregar o editor.

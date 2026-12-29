@@ -1788,8 +1788,8 @@ document.getElementById('ctx-del-wire').onclick = () => {
   hideCtxMenu();
 };
 document.getElementById('ctx-fit').onclick = () => { fitView(); hideCtxMenu(); };
-document.getElementById('ctx-clear').onclick = () => {
-  if (confirm('Limpar todo o canvas?')) {
+document.getElementById('ctx-clear').onclick = async () => {
+  if (await PalmUI.confirm('Limpar todos os elementos do quadro?')) {
     protectTree('Limpeza do quadro');
     saveUndo();
     clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
@@ -2465,12 +2465,12 @@ document.getElementById('file-input').addEventListener('change', async function(
       return;
     }
     if (hasChanges()) {
-      if (!confirm('Armazenamento indisponível. Baixar a Tree atual em JSON antes de abrir outra?')) return;
+      if (!await PalmUI.confirm('Armazenamento indisponível. Baixar a Tree atual em JSON antes de abrir outra?')) return;
       saveJSON();
     }
     activateTree(makeTree(file.name.replace(/\.json$/i,''), JSON.stringify(next)));
   } catch {
-    alert('Não foi possível abrir a Tree. Verifique o arquivo JSON e as imagens.');
+    PalmUI.notice('Não foi possível abrir a Tree. Verifique o arquivo JSON e as imagens.');
   }
 });
 document.getElementById('btn-save').onclick = saveJSON;
@@ -2990,6 +2990,7 @@ canvasWrap.addEventListener('mouseleave', () => {
 function setPencilSubTool(t) {
   if(currentTool==='laser')setTool('pencil');
   pencilSubTool = t;
+  document.getElementById('marker-toggle').setAttribute('aria-pressed',String(t==='marker'));
   document.getElementById('pencil-subtoolbar').classList.toggle('marking',t==='marker');
   const drawBtn   = document.getElementById('pencil-subtool-draw');
   const eraseBtn  = document.getElementById('pencil-subtool-erase');
@@ -3018,6 +3019,7 @@ document.getElementById('pencil-color').addEventListener('cp-change', function(e
     pencilStyle = style;
     document.querySelectorAll('.pen-style-btn').forEach(function(b) {
       var active = b.id === 'pen-style-' + style;
+      b.setAttribute('aria-pressed',String(active));
       b.style.background = active ? 'var(--accent2)' : 'var(--bg3)';
       b.style.color = active ? '#fff' : 'var(--text2)';
       b.style.borderColor = active ? 'var(--accent2)' : 'var(--border)';

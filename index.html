@@ -8,10 +8,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=formats2">
+<link rel="stylesheet" href="style.css?v=visual2">
 <link rel="stylesheet" href="components.css?v=help1">
 <link rel="stylesheet" href="tables.css?v=exact1">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
+<link rel="stylesheet" href="design.css?v=2">
+<script src="design.js?v=2"></script>
 </head>
 <body>
 
@@ -194,9 +196,9 @@
   </div>
   <div id="creative-controls" class="tb-group" hidden>
     <div class="card-tools">
-      <button class="tb-btn" id="flip-card" title="Virar carta" aria-label="Virar carta">↻</button>
-      <button class="tb-btn" id="card-draw" title="Usar o Lápis Inteligente nesta face · Esc para sair" aria-label="Desenhar na carta">✎</button>
-      <button class="tb-btn" id="card-undo" title="Remover último traço da face" aria-label="Remover último traço da face">↶</button>
+      <button class="tb-btn" id="flip-card" title="Virar carta" aria-label="Virar carta">Virar</button>
+      <button class="tb-btn" id="card-draw" title="Usar o Lápis Inteligente nesta face · Esc para sair" aria-label="Desenhar na carta">Desenhar</button>
+      <button class="tb-btn" id="card-undo" title="Remover último traço da face" aria-label="Remover último traço da face">Desfazer</button>
       <button class="tb-btn" id="add-photo" title="Imagem na carta" aria-label="Imagem na carta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M3 15L8 10L11 13L14 9L18 14"/><circle cx="7" cy="7" r="1"/></svg></button>
       <button class="tb-btn" id="adjust-photo" title="Ajustar imagem" aria-label="Ajustar imagem" hidden><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 1v14h14M1 5h14v14"/></svg></button>
       <button class="tb-btn" id="remove-photo" title="Remover imagem da face" aria-label="Remover imagem da face">×</button>
@@ -260,25 +262,25 @@
   <div class="tb-group tb-node" role="group" aria-label="Aparência do nó">
     <span style="font-size:9px;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;white-space:nowrap">Nó</span>
     <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
-      <span style="font-size:8px;color:var(--text2);white-space:nowrap">Exibir</span>
+      <span style="font-size:var(--ui-small);color:var(--ui-muted);white-space:nowrap">Exibir</span>
       <button class="tb-btn" id="toggle-title" data-tip="Mostrar/Ocultar Título" style="width:28px;height:20px" aria-label="Mostrar/Ocultar Título">
         <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 8h14"/></svg>
       </button>
     </div>
     <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
-      <span style="font-size:8px;color:var(--text2)">Fundo</span>
+      <span style="font-size:var(--ui-small);color:var(--ui-muted)">Fundo</span>
       <div class="cp-swatch" id="node-bg-color" data-value="#282832" style="background:#282832;width:24px;height:20px" title="Cor de Fundo"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
-      <span style="font-size:8px;color:var(--text2)">Título</span>
+      <span style="font-size:var(--ui-small);color:var(--ui-muted)">Título</span>
       <div class="cp-swatch" id="node-header-color" data-value="#2f2f3d" style="background:#2f2f3d;width:24px;height:20px" title="Cor do Título"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
-      <span style="font-size:8px;color:var(--text2)">Borda</span>
+      <span style="font-size:var(--ui-small);color:var(--ui-muted)">Borda</span>
       <div class="cp-swatch" id="node-border-color" data-value="#3a3a50" style="background:#3a3a50;width:24px;height:20px" title="Cor da Borda"></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:2px;align-items:center">
-      <span style="font-size:8px;color:var(--text2)">Barra</span>
+      <span style="font-size:var(--ui-small);color:var(--ui-muted)">Barra</span>
       <div class="cp-swatch" id="node-bar-color" data-value="#4caf7d" style="background:#4caf7d;width:24px;height:20px" title="Cor da Barra"></div>
     </div>
   </div>
@@ -373,9 +375,9 @@
       <label>Opacidade <input id="marker-opacity" aria-label="Opacidade do marca-texto" type="range" min=".05" max=".95" step=".01"></label>
       <select id="marker-square" aria-label="Ponta do marca-texto"><option value="false">Redonda</option><option value="true">Quadrada</option></select>
     </div>
-    <button id="pen-style-gel" class="pen-style-btn" title="Gel — traço uniforme" style="background:var(--accent2);border:1px solid var(--accent2);color:#fff;font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;font-weight:700;letter-spacing:.06em">GEL</button>
-    <button id="pen-style-fountain" class="pen-style-btn" title="Fountain — engrossa no início" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;letter-spacing:.06em">FOUNTAIN</button>
-    <button id="pen-style-brush" class="pen-style-btn" title="Brush — afina no fim" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;letter-spacing:.06em">BRUSH</button>
+    <button id="pen-style-gel" aria-pressed="true" class="pen-style-btn" title="Gel — traço uniforme" style="background:var(--accent2);border:1px solid var(--accent2);color:#fff;font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;font-weight:700;letter-spacing:.06em">GEL</button>
+    <button id="pen-style-fountain" aria-pressed="false" class="pen-style-btn" title="Fountain — engrossa no início" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;letter-spacing:.06em">FOUNTAIN</button>
+    <button id="pen-style-brush" aria-pressed="false" class="pen-style-btn" title="Brush — afina no fim" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:9px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;letter-spacing:.06em">BRUSH</button>
     <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
     <div class="cp-swatch" id="pencil-color" data-value="#e8e8f0" style="background:#e8e8f0;width:26px;height:24px" title="Cor do Lápis"></div>
     <div style="display:inline-flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:0 8px;height:24px">
@@ -384,8 +386,8 @@
       <span id="pencil-size-label" style="font-family:inherit;font-size:10px;color:var(--text2);min-width:18px;text-align:right">2</span>
     </div>
     <div style="width:1px;height:20px;background:var(--border);margin:0 4px"></div>
-    <button id="pencil-undo-stroke" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px" title="Desfazer (Ctrl+Z)">↩</button>
-    <button id="pencil-redo-stroke" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px" title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">↪</button>
+    <button id="pencil-undo-stroke" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px" title="Desfazer (Ctrl+Z)">Desfazer</button>
+    <button id="pencil-redo-stroke" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px" title="Refazer (Ctrl+Y ou Ctrl+Shift+Z)">Refazer</button>
     <button id="pencil-clear-all" style="background:var(--bg3);border:1px solid var(--border2);color:var(--danger);font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;display:inline-flex;align-items:center;justify-content:center;gap:3px" title="Apagar todos os desenhos"><svg viewBox="0 0 16 16" fill="none" style="width:14px;height:14px"><path d="M9 2.5l3.5 3.5L6 13H2.5V9.5L9 2.5z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 5.5l3.5 3.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M11.5 11.5l2.5 2.5M14 11.5l-2.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
 
@@ -544,11 +546,11 @@
     <div id="photo-preview"><div class="photo-frame"><img alt="Prévia da imagem" draggable="false"></div></div>
     <small>Arraste ou use as setas · Role sobre a carta para ampliar</small>
     <div class="photo-modes">
-      <button type="button" data-fit="cover" title="Preencher a carta sem distorcer, cortando as sobras">Fit</button>
+      <button type="button" data-fit="cover" title="Preencher a carta sem distorcer, cortando as sobras">Preencher</button>
       <button type="button" data-fit="contain" title="Mostrar a imagem inteira">Inteira</button>
       <button type="button" data-fit="fill" title="Ajustar largura e altura sem cortes nem faixas. Pode alterar a proporção.">Exata</button>
       <button type="button" id="photo-center">Centralizar</button>
-      <button type="button" id="photo-turn" title="Girar 90°">↻ 90°</button>
+      <button type="button" id="photo-turn" title="Girar 90°">Girar 90°</button>
     </div>
     <label>Zoom <input id="photo-zoom" type="range" min="5" max="2000" step="5"><output></output></label>
     <div><button value="cancel">Cancelar</button><button value="apply" id="photo-apply">Aplicar</button></div>
@@ -675,10 +677,10 @@
 </aside>
 <script src="performance.js?v=01941"></script>
 <script src="precision.js?v=cardguides1"></script>
-<script src="organize.js?v=layout2"></script>
-<script src="typography.js?v=elements1"></script>
+<script src="organize.js?v=visual2"></script>
+<script src="typography.js?v=visual2"></script>
 <script src="vectors.js?v=0191"></script>
-<script src="creative.js?v=cardpen1"></script>
+<script src="creative.js?v=visual2"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
   <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
@@ -732,16 +734,16 @@
   <button id="csv-open" title="Escolha um CSV ou TSV ou arraste o arquivo para a tabela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Importar CSV</button>
   <button data-op="csv" title="Baixar valores como CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Exportar</button>
 </header>
-<nav aria-label="Ferramentas da tabela">
+<nav aria-label="Aparência da tabela">
 <button data-op="header" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M5 7h14M11 10v9"/></svg>Cabeçalho</button>
 <label title="Cor de fundo">Fundo<input aria-label="Cor de fundo" type="color"></label>
 <select aria-label="Alinhamento"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select>
-<div><button data-op="merge" title="Mesclar seleção">Mesclar</button><button data-op="split" title="Separar células mescladas">Separar</button></div>
+<div role="group" aria-label="Mesclagem"><button data-op="merge" title="Mesclar seleção">Mesclar</button><button data-op="split" title="Separar células mescladas">Separar</button></div>
 </nav>
-<nav aria-label="Estrutura da tabela">
+<nav aria-label="Estrutura e dados da tabela">
 <button id="grid-data" title="Filtrar, ordenar e destacar">⇅ Dados</button>
-<div><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
-<div><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
+<div role="group" aria-label="Linhas"><button data-op="row" title="Inserir abaixo">＋ Linha</button><button data-op="delrow" aria-label="Remover linha" title="Remover linha">−</button></div>
+<div role="group" aria-label="Colunas"><button data-op="col" title="Inserir à direita">＋ Coluna</button><button data-op="delcol" aria-label="Remover coluna" title="Remover coluna">−</button></div>
 <label>Largura<input aria-label="Largura da coluna" type="number" min="48"></label>
 <label>Altura<input aria-label="Altura da linha" type="number" min="28"></label>
 </nav>
@@ -779,14 +781,14 @@
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
 <script src="formulas.js?v=grid179"></script>
-<script src="charts.js?v=exact1"></script>
+<script src="charts.js?v=visual2"></script>
 <script src="conditionals.js?v=grid179"></script>
-<script src="tables.js?v=elements1"></script>
+<script src="tables.js?v=visual2"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=cardpen1"></script>
-<script src="library.js?v=ui1"></script>
+<script src="app.js?v=visual2"></script>
+<script src="library.js?v=visual2"></script>
 <script src="editor-tools.js?v=cardpen1"></script>
-<script src="export.js?v=0190hq"></script>
+<script src="export.js?v=visual2"></script>
 <aside popover id="parts" aria-label="Componentes e modelos">
   <header>Componentes e modelos<button id="parts-help" aria-label="Ajuda de componentes e modelos" title="Ajuda" aria-expanded="false" aria-controls="parts-tips">?</button><button popovertarget="parts" popovertargetaction="hide" aria-label="Fechar componentes">×</button></header>
   <small id="parts-tips" hidden>Selecione itens no quadro e salve seu primeiro modelo.<br>Clique para inserir no centro ou arraste até o quadro. Links mantêm o destino original.</small>
@@ -794,9 +796,9 @@
   <select id="parts-scope" aria-label="Mostrar modelos"><option value="tree">Nesta Tree</option><option value="all">Todos os modelos</option></select>
   <output role="status"></output><section></section>
 </aside>
-<script src="components.js?v=help1"></script>
+<script src="components.js?v=visual2"></script>
 <script src="pages.js?v=0190r2"></script>
-<script src="pages-ui.js?v=multi1"></script>
+<script src="pages-ui.js?v=visual2"></script>
 <script src="workspace-ui.js?v=gallery1"></script>
 </body>
 </html>

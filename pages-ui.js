@@ -164,6 +164,18 @@
     option.style.setProperty('--paper-h',Math.round(h*unit)+'px');
     option.dataset.dimensions=w+' × '+h;
   }
+  const paper=document.createElement('i');
+  paper.className='page-sample';paper.ariaHidden='true';
+  preset.before(paper);
+  function sample(){
+    const size=presets[preset.value];
+    const [w,h]=size||[1,1],scale=20/Math.max(w,h);
+    paper.style.width=w*scale+'px';paper.style.height=h*scale+'px';
+    paper.style.borderStyle=size?'solid':'dashed';
+    preset.title=size?w+' × '+h+' px · '+(w===h?'Quadrada':w>h?'Paisagem':'Retrato'):'Dimensões livres';
+    paper.title=preset.title;
+  }
+  preset.addEventListener('change',sample);sample();
   const add=row(panel);
   const pen=btn(add,'＋ Desenhar',()=>{drawing=!drawing;outline()},'Arraste no quadro. Esc cancela');
   const create=btn(add,'Criar',()=>{
@@ -178,6 +190,11 @@
     if(!b)return notice('Selecione elementos no quadro.');
     make(b.x-20,b.y-20,b.width+40,b.height+40);
   });
+  add.classList.add('page-create');
+  for(const [i,key] of ['plus','pencil','select'].entries()){
+    const b=add.children[i];b.textContent=b.textContent.replace('＋ ','');
+    b.insertAdjacentHTML('afterbegin',PalmUI.icon(key));
+  }
   const caption=el(panel,'div',null,'pt-caption');
   const count=el(caption,'strong');
   const all=btn(caption,'Selecionar todas',()=>{
@@ -201,6 +218,7 @@
   const props=el(edit,'div');
   const config=el(panel,'div');
   const downloads=section(panel,'Exportar');
+  downloads.classList.add('page-downloads');
   const message=el(panel,'output');message.role='status';
   function change(fn){
     saveUndo();fn();refresh();scheduleDraft();
@@ -264,7 +282,7 @@
       b.setAttribute('aria-pressed',String(chosen.has(p.id)));
       requestAnimationFrame(()=>{if(preview.isConnected&&!panel.hidden)try{paint(preview,p,Math.min(120/p.width,80/p.height))}catch{}});
     });
-    if(!listBox.childElementCount)el(listBox,'p',pages().length?'Nenhuma Folha encontrada.':'Escolha um formato e clique em Criar ou desenhe uma área no quadro.','pt-empty');
+    if(!listBox.childElementCount)el(listBox,'p',pages().length?'Nenhuma Folha encontrada.':'Escolha um formato ou desenhe uma área no quadro.','pt-empty');
 
   }
   function properties(){

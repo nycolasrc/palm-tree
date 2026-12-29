@@ -44,7 +44,7 @@ test('Arraste, recorte, movimento, biblioteca e exclusão sem perder linhas exte
   await p.click('#lib-close')
   await p.click('#pt-open')
   const panel=p.locator('aside.pt-pages')
-  await panel.getByText('＋ Desenhar').click()
+  await panel.getByText('Desenhar',{exact:true}).click()
   const drag=async(x:number,y:number,a:number,b:number)=>{
     await p.mouse.move(x,y)
     await p.mouse.down()
@@ -355,7 +355,7 @@ test('guias alinham Folhas nos dois sentidos e respeitam Ctrl',async({page:p})=>
   await p.click('#lib-close')
   await p.click('#pt-open')
   await p.evaluate('viewScale=1;viewX=viewY=0;applyTransform();moveNode("n1",850,400)')
-  await p.locator('aside.pt-pages').getByText('＋ Desenhar').click()
+  await p.locator('aside.pt-pages').getByText('Desenhar',{exact:true}).click()
   const mouse=p.mouse
   await mouse.move(450,200)
   await mouse.down()

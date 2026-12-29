@@ -100,11 +100,11 @@
   }
   async function run(format) {
     const b=treeBounds();
-    if(!b)return alert('A Tree está vazia.');
+    if(!b)return PalmUI.notice('A Tree está vazia.');
     const w=b.maxX-b.minX+120,h=b.maxY-b.minY+120;
     const scale=Math.min(3,Math.sqrt(200000000/(w*h)),1000000/Math.max(w,h));
-    if(!Number.isFinite(scale)||scale<=0)return alert('Dimensões inválidas.');
-    if(scale<3 && !confirm('Esta Tree excede o limite de exportação em 3×. Exportar em resolução reduzida?'))return;
+    if(!Number.isFinite(scale)||scale<=0)return PalmUI.notice('Dimensões inválidas.');
+    if(scale<3 && !await PalmUI.confirm('Esta Tree excede o limite de exportação em 3×. Exportar em resolução reduzida?'))return;
     const area={x:b.minX-60,y:b.minY-60,width:Math.ceil(w*scale),height:Math.ceil(h*scale),scale};
     status.textContent='Preparando exportação…';
     status.showModal();
@@ -118,7 +118,7 @@
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     } catch(err) {
-      if(err.name!=='AbortError')alert('Não foi possível exportar. '+err.message);
+      if(err.name!=='AbortError')PalmUI.notice('Não foi possível exportar. '+err.message);
     } finally {status.close()}
   }
   for(const format of ['png','pdf']) document.getElementById('btn-export-'+format).onclick=()=>run(format);

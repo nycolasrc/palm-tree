@@ -9,3 +9,5 @@ Em cada atualização, verifique a prévia privada do editor no Cloud e inclua n
 Ao alterar a interface, priorize o espaço de criação das Trees com controles compactos e opções secundárias recolhíveis.
 
 Leia o README e docs/ROADMAP.md ao retomar o trabalho. Em cada entrega, mantenha estado atual, histórico, próximos passos, planos e limitações atualizados. Peça aprovação explícita ao usuário antes de iniciar a próxima atualização do plano.
+
+Antes de alterar a interface, consulte docs/DESIGN.md. Reutilize os controles, ícones SVG e diálogos de design.js e os tokens de design.css. Preserve a acessibilidade, as preferências de movimento e o espaço do quadro. Confira as telas estreitas e os fluxos de teclado.

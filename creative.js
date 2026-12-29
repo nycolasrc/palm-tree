@@ -208,7 +208,7 @@ function decorateCreative(el,n){
   canvas.className='face-ink';el.append(canvas);
   if(n.ink?.length)paintCardCanvas(canvas,n);
   const flip=document.createElement('button');
-  flip.className='face-flip';flip.title='Virar carta';flip.textContent=n.flipped?'↻ Verso':'↻ Frente';
+  flip.className='face-flip';flip.title='Virar carta';flip.innerHTML=PalmUI.icon('flip')+(n.flipped?'Verso':'Frente');
   flip.onmousedown=e=>e.stopPropagation();
   flip.ondblclick=e=>e.stopPropagation();
   flip.onclick=e=>{e.stopPropagation();changeCreative(n,()=>flipCard(n),true)};
@@ -464,7 +464,7 @@ function setupCreative(){
       c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();
       if(n.flipped===side)changeCreative(n,()=>{n.photo=c.toDataURL('image/webp',.9);n.photoView={...defaultPhotoView}});
-    }catch{alert('Não foi possível abrir a imagem da carta.')}
+    }catch{PalmUI.notice('Não foi possível abrir a imagem da carta.')}
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape')stopCardInk()});
   el('paper-shadow').onclick=()=>{

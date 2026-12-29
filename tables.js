@@ -2467,7 +2467,7 @@ const Sheets=(()=>{
           const at=index+(e.shiftKey?0:1);
           const next=structuredClone(n.sheet);
           const error=changeAxis(next,row,at,false,index);
-          if(error){alert(error);return}
+          if(error){PalmUI.notice(error);return}
           finish();saveUndo();
           shiftLinks(n,next,[[row,at,false]]);
           if(row)n.h*=sum(next.h)/sum(t.h);

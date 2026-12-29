@@ -1,0 +1,164 @@
+/* Shared editor chrome. Never inherit document typography into controls. */
+:root {
+  --ui-muted:#afb2c8; --ui-hover:#ffffff0e; --ui-selected:#24463e;
+  --ui-ink:#9debc7; --ui-danger:#ff919b; --ui-warn:#ffcd83; --ui-info:#93bcff;
+  --ui-control:28px; --ui-action:32px; --ui-radius:6px; --ui-panel-radius:12px;
+  --ui-small:11px; --ui-label:13px; --ui-title:15px;
+}
+.palm-icon { flex:none; vertical-align:middle; pointer-events:none }
+:is(#toolbar,#context-row,#precision-panel,#layers-panel,#sheet,#chart-editor,#photo-editor,#library,.pt-pages,.palm-dialog,#figure-menu,#more-actions) :is(button,input,select,summary):focus-visible {
+  outline:2px solid var(--accent); outline-offset:1px;
+}
+:is(#precision-panel,#layers-panel,#photo-editor,#sheet,#chart-editor,.pt-pages,#more-actions,#figure-menu,.palm-dialog) {
+  border-radius:var(--ui-panel-radius); color-scheme:dark; scrollbar-width:thin; scrollbar-color:var(--border2) transparent;
+}
+:is(#precision-panel,#layers-panel,#photo-editor,#sheet,#chart-editor,.pt-pages,#more-actions,#figure-menu,.palm-dialog) button:not(:disabled):hover {
+  border-color:var(--accent); color:var(--ui-ink); background:var(--ui-selected);
+}
+:is(#layers-panel,#precision-panel,#chart-editor,#sheet) button:disabled {opacity:.52;cursor:default}
+:is(#precision-panel,#layers-panel,#photo-editor,#sheet,#sheet-data,#csv-review,#chart-editor,.pt-pages,#more-actions,.palm-dialog,#library) input[type=checkbox]:not([hidden],.palm-switch) {
+  appearance:none;display:inline-block;flex:none;width:15px;height:15px;vertical-align:middle;
+  padding:0;margin:0;border:1px solid #71778c;border-radius:4px;background:var(--bg3);cursor:pointer;
+}
+:is(#precision-panel,#layers-panel,#photo-editor,#sheet,#sheet-data,#csv-review,#chart-editor,.pt-pages,#more-actions,.palm-dialog,#library) input[type=checkbox]:not([hidden],.palm-switch):checked {
+  background:var(--accent) center/13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='%23112420' stroke-width='2.2'/%3E%3C/svg%3E");
+  border-color:var(--accent)
+}
+:is(#more-actions,#precision-panel,#sheet-data) input.palm-switch[type=checkbox] {
+  appearance:none;flex:none;display:inline-block;vertical-align:middle;cursor:pointer;
+  width:29px;height:16px;padding:0;margin:0;border-radius:10px;background:#42465a;border:0;position:relative;
+}
+:is(#more-actions,#precision-panel,#sheet-data) input.palm-switch:checked {background:var(--accent)}
+.palm-switch:before {content:'';position:absolute;inset:3px auto auto 3px;width:10px;height:10px;border-radius:50%;background:white}
+.palm-switch:checked:before {transform:translateX(13px);background:#12342b}
+.palm-dialog { margin:auto; width:min(370px,92vw);border:1px solid var(--border2);background:var(--panel);color:var(--text);padding:20px;box-shadow:0 16px 50px #0008;font:var(--ui-label) var(--ui-font);overflow-wrap:anywhere }
+.palm-dialog::backdrop {background:#090a12a8}
+.palm-dialog header,.palm-dialog footer {display:flex;align-items:center;gap:9px}
+.palm-dialog header {font-size:var(--ui-title)}
+.palm-dialog header svg {color:var(--accent);width:19px;height:19px}
+.palm-dialog p {margin:14px 0;color:#ccd0e2}
+.palm-dialog input,.palm-dialog button {font:inherit;border:1px solid var(--border2);color:inherit;background:var(--bg3);border-radius:var(--ui-radius);padding:7px 11px;min-height:var(--ui-action)}
+.palm-dialog input {width:100%;background:var(--bg)}
+.palm-dialog footer {margin-top:18px;justify-content:flex-end}
+.palm-dialog button {cursor:pointer}
+.palm-dialog button[type=submit]{color:#11291e;background:var(--accent);font-weight:600}
+.palm-dialog.is-danger header svg {color:var(--ui-danger)}
+.palm-dialog.is-danger button[type=submit]{background:var(--ui-danger);color:#2a131b}
+.palm-dialog.is-danger button[type=submit]:hover{background:#ffadb4;border-color:var(--ui-danger)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.motion-off) .palm-dialog[open]{animation:palmIn .16s ease-out}
+ html:not(.motion-off) :is(.palm-switch:before,.lib-star,.lib-more,.lib-eye,.layer-row button){transition:transform .15s,opacity .15s,background-color .15s}
+}
+@keyframes palmIn {from{opacity:0;transform:translateY(4px) scale(.98)}}
+#pencil-subtoolbar :is(button.pen-style-btn,#pencil-undo-stroke,#pencil-redo-stroke,#card-done,#pencil-subtool-draw,#pencil-subtool-erase,#pencil-clear-all,#marker-toggle,#tool-laser) {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;height:var(--ui-control)!important;padding:0 7px!important;border-radius:var(--ui-radius)!important
+}
+#pencil-subtoolbar .pen-style-btn svg {width:20px;height:20px}
+#pencil-subtoolbar button:hover {filter:brightness(1.22)}
+#pencil-size-label {font-size:var(--ui-small)!important}
+#photo-editor .photo-modes button {display:grid;place-items:center;min-height:34px}
+#photo-editor .photo-modes svg {width:19px;height:19px}
+#photo-editor #photo-zoom,#pencil-size {accent-color:var(--accent);cursor:pointer}
+#creative-controls .card-tools .tb-btn {min-height:var(--ui-control);border-radius:var(--ui-radius)}
+.face-flip {display:flex;align-items:center;gap:4px;font-size:var(--ui-small);height:24px}
+.face-flip svg {width:13px;height:13px}
+#precision-panel details {margin-top:9px;color:var(--ui-muted);font-size:var(--ui-small)}
+#precision-panel details summary {cursor:pointer}
+#precision-panel .prec-fields label {gap:4px;color:var(--ui-muted)}
+#precision-panel .prec-fields input {min-width:0}
+#precision-panel button,#layers-panel button {border-radius:var(--ui-radius);min-height:var(--ui-control)}
+#figure-menu:popover-open {display:flex;flex-direction:column;gap:7px;width:min(292px,96vw);padding:10px;max-height:calc(100dvh - 64px);overflow:auto}
+#figure-menu .shape-set:not([hidden]) {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+#figure-menu .shape-set span {grid-column:1/-1;text-align:left;width:auto;font:500 var(--ui-small) var(--ui-font);color:var(--ui-muted);padding:1px 5px}
+#figure-menu .shape-set button {width:100%;height:34px;min-width:0;justify-content:center;padding:3px;display:flex;background:var(--ui-hover);border-radius:var(--ui-radius)}
+#figure-menu .shape-set button:hover {background:var(--ui-selected)}
+#figure-menu .shape-set svg {width:21px;height:21px;stroke:var(--ui-ink)}
+#figure-menu #open-shape-formats {width:100%;justify-content:center}
+
+#layers-panel {width:min(374px,calc(100vw - 24px))}
+#layers-panel .layer-row.active {box-shadow:inset 2px 0 var(--accent);background:var(--ui-selected)}
+#layers-panel .layer-row input {width:0;min-width:32px;padding-inline:2px}
+#layers-panel .layer-row button {padding:2px;min-width:24px}
+#layers-panel .layer-row button[aria-expanded=true] {color:var(--accent)}
+#layers-panel .layer-grip {cursor:grab;display:flex;padding-inline:1px;color:var(--ui-muted)}
+#layers-panel .layer-grip svg {stroke-width:3.5}
+#layers-panel .layer-target {outline:1px solid var(--accent)}
+#layers-panel .layer-members {margin:2px 0 6px 24px;border-left:1px solid var(--border2);padding-left:6px;max-height:210px;overflow:auto}
+#layers-panel .layer-members button {display:flex;align-items:center;gap:8px;width:100%;font:12px var(--ui-font);text-align:left}
+#layers-panel .layer-members button.nested {padding-left:18px}
+#layers-panel .layer-members span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#layers-panel .layer-members svg {flex:none;color:var(--accent)}
+#lib-items article.palm-current {border-color:var(--accent);box-shadow:inset 0 0 0 1px #65dca22b}
+#lib-items .lib-info small,#library .folder-hint,#lib-items>p {color:var(--ui-muted)}
+#library .folder-hint,#lib-items>p,.pt-pages .pt-list>p {padding:14px;line-height:1.6;border:1px dashed var(--border2);border-radius:10px;text-align:center;font-size:12px}
+#library .folder-hint svg {display:block;margin:0 auto 7px;color:var(--accent);width:20px;height:20px}
+#library .lib-star.on svg {fill:currentColor}
+#library :is(.lib-more,.lib-eye,.lib-star) {display:inline-grid;place-items:center;min-width:28px;min-height:28px;padding:3px}
+@media(hover:hover) and (pointer:fine){
+  #lib-items article:not(:hover,:focus-within) :is(.lib-eye,.lib-more,.lib-star:not(.on)) {opacity:0}
+  #layers-panel .layer-row:not(:hover,:focus-within) button:nth-last-child(-n+4):not(:disabled) {opacity:.62}
+}
+@media(max-width:360px){
+  #layers-panel .layer-row {flex-wrap:wrap}
+  #layers-panel .layer-row input {min-width:95px}
+}
+#sheet header button,#sheet nav :is(button,select,input[type=number]) {font:12px var(--ui-font);min-height:30px}
+#sheet nav :is(button,select,input[type=number]) {padding:5px 7px}
+#sheet nav {justify-content:flex-start;align-items:center;gap:6px}
+#sheet nav label {margin:0;font-size:12px}
+#sheet nav div {border-radius:var(--ui-radius)}
+#sheet nav button .palm-icon {width:14px;height:14px}
+#sheet nav input[type=color],#chart-editor #chart-colors input[type=color] {appearance:none;padding:0;width:23px;height:23px;flex:none;border-radius:5px;border:1px solid var(--border2);overflow:hidden;cursor:pointer}
+:is(#sheet nav,#chart-colors) input[type=color]::-webkit-color-swatch-wrapper {padding:0}
+:is(#sheet nav,#chart-colors) input[type=color]::-webkit-color-swatch {border:0}
+#sheet #grid-data {color:var(--ui-ink)}
+#chart-editor .chart-tabs {display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#chart-editor .chart-tabs button {font-size:12px;min-height:var(--ui-action)}
+#chart-editor #chart-settings {min-height:115px;max-height:205px;overflow:auto;padding:2px 5px 4px 2px;scrollbar-width:thin}
+#chart-editor #chart-settings [hidden]{display:none}
+#chart-editor #chart-settings p {color:var(--ui-muted);font-size:12px}
+#chart-editor #chart-colors label {display:inline-flex}
+#chart-editor #chart-settings input[type=checkbox] {flex:none}
+#chart-editor #chart-settings input:not([type=checkbox],[type=color]){flex:1}
+#chart-editor nav button {font-size:11px}
+#chart-editor canvas {max-width:100%;height:auto}
+@media(min-width:820px){
+ #chart-editor {width:min(920px,94vw)}
+ #chart-editor form {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px 18px}
+ #chart-editor :is(header,nav,footer) {grid-column:1/-1}
+ #chart-editor canvas {grid-column:1;grid-row:3/6;align-self:center}
+ #chart-editor #chart-settings {height:clamp(130px,32dvh,250px);max-height:none}
+ #chart-editor nav {grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media(max-width:819px){
+ #chart-editor canvas {position:sticky;top:0;z-index:2;max-height:32dvh;object-fit:contain;background:var(--panel)}
+}
+aside.pt-pages .page-sample {display:inline-block;box-sizing:border-box;border:1px solid var(--accent);background:#67d9ab1a;border-radius:2px}
+aside.pt-pages .page-create button {display:inline-flex;gap:4px;align-items:center;justify-content:center;min-height:30px}
+aside.pt-pages .page-create svg {width:14px;height:14px}
+aside.pt-pages .page-downloads {border-top:1px solid var(--border2);padding:9px 2px 1px}
+aside.pt-pages .page-downloads summary {color:var(--ui-ink);cursor:pointer}
+aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
+#lib-detail button.project-action {display:flex;gap:10px;align-items:center;border-radius:var(--ui-radius);min-height:var(--ui-action);font-size:var(--ui-label)}
+#lib-detail button.project-action.is-danger {color:var(--ui-danger)}
+#lib-detail button.project-action:hover {background:var(--ui-hover)}
+#library #lib-path button[title="Editar pasta atual"]::after {content:none}
+#library #lib-path button .palm-icon {margin-left:6px;width:14px}
+#sheet header :is(#csv-open,[data-op=csv]) {border-radius:var(--ui-radius)}
+#sheet nav[aria-label] {column-gap:8px}
+#sheet #grid-data {margin-right:4px}
+#sheet nav [role=group] button:hover {background:var(--ui-selected)}
+
+#photo-editor>form>small,#precision-panel small {font-size:var(--ui-small);color:var(--ui-muted)}
+#pencil-subtoolbar button:focus-visible {outline:2px solid var(--ui-ink)}
+#pencil-subtoolbar #marker-toggle svg {width:17px;height:17px}
+#pencil-subtoolbar .pen-style-btn[aria-pressed=true] svg {color:white}
+#pencil-subtoolbar .pen-style-btn:focus-visible {outline-offset:2px}
+#pencil-subtoolbar #marker-opacity {accent-color:var(--accent)}
+#chart-editor .chart-tabs button[aria-pressed=true] {background:var(--ui-selected);color:var(--ui-ink)}
+#chart-settings section[hidden],.palm-dialog [hidden]{display:none!important}
+@media(max-width:370px){
+ #chart-editor nav {grid-template-columns:repeat(4,minmax(0,1fr))}
+ #chart-editor .chart-tabs button {padding-inline:3px}
+}

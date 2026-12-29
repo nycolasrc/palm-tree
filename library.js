@@ -368,7 +368,7 @@ async function runLibrary(action) {
   catch(err) {
     console.error(err);
     message(err.message || 'Não foi possível concluir.');
-    if (!library.open) alert(err.message);
+    if (!library.open) PalmUI.notice(err.message);
   } finally { busy=false; }
 }
 libEl('library-open').onclick=()=>{
@@ -657,7 +657,7 @@ function historyPanel(p) {
         }
         return;
       }
-      if (!confirm('Restaurar esta versão? A atual ficará no histórico.')) return;
+      if (!await PalmUI.confirm('Restaurar esta versão? A atual ficará no histórico.')) return;
       detail.close();
       const history=remember(p,true);
       history[0].reason='Restauração';
@@ -673,20 +673,25 @@ function actions(p) {
     return;
   }
   element(detailBody,'small','Criada em '+dateText(p.created)+' · '+Math.ceil(new Blob([p.data]).size/1024)+' KB');
-  const option=(text,action)=>button(detailBody,text,text,()=>{detail.close();return action();});
+  const option=(text,action,key)=>{
+    const b=button(detailBody,text,text,()=>{detail.close();return action()});
+    b.classList.add('project-action');
+    if(key==='trash')b.classList.add('is-danger');
+    b.insertAdjacentHTML('afterbegin',PalmUI.icon(key));
+  };
   if (p.trash) {
-    option('Restaurar Tree',()=>patchProject(p,{trash:false}));
-    option('Excluir definitivamente',()=>purge([p]));
+    option('Restaurar Tree',()=>patchProject(p,{trash:false}),'undo');
+    option('Excluir definitivamente',()=>purge([p]),'trash');
   } else {
-    option('Renomear, mover ou etiquetar',()=>projectForm(p));
-    option('Duplicar',()=>projectForm(p,true));
-    option('Histórico de versões',()=>historyPanel(p));
-    option('Mover para a lixeira',()=>patchProject(p,{trash:true}));
+    option('Renomear, mover ou etiquetar',()=>projectForm(p),'pencil');
+    option('Duplicar',()=>projectForm(p,true),'copy');
+    option('Histórico de versões',()=>historyPanel(p),'history');
+    option('Mover para a lixeira',()=>patchProject(p,{trash:true}),'trash');
   }
-  option('Exportar JSON',()=>download(p.name,p.data));
+  option('Exportar JSON',()=>download(p.name,p.data),'download');
 }
 async function purge(items) {
-  if (!items.length || !confirm('Excluir definitivamente '+items.length+' Tree(s) e seus históricos?')) return;
+  if (!items.length || !await PalmUI.confirm('Excluir definitivamente '+items.length+' Tree(s) e seus históricos?')) return;
   await transact('readwrite',store=>{
     for (const p of items) {
       const req=store.get(projectKey(p.id));
@@ -765,7 +770,7 @@ function drawLibrary() {
     b.classList.toggle('current',scope===key);
     if(key==='recent') dropFolder(b,'');
   }
-  if (!folders.length) element(dirs,'p','Crie uma pasta e arraste suas Trees para cá.','folder-hint');
+  if(!folders.length){const hint=element(dirs,'p','Use + para criar uma pasta. Arraste suas Trees para organizá-las.','folder-hint');hint.insertAdjacentHTML('afterbegin',PalmUI.icon('folder'))}
   const counts=new Map();
   for(const p of projects)if(!p.trash)counts.set(p.folder,(counts.get(p.folder)||0)+1);
   const parents=new Set(folders.map(parentOf));
@@ -819,7 +824,7 @@ function drawLibrary() {
       if(next===path)break;
       button(trail,part,'Ir para '+next,()=>changeScope('dir:'+next));
     }
-    button(trail,path.split('/').at(-1),'Editar pasta atual',()=>createFolder(parentOf(path),path));
+    button(trail,path.split('/').at(-1),'Editar pasta atual',()=>createFolder(parentOf(path),path)).insertAdjacentHTML('beforeend',PalmUI.icon('pencil'));
     const toggle=button(trail,'Subpastas','Incluir Trees das subpastas',()=>{subfolders=!subfolders;drawLibrary()});
     toggle.setAttribute('aria-pressed',String(subfolders));toggle.hidden=!parents.has(path);
   }
@@ -863,12 +868,12 @@ function drawLibrary() {
     if(p.tag) title.style.borderLeft='4px solid '+p.tag;
     element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
     if (!trash) {
-      const fav=button(info,p.star?'★':'☆',p.star?'Remover dos favoritos':'Favoritar',()=>patchProject(p,{star:!p.star}));
-      fav.className='lib-star';
+      const fav=button(info,'',p.star?'Remover dos favoritos':'Favoritar',()=>patchProject(p,{star:!p.star}));
+      fav.className='lib-star';fav.innerHTML=PalmUI.icon('star');
       fav.classList.toggle('on',p.star);
     }
-    button(info,'•••','Opções de '+p.name,()=>actions(p)).className='lib-more';
-    if(p.id===activeProject?.id) element(preview,'span','Atual');
+    const more=button(info,'','Opções de '+p.name,()=>actions(p));more.className='lib-more';more.innerHTML=PalmUI.icon('more');
+    if(p.id===activeProject?.id){card.classList.add('palm-current');element(preview,'span','Atual')}
   }
 }
 libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibrary;
@@ -1107,7 +1112,7 @@ libEl('lib-import').onclick=loadJSON;
 libEl('lib-backup').onclick=()=>runLibrary(async()=>{
   await refresh();
   const missing=projects.filter(p=>p.unavailable);
-  if (missing.length && !confirm('Dados incompletos em '+missing.map(p=>p.name).join(', ')+'. Baixar backup somente das outras Trees?')) return;
+  if (missing.length && !await PalmUI.confirm('Dados incompletos em '+missing.map(p=>p.name).join(', ')+'. Baixar backup somente das outras Trees?')) return;
   const complete=projects.filter(p=>!p.unavailable);
   download('Palm-Tree-'+new Date().toISOString().slice(0,10),JSON.stringify({format:'palm-library-1',folders,projects:complete}));
   message('Backup gerado com '+complete.length+' Tree(s), incluindo a lixeira.');
@@ -1149,7 +1154,7 @@ libEl('lib-file').onchange=e=>{
         }))};
     });
     PalmCore.reconnectCopies(backup.projects.map(p=>p.id),copies);
-    if(!confirm('Adicionar '+copies.length+' Tree(s) como cópias, mantendo os projetos atuais?')) return;
+    if(!await PalmUI.confirm('Adicionar '+copies.length+' Tree(s) como cópias, mantendo os projetos atuais?')) return;
     await transact('readwrite',store=>{
       const req=store.get('folders');
       req.onsuccess=()=>store.put([...new Set([...(req.result||[]),...backup.folders])].sort(),'folders');
@@ -1296,7 +1301,7 @@ function showDestinations(card,point) {
 }
 function choosePortal(card,point) {
   hideCtxMenu();
-  if (!activeProject) return alert('Abra uma Tree da biblioteca para usar links.');
+  if (!activeProject) return PalmUI.notice('Abra uma Tree da biblioteca para usar links.');
   runLibrary(async()=>{
     document.activeElement.blur();
     await readProjects();
@@ -1314,7 +1319,7 @@ libEl('ctx-portal').onclick=e=>{
   choosePortal(nodes[e.currentTarget.dataset.node],screenToWorld(ctxMenuPos.x-r.left,ctxMenuPos.y-r.top));
 };
 libEl('current-history').onclick=async()=>{
-  if (!draftDB) return alert('Histórico indisponível. Salve uma cópia JSON.');
+  if (!draftDB) return PalmUI.notice('Histórico indisponível. Salve uma cópia JSON.');
   await libEl('library-open').onclick();
   if (library.open && !busy && activeProject) historyPanel(activeProject);
 };

@@ -11,27 +11,45 @@ const TreeCharts=(()=>{
     <header><strong>Gráfico</strong><button type="button" aria-label="Fechar">×</button></header>
     <nav></nav>
     <canvas width="880" height="540" role="img"></canvas>
-    <div id="chart-colors"></div>
     <input maxlength="80" aria-label="Título do gráfico" placeholder="Título do gráfico">
-    <div id="chart-detection">
-      <button type="button" id="chart-auto" title="Detectar rótulos e cabeçalhos pelo intervalo">Auto</button>
-      <label><input type="checkbox"> Rótulos <span></span></label>
-      <label><input type="checkbox"> Cabeçalho <span></span></label>
+    <div class="chart-tabs" role="group" aria-label="Configurar gráfico">
+      <button type="button" data-chart-tab="data">Dados</button>
+      <button type="button" data-chart-tab="look">Aparência</button>
+      <button type="button" data-chart-tab="values">Valores</button>
     </div>
-    <label><input type="checkbox" id="chart-exact"> Valores exatos no gráfico</label>
-    <details id="chart-settings"><summary>Dados e aparência</summary>
-      <label>Intervalo<input id="chart-range" placeholder="Tabela inteira · A1:C8"></label>
-      <label><input id="chart-transpose" type="checkbox"> Inverter linhas e colunas</label>
-      <div id="chart-series"></div>
-      <label><input type="checkbox" id="chart-values"> Rótulos de dados</label>
-      <label>Legenda<select id="chart-legend"><option value="top">Acima / direita</option><option value="bottom">Abaixo / esquerda</option><option value="none">Oculta</option></select></label>
-      <label>Eixo<input type="number" step="any" id="chart-min" placeholder="Mínimo"><input type="number" step="any" id="chart-max" placeholder="Máximo"></label>
-      <div id="chart-palettes"></div>
-    </details>
+    <div id="chart-settings">
+      <section data-view="data">
+        <div id="chart-detection">
+          <button type="button" id="chart-auto" title="Detectar rótulos e cabeçalhos pelo intervalo">Auto</button>
+          <label><input type="checkbox"> Rótulos <span></span></label>
+          <label><input type="checkbox"> Cabeçalho <span></span></label>
+        </div>
+        <label>Intervalo<input id="chart-range" placeholder="Tabela inteira · A1:C8"></label>
+        <label><input id="chart-transpose" type="checkbox"> Inverter linhas e colunas</label>
+        <div id="chart-series"></div>
+      </section>
+      <section data-view="look" hidden>
+        <div id="chart-colors"></div>
+        <div id="chart-palettes"></div>
+        <label>Legenda<select id="chart-legend"><option value="top">Acima / direita</option><option value="bottom">Abaixo / esquerda</option><option value="none">Oculta</option></select></label>
+        <label>Eixo<input type="number" step="any" id="chart-min" placeholder="Mínimo"><input type="number" step="any" id="chart-max" placeholder="Máximo"></label>
+      </section>
+      <section data-view="values" hidden>
+        <label><input type="checkbox" id="chart-values"> Rótulos de dados</label>
+        <label><input type="checkbox" id="chart-exact"> Valores exatos no gráfico</label>
+        <p>Em pizza, rosca e empilhado de 100%, os rótulos mostram porcentagens. Ative valores exatos para ver os números de origem.</p>
+      </section>
+    </div>
     <footer><small></small><button type="submit">Inserir</button></footer>
   </form>`;
   document.body.append(panel);
   const find=s=>panel.querySelector(s);
+  function chartTab(key){
+    for(const b of panel.querySelectorAll('[data-chart-tab]'))b.setAttribute('aria-pressed',String(b.dataset.chartTab===key));
+    for(const section of panel.querySelectorAll('[data-view]'))section.hidden=section.dataset.view!==key;
+    find('#chart-settings').scrollTop=0;
+  }
+  for(const b of panel.querySelectorAll('[data-chart-tab]'))b.onclick=()=>chartTab(b.dataset.chartTab);
   const [title,labels,header]=panel.querySelectorAll('input');
   const icons={
     pie:'M10 3a9 9 0 1 0 11 11H10zM14 2v8h8a9 9 0 0 0-8-8z',
@@ -144,7 +162,7 @@ const TreeCharts=(()=>{
   valuesButton.type='button';
   valuesButton.id='chart-show-values';
   valuesButton.className='tb-btn';
-  valuesButton.textContent='123';
+  valuesButton.innerHTML=PalmUI.icon('chart');
   valuesButton.title='Mostrar ou ocultar valores exatos';
   valuesButton.setAttribute('aria-label',valuesButton.title);
   valuesButton.style.display='none';
@@ -161,7 +179,7 @@ const TreeCharts=(()=>{
   shortcut.onclick=()=>{
     const item=nodes[[...selectedNodeIds][0]];
     if(!item?.chart)return;
-    open(null,null,item);find('#chart-settings').open=true;find('#chart-range').focus();
+    open(null,null,item);chartTab('data');find('#chart-range').focus();
   };
   function syncButtons(n){
     valuesButton.setAttribute('aria-pressed',String(!!n?.chart?.exact));
@@ -436,7 +454,7 @@ const TreeCharts=(()=>{
           row.append(check,alias);
           for(const delta of [-1,1]){
             const button=document.createElement('button'),at=rows.indexOf(opt.j);
-            button.type='button';button.textContent=delta<0?'↑':'↓';
+            button.type='button';PalmUI.replace(button,delta<0?'up':'down',delta<0?'Subir série':'Descer série');
             button.disabled=!check.checked||at+delta<0||at+delta>=Math.min(4,rows.length);
             button.onclick=()=>{
               const order=rows.slice(0,4);
@@ -533,7 +551,7 @@ const TreeCharts=(()=>{
       }
       refresh();
     };
-    find('#chart-settings').open=false;
+    chartTab('data');
     find('form').onsubmit=e=>{
       e.preventDefault();
       if(submit.disabled)return;
@@ -610,7 +628,7 @@ const TreeCharts=(()=>{
     canvas.ondblclick=e=>{
       e.stopPropagation();if(currentTool!=='select')return;
       const hit=pick(e);unmark();open(null,null,n);
-      if(hit)find('#chart-colors').children[hit.series]?.querySelector('input').focus();
+      if(hit){chartTab('look');find('#chart-colors').children[hit.series]?.querySelector('input').focus()}
       else title.focus();
     };
   }

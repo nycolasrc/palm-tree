@@ -182,7 +182,7 @@ A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao
 - **Complemento da 0.19.4.1 entregue** — Formas personalizadas com os formatos das Folhas, 12 modelos de cartas frente e verso, medidas livres, rotação e prévia no quadro. O marca-texto permanece no lápis.
 - **Editor de imagens das cartas entregue** — Fit, Inteira e Exata por face (inclusive na exportação), movimento livre, zoom pelo cursor e rotação. Preservar a moldura antiga quando não houver photoView.fit.
 - **Lápis compartilhado entregue** — O ícone de carta com ✓ conclui o desenho. A carta usa os controles e a renderização do lápis do quadro. Os traços permanecem em coordenadas relativas por face. Manter suporte aos traços antigos sem estilo e restringir a borracha e a limpeza à face ativa.
-- **Valores exatos nos gráficos entregues** — Botão 123 na seleção, prévia na criação, comparação por categoria e exportação dos rótulos. Manter os dados numéricos separados do texto formatado da tabela.
+- **Valores exatos nos gráficos entregues** — Ícone de gráfico para exibir valores na seleção, prévia na criação, comparação por categoria e exportação dos rótulos. Manter os dados numéricos separados do texto formatado da tabela.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 
@@ -278,7 +278,7 @@ As instruções de criação e inserção ficam no botão **?** do cabeçalho e 
 
 ### Galerias simplificadas
 
-Formas usa uma grade única sem categorias. Formas e Elementos deixaram de exibir e registrar favoritos e recentes. As preferências anteriores permanecem no navegador sem uso. A próxima etapa aguarda aprovação.
+Na etapa anterior, Formas usava uma grade única sem categorias. Formas e Elementos deixaram de exibir e registrar favoritos e recentes. As preferências anteriores permanecem no navegador sem uso. A próxima etapa aguarda aprovação.
 
 ### Ferramentas do Lápis
 
@@ -291,3 +291,14 @@ Carta padrão e formatos fixos usam guias na prévia e na inserção. O encaixe 
 ### Rolagem dos formatos
 
 Formatos e Cartas usam a barra fina com trilho transparente do editor. A próxima etapa continua pendente de aprovação.
+
+### Revisão visual A–G concluída
+
+- A e C · Ícones, tokens de interface, caixas de seleção, interruptores e diálogos compartilhados. Consulte [DESIGN.md](DESIGN.md).
+- B · Amostras das pontas do lápis, ferramentas das cartas e controles ilustrados de enquadramento.
+- D · Precisão com dicas recolhíveis e guias visuais. Camadas reordenáveis com lista de membros por tipo e seleção individual.
+- E · Grupos na tabela e abas de Dados, Aparência e Valores no gráfico com prévia persistente.
+- F · Folhas mostram a orientação do formato. A galeria de Formas volta a usar categorias e recentes por solicitação do usuário. Elementos permanece separado.
+- G · Destaque da Tree atual, ações contextuais e estados vazios na biblioteca.
+
+Próxima etapa de produto sujeita à aprovação do usuário. Não iniciar o launcher nesta fase. Ao criar novos controles, conferir teclado, zoom e telas estreitas e preservar o formato dos documentos existentes.

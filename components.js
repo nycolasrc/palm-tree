@@ -55,7 +55,7 @@
       del.textContent='×';
       del.setAttribute('aria-label','Excluir '+part.name);
       del.onclick=async()=>{
-        if(!confirm('Excluir o modelo “'+part.name+'”? As cópias nas Trees serão mantidas.'))return;
+        if(!await PalmUI.confirm('Excluir o modelo “'+part.name+'”? As cópias nas Trees serão mantidas.'))return;
         try{await storage('delete',part.id);await refresh()}catch{failure()}
       };
       row.append(btn,del);

@@ -90,8 +90,9 @@ test('tipos, intervalo, paleta e destaque nos dois sentidos',async({page:p})=>{
     await p.click('#chart-editor [data-type='+kind+']')
     await expect(p.locator('#chart-editor [type=submit]')).toBeEnabled()
   }
-  await p.click('#chart-settings summary')
+  await p.click('[data-chart-tab=data]')
   await p.fill('#chart-range','A1:C3')
+  await p.click('[data-chart-tab=look]')
   await p.click('#chart-palettes button:nth-child(2)')
   await p.click('#chart-editor [type=submit]')
   const chart=p.locator('.tree-chart')
