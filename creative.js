@@ -169,6 +169,10 @@ function flipCard(n){
 }
 function drawCardInk(ctx,n,w,h){
   for(const line of n.ink||[]){
+    if(line.style){
+      renderStroke(ctx,{...line,size:line.weight*Math.min(w,h)},(x,y)=>({x:x*w,y:y*h}),1);
+      continue;
+    }
     ctx.strokeStyle=line.color;ctx.lineWidth=Math.max(1,Math.min(w,h)*line.weight);
     ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();
     for(const [x,y] of line.points)ctx.lineTo(x*w,y*h);
@@ -297,51 +301,92 @@ function exportCreative(ctx,n,img,w,h){
   }
   ctx.save();drawCardInk(ctx,n,w,h);ctx.restore();
 }
-let drawingCard=null;
-function stopCardInk(){
+let drawingCard=null, cancelCardStroke=null;
+function stopCardInk(switchTool=true){
   if(!drawingCard)return;
-  const el=creativeEl(drawingCard.id);
-  el?.classList.remove('inking');
+  cancelCardStroke?.();
+  creativeEl(drawingCard.id)?.classList.remove('inking');
   creativeEl('card-draw').classList.remove('active');
+  creativeEl('card-done').hidden=true;
+  creativeEl('pencil-clear-all').title='Apagar todos os desenhos';
   drawingCard=null;
+  if(switchTool&&currentTool==='pencil')setTool('select');
 }
 function beginCardInk(n){
-  if(drawingCard)return stopCardInk();
+  if(!n||n.figure!=='card')return;
+  setTool('pencil');
+  if(pencilSubTool==='erase')setPencilSubTool('draw');
   drawingCard=n;
   creativeEl('card-draw').classList.add('active');
-  const el=creativeEl(n.id),canvas=el.querySelector('.face-ink');
+  creativeEl('card-done').hidden=false;
+  creativeEl('pencil-clear-all').title='Apagar desenhos desta face';
+  const el=creativeEl(n.id);
   el.getAnimations().forEach(a=>a.finish());
   el.classList.add('inking');
-  canvas.ondblclick=e=>e.stopPropagation();
-  canvas.onmousedown=e=>{
-    if(e.button!==0)return;
-    e.preventDefault();e.stopPropagation();
-    const inverse=el.querySelector('svg').getScreenCTM().inverse();
-    // Keep previous strokes on a backing canvas during this gesture.
-    paintCardCanvas(canvas,n);
-    const backing=document.createElement('canvas');
-    backing.width=canvas.width;backing.height=canvas.height;
-    backing.getContext('2d').drawImage(canvas,0,0);
-    const ctx=canvas.getContext('2d');
-    const line={color:pencilColor,weight:pencilSize/Math.max(1,Math.min(n.w,n.h)),points:[]};
-    function move(ev){
-      const p=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(inverse);
-      line.points.push([Math.max(0,Math.min(1,p.x/100)),Math.max(0,Math.min(1,p.y/100))]);
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(backing,0,0);
-      drawCardInk(ctx,{ink:[line]},canvas.width,canvas.height);
-    }
-    function end(ev){
-      if(ev.type==='mouseup'&&ev.button!==0)return;
-      window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',end);window.removeEventListener('blur',end);
-      if(n===drawingCard && ev.type==='mouseup'){
-        move(ev);saveUndo();(n.ink??=[]).push(line);syncCreative(n);scheduleDraft();
-      }else paintCardCanvas(canvas,n);
-    }
-    move(e);window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);window.addEventListener('blur',end);
-  };
 }
-
+function commitCardInk(n,ink){
+  saveUndo();
+  n.ink=ink;
+  paintCardCanvas(creativeEl(n.id).querySelector('.face-ink'),n);
+  syncCreative(n);updatePencilHistoryBtns();scheduleDraft();
+}
+function startCardStroke(e){
+  const n=drawingCard,el=creativeEl(n.id);
+  if(!el||cancelCardStroke)return;
+  const canvas=el.querySelector('.face-ink');
+  const inverse=el.querySelector('svg').getScreenCTM().inverse();
+  const point=ev=>new DOMPoint(ev.clientX,ev.clientY).matrixTransform(inverse);
+  const inside=p=>p.x>=0&&p.x<=100&&p.y>=0&&p.y<=100;
+  if(!inside(point(e)))return;
+  const erase=pencilSubTool==='erase';
+  const {size,...pen}=pencilSettings();
+  const line={...pen,weight:size/Math.max(1,Math.min(n.w,n.h)),points:[]};
+  let ink=n.ink||[],last,time;
+  paintCardCanvas(canvas,n);
+  const backing=document.createElement('canvas');
+  backing.width=canvas.width;backing.height=canvas.height;
+  backing.getContext('2d').drawImage(canvas,0,0);
+  const ctx=canvas.getContext('2d');
+  function move(ev){
+    const p=point(ev);
+    if(!inside(p))return;
+    const x=p.x/100,y=p.y/100;
+    if(erase){
+      const remaining=ink.filter(s=>!strokeHitsEraser(
+        {points:s.points.map(([a,b])=>[a*n.w,b*n.h])},
+        [{x:x*n.w,y:y*n.h}],eraserWorldRadius));
+      if(remaining.length!==ink.length){
+        ink=remaining;paintCardCanvas(canvas,{...n,ink});
+      }
+      return;
+    }
+    const now=performance.now();
+    if(last&&last.x===x&&last.y===y)return;
+    const pressure=last?pencilPressure((x-last.x)*n.w,(y-last.y)*n.h,now-time):.5;
+    last={x,y};time=now;
+    if(line.style==='marker'&&ev.shiftKey&&line.points.length)line.points.length=1;
+    line.points.push([x,y,pressure]);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(backing,0,0);
+    drawCardInk(ctx,{ink:[line]},canvas.width,canvas.height);
+  }
+  function end(ev){
+    if(ev?.type==='mouseup'&&ev.button!==0)return;
+    window.removeEventListener('mousemove',move);
+    window.removeEventListener('mouseup',end);
+    window.removeEventListener('blur',end);
+    cancelCardStroke=null;
+    if(ev?.type==='mouseup'&&n===drawingCard&&nodes[n.id]===n){
+      move(ev);
+      if(!erase||ink.length!==(n.ink?.length||0))commitCardInk(n,erase?ink:[...ink,line]);
+    }else paintCardCanvas(canvas,n);
+  }
+  cancelCardStroke=end;
+  move(e);
+  window.addEventListener('mousemove',move);
+  window.addEventListener('mouseup',end);
+  window.addEventListener('blur',end);
+}
 function syncCornerSlider(value,mixed=false){
   const slider=creativeEl('corner-round');
   slider.value=value;
@@ -403,6 +448,7 @@ function setupCreative(){
   };
   const selected=()=>nodes[[...selectedNodeIds][0]];
   el('flip-card').onclick=()=>{const n=selected();changeCreative(n,()=>flipCard(n),true)};
+  el('card-done').onclick=()=>stopCardInk();
   el('card-draw').onclick=()=>beginCardInk(selected());
   el('card-undo').onclick=()=>{const n=selected();changeCreative(n,()=>n.ink.pop())};
   el('remove-photo').onclick=()=>{const n=selected();changeCreative(n,()=>{delete n.photo;delete n.photoView})};

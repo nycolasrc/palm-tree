@@ -2,6 +2,10 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Lápis Inteligente nas cartas
+
+Selecione a carta e clique em **Desenhar na carta**. A barra do lápis do quadro abre com as mesmas pontas, cor, espessura e marca-texto. Segure Shift para destacar em linha reta. A borracha e a limpeza afetam apenas os traços da face aberta. Use **Carta ✓** ou Esc para terminar. Os desenhos antigos continuam visíveis.
+
 ## Organização do editor
 
 Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolheu **Sistema** ou **Desligadas**, o editor mantém essa preferência no navegador. **Sistema** acompanha a configuração de redução de movimento do dispositivo.

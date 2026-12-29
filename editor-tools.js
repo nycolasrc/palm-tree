@@ -151,10 +151,10 @@ const commands = {
   branch:['Nó conectado',['Alt+Enter'],()=>{if(selectedNodeIds.size===1)addBranch()}],
   text:['Texto livre',['T'],()=>armFigure('text'),'text-button'],
   pencil:['Lápis',['P'],()=>setTool('pencil'),'tool-pencil'],
-  draw:['Desenhar',['D'],()=>{setTool('pencil');setPencilSubTool('draw')},'pencil-subtool-draw'],
+  draw:['Desenhar',['D'],()=>{if(!drawingCard)setTool('pencil');setPencilSubTool('draw')},'pencil-subtool-draw'],
   inkErase:['Borracha do lápis',['E'],()=>{
     const draw=currentTool==='pencil' && pencilSubTool==='erase';
-    setTool('pencil');setPencilSubTool(draw?'draw':'erase');
+    if(!drawingCard)setTool('pencil');setPencilSubTool(draw?'draw':'erase');
   },'pencil-subtool-erase'],
   eraser:['Borracha universal',['Shift+E'],()=>setTool('eraser'),'tool-eraser'],
   laser:['Laser',['L'],()=>setTool('laser'),'tool-laser'],

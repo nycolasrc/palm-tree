@@ -195,7 +195,7 @@
   <div id="creative-controls" class="tb-group" hidden>
     <div class="card-tools">
       <button class="tb-btn" id="flip-card" title="Virar carta" aria-label="Virar carta">↻</button>
-      <button class="tb-btn" id="card-draw" title="Desenhar na carta com a cor e a espessura do lápis · Esc para sair" aria-label="Desenhar na carta">✎</button>
+      <button class="tb-btn" id="card-draw" title="Usar o Lápis Inteligente nesta face · Esc para sair" aria-label="Desenhar na carta">✎</button>
       <button class="tb-btn" id="card-undo" title="Remover último traço da face" aria-label="Remover último traço da face">↶</button>
       <button class="tb-btn" id="add-photo" title="Imagem na carta" aria-label="Imagem na carta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M3 15L8 10L11 13L14 9L18 14"/><circle cx="7" cy="7" r="1"/></svg></button>
       <button class="tb-btn" id="adjust-photo" title="Ajustar imagem" aria-label="Ajustar imagem" hidden><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 1v14h14M1 5h14v14"/></svg></button>
@@ -343,6 +343,7 @@
 
   </div>
   <div id="pencil-subtoolbar">
+    <button id="card-done" class="tb-btn" hidden title="Concluir desenho na carta (Esc)" style="color:var(--accent);width:auto">Carta ✓</button>
     <button id="pencil-subtool-draw" title="Desenhar (D)" style="background:var(--accent2);border:1px solid var(--accent2);color:#fff;font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;display:inline-flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 14 14" fill="none" style="width:13px;height:13px"><path d="M10 2l2 2-7 7L2 12l1-3 7-7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -672,7 +673,7 @@
 <script src="organize.js?v=layout2"></script>
 <script src="typography.js?v=elements1"></script>
 <script src="vectors.js?v=0191"></script>
-<script src="creative.js?v=elements1"></script>
+<script src="creative.js?v=cardpen1"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
   <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
@@ -777,9 +778,9 @@
 <script src="conditionals.js?v=grid179"></script>
 <script src="tables.js?v=elements1"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=cardguides1"></script>
+<script src="app.js?v=cardpen1"></script>
 <script src="library.js?v=ui1"></script>
-<script src="editor-tools.js?v=0162"></script>
+<script src="editor-tools.js?v=cardpen1"></script>
 <script src="export.js?v=0190hq"></script>
 <aside popover id="parts" aria-label="Componentes e modelos">
   <header>Componentes e modelos<button id="parts-help" aria-label="Ajuda de componentes e modelos" title="Ajuda" aria-expanded="false" aria-controls="parts-tips">?</button><button popovertarget="parts" popovertargetaction="hide" aria-label="Fechar componentes">×</button></header>

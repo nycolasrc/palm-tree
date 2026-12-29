@@ -1849,7 +1849,7 @@ for (const type of ['blur', 'pointerdown', 'focusin', 'visibilitychange']) {
 //  TOOLBAR BUTTONS
 // ═══════════════════════════════════════════════
 function setTool(t) {
-  stopCardInk();
+  stopCardInk(false);
   cancelVector();
   window.cancelBoardGesture?.();
   for (const name of ['eraser','laser']) {
@@ -2359,13 +2359,25 @@ function saveUndo() { editorHistory.record(_snapshotNow()); }
 function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
 function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
 function discardPendingUndo() { editorHistory.cancel(); }
+function restoreHistory(snapshot){
+  const card=drawingCard,tool=pencilSubTool;
+  loadState(JSON.parse(snapshot));
+  const face=card&&nodes[card.id];
+  if(face?.figure==='card'&&face.flipped===card.flipped&&visibleNode(face)){
+    selectNode(face.id);
+    beginCardInk(face);
+    setPencilSubTool(tool);
+  }
+  scheduleDraft();
+}
 function undo() {
-  if (editorHistory.canUndo) {loadState(JSON.parse(editorHistory.undo(_snapshotNow())));scheduleDraft()}
+  if (editorHistory.canUndo) {restoreHistory(editorHistory.undo(_snapshotNow()))}
 }
 function redo() {
-  if (editorHistory.canRedo) {loadState(JSON.parse(editorHistory.redo(_snapshotNow())));scheduleDraft()}
+  if (editorHistory.canRedo) {restoreHistory(editorHistory.redo(_snapshotNow()))}
 }
 function loadState(state) {
+  stopCardInk();
   stopPan();
   if (cameraFrame) applyTransform();
   isDragging = isResizing = bgImgDragging = bgImgResizing = false;
@@ -2809,6 +2821,13 @@ let pencilStyle = 'gel';
 let _pfLastX = 0, _pfLastY = 0, _pfLastTime = 0;
 
 // ─── Pencil start ───
+function pencilSettings(){
+  return pencilSubTool==='marker'?{...markerPrefs(),style:'marker'}:
+    {color:pencilColor,size:pencilSize,style:pencilStyle};
+}
+function pencilPressure(dx,dy,dt){
+  return Math.max(.05,Math.min(1,1-Math.hypot(dx,dy)/Math.max(1,dt)*2.5));
+}
 function pencilStart(e) {
   const r = canvasWrap.getBoundingClientRect();
   const wx = (e.clientX - r.left - viewX) / viewScale;
@@ -2818,10 +2837,7 @@ function pencilStart(e) {
   pencilCurrentStroke = {
     layer:activeLayer,
     points: [[wx, wy, 0.5]],
-    color: pencilColor,
-    size: pencilSize,
-    style: pencilStyle,
-    ...(pencilSubTool==='marker'?{...markerPrefs(),style:'marker'}:{}),
+    ...pencilSettings(),
   };
 }
 
@@ -2833,8 +2849,7 @@ function pencilMove(e) {
   const wy = (e.clientY - r.top  - viewY) / viewScale;
   const now = performance.now();
   const dt = Math.max(1, now - _pfLastTime);
-  const speed = Math.hypot(wx - _pfLastX, wy - _pfLastY) / dt;
-  const pressure = Math.max(0.05, Math.min(1.0, 1 - speed * 2.5));
+  const pressure = pencilPressure(wx-_pfLastX,wy-_pfLastY,dt);
   _pfLastX = wx; _pfLastY = wy; _pfLastTime = now;
   if(pencilCurrentStroke.style==='marker'&&e.shiftKey)pencilCurrentStroke.points.length=1;
   pencilCurrentStroke.points.push([wx, wy, pressure]);
@@ -2917,6 +2932,7 @@ canvasWrap.addEventListener('mousedown', e => {
   if (currentTool !== 'pencil') return;
   if (e.button !== 0) return;
   e.stopPropagation(); e.preventDefault();
+  if(drawingCard)return startCardStroke(e);
   if (pencilSubTool === 'erase') {
     eraserIsActive = true;
   } else {
@@ -2933,7 +2949,7 @@ document.addEventListener('mousemove', e => {
 
   if (pencilSubTool === 'erase') {
     eraserCursorPos = { sx: e.clientX - r.left, sy: e.clientY - r.top, wx, wy };
-    if (eraserIsActive) {
+    if (eraserIsActive && !drawingCard) {
       const eraserPoint = [{ x: wx, y: wy }];
       const toRemove = new Set();
       pencilDrawings.forEach((stroke, idx) => {
@@ -3021,6 +3037,10 @@ document.getElementById('pencil-undo-stroke').addEventListener('click', function
 document.getElementById('pencil-redo-stroke').addEventListener('click', function(e) { e.stopPropagation(); redo(); });
 document.getElementById('pencil-clear-all').addEventListener('click', function(e) {
   e.stopPropagation();
+  if(drawingCard){
+    if(drawingCard.ink?.length)commitCardInk(drawingCard,[]);
+    return;
+  }
   if (pencilDrawings.some(visibleNode)) protectTree('Limpeza dos traços');
   saveUndo();
   selectedStrokeIds.clear();
