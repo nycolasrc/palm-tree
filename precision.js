@@ -244,11 +244,11 @@ function guideTargets(items){
   return targets;
 }
 // Only move the dragged edge. The opposite corner must stay fixed.
-function guideCorner(point,targets,e){
+function guideCorner(point,targets,e,fallback=point){
   precisionOverlay.replaceChildren();
   measureLabel.hidden=true;
   if(e.ctrlKey||e.metaKey)return point;
-  const result={...point};
+  const result={...fallback};
   for(const axis of ['x','y']){
     let best=5/viewScale,line;
     function consider(value){

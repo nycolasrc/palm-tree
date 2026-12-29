@@ -281,3 +281,7 @@ Formas usa uma grade única sem categorias. Formas e Elementos deixaram de exibi
 ### Ferramentas do Lápis
 
 Aquarela e Spray foram removidos da criação de traços. A renderização dos desenhos anteriores foi mantida para leitura e exportação. A próxima etapa aguarda aprovação.
+
+### Guias das cartas
+
+Carta padrão e formatos fixos usam guias na prévia e na inserção. O encaixe do canto durante o redimensionamento se aplica a cartas sem rotação. A próxima etapa continua pendente de aprovação.

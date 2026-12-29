@@ -32,6 +32,7 @@ Fotos novas usam a face inteira como área de edição. A prévia mostra o enqua
 ## Formas personalizadas
 
 Em **Formas → Personalizadas**, escolha um formato das Folhas para criar um retângulo em pixels. Para criar uma nota, abra **Elementos → Nota adesiva**. Para uma carta com frente e verso, abra **Elementos → Carta** e escolha **Carta padrão**, um formato ou medidas personalizadas em milímetros. Há 12 modelos, incluindo Magic, Pokémon, pôquer, Bridge, Euro e USA. Você também pode informar largura e altura, inverter a orientação e conferir a prévia antes de clicar no quadro. Esc cancela a inserção.
+Ao inserir uma carta, a prévia encaixa bordas e centros nas guias inteligentes. Ao redimensionar uma carta sem rotação, o canto arrastado também encaixa. Segure Ctrl ou Cmd para suspender o encaixe.
 
 As medidas em milímetros são referências convertidas para pixels inteiros a 96 px por polegada. Para impressão, confira a escala de saída. Os botões originais de formas continuam permitindo desenhar livremente.
 

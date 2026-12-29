@@ -266,12 +266,13 @@ function armFigure(kind,size=null) {
   setTool('select');
   placing = kind;
   fixedShape = size;
-  if(size){
+  if(size||kind==='card'){
+    const [w,h]=creativeSize(kind);
     shapeGhost=document.createElement('div');
     shapeGhost.className='figure-preview';
     shapeGhost.hidden=true;
     shapeGhost.innerHTML=figureSVG(kind);
-    Object.assign(shapeGhost.style,{width:size.w+'px',height:size.h+'px'});
+    Object.assign(shapeGhost.style,{width:(size?.w??w)+'px',height:(size?.h??h)+'px'});
     transformRoot.append(shapeGhost);
   }
   const source=kind==='text'?textButton:iconKinds.has(kind)?document.getElementById('open-icons'):
@@ -364,15 +365,28 @@ function shapeSnap(value) {
   return value + delta * weight;
 }
 
+function placementBox(kind,size,point,e){
+  const [defaultW,defaultH]=creativeSize(kind);
+  const {w,h}=size||{w:defaultW,h:defaultH};
+  const x=point.x-(size?w/2:0),y=point.y-(size?h/2:0);
+  const [left,top]=kind==='card'
+    ?smartMove([],x,y,e,shapeSnap(x),shapeSnap(y),{x:0,y:0,w,h})
+    :[shapeSnap(x),shapeSnap(y)];
+  return {x:left,y:top,w,h};
+}
 canvasWrap.addEventListener('mousemove',e=>{
   if(!shapeGhost)return;
   const rect=canvasWrap.getBoundingClientRect();
   const p=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);
+  const {x,y}=placementBox(placing,fixedShape,p,e);
   shapeGhost.hidden=false;
-  shapeGhost.style.left=shapeSnap(p.x-fixedShape.w/2)+'px';
-  shapeGhost.style.top=shapeSnap(p.y-fixedShape.h/2)+'px';
+  shapeGhost.style.left=x+'px';
+  shapeGhost.style.top=y+'px';
 });
-canvasWrap.addEventListener('mouseleave',()=>{if(shapeGhost)shapeGhost.hidden=true});
+canvasWrap.addEventListener('mouseleave',()=>{
+  if(shapeGhost)shapeGhost.hidden=true;
+  if(placing==='card')endPrecisionGesture();
+});
 
 canvasWrap.addEventListener('mousedown', event => {
   if (!placing || event.button !== 0) return;
@@ -392,7 +406,8 @@ canvasWrap.addEventListener('mousedown', event => {
   transformRoot.append(preview);
   const text = kind === 'text';
   const align = text ? snap : shapeSnap;
-  const anchor = {x:align(start.x), y:align(start.y)};
+  const anchor = kind==='card'?placementBox(kind,size,start,event):{x:align(start.x), y:align(start.y)};
+  const targets=kind==='card'&&!size?guideTargets([]):null;
   let box, dragging = false, last = event;
   function move(e, proportional = e.shiftKey) {
     last = e;
@@ -401,10 +416,9 @@ canvasWrap.addEventListener('mousedown', event => {
       preview.hidden = false;
     }
     const end = dragging ? point(e) : start;
-    if(size){
-      const {w,h}=size;
-      const x=align(end.x-w/2),y=align(end.y-h/2);
-      box={x,y,w,h};
+    if(size||kind==='card'&&!dragging){
+      box=placementBox(kind,size,end,e);
+      const {x,y,w,h}=box;
       Object.assign(preview.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
       return;
     }
@@ -412,6 +426,11 @@ canvasWrap.addEventListener('mousedown', event => {
     const [defaultW,defaultH]=creativeSize(kind);
     let w = dragging ? Math.max(text ? 40 : minimum, Math.abs(align(end.x)-anchor.x)) : defaultW;
     let h = dragging ? Math.max(text ? 36 : minimum, Math.abs(align(end.y)-anchor.y)) : (text ? 36 : defaultH);
+    if(targets){
+      const corner=guideCorner(end,targets,e,{x:align(end.x),y:align(end.y)});
+      w=Math.max(minimum,Math.abs(corner.x-anchor.x));
+      h=Math.max(minimum,Math.abs(corner.y-anchor.y));
+    }
     if (proportional && !text && dragging) w = h = Math.max(w,h);
     const x = anchor.x - (end.x < start.x ? w : 0);
     const y = anchor.y - (end.y < start.y && (!text || h > 36) ? h : 0);
@@ -1436,6 +1455,15 @@ document.addEventListener('mousemove', e => {
       }
     }
     const factor = n.factor || 1;
+    const guideCard=n.figure==='card'&&!n.angle;
+    if(guideCard){
+      const x=resizeOrigX+(west?-dw:width)*factor;
+      const y=resizeOrigY+(north?-dh:resizeOrigH+dh)*factor;
+      const gridX=x+(west?-1:1)*(newW-width)*factor;
+      const corner=guideCorner({x,y},resizeTargets??=guideTargets([n]),e,{x:gridX,y});
+      newW=Math.max(minSize,width+(west?-1:1)*(corner.x-x)/factor);
+      newH=Math.max(minSize,resizeOrigH+dh+(north?-1:1)*(corner.y-y)/factor);
+    }
     const newX = resizeOrigX + (west ? (resizeOrigW - newW) * factor : 0);
     const newY = resizeOrigY + (north ? (resizeOrigH - newH) * factor : 0);
     n.x = newX; n.y = newY; n.w = newW; n.h = newH;
@@ -1449,7 +1477,7 @@ document.addEventListener('mousemove', e => {
       else el.style.height = newH + 'px';
       if(n.chart)TreeCharts.resize(el,n);
     }
-    resizeHint(e,localRect(n),[n]);
+    resizeHint(e,localRect(n),[n],undefined,guideCard);
     refreshWireGeometry([resizeNodeId]);
     return;
   }
@@ -1828,6 +1856,7 @@ function setTool(t) {
     document.getElementById('tool-'+name).classList.toggle('active', t===name);
     canvasWrap.classList.toggle(name+'-mode',t===name);
   }
+  if(placing==='card')endPrecisionGesture();
   placing = fixedShape = null;
   shapeGhost?.remove();
   shapeGhost=null;
