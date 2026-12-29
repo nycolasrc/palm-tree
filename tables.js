@@ -202,8 +202,8 @@ const Sheets=(()=>{
   }
   function validView(t){
     const column=item=>Number.isInteger(item?.col)&&item.col>=0&&item.col<t.w.length;
-    return Array.isArray(t.view?.filters)&&t.view.filters.length<=t.w.length&&
-      t.view.filters.every(item=>column(item)&&Object.hasOwn(filterOps,item.op))&&
+    return Array.isArray(t.view?.filters)&&t.view.filters.length<=t.w.length+1&&
+      t.view.filters.every(item=>(column(item)||item?.col===-1)&&Object.hasOwn(filterOps,item.op))&&
       (!t.view.order||column(t.view.order)&&['asc','desc'].includes(t.view.order.dir));
   }
   const hasView=t=>!t.spans.length&&validView(t)&&!!(t.view.order||t.view.filters.length||t.view.rows?.length||t.view.cols?.length);
@@ -367,6 +367,8 @@ const Sheets=(()=>{
     storeOrders(copy,[...active.values()]);
     return copy;
   }
+  // -1 is a search across all columns, never a sorting key.
+  const filterName=col=>col===-1?'Todas as colunas':letter(col);
   // Project already calculated values. Never move cells or rewrite formula coordinates.
   function project(t,text,pinned){
     const active=hasView(t);
@@ -376,8 +378,12 @@ const Sheets=(()=>{
     if(active){
       const {filters,order}=t.view;
       if(t.header)indices.shift();
-      if(Array.isArray(filters))indices=indices.filter(i=>filters.every(f=>
-        f.solo||matches(raw[i][f.col],f,text[i][f.col])));
+      const rows=filters.filter(f=>!f.solo);
+      const test=(i,f)=>f.col===-1
+        ?raw[i].some((v,j)=>matches(v,f,text[i][j]))
+        :matches(raw[i][f.col],f,text[i][f.col]);
+      if(rows.length)indices=indices.filter(i=>t.view.combine==='or'
+        ?rows.some(f=>test(i,f)):rows.every(f=>test(i,f)));
       if(order)indices.sort(compareRows(raw,order));
       if(t.header)indices.unshift(0);
     }
@@ -385,8 +391,9 @@ const Sheets=(()=>{
     if(active&&pinned)indices=pinned;
     if(active)for(const f of t.view.filters){
       if(!f.solo)continue;
-      for(const i of indices)if((!t.header||i!==0)&&!matches(raw[i][f.col],f,text[i][f.col]))
-        masked.add(i*limit+f.col);
+      const columns=f.col===-1?t.w.keys():[f.col];
+      for(const j of columns)for(const i of indices)
+        if((!t.header||i!==0)&&!matches(raw[i][j],f,text[i][j]))masked.add(i*limit+j);
     }
     const widths=active&&Array.isArray(t.view.cols)?t.w.map((w,j)=>t.view.cols.includes(j)?0:w):t.w;
     return {indices,raw,masked,grid:active?{...t,w:widths,rows:indices.map(i=>t.rows[i]),h:indices.map(i=>t.h[i])}:t};
@@ -421,26 +428,29 @@ const Sheets=(()=>{
     const pending=new Map();
 
     let baseOrder=view.order;
+    const sortColumn=dataEl('order-column'),target=dataEl('filter-scope'),combine=dataEl('filter-combine');
+    target.value=single?'cells':'rows';
+    combine.value=view.combine==='or'?'or':'and';
+    let editing;
+
     const only=dataEl('sort-one'),whole=dataEl('sort-all');
     const result=()=>sortColumns(draft,[...pending.values()]);
     function setScope(next){
 
       if(single===next)return;
       single=next;
-      const filter=view.filters.find(x=>x.col===+viewColumn.value);
-      if(filter)filter.solo=single;
       const dir=orderField.value;
       pending.clear();
       if(single)view.order=baseOrder;
       if(dir&&dir!=='rank')changeOrder();
-      else loadColumn();
+      else loadOrder();
       refresh();
     }
     function changeOrder(){
       if(orderField.value==='rank'){view.order=baseOrder;return}
-      const order=orderField.value?{col:+viewColumn.value,dir:orderField.value}:null;
+      const order=orderField.value?{col:+sortColumn.value,dir:orderField.value}:null;
       if(single){
-        const col=+viewColumn.value;
+        const col=+sortColumn.value;
         if(order)pending.set(col,order);
         else{
           pending.delete(col);
@@ -453,6 +463,8 @@ const Sheets=(()=>{
     whole.onclick=()=>setScope(false);
     viewColumn.replaceChildren();
     draft.w.forEach((_,j)=>viewColumn.add(new Option(letter(j)+(draft.header&&values[0][j].trim()?' · '+values[0][j].slice(0,24):''),j)));
+    sortColumn.replaceChildren(...[...viewColumn.options].map(o=>o.cloneNode(true)));
+    viewColumn.add(new Option('Todas as colunas','-1'));
     viewColumn.value=String(scope==='badge'?(view.filters[0]?.col??view.order?.col??b):(keyColumn??b));
     dataEl('rule-range').textContent='Seleção original · '+ref(a,b)+(a===d&&b===f?'':' até '+ref(d,f));
     dataEl('rule-op').value=rule?.op||'';
@@ -622,9 +634,10 @@ const Sheets=(()=>{
       saveUndo();delete item.cellLink;dataDialog.close();renderNode(item.id);scheduleDraft();
     };
     function loadColumn(){
-      const filter=view.filters.find(x=>x.col===+viewColumn.value);
-      if(filter)single=!!filter.solo;
-      const sample=draft.rows.slice(draft.header?1:0).map(row=>row[+viewColumn.value]).find(v=>v.text.trim());
+      editing=+viewColumn.value;
+      const filter=view.filters.find(x=>x.col===editing);
+      if(filter)target.value=filter.solo?'cells':'rows';
+      const sample=editing<0?null:draft.rows.slice(draft.header?1:0).map(row=>row[editing]).find(v=>v.text.trim());
       const preferred=!sample?'Células':sample.numberFormat==='date'||dateTerm.test(sample.text)?'Datas':
         typeof GridMath.cellValue(sample)==='number'||sample.calc?'Números':'Texto';
       const picker=dataEl('view-op');
@@ -633,16 +646,53 @@ const Sheets=(()=>{
         picker.append(groups.find(g=>g.label===label));
       dataEl('view-op').value=filter?.op||'';
       dataEl('view-value').value=filter?.value||'';
-      const col=+viewColumn.value;
+    }
+    function loadOrder(){
+      const col=+sortColumn.value;
       const current=single?(pending.get(col)||columnOrders(draft).find(o=>o.col===col)):view.order;
       orderField.querySelector('[value="rank"]')?.remove();
-      if(current?.rank&&current.col===+viewColumn.value){
+      if(current?.rank&&current.col===+sortColumn.value){
         orderField.add(new Option('Posições mantidas','rank'));
         orderField.value='rank';
         return;
       }
-      orderField.value=current?.col===+viewColumn.value?current.dir:'';
+      orderField.value=current?.col===+sortColumn.value?current.dir:'';
     }
+    function removeFilter(col){
+      view.filters=view.filters.filter(f=>f.col!==col);
+      if(col===editing)loadColumn();
+      refresh();
+    }
+    function renderFilters(incomplete){
+      const list=dataEl('filter-list');
+      list.replaceChildren();
+      for(const f of view.filters){
+        const group=document.createElement('span');
+        const edit=document.createElement('button'),remove=document.createElement('button');
+        const label=filterName(f.col)+' · '+filterOps[f.op]+(noValue.includes(f.op)?'':' '+f.value);
+        edit.textContent=label+(f.solo?' · células':'');
+        edit.title=edit.textContent;
+        edit.setAttribute('aria-pressed',String(f.col===editing));
+        edit.onclick=()=>{viewColumn.value=String(f.col);loadColumn();refresh()};
+        remove.textContent='×';
+        remove.setAttribute('aria-label','Remover '+label);
+        remove.onclick=()=>removeFilter(f.col);
+        group.append(edit,remove);list.append(group);
+      }
+      const multiple=view.filters.filter(f=>!f.solo).length>1;
+      dataEl('combine-label').hidden=!multiple;
+      if(multiple)view.combine=combine.value;
+      else if(!incomplete){delete view.combine;combine.value='and'}
+      dataEl('filter-add').disabled=!view.filters.some(f=>f.col===editing)||view.filters.length>draft.w.length;
+      dataEl('filter-clear').disabled=!dataEl('view-op').value;
+      dataEl('filters-clear').disabled=!view.filters.length;
+    }
+    dataEl('filter-add').onclick=()=>{
+      const free=[...viewColumn.options].find(o=>!view.filters.some(f=>f.col===+o.value));
+      if(free){viewColumn.value=free.value;loadColumn();refresh();viewColumn.focus()}
+    };
+    dataEl('filter-clear').onclick=()=>removeFilter(editing);
+    dataEl('filters-clear').onclick=()=>{view.filters=[];loadColumn();refresh()};
     function refresh(){
       const col=+viewColumn.value;
       const op=dataEl(mode+'-op')?.value||'';
@@ -661,15 +711,16 @@ const Sheets=(()=>{
       const invalidDate=mode==='view'&&value&&(dateOp||(['gt','lt','ge','le','eq','ne'].includes(op)&&dateTerm.test(value)))&&
         (!dateTerm.test(value)||typeof criterion(value)!=='number');
       if(mode==='view'){
-        dataEl('filter-label').textContent=single?'Mostrar valores':'Mostrar linhas';
         input.placeholder=dateOp?'DD/MM/AAAA':op==='display'?'Exatamente como aparece':op==='contains'?'Trecho do texto':'Valor ou texto';
       }
       const incomplete=invalidDate||badCuts||(['top','bottom'].includes(op)&&(!Number.isInteger(+value)||+value<1))||(!input.disabled&&!value)||(op==='formula'&&!value.startsWith('='))||
         (op==='between'&&(!upper||!(Number(value.replace(',','.'))<=Number(upper.replace(',','.')))));
       dataEl('data-save').disabled=incomplete;
       if(mode==='view'){
-        view.filters=view.filters.filter(x=>x.col!==col);
-        if(op&&!incomplete)view.filters.push({op,value,col,solo:single});
+        const index=view.filters.findIndex(x=>x.col===col);
+        if(op&&!incomplete)view.filters[index<0?view.filters.length:index]={op,value,col,solo:target.value==='cells'};
+        else if(index>=0)view.filters.splice(index,1);
+        renderFilters(incomplete);
       }else if(mode==='rule'&&ruleChanged&&!incomplete){
         modify((list,i,j,k,exists)=>{
           if(!op){if(exists)list.splice(k,1);return}
@@ -682,11 +733,11 @@ const Sheets=(()=>{
         index.selectedOptions[0].textContent=(slot+1)+' · '+(extraOps[op]||comparisons[op]||'Sem destaque');
         ruleChanged=false;listRules();
       }
-      only.textContent='Só coluna '+letter(col);
+      only.textContent='Só coluna '+letter(+sortColumn.value);
       only.setAttribute('aria-pressed',String(single));
       whole.setAttribute('aria-pressed',String(!single));
       dataEl('view-value').hidden=!dataEl('view-op').value||noValue.includes(dataEl('view-op').value);
-      dataEl('view-info').textContent=[[...pending.values()].map(o=>letter(o.col)+(o.dir==='asc'?' ↑':' ↓')).join(', '),view.order?.rank?'Posições mantidas':view.order?'Ordem em '+letter(view.order.col):'',view.filters.length?'Filtros em '+view.filters.map(x=>letter(x.col)).join(', '):''].filter(Boolean).join(' · ');
+      dataEl('view-info').textContent=[[...pending.values()].map(o=>letter(o.col)+(o.dir==='asc'?' ↑':' ↓')).join(', '),view.order?.rank?'Posições mantidas':view.order?'Ordem em '+letter(view.order.col):''].filter(Boolean).join(' · ');
       const shown=result();
       const projection=project(shown,pending.size?calculate(shown.rows):values);
       const count=projection.indices.length;
@@ -695,13 +746,15 @@ const Sheets=(()=>{
       if(mode==='view'){
         const local=view.filters.find(f=>f.col===col&&f.solo);
         const data=projection.indices.filter(i=>!draft.header||i!==0);
-        const found=data.filter(i=>!projection.masked.has(i*limit+col)).length;
-        if(local)dataEl('data-count').textContent=found+' de '+data.length+' células';
+        const cols=col===-1?[...draft.w.keys()]:[col];
+        const total=data.length*cols.length;
+        const found=local?cols.reduce((n,j)=>n+data.filter(i=>!projection.masked.has(i*limit+j)).length,0):0;
+        if(local)dataEl('data-count').textContent=found+' de '+total+' células';
         dataEl('data-note').textContent=invalidDate?'Use uma data válida em DD/MM/AAAA.':incomplete?'Informe um valor.':
           !data.length||local&&!found?'Sem resultados. Ajuste ou limpe o filtro.':
           op==='display'?'Compara o texto exato, incluindo símbolos, espaços e casas decimais.':
           op==='eq'?'Compara o valor da célula, independentemente da formatação.':
-          single?'Oculta apenas valores desta coluna. As outras células ficam no lugar.':'Oculta linhas inteiras. O cabeçalho permanece visível.';
+          target.value==='cells'?'Oculta valores sem mover as outras células.':'Mantém as linhas que atendem ao filtro.';
         if(pending.size&&!incomplete)dataEl('data-note').textContent+=' A ordenação move células. Ctrl+Z desfaz.';
       }
       const scale=Math.min(360/sum(draft.w),150/sum(draft.h));
@@ -744,13 +797,26 @@ const Sheets=(()=>{
       if(e.target===dest)loadLink();
       if(e.target===dataEl('freeze-head'))draft.freeze=e.target.checked;
       if(e.target===viewColumn){
-        loadColumn();
+        // Switching to an occupied column edits its existing condition.
+        // Otherwise move the current condition, unless Add started a blank one.
+        const next=+viewColumn.value;
+        if(view.filters.some(f=>f.col===next))loadColumn();
+        else{
+          const previous=view.filters.find(f=>f.col===editing);
+          if(previous)previous.col=next;
+          editing=next;
+        }
       }
+      if(e.target===sortColumn)loadOrder();
       if(e.target===orderField)changeOrder();
       refresh();
     };
     dataEl('data-clear').onclick=()=>{
-      if(mode==='view'){storeOrders(draft);view.filters=[];view.order=null;baseOrder=null;pending.clear();loadColumn()}
+      if(mode==='view'){
+        storeOrders(draft);
+        view.filters=[];view.order=null;baseOrder=null;pending.clear();
+        loadColumn();loadOrder();
+      }
       else{modify((list,i,j,k)=>list.splice(k,1));slot=0;loadRule()}
       refresh();
     };
@@ -763,6 +829,7 @@ const Sheets=(()=>{
         view.order=sorted.view.order;
       }
       if(view.order&&!view.order.rank&&view.order!==baseOrder)storeOrders(draft);
+      if(view.filters.filter(f=>!f.solo).length<2)delete view.combine;
       if(!hasView(draft))delete draft.view;
       dataDialog.close();
       if(mode==='link'){
@@ -779,13 +846,17 @@ const Sheets=(()=>{
       applyGrid(n,draft,changes);
       if(n){
         const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
-        if(scope==='column'&&mode==='view'&&single&&selectVisibleColumn(el,n,canvas,+viewColumn.value))return;
+        if(scope==='column'&&mode==='view'&&target.value==='cells'&&+viewColumn.value>=0&&selectVisibleColumn(el,n,canvas,+viewColumn.value))return;
         if(canvas.layout)resumeView(n,a,b);else edit(el,n,canvas,Math.min(a,draft.h.length-1),Math.min(b,draft.w.length-1));
       }
     };
-    if(initial==='view')viewColumn.value=String(keyColumn??b);
     if(initial==='link'&&style)dataEl('link-style').value=style;
-    loadColumn();tab(initial||(draft.spans.length?'rule':'view'));dataDialog.showModal();
+    sortColumn.value=String(scope==='badge'&&view.order?view.order.col:(keyColumn??b));
+    if(scope==='badge'){
+      single=!view.order && !!view.filters[0]?.solo;
+      if(!view.order&&view.filters[0]?.col>=0)sortColumn.value=String(view.filters[0].col);
+    }
+    loadColumn();loadOrder();tab(initial||(draft.spans.length?'rule':'view'));dataDialog.showModal();
   }
   function paint(ctx,t,x,y,w,h,scale=1,cached){
     const errors=cached?.errors||new Map(),results=cached?.results||calculate(t.rows,errors);
@@ -890,8 +961,9 @@ const Sheets=(()=>{
       ctx.restore();
     });
     if(t.header&&indices.length===1&&indices[0]===0&&fullHeight>t.h[0]){
-      ctx.fillStyle='#bec4d5';ctx.font=12*scale+'px Poppins';ctx.textAlign='center';
-      ctx.fillText('Sem resultados',w/2,bottom+Math.min(20*scale,(h-bottom)/2),w-8);
+      const space=h/scale-bottom;
+      ctx.fillStyle='#bec4d5';ctx.font=Math.min(12,space*.7)+'px Poppins';ctx.textAlign='center';
+      if(space>0)ctx.fillText('Sem resultados',w/(2*scale),bottom+Math.min(20,space/2),Math.max(1,w/scale-8));
     }
     ctx.restore();
   }
@@ -2023,7 +2095,7 @@ const Sheets=(()=>{
       const group=document.createElement('div');
       group.className='quick-filter-scope';
       group.setAttribute('role','group');group.setAttribute('aria-label','Aplicar filtro em');
-      for(const [value,text] of [[true,'Só '+letter(b)],[false,'Tabela inteira']]){
+      for(const [value,text] of [[true,'Só '+letter(b)],[false,'Linhas inteiras']]){
         const choice=document.createElement('button');
         choice.type='button';choice.textContent=text;
         choice.setAttribute('aria-pressed',String(quickSolo===value));
@@ -2831,8 +2903,9 @@ const Sheets=(()=>{
         const count=layout.rows.length-Number(t.header&&layout.rows.includes(0));
         const parts=[];
         const global=filters.filter(f=>!f.solo);
-        if(global.length)parts.push('Filtro '+global.map(f=>letter(f.col)).join(', ')+' · '+count+'/'+(t.h.length-Number(t.header)));
+        if(global.length)parts.push('Filtro '+global.map(f=>filterName(f.col)).join(view.combine==='or'?' OU ':', ')+' · '+count+'/'+(t.h.length-Number(t.header)));
         for(const f of filters.filter(f=>f.solo)){
+          if(f.col===-1){parts.push('Filtro de células · todas as colunas');continue}
           const hidden=layout.rows.filter(i=>canvas.masked.has(i*limit+f.col)).length;
           parts.push('Só '+letter(f.col)+' · '+(count-hidden)+'/'+count);
         }
@@ -2858,7 +2931,7 @@ const Sheets=(()=>{
     canvas.filterStatus=status;
     for(const icon of el.querySelectorAll('.axis-filter')){
       const j=+icon.dataset.column,name=letter(j),labels=[];
-      if(filters.some(f=>f.col===j))labels.push((filters.some(f=>f.col===j&&f.solo)?'Filtro só em ':'Filtro ativo em ')+name);
+      if(filters.some(f=>f.col===j||f.col===-1))labels.push((filters.some(f=>(f.col===j||f.col===-1)&&f.solo)?'Filtro só em ':'Filtro ativo em ')+name);
       if(order?.col===j)labels.push('Tabela por '+name+arrow(order));
       const solo=solos.find(o=>o.col===j);
       if(solo)labels.push('Só coluna '+name+arrow(solo));

@@ -339,3 +339,9 @@ O canto entre os eixos ganhou um botão no quadro e no editor completo. No quadr
 - Comparações de datas, porcentagens, texto exibido e vazios. Menu agrupado e adaptado a telas baixas.
 - Alturas estáveis e aviso sem resultados. A edição no quadro protege células ocultas. Ao alterar a projeção, verificar também seleção, preenchimento, exportação e referências originais.
 - Regressões em `tests/e2e/filter-display.spec.ts` e `tests/e2e/sort-scope.spec.ts`. Próxima etapa depende de aprovação.
+
+### Condições e ordenação em Dados da tabela
+
+O painel separa a coluna de pesquisa, o alcance e a ordenação. Uma condição pode mudar de coluna sem deixar uma cópia. Há remoção individual, limpeza em lote e combinação E ou OU para linhas. A prévia centraliza o aviso vazio. A pesquisa global é armazenada com coluna -1, reservada para filtros. As condições anteriores continuam usando E por padrão.
+
+O limite é uma condição por coluna e mais uma global. Os filtros de células continuam independentes da combinação de linhas. A próxima etapa aguarda aprovação.

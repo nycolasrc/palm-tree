@@ -10,7 +10,7 @@
 
 <link rel="stylesheet" href="style.css?v=visual2">
 <link rel="stylesheet" href="components.css?v=help1">
-<link rel="stylesheet" href="tables.css?v=filterview1">
+<link rel="stylesheet" href="tables.css?v=filterview2">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 <link rel="stylesheet" href="design.css?v=2">
 <script src="design.js?v=2"></script>
@@ -685,11 +685,21 @@
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
   <div class="data-tabs"><button id="view-tab">Filtros</button><button id="rule-tab">Destaques</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
   <div id="view-settings">
-    <div class="sort-scope" role="group" aria-label="Alcance da ordenação"><button id="sort-one">Só coluna</button><button id="sort-all">Tabela inteira</button></div>
-    <label>Coluna<select id="view-column"></select></label>
-    <label>Ordem<select id="view-order"><option value="">Sem ordenar</option><option value="asc">↑ Crescente</option><option value="desc">↓ Decrescente</option></select></label>
-    <label><span id="filter-label">Mostrar linhas</span><select id="view-op"></select></label>
+    <div id="filter-list" aria-label="Filtros ativos"></div>
+    <label>Onde procurar<select id="view-column"></select></label>
+    <label>O que filtrar<select id="filter-scope"><option value="rows">Linhas inteiras</option><option value="cells">Células individuais</option></select></label>
+    <label>Condição<select id="view-op"></select></label>
     <input id="view-value" aria-label="Valor do filtro" placeholder="Valor ou texto" maxlength="160">
+    <div class="filter-actions">
+      <button id="filter-add">+ Adicionar filtro</button>
+      <button id="filter-clear">Limpar filtro atual</button>
+      <button id="filters-clear">Limpar todos</button>
+    </div>
+    <label id="combine-label">Combinar linhas<select id="filter-combine"><option value="and">E · todas as condições</option><option value="or">OU · qualquer condição</option></select></label>
+    <div class="order-heading">Ordenação</div>
+    <label>Ordenar por<select id="order-column"></select></label>
+    <label>Ordem<select id="view-order"><option value="">Sem ordenar</option><option value="asc">↑ Crescente</option><option value="desc">↓ Decrescente</option></select></label>
+    <div class="sort-scope" role="group" aria-label="Alcance da ordenação"><button id="sort-one">Só coluna</button><button id="sort-all">Linhas inteiras</button></div>
     <small id="view-info"></small>
   </div>
   <div id="rule-settings" hidden>
@@ -782,10 +792,10 @@
   <div><button data-step="-1" aria-label="Diminuir casas decimais">−</button><output></output><button data-step="1" aria-label="Aumentar casas decimais">+</button></div>
   <button data-group>Separador de milhares<small>1.000</small></button>
 </div>
-<script src="formulas.js?v=filterview1"></script>
+<script src="formulas.js?v=filterview2"></script>
 <script src="charts.js?v=visual2"></script>
 <script src="conditionals.js?v=grid179"></script>
-<script src="tables.js?v=filterview1"></script>
+<script src="tables.js?v=filterview2"></script>
 <script src="tasks.js?v=0172d"></script>
 <script src="app.js?v=visual2"></script>
 <script src="library.js?v=visual2"></script>

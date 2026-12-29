@@ -21,6 +21,7 @@ test('ordena resultados, combina filtros, preserva endereços e desfaz',async({p
   await p.selectOption('#view-op','gt')
   await p.fill('#view-value','8')
   await expect(p.locator('#data-count')).toHaveText('1 de 2 linhas')
+  await p.click('#filter-add')
   await p.selectOption('#view-column','0')
   await p.selectOption('#view-op','contains')
   await p.fill('#view-value','suco')

@@ -451,3 +451,20 @@
 #quick-gallery .quick-filter-scope{display:flex;gap:4px;padding:3px;background:#191b22;border-radius:8px;margin-bottom:6px}
 #quick-gallery .quick-filter-scope button{flex:1;justify-content:center;padding:5px 2px;font-size:11px}
 #quick-gallery .quick-filter-scope [aria-pressed=true]{background:#23463c;color:#92e8c7}
+
+#sheet-data{scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+#sheet-data #view-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sheet-data #view-settings [hidden],#filter-list:empty{display:none}
+#sheet-data #view-settings label:has(#view-column){grid-column:auto}
+#filter-list,.filter-actions,#combine-label,.order-heading{grid-column:1/-1}
+#filter-list:not(:empty),.filter-actions{display:flex;flex-wrap:wrap;gap:5px}
+#filter-list span{display:flex;min-width:0;max-width:100%;background:#202f30;border-radius:7px}
+#sheet-data #filter-list button{padding:4px 7px;color:#93e5c4;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#filter-list span button:last-child{flex:none}
+#sheet-data .filter-actions button{padding:4px 5px;font-size:11px;background:none;border:none}
+#sheet-data #filter-add{color:var(--accent)}
+#sheet-data .filter-actions button:enabled:hover{background:#363947}
+#sheet-data #combine-label:not([hidden]){display:flex;align-items:center;gap:8px}
+#sheet-data #combine-label select{width:auto}
+#sheet-data .order-heading{border-top:1px solid #383a45;padding-top:8px;color:#bfc4d6;font-size:11px}
+#sheet-data #view-settings select{min-width:0;text-overflow:ellipsis}

@@ -4,8 +4,19 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Filtros no quadro
 
+Em **Dados da tabela → Filtros**, escolha **Onde procurar**, **O que filtrar** e a condição. A prévia muda antes de aplicar. **Cancelar** descarta as alterações.
+
+- **Linhas inteiras** mantém os registros que atendem ao critério. Em **Todas as colunas**, basta uma célula da linha atender à comparação.
+- **Células individuais** oculta os valores que não passam, preservando a posição das outras células. Em **Todas as colunas**, cada célula é testada separadamente.
+- Trocar para uma coluna livre move a condição atual. Selecionar uma coluna já filtrada abre sua condição. Use **+ Adicionar filtro** para manter a condição atual e criar outra. Cada coluna aceita uma condição, além da busca em todas as colunas.
+- Com dois ou mais filtros de linha, **E** exige todas as condições e **OU** exige ao menos uma. Os filtros de células atuam separadamente nas linhas restantes.
+- Clique em uma condição para editar ou no **×** para removê-la. **Limpar filtro atual** e **Limpar todos** preservam a ordenação. **Limpar visão** remove também a ordem visual.
+- **Ordenação** tem sua própria coluna. Por exemplo, filtre D por 10 e ordene as linhas por A.
+
+### Atalhos do funil
+
 - Abra o funil de B e escolha **Só B** para ocultar apenas os valores que não atendem à condição. Os espaços ficam marcados e protegidos contra edição no quadro. Repita em C para combinar filtros independentes. Limpar só B preserva C.
-- Use **Tabela inteira** para ocultar registros completos. As linhas mantêm a altura original e a tabela conserva seu espaço no quadro. Se nenhum registro passar, o cabeçalho e o aviso continuam visíveis.
+- Use **Linhas inteiras** para ocultar registros completos. As linhas mantêm a altura original e a tabela conserva seu espaço no quadro. Se nenhum registro passar, o cabeçalho e o aviso continuam visíveis.
 - **Valor exibido** compara o texto formatado. **Igual a** compara o valor da célula. Use datas como `31/12/2026` e porcentagens como `15%`. **Diferente de** exclui vazios.
 - O painel recupera o alcance salvo por coluna. Filtros antigos continuam valendo para a tabela inteira. As fórmulas usam os dados originais. O CSV segue a visão filtrada.
 
@@ -27,8 +38,8 @@ No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na 
 ## Ordenação e filtros da tabela
 
 - Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer. Limpar visão remove filtros e ordem visual, sem restaurar dados movidos.
-- Para manter cada registro junto, selecione uma célula de B e use **Ctrl+A** fora da edição de texto. Escolha a ordem na barra ou em **Dados da tabela → Filtros → Tabela inteira**. A ordem das linhas muda no quadro e no CSV. A grade de edição mantém as coordenadas originais.
-- O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. O modo **Tabela inteira** oculta linhas completas. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
+- Para manter cada registro junto, selecione uma célula de B e use **Ctrl+A** fora da edição de texto. Escolha a ordem na barra ou em **Dados da tabela → Filtros → Ordenação → Linhas inteiras**. A ordem das linhas muda no quadro e no CSV. A grade de edição mantém as coordenadas originais.
+- O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. O filtro **Linhas inteiras** oculta registros completos. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
 - Os critérios numéricos aceitam ponto de milhar brasileiro. O painel respeita a coluna selecionada mesmo com outro filtro ativo.
 - Se uma coluna for ordenada isoladamente após ordenar o conjunto pela mesma coluna, a posição das outras colunas é mantida. Selecione uma nova ordem geral para retomar a ordenação dinâmica.
 - Próxima revisão sugerida, sujeita a aprovação, é definir como tratar movimentação de fórmulas relativas. A ordenação isolada leva a fórmula escrita com a célula, preservando os endereços.
