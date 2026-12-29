@@ -300,5 +300,5 @@ const GridMath=(()=>{
       });
     }
   }
-  return {calculate,set,shift};
+  return {calculate,set,shift,cellValue};
 })();

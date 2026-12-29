@@ -332,3 +332,10 @@ O funil e a letra usam selectVisibleColumn no quadro. Ao aplicar ou limpar o fil
 ### Seleção da tabela em um clique
 
 O canto entre os eixos ganhou um botão no quadro e no editor completo. No quadro, reutiliza a seleção de Ctrl+A, preservando filtros e a coluna de ordenação. A alça de movimento fica à esquerda. O editor completo seleciona a grade original. Testes em sort-scope.spec.ts cobrem os dois botões e a formatação sem alterar linhas filtradas. Aguardar aprovação antes da próxima etapa.
+
+### Revisão dos filtros da planilha — concluída
+
+- Filtros independentes por coluna, alcance persistente, limpeza individual e prévia. Filtros anteriores sem alcance preservam o comportamento de linha inteira.
+- Comparações de datas, porcentagens, texto exibido e vazios. Menu agrupado e adaptado a telas baixas.
+- Alturas estáveis e aviso sem resultados. A edição no quadro protege células ocultas. Ao alterar a projeção, verificar também seleção, preenchimento, exportação e referências originais.
+- Regressões em `tests/e2e/filter-display.spec.ts` e `tests/e2e/sort-scope.spec.ts`. Próxima etapa depende de aprovação.

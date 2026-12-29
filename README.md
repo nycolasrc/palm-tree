@@ -2,6 +2,13 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Filtros no quadro
+
+- Abra o funil de B e escolha **Só B** para ocultar apenas os valores que não atendem à condição. Os espaços ficam marcados e protegidos contra edição no quadro. Repita em C para combinar filtros independentes. Limpar só B preserva C.
+- Use **Tabela inteira** para ocultar registros completos. As linhas mantêm a altura original e a tabela conserva seu espaço no quadro. Se nenhum registro passar, o cabeçalho e o aviso continuam visíveis.
+- **Valor exibido** compara o texto formatado. **Igual a** compara o valor da célula. Use datas como `31/12/2026` e porcentagens como `15%`. **Diferente de** exclui vazios.
+- O painel recupera o alcance salvo por coluna. Filtros antigos continuam valendo para a tabela inteira. As fórmulas usam os dados originais. O CSV segue a visão filtrada.
+
 ## Selecionar a tabela inteira
 
 Clique no triângulo entre A e 1. No quadro, o botão equivale a Ctrl+A fora da edição de texto. Seleciona as células visíveis e mantém a coluna ativa como chave de ordenação. Os pontos à esquerda servem para mover a tabela. No editor completo, o mesmo triângulo seleciona toda a grade original, incluindo dados ocultos no quadro.
@@ -21,7 +28,7 @@ No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na 
 
 - Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer. Limpar visão remove filtros e ordem visual, sem restaurar dados movidos.
 - Para manter cada registro junto, selecione uma célula de B e use **Ctrl+A** fora da edição de texto. Escolha a ordem na barra ou em **Dados da tabela → Filtros → Tabela inteira**. A ordem das linhas muda no quadro e no CSV. A grade de edição mantém as coordenadas originais.
-- O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. Filtros ocultam linhas completas. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
+- O painel mostra o alcance da ordenação, a condição, a contagem e uma prévia antes de aplicar. O modo **Tabela inteira** oculta linhas completas. Uma célula avulsa mantém o atalho de ordenar a tabela pela coluna ativa. Ao escolher outra coluna no painel sem seleção ampla ou ordem anterior, confira o botão de alcance destacado.
 - Os critérios numéricos aceitam ponto de milhar brasileiro. O painel respeita a coluna selecionada mesmo com outro filtro ativo.
 - Se uma coluna for ordenada isoladamente após ordenar o conjunto pela mesma coluna, a posição das outras colunas é mantida. Selecione uma nova ordem geral para retomar a ordenação dinâmica.
 - Próxima revisão sugerida, sujeita a aprovação, é definir como tratar movimentação de fórmulas relativas. A ordenação isolada leva a fórmula escrita com a célula, preservando os endereços.

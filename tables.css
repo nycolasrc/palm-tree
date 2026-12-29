@@ -445,3 +445,9 @@
 .node .sheet-select-all:is(:hover,:focus-visible),#sheet section .sheet-select-all:is(:hover,:focus-visible){
   background:#214239;color:#91efc1;border-color:currentColor
 }
+#view-op::picker(select){max-height:min(308px,42dvh);overflow-y:auto;overscroll-behavior:contain}
+#view-op optgroup{color:#91efc1;font:500 11px Poppins,sans-serif}
+#view-op option{color:#eeeef5;font:400 12px Poppins,sans-serif}
+#quick-gallery .quick-filter-scope{display:flex;gap:4px;padding:3px;background:#191b22;border-radius:8px;margin-bottom:6px}
+#quick-gallery .quick-filter-scope button{flex:1;justify-content:center;padding:5px 2px;font-size:11px}
+#quick-gallery .quick-filter-scope [aria-pressed=true]{background:#23463c;color:#92e8c7}

@@ -18,7 +18,7 @@ test('último resultado removido pelo filtro não transfere edição ao título'
   await p.fill('#view-value','10')
   await p.click('#data-save')
   await p.click('#sheet [data-op=apply]')
-  await p.locator('.sheet-preview').click({position:{x:190,y:87}})
+  await p.locator('.sheet-preview').click({position:{x:190,y:58}})
   await p.locator('#cell-bar textarea').fill('15')
   await p.keyboard.press('Enter')
   await expect(p.locator('.cell-editor')).toHaveCount(0)

@@ -35,6 +35,7 @@ test('cópia relativa, seleção e Ctrl+D seguem a projeção',async({page:p})=>
 })
 test('filtro no cabeçalho não amplia a seleção no editor',async({page:p})=>{
   await p.locator('.axis-filter').nth(1).click()
+  await p.click('.quick-filter-scope button:last-child')
   await p.click('[data-action=value]:text-is("10")')
   await p.locator('.sheet-cols>span').nth(1).click()
   await p.click('#cell-bar [data-more]')
