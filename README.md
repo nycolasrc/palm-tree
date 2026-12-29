@@ -4,7 +4,8 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Indicadores de filtro e ordenação
 
-- O funil verde identifica a coluna filtrada ou ordenada. Passe o ponteiro sobre ele para conferir o alcance e a direção. No modo Só coluna, o indicador acompanha a última ordenação isolada enquanto os valores visíveis continuarem nessa ordem.
+- O funil verde identifica a coluna filtrada ou ordenada. Passe o ponteiro sobre ele para conferir o alcance e a direção. No modo Só coluna, cada coluna mantém seu próprio indicador enquanto seus valores visíveis continuarem na direção escolhida.
+- Ordene B e depois C pelos atalhos ou configure as duas no painel antes de aplicar. Os dois funis ficam verdes. No funil de B, **Limpar só B** remove o filtro e a marcação dessa coluna, mantendo C. Essa ação preserva os valores já movidos.
 - O selo clicável **Filtro B · 1/2** indica uma linha visível em duas. **Tabela B↑** indica linhas inteiras em ordem crescente por B. O selo combina os dois estados quando necessário.
 - Limpar visão remove os indicadores de filtro e ordenação. Para desfazer o movimento das células de uma coluna, use Ctrl+Z.
 

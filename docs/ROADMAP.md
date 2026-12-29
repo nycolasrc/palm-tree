@@ -319,4 +319,8 @@ O painel separa alcance, coluna, ordem, condição e prévia. A filtragem contin
 
 ### Indicadores de filtros e ordenação
 
-Funis ativos verdes e selo de tabela com colunas, direção e contagem. O campo opcional columnOrder guarda a última ordenação isolada para o indicador, sem criar projeção de linhas. Trees anteriores continuam compatíveis, sem inferir ordenações isoladas antigas. Testes de persistência, limpeza e escopo em tests/e2e/sort-scope.spec.ts. A próxima etapa permanece sujeita a aprovação.
+Funis ativos verdes e selo de tabela com colunas, direção e contagem. A primeira implementação guardava apenas a última ordenação isolada em columnOrder. Trees anteriores continuam compatíveis, sem inferir ordenações isoladas antigas. Testes de persistência, limpeza e escopo em tests/e2e/sort-scope.spec.ts. A próxima etapa permanece sujeita a aprovação.
+
+### Indicadores independentes por coluna
+
+O quadro e o painel mantêm ordens isoladas simultâneas em columnOrders e leem columnOrder em Trees antigas. Limpar só uma coluna preserva os demais filtros e indicadores. Limpar visão atua na tabela inteira. Para reverter movimentos de células, use desfazer. Regressões em tests/e2e/sort-scope.spec.ts cobrem B e C, sentidos diferentes, persistência, desfazer, filtros combinados e limpeza. A próxima etapa continua sujeita a aprovação.
