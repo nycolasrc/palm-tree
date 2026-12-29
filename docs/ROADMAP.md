@@ -245,3 +245,7 @@ Animações ligadas por padrão em novos perfis, preservando as escolhas anterio
 ### Elementos e estilos
 
 Cartas e notas adesivas passaram de Formas para Elementos, com favoritos e recentes locais. A carta padrão, os 12 formatos e as medidas personalizadas ficam em Elementos → Carta. Copiar estilo e Colar estilo passaram do A⁺ para o menu de contexto de objetos, conexões e células. Atalhos e pincel de estilo continuam disponíveis. O próximo passo do plano geral ainda aguarda aprovação.
+
+### Precisão e distribuição sem sobreposição
+
+O painel e a barra flutuante mantêm pelo menos 16 px entre os limites dos blocos ao alinhar ou distribuir. A operação considera a rotação e preserva a posição relativa dos membros do mesmo grupo. Objetos fora da seleção não são reposicionados. A próxima etapa permanece pendente de aprovação.

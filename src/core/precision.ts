@@ -23,19 +23,42 @@ export function unionRects(boxes:Rect[]):Rect {
   return {x,y,w:right-x,h:bottom-y}
 }
 type Axis='x'|'y'
+const layoutGap=16
+function ordered(boxes:Rect[],axis:Axis){
+  const cross=axis==='x'?'y':'x'
+  return boxes.map((r,i)=>({r,i})).sort((a,b)=>a.r[axis]-b.r[axis] || a.r[cross]-b.r[cross])
+}
 export function layoutOffsets(boxes:Rect[],axis:Axis,edge:number|'space'){
   const dim=axis==='x'?'w':'h'
   const bounds=unionRects(boxes)
   if(edge!=='space') return boxes.map(r=>bounds[axis]-r[axis]+edge*(bounds[dim]-r[dim]))
   const offsets=boxes.map(()=>0)
-  const sorted=boxes.map((r,i)=>({r,i})).sort((a,b)=>a.r[axis]-b.r[axis])
-  const gap=(bounds[dim]-boxes.reduce((sum,r)=>sum+r[dim],0))/(boxes.length-1)
+  if(boxes.length<2)return offsets
+  const sorted=ordered(boxes,axis)
+  const available=bounds[dim]-boxes.reduce((sum,r)=>sum+r[dim],0)
+  const gap=Math.max(layoutGap,available/(boxes.length-1))
   let next=bounds[axis]
   for(const {r,i} of sorted){
     offsets[i]=next-r[axis]
     next+=r[dim]+gap
   }
   return offsets
+}
+
+// Alignment collapses one axis. Keep existing positions on the other axis
+// wherever possible, advancing only blocks that would crowd their predecessor.
+export function layoutMoves(boxes:Rect[],axis:Axis,edge:number|'space'):Point[]{
+  const offsets=layoutOffsets(boxes,axis,edge)
+  const moves=offsets.map(d=>axis==='x'?{x:d,y:0}:{x:0,y:d})
+  if(edge==='space')return moves
+  const cross=axis==='x'?'y':'x',dim=cross==='x'?'w':'h'
+  let next=-Infinity
+  for(const {r,i} of ordered(boxes,cross)){
+    const start=Math.max(r[cross],next)
+    moves[i][cross]=start-r[cross]
+    next=start+r[dim]+layoutGap
+  }
+  return moves
 }
 
 type Match={delta:number;line:number;gap?:number}

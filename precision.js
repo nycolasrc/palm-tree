@@ -106,8 +106,8 @@ function precisionAction(action,value) {
   capturePendingUndo();
   if(action.includes(':')) {
     const [axis,edge]=action.split(':');
-    const offsets=PalmCore.layoutOffsets(blocks.map(extent),axis,edge==='space'?edge:Number(edge));
-    blocks.forEach((block,i)=>block.forEach(n=>shiftItem(n,axis==='x'?offsets[i]:0,axis==='y'?offsets[i]:0)));
+    const moves=PalmCore.layoutMoves(blocks.map(extent),axis,edge==='space'?edge:Number(edge));
+    blocks.forEach((block,i)=>block.forEach(n=>shiftItem(n,moves[i].x,moves[i].y)));
   } else if(action==='same') {
     const r=localRect(items[0]);
     items.slice(1).forEach(n=>resizeItem(n,r.w,r.h));

@@ -125,3 +125,27 @@ test('redimensionar um nó girado mantém a âncora e exibe medidas',async({page
   await page.click('[data-action="same"]')
   expect(await page.evaluate('Object.values(nodes).map(n=>localRect(n).w)')).toEqual([210,210,210])
 })
+
+test('oito nós em duas fileiras não se empilham no painel ou na barra flutuante',async({page})=>{
+  await page.evaluate(`{
+    for(let i=3;i<8;i++)createNode(0,0)
+    Object.values(nodes).forEach((n,i)=>moveNode(n.id,350+i%4*170,100+Math.floor(i/4)*120))
+    selectMembers(Object.values(nodes))
+  }`)
+  const positions=()=>page.evaluate('Object.values(nodes).map(itemRect)') as Promise<{x:number,y:number,w:number,h:number}[]>
+  const initial=await positions()
+  await page.click('[data-action="x:0"]')
+  const column=await positions()
+  expect(column).toHaveLength(8)
+  column.forEach((r,i)=>{
+    expect(r.x).toBe(350)
+    if(i)expect(r.y-column[i-1].y-column[i-1].h).toBeGreaterThanOrEqual(16)
+  })
+  await page.keyboard.press('Control+z')
+  expect(await positions()).toEqual(initial)
+  await page.evaluate('selectMembers(Object.values(nodes))')
+  await page.click('#arrange-open')
+  await page.click('[data-layout="y:space"]')
+  const distributed=(await positions()).sort((a,b)=>a.y-b.y)
+  distributed.slice(1).forEach((r,i)=>expect(r.y-distributed[i].y-distributed[i].h).toBeCloseTo(16))
+})
