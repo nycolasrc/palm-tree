@@ -285,3 +285,7 @@ Aquarela e Spray foram removidos da criação de traços. A renderização dos d
 ### Guias das cartas
 
 Carta padrão e formatos fixos usam guias na prévia e na inserção. O encaixe do canto durante o redimensionamento se aplica a cartas sem rotação. A próxima etapa continua pendente de aprovação.
+
+### Rolagem dos formatos
+
+Formatos e Cartas usam a barra fina com trilho transparente do editor. A próxima etapa continua pendente de aprovação.

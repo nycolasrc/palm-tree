@@ -1986,6 +1986,7 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
   background:#252632;color:#eee;border:1px solid #45475c;font:13px Poppins,sans-serif;
 }
 
+#shape-formats, #shape-sizes { scrollbar-width:thin; scrollbar-color:var(--border2) transparent; color-scheme:dark }
 #shape-formats {
   position:fixed; inset:auto; margin:0; padding:10px;
   width:min(354px,calc(100vw - 12px)); max-height:calc(100dvh - 16px);
@@ -2005,7 +2006,7 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
 #shape-formats svg { width:17px; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.7 }
 #shape-sizes {
   grid-template-columns:repeat(2,minmax(0,1fr)); max-height:min(344px,50dvh);
-  overflow-y:auto; scrollbar-width:thin; margin:8px 0; padding:6px 0;
+  overflow-y:auto; margin:8px 0; padding:6px 0;
   border-block:1px solid var(--border);
 }
 #shape-sizes button {
