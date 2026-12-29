@@ -274,12 +274,14 @@ function armFigure(kind,size=null) {
     Object.assign(shapeGhost.style,{width:size.w+'px',height:size.h+'px'});
     transformRoot.append(shapeGhost);
   }
-  (kind === 'text' ? textButton : iconKinds.has(kind) ? document.getElementById('open-icons') : figureButton).classList.add('active');
+  const source=kind==='text'?textButton:iconKinds.has(kind)?document.getElementById('open-icons'):
+    ['card','sticky'].includes(kind)?document.getElementById('elements-open'):figureButton;
+  source.classList.add('active');
   canvasWrap.classList.add('placing');
   figureMenu.hidePopover();
 }
 for (const [kind, [label, , shortcut]] of Object.entries(figures)) {
-  if (kind === 'text'||iconKinds.has(kind)) continue;
+  if (['text','card','sticky'].includes(kind)||iconKinds.has(kind)) continue;
   const option = document.createElement('button');
   option.dataset.figure = kind;
   option.innerHTML = figureSVG(kind) + label + (shortcut ? '<kbd>' + shortcut + '</kbd>' : '');
@@ -1830,6 +1832,7 @@ function setTool(t) {
   shapeGhost?.remove();
   shapeGhost=null;
   figureButton.classList.remove('active');
+  document.getElementById('elements-open')?.classList.remove('active');
   document.getElementById('open-icons').classList.remove('active');
   textButton.classList.remove('active');
   canvasWrap.classList.remove('placing');
@@ -4883,6 +4886,7 @@ function positionMenu(x,y,card) {
   child.style.display =
     ctxMenuWireId === null && selectedNodeIds.size === 1 ? 'flex' : 'none';
   document.getElementById('ctx-link').style.display = ctxMenuWireId !== null ? 'flex' : 'none';
+  styleContext(item,ctxMenuWireId);
   ctxMenu.classList.add('visible');
   ctxMenu.style.left = Math.max(0,Math.min(x,innerWidth-ctxMenu.offsetWidth-6))+'px';
   ctxMenu.style.top = Math.max(0,Math.min(y,innerHeight-ctxMenu.offsetHeight-6))+'px';

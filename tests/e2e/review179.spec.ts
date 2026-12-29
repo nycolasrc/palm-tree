@@ -122,3 +122,13 @@ test('grade 50 por 50 reutiliza resultados e desenha destaques',async({page:p})=
     return [grid===Sheets.chartGrid(t,cache),grid.raw[49][49],ctx.getImageData(2980,1580,1,1).data[3]];
   })()`)).toEqual([true,2499,255])
 })
+
+test('menu de célula aplica somente o estilo sem substituir a fórmula',async({page:p})=>{
+  const canvas=p.locator('.sheet-preview')
+  await p.evaluate("nodes.n2.sheet.rows[1][0].fontColor='#cc4433'")
+  await canvas.click({position:{x:45,y:55},button:'right'})
+  await p.click('#cell-actions :text-is("Copiar estilo")')
+  await canvas.click({position:{x:190,y:55},button:'right'})
+  await p.click('#cell-actions :text-is("Colar estilo")')
+  expect(await p.evaluate('nodes.n2.sheet.rows[1][1]')).toMatchObject({fontColor:'#cc4433',text:'=A2*2'})
+})

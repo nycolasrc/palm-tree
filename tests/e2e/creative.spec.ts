@@ -8,8 +8,14 @@ test.beforeEach(async({page})=>{
   await page.click('#lib-close')
 })
 async function place(p:Page,kind:string,x=140,y=250){
-  await p.click('#figure-button')
-  await p.click('#figure-menu [data-figure="'+kind+'"]')
+  if(kind==='card'||kind==='sticky'){
+    await p.click('#elements-open')
+    await p.click(kind==='card'?'#insert-card':'#insert-note')
+    if(kind==='card')await p.click('#card-default')
+  }else{
+    await p.click('#figure-button')
+    await p.click('#figure-menu [data-figure="'+kind+'"]')
+  }
   await p.mouse.click(x,y)
 }
 async function reload(p:Page){
@@ -152,8 +158,8 @@ test('formatos de Folhas e cartas com tamanho fixo',async({page:p})=>{
     await p.click('#figure-button')
     await p.click('#open-shape-formats')
   }
-  await open()
-  await p.click('#shape-formats [data-set=cards]')
+  await p.click('#elements-open')
+  await p.click('#insert-card')
   await p.locator('#shape-sizes button').filter({hasText:'MTG'}).click()
   await p.mouse.move(450,350)
   await expect(p.locator('.figure-preview')).toBeVisible()

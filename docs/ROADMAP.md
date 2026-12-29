@@ -241,3 +241,7 @@ Animações ligadas por padrão em novos perfis, preservando as escolhas anterio
 ### Ícones e ferramentas do lápis
 
 Ícones agora tem acesso direto ao lado de Formas. Laser, Pincel aquarela e Spray compartilham a barra do lápis. Os pincéis guardam pontos e uma semente por traço para reproduzir a textura no quadro e na exportação. Traços excepcionalmente longos usam amostras mais espaçadas para limitar o custo de desenho. A próxima etapa continua aguardando aprovação.
+
+### Elementos e estilos
+
+Cartas e notas adesivas passaram de Formas para Elementos, com favoritos e recentes locais. A carta padrão, os 12 formatos e as medidas personalizadas ficam em Elementos → Carta. Copiar estilo e Colar estilo passaram do A⁺ para o menu de contexto de objetos, conexões e células. Atalhos e pincel de estilo continuam disponíveis. O próximo passo do plano geral ainda aguarda aprovação.

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=paint1">
+<link rel="stylesheet" href="style.css?v=elements1">
 <link rel="stylesheet" href="components.css?v=0172b">
 <link rel="stylesheet" href="tables.css?v=0191">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
@@ -429,8 +429,8 @@
 </div>
 <div id="shape-formats" popover aria-label="Formas personalizadas">
   <header>
-    <button type="button" data-set="standard" aria-pressed="true">Formatos</button>
-    <button type="button" data-set="cards" aria-pressed="false">Cartas</button>
+    <strong id="format-heading">Formatos</strong>
+    <button id="card-default" hidden>Carta padrão</button>
     <button id="shape-rotate" title="Inverter largura e altura" aria-label="Inverter largura e altura" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 0 1 15-2l2 3m0-5v5h-5M20 16a9 9 0 0 1-15 2l-2-3m0 5v-5h5"/></svg>
     </button>
@@ -570,6 +570,8 @@
   <div class="ctx-item" id="ctx-add-junction"><svg viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor" opacity="0.6"/></svg> Ponto de Junção</div>
   <div class="ctx-sep"></div>
   <div class="ctx-item" id="ctx-paste-clipboard"><svg viewBox="0 0 16 16" fill="none"><rect x="4" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M4 9H3a1 1 0 01-1-1V4a1 1 0 011-1h5a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Colar</div>
+  <button class="ctx-item" id="ctx-copy-style" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="10" height="5" rx="1"/><path d="M12 4h2v5H7v6"/></svg>Copiar estilo</button>
+  <button class="ctx-item" id="ctx-paste-style" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 3H2v11h11V3h-3M5 8h5M5 11h3"/><rect x="5" y="1" width="5" height="4" rx="1"/></svg>Colar estilo</button>
   <div class="ctx-item" id="ctx-dup"><svg viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M2 11V3a1 1 0 011-1h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Duplicar Selecionado</div>
   <div class="ctx-item" id="ctx-toggle-title"><svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M5 8h6M7 11h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Mostrar/Ocultar Título</div>
   <div class="ctx-item danger" id="ctx-del"><svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6 5V3h4v2M6 8v4M10 8v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="5" width="8" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/></svg> Deletar Selecionado</div>
@@ -654,9 +656,9 @@
 <script src="performance.js?v=01941"></script>
 <script src="precision.js?v=ui1"></script>
 <script src="organize.js?v=01941"></script>
-<script src="typography.js?v=grid179"></script>
+<script src="typography.js?v=elements1"></script>
 <script src="vectors.js?v=0191"></script>
-<script src="creative.js?v=paint1"></script>
+<script src="creative.js?v=elements1"></script>
 <dialog id="sheet-data" aria-labelledby="data-title">
   <header><strong id="data-title">Dados da tabela</strong><small id="data-count"></small></header>
   <div class="data-tabs"><button id="view-tab">Filtro e ordem</button><button id="rule-tab">Destacar células</button><button id="organize-tab">Organizar</button><button id="link-tab">Vincular</button></div>
@@ -759,9 +761,9 @@
 <script src="formulas.js?v=grid179"></script>
 <script src="charts.js?v=grid179auto"></script>
 <script src="conditionals.js?v=grid179"></script>
-<script src="tables.js?v=0193"></script>
+<script src="tables.js?v=elements1"></script>
 <script src="tasks.js?v=0172d"></script>
-<script src="app.js?v=paint1"></script>
+<script src="app.js?v=elements1"></script>
 <script src="library.js?v=ui1"></script>
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0190hq"></script>
@@ -775,6 +777,6 @@
 <script src="components.js?v=0172b"></script>
 <script src="pages.js?v=0190r2"></script>
 <script src="pages-ui.js?v=cardfit2"></script>
-<script src="workspace-ui.js?v=paint1"></script>
+<script src="workspace-ui.js?v=elements1"></script>
 </body>
 </html>

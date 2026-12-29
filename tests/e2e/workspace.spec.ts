@@ -95,11 +95,62 @@ test('animações ligadas por padrão preservam Sistema e Desligadas',async({pag
 
 test('cores ficam entre as propriedades e as ações finais',async({page:p})=>{
   for(const kind of ['rect','card','sticky','polygon']){
-    await p.click('#figure-button')
-    await p.click('[data-figure='+kind+']')
+    if(kind==='card'||kind==='sticky'){
+      await p.click('#elements-open')
+      await p.click(kind==='card'?'#insert-card':'#insert-note')
+      if(kind==='card')await p.click('#card-default')
+    }else{
+      await p.click('#figure-button')
+      await p.click('[data-figure='+kind+']')
+    }
     await p.mouse.click(160,260)
     const ids=await p.locator('#context-bar :is(button,input,.cp-swatch):visible').evaluateAll(els=>
       els.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(el=>el.id))
     expect(ids.slice(-4)).toEqual(['node-bg-color','node-border-color','btn-duplicate','btn-delete'])
   }
+})
+
+test('copiar e colar estilo pelo botão direito preserva texto e permite desfazer',async({page:p})=>{
+  await expect(p.locator('#type-menu')).not.toContainText(/Copiar estilo|Colar estilo/)
+  await p.evaluate("nodes.n1.color='#dd9944';renderNode('n1');createNode(60,90,'Outro','Destino')")
+  await p.click('#n1',{button:'right'})
+  await expect(p.locator('#ctx-paste-style')).toBeDisabled()
+  await p.click('#ctx-copy-style')
+  await p.click('#n2',{button:'right'})
+  await p.click('#ctx-paste-style')
+  expect(await p.evaluate('nodes.n2')).toMatchObject({color:'#dd9944',text:'Destino'})
+  await p.keyboard.press('Control+z')
+  expect(await p.evaluate('nodes.n2.color')).not.toBe('#dd9944')
+})
+
+test('cartas e notas ficam em Elementos com favoritos e recentes',async({page:p})=>{
+  await p.click('#figure-button')
+  await expect(p.locator('#figure-menu [data-figure=card],#figure-menu [data-figure=sticky]')).toHaveCount(0)
+  await p.click('#elements-open')
+  await p.click('[data-pin=card]')
+  await p.click('#insert-note')
+  await p.mouse.click(120,260)
+  await p.reload()
+  await p.click('#lib-close')
+  await p.click('#elements-open')
+  await expect(p.locator('#element-shortcuts button')).toHaveCount(2)
+  await p.click('#element-shortcuts [aria-label=Carta]')
+  await p.click('#card-default')
+  await p.mouse.click(400,380)
+  await expect(p.locator('.node[data-figure=card]')).toHaveCount(1)
+})
+
+test('estilo entre formas inclui cantos e contorno',async({page:p})=>{
+  for(const [index,kind] of ['rect','hexagon'].entries()){
+    await p.click('#figure-button')
+    await p.click('#figure-menu [data-figure='+kind+']')
+    await p.mouse.click(140+index*340,300)
+  }
+  await p.evaluate("Object.assign(nodes.n2,{cornerRound:42,edgeWidth:6,edgeDash:'8 5'});renderNode('n2')")
+  await p.click('#n2',{button:'right'})
+  await p.click('#ctx-copy-style')
+  await p.click('#n3',{button:'right'})
+  await p.click('#ctx-paste-style')
+  await expect(p.locator('#corner-round')).toHaveValue('42')
+  expect(await p.evaluate('nodes.n3')).toMatchObject({figure:'hexagon',edgeWidth:6,edgeDash:'8 5'})
 })

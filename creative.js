@@ -642,7 +642,7 @@ const cardFormats={
 
 function setupShapeFormats(){
   const panel=creativeEl('shape-formats'), grid=creativeEl('shape-sizes');
-  const tabs=panel.querySelectorAll('[data-set]'), rotate=creativeEl('shape-rotate');
+  const standard=creativeEl('card-default'),rotate=creativeEl('shape-rotate');
   const form=creativeEl('shape-custom'), [width,height]=form.querySelectorAll('input');
   let cards=false,landscape=false;
   function choose(w,h){
@@ -652,7 +652,7 @@ function setupShapeFormats(){
   }
   function list(){
     grid.replaceChildren();
-    tabs.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.set==='cards')===cards)));
+
     rotate.setAttribute('aria-pressed',String(landscape));
     const unit=cards?'mm':'px';
     creativeEl('shape-unit').textContent=unit;
@@ -673,11 +673,7 @@ function setupShapeFormats(){
     }
     grid.scrollTop=0;
   }
-  tabs.forEach(b=>b.onclick=()=>{
-    cards=b.dataset.set==='cards';
-    form.reset();
-    list();
-  });
+  standard.onclick=()=>{panel.hidePopover();armFigure('card')};
   rotate.onclick=()=>{
     landscape=!landscape;
     [width.value,height.value]=[height.value,width.value];
@@ -688,13 +684,20 @@ function setupShapeFormats(){
     choose(width.valueAsNumber,height.valueAsNumber);
   };
   panel.onkeydown=e=>e.stopPropagation();
-  creativeEl('open-shape-formats').onclick=()=>{
-    const r=figureButton.getBoundingClientRect();
+  function open(asCard){
+    cards=asCard;
+    const anchor=cards?creativeEl('elements-open'):figureButton;
+    const r=(anchor.offsetWidth?anchor:creativeEl('insert-open')).getBoundingClientRect();
     figureMenu.hidePopover();
-    cards=false;landscape=false;form.reset();list();
+    standard.hidden=!cards;
+    creativeEl('format-heading').textContent=cards?'Cartas':'Formatos';
+    panel.setAttribute('aria-label',cards?'Cartas':'Formas personalizadas');
+    landscape=false;form.reset();list();
     panel.showPopover();
     panel.style.left=Math.max(6,Math.min(r.left,innerWidth-panel.offsetWidth-6))+'px';
     panel.style.top=Math.max(6,Math.min(r.bottom+6,innerHeight-panel.offsetHeight-6))+'px';
-    tabs[0].focus({preventScroll:true});
-  };
+    (cards?standard:grid.firstElementChild).focus({preventScroll:true});
+  }
+  creativeEl('open-shape-formats').onclick=()=>open(false);
+  creativeEl('insert-card').onclick=()=>open(true);
 }

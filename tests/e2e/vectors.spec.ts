@@ -137,3 +137,16 @@ test('seta grossa termina na primeira borda visível sem alterar a porta',async(
   expect(Math.abs(result[0])).toBeLessThan(1)
   expect(result[1]).toBe('right')
 })
+
+test('menu de estilo entre linhas preserva o destino',async({page:p})=>{
+  for(const y of [240,420]){
+    await tool(p,'line')
+    await drag(p,120,y,460,y)
+  }
+  await p.evaluate("wires[0].width=6;renderWires()")
+  await p.mouse.click(280,240,{button:'right'})
+  await p.click('#ctx-copy-style')
+  await p.mouse.click(280,420,{button:'right'})
+  await p.click('#ctx-paste-style')
+  expect(await p.evaluate('wires[1].width')).toBe(6)
+})

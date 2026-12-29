@@ -223,8 +223,9 @@ function transformWords(op){
 }
 
 let copiedStyle,styleBrush=false;
-function getStyle(){
-  const s=richSelection(),n=s?.n||nodes[[...selectedNodeIds][0]];
+function getStyle(source){
+  const range=richSelection(),s=source&&range?.n!==source?null:range;
+  const n=source||s?.n||nodes[[...selectedNodeIds][0]];
   if(!n){
     const w=wires.find(w=>selectedWireIds.has(w.id));
     if(w)return {wire:wireStyle(w)};
@@ -236,7 +237,10 @@ function getStyle(){
   const box={textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
   if(n.figure!=='text')Object.assign(box,{color:n.color,border:n.border,bar:n.bar,headerColor:n.headerColor});
   if(Sheets.current())Object.assign(box,{border:src.border,color:src.color,textAlign:src.textAlign,verticalAlign:src.verticalAlign});
-  return {text,box};
+  const style={text,box};
+  if(n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure))
+    style.outline={edgeWidth:n.edgeWidth,edgeDash:n.edgeDash,cornerRound:n.cornerRound};
+  return style;
 }
 function putStyle(style=copiedStyle){
   if(!style)return;
@@ -254,15 +258,33 @@ function putStyle(style=copiedStyle){
       const n=nodes[id];
       if(!n||n.type==='junction')continue;
       Object.assign(n,style.text,style.box);
+      if(style.outline&&n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure)){
+        n.edgeWidth=style.outline.edgeWidth;
+        n.edgeDash=style.outline.edgeDash;
+        if(n.figure!=='sticky'&&/^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]))
+          n.cornerRound=style.outline.cornerRound;
+      }
       if(style.text.fontFamily){delete n.textRuns;delete n.titleRuns}
       renderNode(id);markNode(id);
       syncTextControls(n);
     }
-    updateNodeColorPickers();syncAlignment();renderWires();scheduleDraft();
+    updateNodeColorPickers();updateStatus();renderWires();scheduleDraft();
   }
 }
 function cancelBrush(){styleBrush=false;document.body.classList.remove('style-brush')}
 function copyStyle(){copiedStyle=getStyle()}
+function styleContext(item,wireId){
+  const wire=wireId==null?null:wires.find(w=>w.id===wireId);
+  const copy=typeEl('ctx-copy-style'),paste=typeEl('ctx-paste-style');
+  copy.hidden=paste.hidden=!wire&&(!item||item.type==='junction');
+  paste.disabled=wire?!copiedStyle?.wire:!copiedStyle?.text;
+  copy.onclick=()=>{
+    copiedStyle=wire?{wire:wireStyle(wire)}:getStyle(item);
+    hideCtxMenu();
+  };
+  paste.onclick=()=>{hideCtxMenu();putStyle()};
+  for(const b of [copy,paste])b.onmousedown=e=>e.preventDefault();
+}
 function alignType(value){typeEl('align-textAlign')?.parentElement.querySelector('button[value="'+value+'"]')?.click()}
 const typeCommands={
   underline:['Sublinhado',['Ctrl+U'],()=>typeToggle('underline')],
@@ -356,7 +378,6 @@ function installTypography(){
     saveUndo();for(const n of targets){n.autoWidth=true;refreshType(n)}
     renderWires();scheduleDraft();
   });
-  tool('Copiar estilo',copyStyle);tool('Colar estilo',()=>putStyle());
   tool('Pincel de estilo',()=>{
     copyStyle();if(!copiedStyle?.text)return;
     styleBrush=true;document.body.classList.add('style-brush');menu.hidePopover();
@@ -408,6 +429,7 @@ function installTypography(){
       const name=prompt('Nome para salvar neste navegador')?.trim();
       if(!name)return;
       if(kind==='palettes'){
+        delete style.outline;
         style.text={fontColor:style.text.fontColor};
         delete style.box.textAlign;delete style.box.verticalAlign;
       }

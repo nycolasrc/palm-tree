@@ -1188,6 +1188,9 @@ const Sheets=(()=>{
     }
     command('Copiar',()=>copy(false),!!live.multi);
     command('Recortar',()=>copy(true),!!live.multi);
+    command('Copiar estilo',copyStyle);
+    command('Colar estilo',()=>putStyle(),!copiedStyle?.text);
+    if(!copiedStyle?.text)contextual.lastElementChild.title='Copie primeiro um estilo de texto ou célula.';
     for(const mode of ['Tudo','Valores','Fórmulas','Estilo']){
       command('Colar · '+mode,()=>{
         const next=structuredClone(t),clip=copiedBlock;

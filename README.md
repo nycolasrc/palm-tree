@@ -8,7 +8,7 @@ Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolhe
 
 Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
 
-- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Adicionar tarefa e Componentes e modelos. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
+- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Checklist e Componentes e modelos. Use a estrela para fixar favoritos. A lista de recentes mostra até três acessos sem repetir os favoritos. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
 - **Formas** agrupa as opções por categoria. Clique na estrela para favoritar. As favoritas e as cinco formas recentes da galeria ficam neste navegador.
 - **Seleção** mostra as ações compatíveis. Ajuste contorno e cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
 - **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
@@ -31,7 +31,7 @@ Fotos novas usam a face inteira como área de edição. A prévia mostra o enqua
 
 ## Formas personalizadas
 
-Em **Formas → Personalizadas**, escolha um formato das Folhas para criar um retângulo em pixels ou abra **Cartas** para criar uma carta com frente e verso. Há 12 modelos, incluindo Magic, Pokémon, pôquer, Bridge, Euro e USA. Você também pode informar largura e altura, inverter a orientação e conferir a prévia antes de clicar no quadro. Esc cancela a inserção.
+Em **Formas → Personalizadas**, escolha um formato das Folhas para criar um retângulo em pixels. Para criar uma nota, abra **Elementos → Nota adesiva**. Para uma carta com frente e verso, abra **Elementos → Carta** e escolha **Carta padrão**, um formato ou medidas personalizadas em milímetros. Há 12 modelos, incluindo Magic, Pokémon, pôquer, Bridge, Euro e USA. Você também pode informar largura e altura, inverter a orientação e conferir a prévia antes de clicar no quadro. Esc cancela a inserção.
 
 As medidas em milímetros são referências convertidas para pixels inteiros a 96 px por polegada. Para impressão, confira a escala de saída. Os botões originais de formas continuam permitindo desenhar livremente.
 
@@ -297,7 +297,7 @@ Limites — expressões de até 4096 caracteres e 512 tokens, com orçamento de 
 
 ### Checklists
 
-Selecione um nó ou uma nota adesiva e clique em **Elementos → Adicionar tarefa**. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Os controles de arraste e exclusão aparecem ao passar o mouse ou focar a linha e ficam visíveis em telas de toque. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
+Selecione um nó ou uma nota adesiva e clique em **Elementos → Checklist**. Sem um único item compatível selecionado, o botão cria um nó com checklist. Use Enter ou + para adicionar, Shift + Enter para quebrar linha, × para remover e arraste pelos pontos para reordenar dentro da lista. Os controles de arraste e exclusão aparecem ao passar o mouse ou focar a linha e ficam visíveis em telas de toque. Marcar uma tarefa atualiza o contador e a barra de progresso. A exportação em imagem resume cada tarefa em uma linha. A lógica fica em tasks.js e os estilos em tasks.css.
 
 ### Tabelas
 
@@ -357,6 +357,7 @@ Selecione uma palavra no título ou corpo de um nó, numa forma ou num texto liv
 
 - **A⁺** abre o painel de tipografia. Ele reúne realce, sobrescrito, subscrito, espaçamento, listas, maiúsculas, minúsculas, links web e limpeza de formatação. Ative **Barra flutuante** para ver os comandos rápidos ao selecionar texto. No texto livre, **Ajuste automático** recupera o dimensionamento pelo conteúdo.
 - **Ctrl+B**, **Ctrl+I**, **Ctrl+U** e **Ctrl+Shift+X** alternam negrito, itálico, sublinhado e tachado. **Ctrl+Shift+7** e **Ctrl+Shift+8** inserem números ou marcadores como texto. Use **Ctrl+clique** para abrir um endereço HTTP ou HTTPS. Edite as combinações em **Mais opções → Atalhos de teclado**.
+- Clique com o botão direito na origem e escolha **Copiar estilo**. No destino, clique com o botão direito e escolha **Colar estilo**. A opção fica desativada até haver uma cópia compatível. Entre formas, o contorno e o arredondamento também são transferidos quando aplicáveis.
 - **Ctrl+Shift+C** copia o estilo. Selecione o destino e pressione **Ctrl+Shift+V** para manter o conteúdo e aplicar o estilo. Funciona também entre conexões. Para objetos de texto, outra opção é clicar em **Pincel de estilo** e depois no destino. Esc cancela. **Limpar cópia** libera Ctrl+Shift+V para a colagem do navegador.
 - **Ctrl+C** e **Ctrl+V** preservam trechos formatados na mesma aba quando o navegador mantém o formato de transferência do Palm Tree. Ative **Colar só texto** para ignorar a formatação de origem.
 - **+ Estilo** e **+ Paleta** guardam combinações nomeadas neste navegador. Novos nós, textos, formas e conexões usam os valores padrão. Copie e cole o estilo ou duplique um objeto para reutilizar a aparência. O lápis lembra ponta, cor e tamanho. O laser lembra a cor. Conexões lembram direção, trajeto e tracejado. Os favoritos e as preferências locais ficam fora do backup da biblioteca.

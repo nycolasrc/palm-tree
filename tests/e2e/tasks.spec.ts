@@ -5,8 +5,8 @@ for(const sticky of [false,true])test('tarefas, arraste e persistência em '+(st
   await p.click('#lib-close')
   await expect(p.locator('#toolbar #elements-open')).toBeVisible()
   if(sticky){
-    await p.click('#figure-button')
-    await p.click('#figure-menu [data-figure=sticky]')
+    await p.click('#elements-open')
+    await p.click('#insert-note')
     await p.mouse.click(140,250)
   }else await p.click('#n1 .node-text')
   await p.click('#elements-open');await p.click('#add-task')

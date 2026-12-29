@@ -26,7 +26,7 @@
     }
     box.addEventListener('toggle',()=>{if(box.matches(':popover-open'))position()});
     window.addEventListener('resize',()=>{if(box.matches(':popover-open'))position()});
-    box.addEventListener('click',e=>{if(e.target.closest('button'))box.hidePopover()},true);
+    box.addEventListener('click',e=>{if(e.target.closest('button:not([data-pin])'))box.hidePopover()},true);
     return box;
   }
   function move(box,id,label){
@@ -39,12 +39,74 @@
   const add=button(create,'new-node','Novo nó',()=>{setTool('select');addNearby(null)},'+ Nó');
   create.prepend(add);
   const elements=button(create,'elements-open','Elementos',null,'⊞');
+  by('open-icons').after(elements);
+  by('text-button').after(by('btn-insert-image'));
   const insert=menu(elements,'elements-menu');
-  button(insert,'insert-card','Carta',()=>armFigure('card'));
-  button(insert,'insert-note','Nota adesiva',()=>armFigure('sticky'));
-  move(insert,'new-table','Tabela');
-  move(insert,'add-task','Adicionar tarefa');
-  move(insert,'parts-open','Componentes e modelos');
+  const elementShortcuts=make(insert,'div','element-shortcuts');
+  const entries=new Map();
+  for(const [title,items] of [
+    ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva']]],
+    ['Organização',[['table','new-table','Tabela'],['task','add-task','Checklist']]],
+    ['Reutilizáveis',[['parts','parts-open','Componentes e modelos']]]
+  ]){
+    make(insert,'strong',null,title);
+    for(const [key,id,label] of items){
+      const row=make(insert,'div');row.className='element-row';
+      const action=by(id)||button(row,id,label);
+      row.append(action);
+      action.classList.remove('tb-btn');
+      action.removeAttribute('data-tip');
+      action.setAttribute('aria-label',label);
+      const symbol=action.querySelector('svg')?.cloneNode(true);
+      action.replaceChildren();
+      if(symbol)action.append(symbol);
+      else {
+        const path=key==='card'?'M6 2H18V19H6ZM3 6V22H15':'M3 3H21V15L15 21H3ZM15 21V15H21';
+        action.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+      }
+      action.append(label);
+      if(key==='sticky')action.onclick=()=>armFigure('sticky');
+      if(key==='card')action.setAttribute('aria-haspopup','dialog');
+      const pin=button(row,null,'Favoritar '+label,()=>{
+        const i=pinned.indexOf(key);
+        if(i<0)pinned.push(key);else pinned.splice(i,1);
+        store('palm.elements.favorites',pinned);refreshElements();
+      });
+      pin.dataset.pin=key;
+      entries.set(key,{action,pin,label});
+      action.addEventListener('click',()=>{
+        used.splice(0,used.length,...[key,...used.filter(k=>k!==key)].slice(0,3));
+        store('palm.elements.recent',used);
+      });
+    }
+  }
+  // Carry over cards and sticky notes pinned in the previous gallery.
+  function elementList(name,legacy){
+    try{
+      const saved=localStorage.getItem('palm.elements.'+name);
+      const keys=JSON.parse(saved??localStorage.getItem(legacy)??'[]');
+      return [...new Set(keys.filter(k=>entries.has(k)))];
+    }catch{return []}
+  }
+  const pinned=elementList('favorites','palm.favorites'),used=elementList('recent','palm.recent');
+  store('palm.elements.favorites',pinned);store('palm.elements.recent',used);
+  function refreshElements(){
+    elementShortcuts.replaceChildren();
+    for(const [title,list] of [['Favoritos',pinned],['Recentes',used.filter(k=>!pinned.includes(k))]]){
+      if(!list.length)continue;
+      make(elementShortcuts,'strong',null,title);
+      for(const k of list){
+        const {action,label}=entries.get(k);
+        const b=button(elementShortcuts,null,label,()=>action.click());
+        b.replaceChildren(action.querySelector('svg').cloneNode(true));
+      }
+    }
+    for(const [key,{pin}] of entries){
+      pin.textContent=pinned.includes(key)?'★':'☆';
+      pin.setAttribute('aria-pressed',pinned.includes(key));
+    }
+  }
+  insert.addEventListener('beforetoggle',e=>{if(e.newState==='open')refreshElements()});
   const exportButton=button(files,'export-open','Exportar',null,'Exportar ↓');
   files.prepend(exportButton);
   const exports=menu(exportButton,'export-menu');
@@ -185,7 +247,6 @@
     Setas:['leftArrow','rightArrow','upArrow','downArrow'],
     Fluxogramas:['terminal','data','documentShape','database'],
     Criativas:['star','heart','cloud','speech'],
-    Especiais:['card','sticky']
   };
   const original=new Map([...figureMenu.querySelectorAll('[data-figure]')].map(b=>[b.dataset.figure,b]));
   function read(key){
@@ -237,8 +298,8 @@
   create.prepend(plus);
   const mobile=menu(plus,'insert-menu');
   const mobileItems=[
-    ['new-node','Novo nó'],['figure-button','Formas'],['open-icons','Ícones'],['text-button','Texto livre'],
-    ['btn-insert-image','Imagem'],['elements-open','Elementos'],['vector-button','Linhas e vetores'],
+    ['new-node','Novo nó'],['figure-button','Formas'],['open-icons','Ícones'],['elements-open','Elementos'],['text-button','Texto livre'],
+    ['btn-insert-image','Imagem'],['vector-button','Linhas e vetores'],
     ['tool-eraser','Borracha'],['pt-open','Folhas'],
     ['pt-present','Apresentações'],['portal-open','Links entre Trees'],['export-open','Exportar']
   ];
