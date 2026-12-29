@@ -274,7 +274,7 @@ function armFigure(kind,size=null) {
     Object.assign(shapeGhost.style,{width:size.w+'px',height:size.h+'px'});
     transformRoot.append(shapeGhost);
   }
-  (kind === 'text' ? textButton : figureButton).classList.add('active');
+  (kind === 'text' ? textButton : iconKinds.has(kind) ? document.getElementById('open-icons') : figureButton).classList.add('active');
   canvasWrap.classList.add('placing');
   figureMenu.hidePopover();
 }
@@ -1830,6 +1830,7 @@ function setTool(t) {
   shapeGhost?.remove();
   shapeGhost=null;
   figureButton.classList.remove('active');
+  document.getElementById('open-icons').classList.remove('active');
   textButton.classList.remove('active');
   canvasWrap.classList.remove('placing');
   currentTool = t;
@@ -1837,8 +1838,9 @@ function setTool(t) {
   document.getElementById('tool-pan').classList.toggle('active', t === 'pan');
   document.getElementById('tool-pencil').classList.toggle('active', t === 'pencil');
   const pencilTB = document.getElementById('pencil-subtoolbar');
-  pencilTB.classList.toggle('visible', t === 'pencil');
-  document.getElementById('laser-bar').hidden=t!=='laser';
+  pencilTB.classList.toggle('visible', t === 'pencil'||t==='laser');
+  if(t==='laser'){pencilSubTool='draw';pencilTB.classList.remove('marking');}
+  document.getElementById('laser-color').hidden=t!=='laser';
   document.getElementById('context-row').dataset.tool=t;
   // Match the drawing buffer to the new layout before the first pointer event.
   if (drawCanvas.height !== canvasWrap.clientHeight || drawCanvas.width !== canvasWrap.clientWidth) {
@@ -2742,6 +2744,7 @@ function strokePath(stroke,project,zoom) {
   });
 
   if(stroke.style==='marker')return markerStroke(pts);
+  if(isPaintBrush(stroke.style))return paintPaths(stroke,pts,zoom);
   if(pts.length===1){
     const dot=new Path2D();
     dot.arc(pts[0][0],pts[0][1],(stroke.size||4)*zoom/2,0,Math.PI*2);
@@ -2786,6 +2789,7 @@ function pencilStart(e) {
     color: pencilColor,
     size: pencilSize,
     style: pencilStyle,
+    ...(pencilSubTool==='draw'&&isPaintBrush(pencilStyle)?{size:6+pencilSize*4,seed:Math.floor(Math.random()*4294967296)}:{}),
     ...(pencilSubTool==='marker'?{...markerPrefs(),style:'marker'}:{}),
   };
 }
@@ -2937,6 +2941,7 @@ canvasWrap.addEventListener('mouseleave', () => {
 
 // ─── Sub-tool switching ───
 function setPencilSubTool(t) {
+  if(currentTool==='laser')setTool('pencil');
   pencilSubTool = t;
   document.getElementById('pencil-subtoolbar').classList.toggle('marking',t==='marker');
   const drawBtn   = document.getElementById('pencil-subtool-draw');
@@ -2960,8 +2965,9 @@ document.getElementById('pencil-subtool-erase').addEventListener('click',  e => 
 
 // Pencil toolbar controls
 document.getElementById('pencil-color').addEventListener('cp-change', function(e) { pencilColor = e.detail; });
-['gel','fountain','brush'].forEach(function(style) {
+['gel','fountain','brush','watercolor','spray'].forEach(function(style) {
   document.getElementById('pen-style-' + style).addEventListener('click', function() {
+    if(currentTool==='laser'||currentTool==='pencil')setPencilSubTool('draw');
     pencilStyle = style;
     document.querySelectorAll('.pen-style-btn').forEach(function(b) {
       var active = b.id === 'pen-style-' + style;

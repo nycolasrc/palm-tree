@@ -63,7 +63,7 @@ test('nota mantém texto e conexão ao converter em nó e desfazer',async({page:
   await expect(p.locator('#n2')).toHaveAttribute('data-figure','sticky')
 })
 test('ícones locais e polígonos personalizados persistem',async({page:p})=>{
-  await p.click('#figure-button')
+  await expect(p.locator('#figure-button + #open-icons')).toBeVisible()
   await p.click('#open-icons')
   await p.selectOption('#icon-category','work')
   await p.fill('#icon-search','relogio')
@@ -267,4 +267,46 @@ test('cantos na barra flutuante preservam o ajuste e voltam ao original',async({
   await expect(path).toHaveAttribute('d',original!)
   await place(p,'ellipse',460,390)
   await expect(slider).toBeHidden()
+})
+
+test('laser, aquarela e spray compartilham a barra e preservam a textura',async({page:p})=>{
+  await p.click('#tool-pencil')
+  await p.click('#pencil-subtoolbar #tool-laser')
+  await expect(p.locator('#laser-color')).toBeVisible()
+  const paint=async(style:string,y:number)=>{
+    await p.click('#pencil-subtoolbar #pen-style-'+style)
+    await expect(p.locator('#pencil-color')).toBeVisible()
+    await p.mouse.move(140,y);await p.mouse.down()
+    await p.mouse.move(440,y,{steps:16});await p.mouse.up()
+  }
+  await paint('watercolor',250)
+  await paint('spray',340)
+  expect(await p.evaluate('pencilDrawings.map(s=>s.style)')).toEqual(['watercolor','spray'])
+  const pixels=()=>p.evaluate<string>(`(()=>{
+    const c=document.createElement('canvas');c.width=600;c.height=420
+    const ctx=c.getContext('2d')
+    for(const s of pencilDrawings)renderStroke(ctx,s)
+    return c.toDataURL()
+  })()`)
+  const before=await pixels()
+  expect(before.length).toBeGreaterThan(4000)
+  await p.keyboard.press('Control+z')
+  expect(await p.evaluate('pencilDrawings.length')).toBe(1)
+  await p.keyboard.press('Control+y')
+  await reload(p)
+  expect(await pixels()).toBe(before)
+  await p.click('#export-open')
+  const download=p.waitForEvent('download')
+  await p.click('#btn-export-png')
+  expect((await readFile(await (await download).path())).length).toBeGreaterThan(1000)
+})
+
+test('ícones no menu compacto abrem diretamente a busca',async({page:p})=>{
+  await p.setViewportSize({width:390,height:780})
+  await p.click('#insert-open')
+  await p.click('#insert-menu button:text-is("Ícones")')
+  await expect(p.locator('#icon-search')).toBeFocused()
+  await p.locator('#icon-grid button').first().click()
+  await p.mouse.click(110,310)
+  await expect(p.locator('#icon-weight')).toBeVisible()
 })

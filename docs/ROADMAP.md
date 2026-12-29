@@ -237,3 +237,7 @@ As preferências da galeria ficam no navegador. A verificação responsiva usa C
 ### Preferências e posição das cores
 
 Animações ligadas por padrão em novos perfis, preservando as escolhas anteriores. As cores ficam no fim da edição, antes das ações de duplicar e excluir. A próxima etapa do plano continua pendente de aprovação.
+
+### Ícones e ferramentas do lápis
+
+Ícones agora tem acesso direto ao lado de Formas. Laser, Pincel aquarela e Spray compartilham a barra do lápis. Os pincéis guardam pontos e uma semente por traço para reproduzir a textura no quadro e na exportação. Traços excepcionalmente longos usam amostras mais espaçadas para limitar o custo de desenho. A próxima etapa continua aguardando aprovação.

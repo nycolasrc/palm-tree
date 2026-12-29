@@ -8,12 +8,18 @@ Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolhe
 
 Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
 
-- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Adicionar tarefa e Componentes e modelos. Abra a seta do lápis para usar o Laser.
+- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Adicionar tarefa e Componentes e modelos. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
 - **Formas** agrupa as opções por categoria. Clique na estrela para favoritar. As favoritas e as cinco formas recentes da galeria ficam neste navegador.
 - **Seleção** mostra as ações compatíveis. Ajuste contorno e cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
 - **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
 - **Visualização** reúne grade, encaixe e câmera no canto inferior direito. Clique na porcentagem para escolher um zoom ou enquadrar tudo ou os objetos selecionados.
 - **Telas pequenas** usam o botão **+** para ferramentas recolhidas. Até 640 px, abra esse menu também para exportar. O espaço disponível pode fazer a barra de seleção ocupar mais de uma linha.
+
+## Ícones e pintura
+
+O botão **Ícones** fica ao lado de **Formas**. No celular, abra **+ → Ícones**. Busque o desenho e clique no quadro para colocá-lo.
+
+Na barra do **Lápis**, escolha **Laser** para apontar temporariamente, **Pincel aquarela** para sobrepor camadas translúcidas ou **Spray** para criar pontos dispersos. Os pincéis usam a cor e o tamanho do lápis. O Laser mantém uma cor independente e o atalho **L**. Clique em outro pincel para voltar a desenhar.
 
 ## Cantos arredondados
 

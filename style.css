@@ -1769,7 +1769,7 @@ body.zen #precision-panel { display:none }
 #marker-options input {width:70px;accent-color:var(--accent)}
 #marker-color {width:26px;height:24px}
 #pencil-subtoolbar:not(.marking) #marker-options,
-#pencil-subtoolbar.marking :is(.pen-style-btn,#pencil-color,div:has(>#pencil-size)) {display:none!important}
+#pencil-subtoolbar.marking > :is(.pen-style-btn,#pencil-color,div:has(>#pencil-size)) {display:none!important}
 #pencil-subtoolbar.marking #marker-options {display:flex}
 #pencil-subtoolbar.visible {overflow-x:auto;scrollbar-width:none}
 #pencil-subtoolbar > * {flex-shrink:0}
@@ -1803,11 +1803,11 @@ body.zen #precision-panel { display:none }
   max-width:100%;min-width:0;width:max-content;border:1px solid var(--border2);
   background:var(--panel);border-radius:10px;box-shadow:0 5px 18px #0004;
 }
-#context-bar,#laser-bar {
+#context-bar {
   display:flex;flex-wrap:wrap;align-items:center;justify-content:inherit;
   padding:4px;row-gap:4px;pointer-events:auto;
 }
-#laser-bar {font-size:12px;color:var(--text2);padding:6px 10px;gap:10px}
+
 #context-bar > .tb-group {flex:none;min-height:30px;max-width:100%;flex-wrap:wrap}
 #context-bar > .tb-group:not(:has(~ .tb-group:not([hidden]), ~ #img-panel.visible)) {border-right:none}
 #context-bar .tb-btn {width:28px;height:28px}
@@ -1831,10 +1831,10 @@ body.zen #context-row {display:none}
 #img-panel .ip-layer-row {display:flex;gap:3px}
 #img-panel :is(.ip-btn,.ip-layer-btn) {width:27px;height:27px;font-size:0;gap:0;padding:0;justify-content:center}
 #img-panel :is(.ip-btn,.ip-layer-btn) svg {width:15px;height:15px}
-#context-row :is(#context-bar,#laser-bar,#pencil-subtoolbar.visible) {
+#context-row :is(#context-bar,#pencil-subtoolbar.visible) {
   transition:opacity 100ms ease,translate 155ms var(--panel-ease),display 155ms allow-discrete;
 }
-#context-row :is(#context-bar,#laser-bar,#pencil-subtoolbar.visible):not([hidden]) {
+#context-row :is(#context-bar,#pencil-subtoolbar.visible):not([hidden]) {
   animation:strip-in 260ms var(--panel-ease);
 }
 @keyframes strip-in {from {opacity:0;translate:0 -10px} to {opacity:1;translate:0 0}}
@@ -2046,7 +2046,7 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
 /* Creation, selection and camera controls */
 #toolbar #new-node,#toolbar #export-open {width:auto;max-width:none;padding-inline:9px;white-space:nowrap;font:600 12px var(--ui-font)}
 #toolbar #new-node,#toolbar #insert-open {color:var(--accent);background:#4caf7d18}
-#toolbar #draw-more {width:18px;margin-left:-4px}
+
 #elements-open,#insert-open,#figure-text,#quick-group,#quick-split,#arrange-open {font-size:18px}
 #context-bar.shape-mode:not(.show-type) .tb-format,
 #context-bar.shape-mode.show-type :is(.tb-node,#corner-tools,#edge-open){display:none!important}
@@ -2075,7 +2075,7 @@ body.zen #camera-tools {display:none}
 #figure-menu .shape-cell:hover,#figure-menu #shape-shortcuts button:hover {background:var(--bg3);border-radius:7px}
 #figure-menu #shape-shortcuts button {display:inline-flex;width:34px;justify-content:center}
 #figure-menu svg{flex:none}
-#figure-menu #open-shape-formats,#figure-menu #open-icons{order:0}
+#figure-menu #open-shape-formats{order:0;grid-column:1/-1}
 #toolbar #insert-open,#insert-menu .phone-only {display:none}
 @media(max-width:900px){
   #toolbar #insert-open{display:inline-flex}
@@ -2108,3 +2108,13 @@ body.zen #camera-tools {display:none}
 #context-bar #object-actions .tb-btn::after{left:auto;right:0;transform:none}
 #context-bar #corner-tools label svg{flex:none}
 @media(max-width:360px){#context-bar #corner-round{width:70px}}
+.paint-tools {display:flex;align-items:center;gap:3px}
+.paint-tools .tb-btn {width:29px;height:27px;border:1px solid var(--border);background:var(--bg3)}
+.paint-tools .tb-btn:hover {border-color:var(--accent)}
+#pencil-subtoolbar #tool-laser.active {background:#ff58581a;border-color:#ff6868}
+#context-row[data-tool=laser] #pencil-subtoolbar > :is(#pencil-color,div:has(>#pencil-size)) {display:none!important}
+#context-row[data-tool=laser] :is(.pen-style-btn,#pencil-subtool-draw,#pencil-subtool-erase),
+#pencil-subtoolbar.marking .paint-tools .pen-style-btn {
+  background:var(--bg3)!important;color:var(--text2)!important;border-color:var(--border)!important
+}
+#laser-color {width:26px;height:26px;border:1px solid var(--border);border-radius:6px}

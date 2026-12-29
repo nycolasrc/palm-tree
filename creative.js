@@ -69,7 +69,77 @@ function creativeSize(kind){
   if(iconKinds.has(kind))return [64,64];
   return [160,100];
 }
+const isPaintBrush=style=>style==='watercolor'||style==='spray';
+
+// Sample by distance in Tree units. Replaying the same seed gives identical
+// pigment placement in the live preview, cached layer, thumbnail and export.
+function paintPaths(stroke,pts,zoom){
+  const spray=stroke.style==='spray',diameter=(stroke.size||14)*zoom;
+  let state=stroke.seed>>>0;
+  const random=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+  const layers=(spray?[.28,.56,.85]:[.09,.12,.13,.08]).map(alpha=>({alpha,path:new Path2D()}));
+  const circle=(path,x,y,r)=>{
+    path.moveTo(x+r,y);
+    path.arc(x,y,r,0,Math.PI*2);
+  };
+  function stamp(x,y,pressure){
+    const force=Number.isFinite(pressure)?Math.max(0,Math.min(1,pressure)):.5;
+    const radius=diameter*(spray ? .5 : .38+.12*force);
+    if(spray){
+      for(let i=0;i<15;i++){
+        const angle=random()*Math.PI*2,d=radius*Math.pow(random(),.72);
+        const layer=layers[Math.floor(random()*3)];
+        circle(layer.path,x+d*Math.cos(angle),y+d*Math.sin(angle),radius*(.025+.078*random()));
+      }
+    }else{
+      // Each wash has its own uneven perimeter. Faint speckles pool at the edge.
+      for(let i=0;i<3;i++){
+        const path=layers[i].path,r=radius*(1-.16*i);
+        const cx=x+(random()-.5)*r*.2,cy=y+(random()-.5)*r*.2;
+        for(let j=0;j<12;j++){
+          const angle=j*Math.PI/6,d=r*(.86+.2*random());
+          const px=cx+d*Math.cos(angle),py=cy+d*Math.sin(angle);
+          if(j)path.lineTo(px,py);else path.moveTo(px,py);
+        }
+        path.closePath();
+      }
+      for(let i=0;i<5;i++){
+        const angle=random()*Math.PI*2,d=radius*(.65+.35*random());
+        circle(layers[3].path,x+d*Math.cos(angle),y+d*Math.sin(angle),radius*.065);
+      }
+    }
+  }
+  // Bound interpolation even for imported paths with very distant points.
+  let length=0;
+  for(let i=1;i<pts.length;i++){
+    length+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  }
+  const step=Math.max(diameter*(spray ? .22 : .16),length/11999);
+  let next=step,count=1;
+  stamp(...pts[0]);
+  for(let i=1;i<pts.length && count<12000;i++){
+    const [x,y,p]=pts[i-1],[u,v,q]=pts[i],distance=Math.hypot(u-x,v-y);
+    if(!distance)continue;
+    while(next<=distance && count<12000){
+      const f=next/distance;
+      stamp(x+(u-x)*f,y+(v-y)*f,p+(q-p)*f);
+      next+=step;count++;
+    }
+    next-=distance;
+  }
+  if(pts.length>1&&next<step*.8)stamp(...pts.at(-1));
+  return layers;
+}
 function creativeInk(ctx,s,path,zoom){
+  if(isPaintBrush(s.style)){
+    const alpha=ctx.globalAlpha;
+    ctx.fillStyle=s.color;
+    for(const layer of path){
+      ctx.globalAlpha=alpha*layer.alpha;
+      ctx.fill(layer.path);
+    }
+    return;
+  }
   if(s.style!=='marker'){ctx.fillStyle=s.color;ctx.fill(path);return}
   ctx.globalAlpha*=s.opacity??.36;
   ctx.strokeStyle=s.color;ctx.lineWidth=s.size*zoom;
@@ -326,7 +396,7 @@ function setupCreative(){
   }
   search.oninput=category.onchange=list;
   el('open-icons').onclick=()=>{
-    const rect=figureButton.getBoundingClientRect();
+    const rect=el('open-icons').getBoundingClientRect();
     menu.hidePopover();icons.style.top=rect.bottom+6+'px';
     icons.style.left=Math.max(4,Math.min(rect.left,innerWidth-310))+'px';
     list();icons.showPopover();search.focus();

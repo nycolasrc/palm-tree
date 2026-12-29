@@ -475,7 +475,7 @@ test('texto livre cresce, borracha permite cancelar e desfazer, laser desaparece
   await expect(text).toHaveCount(0)
   await page.keyboard.press('Control+z')
   await expect(text).toHaveCount(1)
-  await page.click('#draw-more');await page.click('#tool-laser')
+  await page.click('#tool-pencil');await page.click('#tool-laser')
   await page.mouse.click(145,265)
   await expect(page.locator('#tool-trail')).toBeVisible()
   await expect(page.locator('#tool-trail')).toBeHidden()

@@ -45,11 +45,6 @@
   move(insert,'new-table','Tabela');
   move(insert,'add-task','Adicionar tarefa');
   move(insert,'parts-open','Componentes e modelos');
-  const drawing=button(create,'draw-more','Mais ferramentas de desenho',null,'⌄');
-  by('tool-pencil').after(drawing);
-  const drawMenu=menu(drawing,'draw-menu');
-  move(drawMenu,'tool-laser','Laser');
-  button(drawMenu,'draw-erase','Borracha do lápis',()=>{setTool('pencil');setPencilSubTool('erase')});
   const exportButton=button(files,'export-open','Exportar',null,'Exportar ↓');
   files.prepend(exportButton);
   const exports=menu(exportButton,'export-menu');
@@ -175,7 +170,7 @@
     'arrange-open':'M4 3V21M8 6H21V10H8ZM8 14H16V18H8Z',
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
     'quick-split':'M8 3H3V8M16 3H21V8M3 16V21H8M16 21H21V16M7 7H13V13H7ZM11 13V17H17V11H13',
-    'draw-more':'M5 9L12 16L19 9','tree-actions':'M5 9L12 16L19 9',
+    'tree-actions':'M5 9L12 16L19 9',
     'figure-text':'M5 8V5H19V8M12 5V19M9 19H15'
   };
   for(const [id,d] of Object.entries(icons))
@@ -242,9 +237,9 @@
   create.prepend(plus);
   const mobile=menu(plus,'insert-menu');
   const mobileItems=[
-    ['new-node','Novo nó'],['figure-button','Formas'],['text-button','Texto livre'],
+    ['new-node','Novo nó'],['figure-button','Formas'],['open-icons','Ícones'],['text-button','Texto livre'],
     ['btn-insert-image','Imagem'],['elements-open','Elementos'],['vector-button','Linhas e vetores'],
-    ['tool-eraser','Borracha'],['tool-laser','Laser'],['pt-open','Folhas'],
+    ['tool-eraser','Borracha'],['pt-open','Folhas'],
     ['pt-present','Apresentações'],['portal-open','Links entre Trees'],['export-open','Exportar']
   ];
   for(const [id,label] of mobileItems){
@@ -255,7 +250,6 @@
       target.classList.add('tablet-hide');
     else proxy.classList.add('phone-only');
   }
-  drawing.classList.add('compact-hide');
 
   for(const box of [figureMenu,by('vector-menu'),by('icon-picker'),by('shape-formats'),exports,insert]){
     box.addEventListener('toggle',()=>{
