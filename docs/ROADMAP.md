@@ -376,3 +376,7 @@ Corrigimos a colagem de decimais e de blocos com fórmulas, a movimentação de 
 Ao desfazer a criação de uma tabela, o editor reserva o identificador para evitar que um modelo antigo passe a ler uma tabela nova. Fórmulas e regras de modelos de outra Tree usam as tabelas incluídas na cópia. Referências ausentes viram `#REF!`. Vínculos antigos já gravados continuam exigindo conferência manual.
 
 Colar valores preserva resultados de texto, números pequenos e valores lógicos. A exclusão libera o último membro de um grupo e a duplicação conjunta de Folhas preserva conexões entre elas. Para trajetos manuais, os pontos intermediários acompanham proporcionalmente o deslocamento das duas pontas. A etapa 8 permanece pendente de aprovação.
+
+### Revisão da transferência de células e dos modelos
+
+O teclado e o menu compartilham a captura dos intervalos, os tipos literais e o tratamento de referências. Recortar move o intervalo visível mantendo os endereços. Colar fórmulas sem alterações não cria uma etapa para desfazer. Modelos novos identificam as tabelas mesmo após renomeação e reutilização do nome. Em modelos anteriores, referências externas sem identificação exigem revisão. O navegador precisa manter o formato interno para transportar a origem e os tipos entre comandos. A etapa 8 segue aguardando aprovação.

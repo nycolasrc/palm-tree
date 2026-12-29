@@ -29,7 +29,7 @@
     const p=screenToWorld(event?event.clientX-box.left:box.width/2,event?event.clientY-box.top:box.height/2);
     const previous=clipboard;
     try{
-      clipboard={...part.data,treeId:part.treeId??null};
+      clipboard={...part.data,bindings:part.data.bindings??[],treeId:part.treeId??null};
       pasteClipboard(false,0,{x:p.x-part.x,y:p.y-part.y});
       panel.hidePopover();
     }finally{clipboard=previous}

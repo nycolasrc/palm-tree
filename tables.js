@@ -122,15 +122,28 @@ const Sheets=(()=>{
     previousTables=tables;
     previousNodes=nodes;
   }
+  // Remember the original node, even if its name is later reused.
+  const bindings=()=>named().map(n=>[n.sheet.name.toUpperCase(),n.id]);
+  function currentNames(refs){
+    const names=new Map();
+    for(const [name,id] of refs){
+      const current=nodes[id]?.sheet?.name;
+      if(current)names.set(name,current);
+    }
+    return names;
+  }
   function remapNames(table,names,foreign=false){
-    if(!valid(table)||(!foreign&&!names.size))return;
+    if(valid(table))remapRows(table.rows,names,foreign);
+  }
+  function remapRows(rows,names,strict){
+    if(!strict&&!names.size)return;
     const rename=text=>{
-      if(foreign)text=text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)\s*!\s*\$?[\p{L}]+\$?\d+(?:\s*:\s*\$?[\p{L}]+\$?\d+)?/gu,
+      if(strict)text=text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)\s*!\s*\$?[\p{L}]+\$?\d+(?:\s*:\s*\$?[\p{L}]+\$?\d+)?/gu,
         (token,key)=>key&&!names.has(key.toUpperCase())?'#REF!':token);
       return text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)(?=\s*!)/gu,
       (token,key)=>key?names.get(key.toUpperCase())??token:token);
     };
-    for(const row of table.rows)for(const v of row){
+    for(const row of rows)for(const v of row){
       if(v.calc)v.text=rename(v.text);
       for(const rule of stackOf(v))if(rule.op==='formula')rule.value=rename(String(rule.value));
     }
@@ -164,13 +177,14 @@ const Sheets=(()=>{
       }
     }
     for(const group of groups){
-      const names=new Map([...allNames,...group.names]);
+      const originals=group.foreign?[]:currentNames(group.bindings||[]);
+      const names=new Map([...originals,...allNames,...group.names]);
       for(const original of group.originals){
         const copy=nodes[group.idMap[original.id]];
         for(const link of [copy.chart,copy.cellLink]){
           if(link&&allIds.has(link.source))link.source=group.idMap[link.source]??allIds.get(link.source);
         }
-        remapNames(copy.sheet,names,group.foreign);
+        remapNames(copy.sheet,names,group.foreign||!!group.bindings);
       }
     }
     for(const {originals,idMap} of groups)for(const n of originals){
@@ -1517,10 +1531,43 @@ const Sheets=(()=>{
   contextual.onclick=e=>e.stopPropagation();
   contextual.oncontextmenu=e=>e.preventDefault();
   let copiedBlock,paintStyle;
-  function rememberBlock(t,rows,cols,cut=false){
+  function captureBlock(t,rows,cols,cut,event){
     const values=calculate(t.rows,null,true);
-    copiedBlock={cut,rows,cols,cells:rows.map(y=>cols.map(x=>structuredClone(visibleCell(t,y,x)))),
-      values:rows.map(y=>cols.map(x=>live?.canvas.masked?.has(y*limit+x)?null:values[y][x]))};
+    const block={cut,rows,cols,token:crypto.randomUUID(),tree:activeProject?.id,refs:bindings(),
+      cells:rows.map(y=>cols.map(x=>structuredClone(visibleCell(t,y,x)))),
+      values:rows.map(y=>cols.map(x=>live?.n.sheet===t&&live.canvas.masked?.has(y*limit+x)?null:values[y][x]))};
+    copiedBlock=block;
+    const write=e=>{
+      e.preventDefault();e.stopPropagation();
+      const cells=block.cells.map(row=>row.map(({text,calc,literalType})=>({text,calc:!!calc,literalType})));
+      e.clipboardData.setData('text/plain',tabText(cells));
+      e.clipboardData.setData(gridMime,JSON.stringify({a:Math.min(...rows),b:Math.min(...cols),
+        origin:{rows,cols},rows:cells,cut,token:block.token}));
+    };
+    if(event)write(event);
+    else{
+      // Use the same native clipboard event as Ctrl+C, including custom MIME.
+      document.addEventListener('copy',write,true);
+      try{
+        if(!document.execCommand('copy'))navigator.clipboard?.writeText(tabText(block.cells)).catch(()=>{});
+      }finally{document.removeEventListener('copy',write,true)}
+    }
+    if(cut)for(const y of rows)for(const x of cols){
+      if(visibleCell(t,y,x)===t.rows[y][x])GridMath.set(t.rows[y][x],'');
+    }
+  }
+  function transferSelection(rows,cols,cut,event){
+    const {n,canvas,a,b}=live;
+    if(cut)saveUndo();
+    captureBlock(n.sheet,rows,cols,cut,event);
+    if(cut){
+      redraw(canvas,n);edit(canvas.parentElement,n,canvas,a,b);scheduleDraft();
+    }
+  }
+  function resolveBlock(cells,source){
+    const local=source?.tree&&source.tree===activeProject?.id;
+    remapRows(cells,local?currentNames(source.refs):new Map(),true);
+    return cells;
   }
   function pickStyle(v){
     const copy=structuredClone(v);
@@ -1554,9 +1601,7 @@ const Sheets=(()=>{
       edit(el,n,el.querySelector('.sheet-preview'),Math.min(a,next.h.length-1),Math.min(b,next.w.length-1));
     }
     function copy(cut){
-      rememberBlock(t,rows,cols,cut);
-      navigator.clipboard?.writeText(tabText(copiedBlock.cells)).catch(()=>{});
-      if(cut){saveUndo();visit((y,x)=>GridMath.set(t.rows[y][x],''));redraw(canvas,n);edit(canvas.parentElement,n,canvas,a,b);scheduleDraft()}
+      transferSelection(rows,cols,cut);
     }
     command('Copiar',()=>copy(false),!!live.multi);
     command('Recortar',()=>copy(true),!!live.multi);
@@ -1566,19 +1611,20 @@ const Sheets=(()=>{
     for(const mode of ['Tudo','Valores','Fórmulas','Estilo']){
       command('Colar · '+mode,()=>{
         const next=structuredClone(t),clip=copiedBlock;
+        const cells=resolveBlock(structuredClone(clip.cells),clip);
         const ys=box?rows:layout.rows.slice(layout.rows.indexOf(a),layout.rows.indexOf(a)+clip.rows.length);
         const xs=box?cols:layout.cols.slice(layout.cols.indexOf(b),layout.cols.indexOf(b)+clip.cols.length);
         if(ys.length%clip.rows.length||xs.length%clip.cols.length)return notice(n,'O bloco não cabe na seleção visível.');
         ys.forEach((y,u)=>xs.forEach((x,v)=>{
           if(canvas.masked?.has(y*limit+x))return;
-          const r=u%clip.rows.length,c=v%clip.cols.length,src=clip.cells[r][c],dest=next.rows[y][x];
+          const r=u%clip.rows.length,c=v%clip.cols.length,src=cells[r][c],dest=next.rows[y][x];
           if(mode==='Estilo'||mode==='Tudo')brush(dest,pickStyle(src));
           if(mode==='Valores'){
             GridMath.setLiteral(dest,clip.values[r][c]);
           }
           if(mode==='Tudo'||(mode==='Fórmulas'&&src.calc))replicate(dest,src,clip.cut?0:y-clip.rows[r],clip.cut?0:x-clip.cols[c]);
         }));
-        commit(next);
+        if(JSON.stringify(next)!==JSON.stringify(t))commit(next);
       },!copiedBlock||!!live.multi||!!t.spans.length);
     }
     command('Pincel de estilo',()=>{paintStyle=pickStyle(live.v);summary.textContent='Clique no destino · Esc cancela'});
@@ -1731,13 +1777,12 @@ const Sheets=(()=>{
     el.append(field);sync();fillHandle(false);
     markError(field,canvas.sheetErrors?.get(v));
     bindRange(field,canvas,el,n);
-    field.oncopy=e=>{
+    field.oncopy=field.oncut=e=>{
       if(!live||live.editing&&!live.box)return;
       if(live.multi){e.preventDefault();return}
       const box=live.box||[a,b,a,b];
       const span=(start,end)=>Array.from({length:end-start+1},(_,k)=>start+k);
-      rememberBlock(n.sheet,live.indices?.rows||span(box[0],box[2]),live.indices?.cols||span(box[1],box[3]));
-      copyGrid(e,n.sheet,box);
+      transferSelection(live.indices?.rows||span(box[0],box[2]),live.indices?.cols||span(box[1],box[3]),e.type==='cut',e);
     };
     field.oninput=update;
     field.onkeydown=keys;
@@ -3831,11 +3876,14 @@ const Sheets=(()=>{
     a.href=URL.createObjectURL(new Blob(['\ufeff',data],{type:'text/csv;charset=utf-8'}));
     a.download='tabela.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   }
-  dialog.oncopy=e=>{
+  dialog.oncopy=dialog.oncut=e=>{
     e.stopPropagation();
     if(!area.contains(e.target))return;
     if(r===endR&&c===endC&&e.target.selectionStart!==e.target.selectionEnd)return;
-    copyGrid(e,s,range());
+    const [top,left,bottom,right]=range();
+    const axis=(first,last)=>Array.from({length:last-first+1},(_,i)=>first+i);
+    captureBlock(s,axis(top,bottom),axis(left,right),e.type==='cut',e);
+    if(e.type==='cut'){draw();area.querySelector('textarea.anchor')?.focus()}
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
@@ -3899,25 +3947,26 @@ const Sheets=(()=>{
   };
   const gridMime='application/x-palmtree-cells';
   const tabText=rows=>rows.map(row=>row.map(v=>v.text).join('\t')).join('\n');
-  function copyGrid(e,t,[a,b,d,f]){
-    const rows=(live?.indices&&live.box&&live.n.sheet===t?selectedRows():t.rows.slice(a,d+1).map((row,i)=>row.slice(b,f+1).map((v,j)=>visibleCell(t,a+i,b+j)))).map(row=>row.map(v=>({text:v.text,calc:!!v.calc})));
-    e.preventDefault();
-    e.clipboardData.setData('text/plain',tabText(rows));
-    e.clipboardData.setData(gridMime,JSON.stringify({a,b,rows,origin:live?.n.sheet===t&&live.box?live.indices:undefined}));
-  }
   function readGrid(e,block){
     const data=e.clipboardData;
     const plain=data.getData('text/plain').replace(/\r\n?/g,'\n');
     const internal=data.getData(gridMime);
     if(internal){
       try{
-        const {a,b,rows,origin}=JSON.parse(internal);
+        const {a,b,rows,origin,cut,token}=JSON.parse(internal);
         const validAxis=(axis,size)=>Array.isArray(axis)&&axis.length===size&&axis.every(i=>Number.isInteger(i)&&i>=0&&i<limit);
         if([a,b].every(n=>Number.isInteger(n)&&n>=0&&n<limit)&&
           Array.isArray(rows)&&rows.length&&rows.length+a<=limit&&
           rows.every(row=>Array.isArray(row)&&row.length&&row.length===rows[0].length&&row.length+b<=limit&&
             row.every(v=>typeof v?.text==='string'&&typeof v.calc==='boolean'))&&tabText(rows)===plain)
-          return {a,b,rows,origin:validAxis(origin?.rows,rows.length)&&validAxis(origin?.cols,rows[0].length)?origin:null};
+        {
+          const source=token&&token===copiedBlock?.token?copiedBlock:null;
+          const cells=rows.map(row=>row.map(({text,calc,literalType})=>({
+            text,calc,literalType:['string','boolean'].includes(literalType)?literalType:undefined
+          })));
+          return {a,b,rows:resolveBlock(cells,source),cut:cut===true,
+            origin:validAxis(origin?.rows,rows.length)&&validAxis(origin?.cols,rows[0].length)?origin:null};
+        }
       }catch{ /* Fall back to the visible clipboard text. */ }
     }
     const raw=plain.replace(/\n$/,'');
@@ -3944,7 +3993,7 @@ const Sheets=(()=>{
         // Plain TSV has no source coordinates. Preserve its literal references.
         const di=clip.a==null?i-y:row-(clip.origin?.rows[y]??clip.a+y);
         const dj=clip.b==null?j-x:col-(clip.origin?.cols[x]??clip.b+x);
-        if(source)replicate(t.rows[row][col],source,di,dj);
+        if(source)replicate(t.rows[row][col],source,clip.cut?0:di,clip.cut?0:dj);
       }
       return;
     }
@@ -3957,7 +4006,7 @@ const Sheets=(()=>{
       const y=i%height,x=j%width,source=rows[y][x];
       if(!source)continue;
       const originY=clip.a??a,originX=clip.b??b;
-      replicate(t.rows[a+i][b+j],source,a+i-(clip.origin?.rows[y]??originY+y),b+j-(clip.origin?.cols[x]??originX+x));
+      replicate(t.rows[a+i][b+j],source,clip.cut?0:a+i-(clip.origin?.rows[y]??originY+y),clip.cut?0:b+j-(clip.origin?.cols[x]??originX+x));
     }
   }
   dialog.onclick=e=>{
@@ -4017,5 +4066,5 @@ const Sheets=(()=>{
     const marker=document.createElement('i');marker.className='linked-cell';
     if(placeVisible(marker,visibleGrid(canvas,t),i,j))el.append(marker);
   }
-  return {remapCopies,markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  return {bindings,remapCopies,markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();

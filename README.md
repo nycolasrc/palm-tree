@@ -15,6 +15,10 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 ## Cálculos e edição de tabelas
 
+- **Ctrl+C**, **Ctrl+X** e o menu de células compartilham a seleção e os dados copiados. Em um intervalo contínuo, **Ctrl+X** recorta as células visíveis. **Ctrl+V** preserva os estilos de destino e ajusta referências relativas de cópias, inclusive quando você copiou pelo menu. Ao recortar, os endereços ficam fixos. **Colar · Fórmulas** sem mudanças mantém o histórico intacto.
+- Na mesma aba, com o formato interno preservado pelo navegador, copiar células mantém códigos de texto e valores lógicos. Uma referência a outra tabela acompanha a origem renomeada. Em outra Tree, ou se o editor perder a identificação da origem após recarregar a página, essa referência aparece como `#REF!`. Texto simples externo não transporta tipos, coordenadas ou vínculos.
+- Modelos novos guardam os identificadores das tabelas nomeadas. Ao inserir um modelo antigo sem essa informação, referências a tabelas externas ao modelo podem aparecer como `#REF!`. Confira a fórmula e salve um novo modelo com a origem correta.
+
 - No menu da célula, **Recortar** preserva os endereços das fórmulas ao mover. **Copiar** ajusta referências relativas. **Colar · Fórmulas** mantém o destino onde a origem não contém fórmula. **Colar · Valores** usa vírgula decimal para que a edição de `1,234` preserve o valor. Também conserva resultados de texto como `00123`, valores lógicos e números pequenos como `0,0000001`.
 - Substituir a tabela por CSV descarta inserções e exclusões de linhas e colunas ainda em edição. As referências externas usam as coordenadas do arquivo importado.
 

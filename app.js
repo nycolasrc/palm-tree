@@ -764,7 +764,7 @@ function copySelected() {
   // Copy selected images (first one is "primary" for single-paste compat)
   const copiedImages = imagesToCopy.map(img => JSON.parse(JSON.stringify(img)));
 
-  clipboard = { treeId:activeProject?.id??null, nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
+  clipboard = { treeId:activeProject?.id??null, bindings:Sheets.bindings(), nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
 function pasteClipboard(duplicate = false, distance=30, placement=null, record=true, batch=null) {
@@ -811,7 +811,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     newIds.push(nid);
   });
 
-  const group={originals:clipboard.nodes,idMap,foreign,offsetX,offsetY};
+  const group={originals:clipboard.nodes,idMap,foreign,bindings:clipboard.bindings,offsetX,offsetY};
   if(batch)batch.push(group);
   else Sheets.remapCopies([group]);
   // Paste strokes
