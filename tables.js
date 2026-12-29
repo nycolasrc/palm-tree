@@ -725,6 +725,7 @@ const Sheets=(()=>{
       applyGrid(n,draft,changes);
       if(n){
         const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
+        if(scope==='column'&&mode==='view'&&single&&selectVisibleColumn(el,n,canvas,+viewColumn.value))return;
         if(canvas.layout)resumeView(n,a,b);else edit(el,n,canvas,Math.min(a,draft.h.length-1),Math.min(b,draft.w.length-1));
       }
     };
@@ -1655,7 +1656,8 @@ const Sheets=(()=>{
     if(!live)return;
     const {n,a,b,box}=live;
     const selection=box||[a,b,a,b];
-    const {indices,sortKey,columnFilter}=live;
+    const {indices,sortKey}=live;
+    const columnFilter=singleColumnAxis();
     finish();configure(n,selection,null,null,indices,columnFilter?'column':null,sortKey??b);
   };
   document.querySelector('#grid-data').onclick=()=>configure(null,range());
@@ -1782,7 +1784,7 @@ const Sheets=(()=>{
     const view=t.view??={filters:[]};
     if(action==='asc'||action==='desc'){
       const order={col:live.sortKey??b,dir:action};
-      if(columnSelection(box)||live.columnFilter){
+      if(columnSelection(box)||singleColumnAxis()){
         if(!hasView(t))delete t.view;
         return sortColumns(t,[order]);
       }
@@ -1837,9 +1839,11 @@ const Sheets=(()=>{
   function runQuick(action){
     if(!live)return;
     const {n,a,b,box,axis,end,multi,sortKey}=live;
+    const restoreColumn=singleColumnAxis();
     const next=quickDraft(action);
     closeQuick();applyGrid(n,next);
     const el=document.getElementById(n.id),canvas=el.querySelector('.sheet-preview');
+    if(restoreColumn&&selectVisibleColumn(el,n,canvas,b))return;
     if(canvas.layout)resumeView(n,a,b);
     else edit(el,n,canvas,a,b);
     if(live&&multi)return;
@@ -1882,7 +1886,7 @@ const Sheets=(()=>{
       btn.type='button';btn.className='quick-more';btn.textContent=title+'  ›';
       btn.onclick=()=>{
         const {indices}=live;
-        const scope=live.columnFilter?'column':null;
+        const scope=singleColumnAxis()?'column':null;
         closeQuick();finish();configure(n,[y,x,k,l],tab,style,indices,scope);
       };
       gallery.append(btn);
@@ -2050,7 +2054,7 @@ const Sheets=(()=>{
     for(const btn of quick.querySelectorAll('[data-quick]')){
       const key=btn.dataset.quick;
       if(key==='asc'||key==='desc'){
-        const scope=columnSelection(live.box)||live.columnFilter?'só coluna '+letter(b):'tabela por '+letter(live.sortKey??b);
+        const scope=columnSelection(live.box)||singleColumnAxis()?'só coluna '+letter(b):'tabela por '+letter(live.sortKey??b);
         btn.title=(key==='asc'?'Crescente · ':'Decrescente · ')+scope;
         btn.setAttribute('aria-label',btn.title);
       }
@@ -2535,6 +2539,18 @@ const Sheets=(()=>{
     };
   }
   let dialogAxis;
+  function selectVisibleColumn(el,n,canvas,col){
+    const {rows,cols}=visibleGrid(canvas,n.sheet);
+    if(!rows.length||!cols.includes(col))return false;
+    edit(el,n,canvas,rows[0],col);
+    if(!live||live.n!==n)return false;
+    selectRange(visibleGrid(canvas,n.sheet).rows.at(-1),col,false);
+    el.querySelectorAll('.sheet-rows .current').forEach(item=>item.classList.remove('current'));
+    return true;
+  }
+  function singleColumnAxis(){
+    return live.axis===false&&live.box?.[1]===live.box?.[3];
+  }
   function bindAxis(label,row,index,n=null){
     label.title='Clique para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index))+' · Arraste para selecionar várias';
     label.style.cursor='pointer';
@@ -2554,6 +2570,7 @@ const Sheets=(()=>{
       function select(end){
         if(end===last)return;
         last=end;
+        if(n&&!row&&index===end&&!t.spans.length)return selectVisibleColumn(el,n,surface,index);
         if(layout){
           const {rows,cols}=layout;
           const indices=row?rows:cols;
@@ -2634,10 +2651,9 @@ const Sheets=(()=>{
           filter.onmousedown=e=>{e.preventDefault();e.stopPropagation()};
           filter.onclick=e=>{
             e.stopPropagation();if(currentTool!=='select')return;
-            if(!layout?.rows.length&&layout){configure(n,[0,index,0,index],'view');return}
+            if(!layout?.rows.length&&layout){configure(n,[0,index,0,index],'view',null,null,'column');return}
             if(live?.n!==n){clearSelection();selectNode(n.id)}
-            edit(el,n,el.querySelector('.sheet-preview'),layout?.rows[0]??0,index);
-            if(live){live.columnFilter=true;syncQuick()}
+            if(!selectVisibleColumn(el,n,el.querySelector('.sheet-preview'),index))return;
             quick.querySelector('[data-quick=view]').click();
           };
           label.append(filter);

@@ -324,3 +324,7 @@ Funis ativos verdes e selo de tabela com colunas, direção e contagem. A primei
 ### Indicadores independentes por coluna
 
 O quadro e o painel mantêm ordens isoladas simultâneas em columnOrders e leem columnOrder em Trees antigas. Limpar só uma coluna preserva os demais filtros e indicadores. Limpar visão atua na tabela inteira. Para reverter movimentos de células, use desfazer. Regressões em tests/e2e/sort-scope.spec.ts cobrem B e C, sentidos diferentes, persistência, desfazer, filtros combinados e limpeza. A próxima etapa continua sujeita a aprovação.
+
+### Seleção vertical no funil
+
+O funil e a letra usam selectVisibleColumn no quadro. Ao aplicar ou limpar o filtro, a seleção da coluna acompanha a visão atual. Sem linhas visíveis, o funil abre o painel de condições. O teste em sort-scope.spec.ts cobre a troca da tabela inteira pela coluna C, a filtragem, a limpeza e a ordenação isolada. Próxima etapa sob aprovação.

@@ -2,6 +2,10 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Seleção pelo funil
+
+No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na letra C e abre o menu de filtros. Aplicar ou limpar o filtro ajusta a seleção às linhas visíveis. As linhas ocultas ficam fora da seleção. Para selecionar a tabela inteira, use Ctrl+A fora da edição de texto.
+
 ## Indicadores de filtro e ordenação
 
 - O funil verde identifica a coluna filtrada ou ordenada. Passe o ponteiro sobre ele para conferir o alcance e a direção. No modo Só coluna, cada coluna mantém seu próprio indicador enquanto seus valores visíveis continuarem na direção escolhida.
