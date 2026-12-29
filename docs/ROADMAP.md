@@ -182,6 +182,7 @@ A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao
 - **Complemento da 0.19.4.1 entregue** — Formas personalizadas com os formatos das Folhas, 12 modelos de cartas frente e verso, medidas livres, rotação e prévia no quadro. O marca-texto permanece no lápis.
 - **Editor de imagens das cartas entregue** — Fit, Inteira e Exata por face (inclusive na exportação), movimento livre, zoom pelo cursor e rotação. Preservar a moldura antiga quando não houver photoView.fit.
 - **Lápis compartilhado entregue** — A carta usa os controles e a renderização do lápis do quadro. Os traços permanecem em coordenadas relativas por face. Manter suporte aos traços antigos sem estilo e restringir a borracha e a limpeza à face ativa.
+- **Valores exatos nos gráficos entregues** — Botão 123 na seleção, prévia na criação, comparação por categoria e exportação dos rótulos. Manter os dados numéricos separados do texto formatado da tabela.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.
 

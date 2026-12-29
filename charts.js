@@ -2,6 +2,8 @@
 const TreeCharts=(()=>{
   const defaults=['#64d9ae','#87afff','#ffc478','#c7a0fc','#f88fa4','#6ee1ed'];
   const types={columns:'Colunas',line:'Linhas',ring:'Rosca',bars:'Barras',pie:'Pizza',area:'Área',stack:'Empilhado',percent:'100%',combo:'Combinado',scatter:'Dispersão'};
+  const exactNumber=new Intl.NumberFormat('pt-BR',{maximumSignificantDigits:17});
+  const exact=(point,j)=>exactNumber.format(point.values[j]);
   const number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3,notation:'compact'});
   const panel=document.createElement('dialog');
   panel.id='chart-editor';
@@ -16,6 +18,7 @@ const TreeCharts=(()=>{
       <label><input type="checkbox"> Rótulos <span></span></label>
       <label><input type="checkbox"> Cabeçalho <span></span></label>
     </div>
+    <label><input type="checkbox" id="chart-exact"> Valores exatos no gráfico</label>
     <details id="chart-settings"><summary>Dados e aparência</summary>
       <label>Intervalo<input id="chart-range" placeholder="Tabela inteira · A1:C8"></label>
       <label><input id="chart-transpose" type="checkbox"> Inverter linhas e colunas</label>
@@ -137,13 +140,32 @@ const TreeCharts=(()=>{
   shortcut.title='Editar dados e aparência';shortcut.setAttribute('aria-label',shortcut.title);
   shortcut.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6h20M2 12h20M2 18h20"/><path stroke-width="4" d="M7 3v6M16 9v6M9 15v6"/></svg>';
   shortcut.style.display='none';buttons.at(-1).parentElement.after(shortcut);
+  const valuesButton=document.createElement('button');
+  valuesButton.type='button';
+  valuesButton.id='chart-show-values';
+  valuesButton.className='tb-btn';
+  valuesButton.textContent='123';
+  valuesButton.title='Mostrar ou ocultar valores exatos';
+  valuesButton.setAttribute('aria-label',valuesButton.title);
+  valuesButton.style.display='none';
+  shortcut.before(valuesButton);
+  valuesButton.onclick=()=>{
+    const n=nodes[[...selectedNodeIds][0]];
+    if(!n?.chart)return;
+    saveUndo();
+    n.chart.exact=!n.chart.exact;
+    n.chart.values=n.chart.exact;
+    render(document.getElementById(n.id).querySelector('.tree-chart'),n.chart,undefined,n);
+    scheduleDraft();
+  };
   shortcut.onclick=()=>{
     const item=nodes[[...selectedNodeIds][0]];
     if(!item?.chart)return;
     open(null,null,item);find('#chart-settings').open=true;find('#chart-range').focus();
   };
   function syncButtons(n){
-    shortcut.style.display=n?.chart?'flex':'none';
+    valuesButton.setAttribute('aria-pressed',String(!!n?.chart?.exact));
+    valuesButton.style.display=shortcut.style.display=n?.chart?'flex':'none';
     const entries=entriesOf(n);
     buttons.forEach((btn,i)=>{
       const entry=entries?.[i];
@@ -229,12 +251,13 @@ const TreeCharts=(()=>{
       const [i,k]=p.cells[j];
       const pos=matrix.transformPoint({x,y});
       ctx.canvas.hits.push({i,k,series:model.round?points.indexOf(p):j,
-        text:p.label+' · '+names[j]+' · '+p.display[j],x:pos.x,y:pos.y,w:width*matrix.a,h:height*matrix.d,
+        point:p,index:j,x:pos.x,y:pos.y,w:width*matrix.a,h:height*matrix.d,
         test:test?((x,y)=>test(matrix.inverse().transformPoint({x,y}))):null});
     }
     const dot=(x,y,r,color)=>{
       ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     };
+    const valueText=(p,j)=>config.exact?exact(p,j):p.display[j];
     const legend=config.legend||'top',show=config.values??(names.length===1&&points.length<=8);
     if(model.round){
       const total=points.reduce((sum,p)=>sum+p.values[0],0);
@@ -249,7 +272,7 @@ const TreeCharts=(()=>{
         if(pie){ctx.fillStyle=palette[i];ctx.fill()}
         else{ctx.strokeStyle=palette[i];ctx.lineWidth=28;ctx.stroke()}
         const percent=Math.round(p.values[0]*1000/total)/10+'%';
-        if(config.values&&end-begin>.29)label(percent,cx+Math.cos(mid)*(pie?62:78),154+Math.sin(mid)*(pie?62:78),40,'#161b26',10,'center');
+        if(config.values&&end-begin>.29)label(config.exact?exact(p,0):percent,cx+Math.cos(mid)*(pie?62:78),154+Math.sin(mid)*(pie?62:78),40,'#161b26',10,'center');
         const x=cx+Math.cos(mid)*78,y=150+Math.sin(mid)*78;
         hit(p,0,x-6,y-6,12,12,pt=>{
           const r=Math.hypot(pt.x-cx,pt.y-150);
@@ -260,12 +283,12 @@ const TreeCharts=(()=>{
         start=end;
         if(i<8&&legend!=='none'){
           dot(lx,64+23*i,4,palette[i]);label(p.label,lx+10,68+23*i,106);
-          label(percent,lx+179,68+23*i,55,'#eef1ff',11,'right');
+          label(config.exact?exact(p,0):percent,lx+179,68+23*i,55,'#eef1ff',11,'right');
         }
       });
       if(points.length>8&&legend!=='none')label('+'+(points.length-8)+' categorias',lx,252,180);
       if(!pie){
-        label(number.format(total),cx,151,107,'#fff',19,'center');
+        label(config.exact?exactNumber.format(total):number.format(total),cx,151,107,'#fff',19,'center');
         label(names[0],cx,171,98,'#b6bcd0',11,'center');
       }
     }else{
@@ -317,8 +340,11 @@ const TreeCharts=(()=>{
             const left=80+328*Math.min(ratio(0),ratio(v)),width=328*Math.abs(ratio(v)-ratio(0));
             y=top+(i+.12)*H/points.length+j*height;
             ctx.fillStyle=color;ctx.fillRect(left,y,width,height*.9);
-            hit(p,j,left,y,width,height);
-            if(show)label(p.display[j],Math.min(403,left+width),y+height/2+3,50,'#fff',10,'right');
+            hit(p,j,left,y,Math.max(width,4),height);
+            if(show){
+              const outside=left+width<342;
+              label(valueText(p,j),left+width+(outside?4:-4),y+height/2+3,64,outside?'#fff':'#151924',10,outside?'left':'right');
+            }
             return;
           }
           if(['line','area','scatter'].includes(type)||type==='combo'&&j===names.length-1){
@@ -338,7 +364,11 @@ const TreeCharts=(()=>{
             ctx.roundRect(x-width/2,Math.min(y,py(base)),width,height,stack?0:3);ctx.fill();
             hit(p,j,x-width/2,Math.min(y,py(base)),width,Math.max(height,3));
           }
-          if(show)label(type==='percent'?Math.round(v)+'%':p.display[j],x,stack?(y+py(base))/2+3:y-6,Math.max(8,bw-1),'#e5e8f4',10,'center');
+          if(show){
+            const text=type==='percent'&&!config.exact?Math.round(v)+'%':valueText(p,j);
+            const ty=stack?(y+py(base))/2+3:y-6;
+            label(text,x,ty,Math.max(8,bw-1),stack?'#151924':'#e5e8f4',10,'center');
+          }
         });
       });
     }
@@ -467,6 +497,7 @@ const TreeCharts=(()=>{
       const model=render(find('canvas'),draft,cache,item||defaultText);
       seriesControls(model);
       if(model.round&&draft.metric==null)draft.metric=model.series[0];
+      find('#chart-exact').checked=!!draft.exact;
       find('#chart-values').checked=draft.values??(model.round?false:model.names?.length===1&&model.points?.length<=8);
       const colors=find('#chart-colors');
       colors.replaceChildren();
@@ -496,7 +527,10 @@ const TreeCharts=(()=>{
     panel.oninput=e=>{
       if(e.target===labels||e.target===header)automatic=false;
       if([address,labels,header,find('#chart-transpose')].includes(e.target))resetSeries();
-      if(e.target===find('#chart-values'))draft.values=e.target.checked;
+      if(e.target===find('#chart-values')||e.target===find('#chart-exact')){
+        draft.values=e.target.checked;
+        draft.exact=e.target.id==='chart-exact'&&draft.values;
+      }
       refresh();
     };
     find('#chart-settings').open=false;
@@ -544,7 +578,20 @@ const TreeCharts=(()=>{
     canvas.onmousemove=e=>{
       if(e.buttons||currentTool!=='select')return;
       const hit=pick(e);unmark();if(!hit)return;
-      tip.textContent=hit.text;tip.hidden=false;
+      const {point,index}=hit;
+      const heading=document.createElement('strong');
+      heading.textContent=point.label;
+      tip.replaceChildren(heading);
+      canvas.chartModel.names.forEach((name,j)=>{
+        if(point.values[j]===null)return;
+        const row=document.createElement('div'),value=document.createElement('b');
+        const raw=exact(point,j),formatted=point.display[j];
+        value.textContent=formatted&&formatted!==raw?formatted+' ('+raw+')':raw;
+        row.append(name,value);
+        if(index===j)row.className='current';
+        tip.append(row);
+      });
+      tip.hidden=false;
       tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-6,e.clientX+14))+'px';
       tip.style.top=Math.max(4,e.clientY-tip.offsetHeight-10)+'px';
       Sheets.markLinked(n.chart.source,hit.i,hit.k);
@@ -556,6 +603,7 @@ const TreeCharts=(()=>{
       if(e.detail!==1||currentTool!=='select')return;
       const hit=pick(e);
       if(!hit)return;
+      canvas.onmousemove(e);
       const button=buttons[hit.series];
       if(button)button.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:300});
     };

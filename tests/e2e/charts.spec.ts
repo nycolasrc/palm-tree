@@ -172,3 +172,29 @@ test('Auto detecta categorias, preserva medidas e respeita escolhas manuais',asy
   await p.locator('.tree-chart').dblclick()
   expect(await state()).toEqual([false,true])
 })
+
+test('valores exatos, comparação de séries e exportação',async({page:p})=>{
+  await p.check('#chart-exact')
+  await p.click('#chart-editor [type=submit]')
+  const chart=p.locator('.tree-chart'),toggle=p.locator('#chart-show-values')
+  await expect(toggle).toHaveAttribute('aria-pressed','true')
+  const point=await p.evaluate<{x:number,y:number}>(`(()=>{
+    const c=document.querySelector('.tree-chart'),h=c.hits[0]
+    return {x:(h.x+h.w/2)*c.clientWidth/c.width,y:(h.y+h.h/2)*c.clientHeight/c.height}
+  })()`)
+  await chart.hover({position:point})
+  await expect(p.locator('#chart-hover')).toContainText('Jan')
+  await expect(p.locator('#chart-hover b')).toHaveText(['20','40'])
+  const exported=await p.evaluate(`(()=>{
+    const n=Object.values(nodes).find(n=>n.chart)
+    const ctx=document.createElement('canvas').getContext('2d'),labels=[]
+    ctx.fillText=t=>labels.push(t)
+    TreeCharts.paint(ctx,n,0,0,440,270)
+    return labels
+  })()`)
+  expect(exported).toContain('5')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed','false')
+  await p.keyboard.press('Control+z')
+  expect(await p.evaluate('Object.values(nodes).find(n=>n.chart).chart.exact')).toBe(true)
+})

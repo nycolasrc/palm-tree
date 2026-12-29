@@ -394,3 +394,11 @@
 #chart-detection label{font-size:12px;cursor:pointer;gap:4px}
 #chart-detection span{font-size:10px;color:#acafc3}
 #chart-detection button{font-size:12px;padding:5px 9px}
+
+#chart-show-values { font:600 12px var(--ui-font); padding:0 5px }
+#chart-show-values[aria-pressed=true] { color:#91ecc5; background:#25453e }
+#chart-hover { padding:9px 12px; border-radius:9px; font-variant-numeric:tabular-nums }
+#chart-hover strong { display:block; color:#eef1fa; margin-bottom:4px }
+#chart-hover div { display:flex; justify-content:space-between; gap:18px; color:#bdc4d6 }
+#chart-hover .current { color:#8de9bf }
+#chart-hover b { text-align:right; font-weight:600 }
