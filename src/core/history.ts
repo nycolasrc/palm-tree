@@ -14,6 +14,16 @@ export class EditorHistory {
     this.past.push(before)
     if (this.past.length > this.limit) this.past.shift()
   }
+  // Keep redo and any evicted snapshot available until the cell edit ends.
+  recordCancelable(before: string) {
+    const past = this.past.slice(), future = this.future.slice()
+    this.record(before)
+    return () => {
+      if (this.past.at(-1) !== before || this.future.length) return
+      this.past = past
+      this.future = future
+    }
+  }
   begin(before: string) { this.pending = before }
   cancel() { this.pending = null }
   commit(current: string) {

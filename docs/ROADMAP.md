@@ -304,3 +304,9 @@ Formatos e Cartas usam a barra fina com trilho transparente do editor. A próxim
 Próxima etapa de produto sujeita à aprovação do usuário. Não iniciar o launcher nesta fase. Ao criar novos controles, conferir teclado, zoom e telas estreitas e preservar o formato dos documentos existentes.
 
 Ajuste visual aprovado · Rótulos da barra de cores restaurados para 8 px e cor secundária, mantendo os ícones e controles.
+
+### Auditoria de tabelas concluída
+
+Correções de arredondamento, comparações, vazios, critérios, erros em intervalos e números em argumentos de SOMA. A edição preserva o histórico ao cancelar, protege o cabeçalho ao perder a última linha e respeita referências coladas em ordem visual. Regressões em tests/unit/gridmath.test.ts e tests/e2e/audit.spec.ts.
+
+O ponto de milhar brasileiro vale para digitação nova. Não migrar valores existentes automaticamente. Como próxima revisão opcional, testar importações com separadores internacionais e oferecer escolha de localidade antes de converter. Aguardar aprovação para a próxima etapa.

@@ -812,6 +812,7 @@ const Sheets=(()=>{
   const bar=document.querySelector('#cell-bar'), formula=bar.querySelector('textarea');
   let live=null;
   function releaseCell(){
+    if(document.activeElement===formula)formula.blur();
     closeQuick();
     // Commit deferred controls while the original cell range is still active.
     if(live)bar.dispatchEvent(new Event('sheet-before-finish'));
@@ -1322,7 +1323,10 @@ const Sheets=(()=>{
     if(canvas.layout){
       const {rows,cols}=canvas.layout;
       if(!rows.length||!cols.length){bar.hidden=true;syncWrap();return}
-      if(!rows.includes(i))i=rows.find(k=>!t.header||k!==0)??rows[0];
+      if(!rows.includes(i)){
+        i=rows.find(k=>!t.header||k!==0);
+        if(i===undefined){bar.hidden=true;syncWrap();return}
+      }
       if(!cols.includes(j))j=cols[0];
     }
     const [a,b,d,f]=t.spans.find(span=>inside(span,i,j))||[i,j,i,j];
@@ -1370,13 +1374,22 @@ const Sheets=(()=>{
     field.onclick=e=>{if(e.detail===2)beginEdit()};
     field.focus({preventScroll:true});field.select();showReferences(false);
   }
+  // Canonicalize only newly typed Brazilian thousands, never stored decimals.
+  function typeValue(v,value){
+    if(v.numberFormat!=='text'&&/^[+-]?[1-9]\d{0,2}(?:\.\d{3})+$/.test(value))
+      value=value.replaceAll('.','');
+    GridMath.set(v,value);
+  }
   function update(e){
     if(!live)return;
     live.editing=true;
     live.field.classList.remove("cell-selected");
     const {n,v,field,canvas}=live;
-    if(!live.changed){saveUndo();live.changed=true}
-    GridMath.set(v,e.target.value);
+    if(!live.changed){
+      live.cancelHistory=editorHistory.recordCancelable(_snapshotNow());
+      live.changed=true;
+    }
+    typeValue(v,e.target.value);
     (e.target===field?formula:field).value=v.text;
     showReferences(false);redraw(canvas,n);
     scheduleDraft();
@@ -1474,6 +1487,7 @@ const Sheets=(()=>{
     if(e.key==='Escape'){
       e.preventDefault();
       if(live.changed){
+        live.cancelHistory?.();
         live.v.text=live.original;
         if(live.wasFormula)live.v.calc=true;else delete live.v.calc;
         redraw(live.canvas,live.n);scheduleDraft();
@@ -2854,7 +2868,7 @@ const Sheets=(()=>{
   new ResizeObserver(()=>{if(dialog.open)showReferences(true)}).observe(entry);
   entry.onfocus=()=>showReferences(true);
   entry.oninput=()=>{
-    GridMath.set(s.rows[r][c],entry.value);
+    typeValue(s.rows[r][c],entry.value);
     refreshResults();
   };
   function open(n,i=0,j=0){
@@ -2937,7 +2951,7 @@ const Sheets=(()=>{
       decorate(el,appearance(s,v,i));
       el.oninput=()=>{
         if(dialogAxis!==undefined){endR=r;endC=c;highlight()}
-        GridMath.set(v,el.value);
+        typeValue(v,el.value);
         entry.value=el.value;refreshResults();
       };
       el.onblur=()=>{if(el.isConnected)el.value=calculate(s.rows)[i]?.[j]??""};
@@ -3303,7 +3317,10 @@ const Sheets=(()=>{
       for(let i=0;i<h;i++)for(let j=0;j<w;j++){
         const y=i%height,x=j%width,source=rows[y][x];
         const row=layout.rows[top+i],col=layout.cols[left+j];
-        if(source)replicate(t.rows[row][col],source,row-(clip.origin?.rows[y]??(clip.a??a)+y),col-(clip.origin?.cols[x]??(clip.b??b)+x));
+        // Plain TSV has no source coordinates. Preserve its literal references.
+        const di=clip.a==null?i-y:row-(clip.origin?.rows[y]??clip.a+y);
+        const dj=clip.b==null?j-x:col-(clip.origin?.cols[x]??clip.b+x);
+        if(source)replicate(t.rows[row][col],source,di,dj);
       }
       return;
     }
@@ -3348,7 +3365,9 @@ const Sheets=(()=>{
       shiftLinks(target,s,pendingAxes);
       renameLinks(target?.sheet.name,name);
       Object.assign(nodes[id],{sheet:s,w,h});
-      dialog.close();clearSelection();renderNode(id);selectNode(id);renderWires();syncFrames();scheduleDraft();
+      dialog.close();
+      if(dialog.contains(document.activeElement)||bar.contains(document.activeElement))document.activeElement.blur();
+      clearSelection();renderNode(id);selectNode(id);renderWires();syncFrames();scheduleDraft();
       resumeView(nodes[id],r,c);
     }else resize(op.endsWith('row'),op.startsWith('del'));
   };

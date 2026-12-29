@@ -19,7 +19,8 @@ const GridMath=(()=>{
       return value.length<=32767?value:fail('#VALOR!');
     }
     if(priority.get(op)===1){
-      const norm=x=>typeof x==='string'?x.toUpperCase():x??0;
+      const blank=typeof a==='string'||typeof b==='string'?'':0;
+      const norm=x=>typeof x==='string'?x.toUpperCase():typeof x==='number'?+x.toPrecision(15):x??blank;
       a=norm(a);b=norm(b);
       return {'=':a===b,'<>':a!==b,'<':a<b,'>':a>b,'<=':a<=b,'>=':a>=b}[op];
     }
@@ -35,6 +36,8 @@ const GridMath=(()=>{
   }
   function call(name,args){
     const arg=i=>args[i]();
+    // Only read a return cell when the lookup or criterion selects its row.
+    const readers=i=>args[i].range?.()??[args[i]];
     const count=(min,max=min)=>{if(args.length<min||args.length>max)fail('#VALOR!')};
     if(name==='SE'){count(2,3);return arg(0)?arg(1):args.length===3?arg(2):false}
     if(name==='SEERRO'){
@@ -44,10 +47,10 @@ const GridMath=(()=>{
     if(name==='HOJE'){count(0);return day(new Date())}
     if(name==='PROCX'){
       count(3,4);
-      const key=arg(0),keys=[arg(1)].flat(),results=[arg(2)].flat();
+      const key=arg(0),keys=[arg(1)].flat(),results=readers(2);
       if(keys.length!==results.length)fail('#VALOR!');
       const i=keys.findIndex(x=>binary('=',x,key));
-      return i>=0?results[i]:args[3]?arg(3):fail('#N/D');
+      return i>=0?results[i]():args[3]?arg(3):fail('#N/D');
     }
     if(name==='ABS'){count(1);return Math.abs(num(arg(0)))}
     if(name==='NAO'){count(1);return !num(arg(0))}
@@ -55,25 +58,44 @@ const GridMath=(()=>{
       count(2);
       const x=num(arg(0)),digits=Math.trunc(num(arg(1)));
       if(Math.abs(digits)>100)fail('#NÚM!');
-      const scale=10**digits;
-      return finite(Math.sign(x)*Math.round((Math.abs(x)+Number.EPSILON)*scale)/scale);
+      // Shift the decimal exponent without multiplying a binary half-cent.
+      const shift=(value,n)=>{
+        const [base,exp]=String(value).split('e');
+        return Number(base+'e'+(Number(exp||0)+n));
+      };
+      const scaled=shift(Math.abs(x),digits);
+      if(scaled>=Number.MAX_SAFE_INTEGER)return x;
+      return finite(Math.sign(x)*shift(Math.round(scaled),-digits));
     }
     if(name==='CONT.SE'||name==='SOMASE'||name==='MEDIASE'){
       count(2,name==='CONT.SE'?2:3);
       const values=[arg(0)].flat(),criteria=arg(1);
       const [,op,raw]=/^(<>|>=|<=|>|<|=)?(.*)$/s.exec(text(criteria));
-      const expected=literal(raw),amounts=args[2]?[arg(2)].flat():values;
-      if(values.length!==amounts.length)fail('#VALOR!');
+      const expected=literal(raw),amounts=args[2]?readers(2):null;
+      if(amounts&&values.length!==amounts.length)fail('#VALOR!');
       let matches=0;
       const result=finite(values.reduce((total,x,i)=>{
+        if(typeof expected==='number'&&typeof x!=='number'&&op!=='<>')return total;
         if(!binary(op||'=',x??'',expected))return total;
-        if(typeof amounts[i]==='number')matches++;
-        return total+(name==='CONT.SE'?1:typeof amounts[i]==='number'?amounts[i]:0);
+        if(name==='CONT.SE')return total+1;
+        const amount=amounts?amounts[i]():x;
+        if(typeof amount!=='number')return total;
+        matches++;
+        return total+amount;
       },0));
       return name==='MEDIASE'?(matches?result/matches:fail('#DIV/0!')):result;
     }
     count(1,255);
-    const values=args.flatMap(fn=>fn()),nums=values.filter(x=>typeof x==='number');
+    const values=args.flatMap(fn=>{
+      if(name==='CONT.NUM'&&fn.range)return fn.range().map(read=>{
+        try{return read()}catch(e){
+          if(!['#DIV/0!','#NÚM!','#VALOR!','#N/D','#NOME?','#ERRO!'].includes(e.message))throw e;
+          return null;
+        }
+      });
+      const value=fn();
+      return name==='SOMA'&&fn.quoted?num(value):value;
+    }),nums=values.filter(x=>typeof x==='number');
     const total=()=>finite(nums.reduce((x,y)=>x+y,0));
     switch(name){
       case 'E':return values.every(v=>num(v)!==0);
@@ -112,19 +134,20 @@ const GridMath=(()=>{
       if(!t)fail();
       if(t==='('){const result=expression();require(')');return result}
       if(t==='+'||t==='-'){const next=primary();return ()=>num(next())*(t==='-'?-1:1)}
-      if(t.startsWith('"')&&t.length>1)return ()=>t.slice(1,-1).replaceAll('""','"');
+      if(t.startsWith('"')&&t.length>1)return Object.assign(()=>t.slice(1,-1).replaceAll('""','"'),{quoted:true});
       const sheet=eat('!')?t:null;
       if(sheet||address.test(t.toUpperCase())){
         const [i,j]=coord(sheet?tokens[pos++]:t);
         if(!eat(':'))return ()=>read(i,j,sheet);
         const [k,l]=coord(tokens[pos++]);
-        return ()=>{
+        const range=()=>{
           if(Math.max(i,j,k,l)>=50)fail('#REF!');
           const result=[];
           for(let r=Math.min(i,k);r<=Math.max(i,k);r++)
-            for(let c=Math.min(j,l);c<=Math.max(j,l);c++)result.push(read(r,c,sheet));
+            for(let c=Math.min(j,l);c<=Math.max(j,l);c++)result.push(()=>read(r,c,sheet));
           return result;
         };
+        return Object.assign(()=>range().map(get=>get()),{range});
       }
       if(numeric.test(t))return ()=>literal(t);
       if(t==='#REF!')return ()=>fail('#REF!');

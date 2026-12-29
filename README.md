@@ -2,6 +2,14 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Correções da auditoria de tabelas
+
+- ARRED trata empates decimais. Comparações numéricas usam os 15 dígitos da exibição. Critérios numéricos distinguem células vazias de zero.
+- PROCX e SOMASE consultam os resultados das linhas correspondentes. CONT.NÚM ignora erros de cálculo no intervalo e SOMA aceita números entre aspas como argumentos diretos.
+- Colar texto tabulado em uma tabela ordenada preserva as fórmulas. Ao filtrar a última linha de dados, Enter encerra a edição. Esc preserva desfazer e refazer.
+- Para novas entradas manuais, use **1.234** para mil duzentos e trinta e quatro e **1,234** para o decimal. Textos, valores antigos, importações e literais dentro de fórmulas mantêm a interpretação anterior. Fórmulas já salvas com #REF! precisam ser revisadas.
+- Próximo passo sugerido, sujeito a aprovação, é validar a interpretação de separadores nas importações de planilhas de outros idiomas.
+
 ## Revisão visual do editor
 
 - Os rótulos Exibir, Fundo, Título, Borda e Barra voltaram ao tamanho compacto de 8 px e à cor secundária original.
