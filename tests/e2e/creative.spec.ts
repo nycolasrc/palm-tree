@@ -275,19 +275,24 @@ test('cantos na barra flutuante preservam o ajuste e voltam ao original',async({
   await expect(slider).toBeHidden()
 })
 
-test('laser, aquarela e spray compartilham a barra e preservam a textura',async({page:p})=>{
+test('lápis sem aquarela e spray mantém laser e renderiza traços antigos',async({page:p})=>{
   await p.click('#tool-pencil')
   await p.click('#pencil-subtoolbar #tool-laser')
   await expect(p.locator('#laser-color')).toBeVisible()
-  const paint=async(style:string,y:number)=>{
-    await p.click('#pencil-subtoolbar #pen-style-'+style)
-    await expect(p.locator('#pencil-color')).toBeVisible()
-    await p.mouse.move(140,y);await p.mouse.down()
-    await p.mouse.move(440,y,{steps:16});await p.mouse.up()
-  }
-  await paint('watercolor',250)
-  await paint('spray',340)
-  expect(await p.evaluate('pencilDrawings.map(s=>s.style)')).toEqual(['watercolor','spray'])
+  await expect(p.locator('#pen-style-watercolor,#pen-style-spray')).toHaveCount(0)
+  await p.click('#pen-style-brush')
+  await expect(p.locator('#pencil-color')).toBeVisible()
+  await p.mouse.move(140,180);await p.mouse.down()
+  await p.mouse.move(440,180,{steps:16});await p.mouse.up()
+  expect(await p.evaluate('pencilDrawings[0].style')).toBe('brush')
+  await p.evaluate(`{
+    saveUndo()
+    pencilDrawings.push(...['watercolor','spray'].map((style,i)=>({
+      layer:activeLayer,style,seed:123,size:22,color:'#3388ff',
+      points:[[140,250+i*90,.5],[440,250+i*90,.5]]
+    })))
+    redrawAllStrokes();scheduleDraft()
+  }`)
   const pixels=()=>p.evaluate<string>(`(()=>{
     const c=document.createElement('canvas');c.width=600;c.height=420
     const ctx=c.getContext('2d')

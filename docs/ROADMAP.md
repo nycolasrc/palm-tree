@@ -277,3 +277,7 @@ As instruções de criação e inserção ficam no botão **?** do cabeçalho e 
 ### Galerias simplificadas
 
 Formas usa uma grade única sem categorias. Formas e Elementos deixaram de exibir e registrar favoritos e recentes. As preferências anteriores permanecem no navegador sem uso. A próxima etapa aguarda aprovação.
+
+### Ferramentas do Lápis
+
+Aquarela e Spray foram removidos da criação de traços. A renderização dos desenhos anteriores foi mantida para leitura e exportação. A próxima etapa aguarda aprovação.

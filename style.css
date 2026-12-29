@@ -2104,8 +2104,7 @@ body.zen #camera-tools {display:none}
 .paint-tools .tb-btn:hover {border-color:var(--accent)}
 #pencil-subtoolbar #tool-laser.active {background:#ff58581a;border-color:#ff6868}
 #context-row[data-tool=laser] #pencil-subtoolbar > :is(#pencil-color,div:has(>#pencil-size)) {display:none!important}
-#context-row[data-tool=laser] :is(.pen-style-btn,#pencil-subtool-draw,#pencil-subtool-erase),
-#pencil-subtoolbar.marking .paint-tools .pen-style-btn {
+#context-row[data-tool=laser] :is(.pen-style-btn,#pencil-subtool-draw,#pencil-subtool-erase) {
   background:var(--bg3)!important;color:var(--text2)!important;border-color:var(--border)!important
 }
 #laser-color {width:26px;height:26px;border:1px solid var(--border);border-radius:6px}

@@ -2792,7 +2792,6 @@ function pencilStart(e) {
     color: pencilColor,
     size: pencilSize,
     style: pencilStyle,
-    ...(pencilSubTool==='draw'&&isPaintBrush(pencilStyle)?{size:6+pencilSize*4,seed:Math.floor(Math.random()*4294967296)}:{}),
     ...(pencilSubTool==='marker'?{...markerPrefs(),style:'marker'}:{}),
   };
 }
@@ -2968,7 +2967,7 @@ document.getElementById('pencil-subtool-erase').addEventListener('click',  e => 
 
 // Pencil toolbar controls
 document.getElementById('pencil-color').addEventListener('cp-change', function(e) { pencilColor = e.detail; });
-['gel','fountain','brush','watercolor','spray'].forEach(function(style) {
+['gel','fountain','brush'].forEach(function(style) {
   document.getElementById('pen-style-' + style).addEventListener('click', function() {
     if(currentTool==='laser'||currentTool==='pencil')setPencilSubTool('draw');
     pencilStyle = style;

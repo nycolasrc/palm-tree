@@ -8,7 +8,7 @@ Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolhe
 
 Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
 
-- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela e Checklist. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
+- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela e Checklist. Abra **Lápis** para acessar o Laser.
 - **Formas** mostra todas as opções em uma grade única. Use **Personalizadas** para definir medidas.
 - **Seleção** mostra as ações compatíveis. Use **Estilo da borda** para escolher contínua, tracejada ou pontilhada e **Espessura da borda** à direita para ajustar a largura em pixels. Ajuste os cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
 - **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
@@ -19,7 +19,7 @@ Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes
 
 O botão **Ícones** fica ao lado de **Formas**. No celular, abra **+ → Ícones**. Busque o desenho e clique no quadro para colocá-lo.
 
-Na barra do **Lápis**, escolha **Laser** para apontar temporariamente, **Pincel aquarela** para sobrepor camadas translúcidas ou **Spray** para criar pontos dispersos. Os pincéis usam a cor e o tamanho do lápis. O Laser mantém uma cor independente e o atalho **L**. Clique em outro pincel para voltar a desenhar.
+Na barra do **Lápis**, escolha **Laser** para apontar temporariamente. O Laser mantém uma cor independente e o atalho **L**. Clique em uma ponta do lápis para voltar a desenhar. Traços antigos de aquarela e spray continuam visíveis nas Trees e nas exportações.
 
 ## Cantos arredondados
 
