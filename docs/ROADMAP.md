@@ -181,7 +181,7 @@ A v0.19.0 reúne as quatro etapas de Folhas. A numeração seguinte se refere ao
 - **0.19.4.1 entregue** — [virtualização de nós simples](DESEMPENHO.md#v01941--virtualização-de-nós) nos dois eixos e no zoom. A partir de 128 nós elegíveis, a câmera controla a montagem com margem de 240 px. Em cenas médias a montagem se adapta à concentração de nós. Conteúdo especializado permanece conectado. O próximo passo de produto é a v0.19.5, sujeita a aprovação.
 - **Complemento da 0.19.4.1 entregue** — Formas personalizadas com os formatos das Folhas, 12 modelos de cartas frente e verso, medidas livres, rotação e prévia no quadro. O marca-texto permanece no lápis.
 - **Editor de imagens das cartas entregue** — Fit, Inteira e Exata por face (inclusive na exportação), movimento livre, zoom pelo cursor e rotação. Preservar a moldura antiga quando não houver photoView.fit.
-- **Lápis compartilhado entregue** — A carta usa os controles e a renderização do lápis do quadro. Os traços permanecem em coordenadas relativas por face. Manter suporte aos traços antigos sem estilo e restringir a borracha e a limpeza à face ativa.
+- **Lápis compartilhado entregue** — O ícone de carta com ✓ conclui o desenho. A carta usa os controles e a renderização do lápis do quadro. Os traços permanecem em coordenadas relativas por face. Manter suporte aos traços antigos sem estilo e restringir a borracha e a limpeza à face ativa.
 - **Valores exatos nos gráficos entregues** — Botão 123 na seleção, prévia na criação, comparação por categoria e exportação dos rótulos. Manter os dados numéricos separados do texto formatado da tabela.
 
 Adiados — v0.18, minimapa, Kanban, PROCV, PROCH, PROCX, SOMASES, CONT.SES e MÉDIASE.

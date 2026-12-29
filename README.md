@@ -10,7 +10,7 @@ Passe o mouse sobre uma barra, ponto ou fatia para consultar a categoria e compa
 
 ## Lápis Inteligente nas cartas
 
-Selecione a carta e clique em **Desenhar na carta**. A barra do lápis do quadro abre com as mesmas pontas, cor, espessura e marca-texto. Segure Shift para destacar em linha reta. A borracha e a limpeza afetam apenas os traços da face aberta. Use **Carta ✓** ou Esc para terminar. Os desenhos antigos continuam visíveis.
+Selecione a carta e clique em **Desenhar na carta**. A barra do lápis do quadro abre com as mesmas pontas, cor, espessura e marca-texto. Segure Shift para destacar em linha reta. A borracha e a limpeza afetam apenas os traços da face aberta. Use o ícone de carta com ✓ ou Esc para terminar. Os desenhos antigos continuam visíveis.
 
 ## Organização do editor
 

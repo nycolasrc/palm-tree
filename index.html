@@ -343,7 +343,12 @@
 
   </div>
   <div id="pencil-subtoolbar">
-    <button id="card-done" class="tb-btn" hidden title="Concluir desenho na carta (Esc)" style="color:var(--accent);width:auto">Carta ✓</button>
+    <button id="card-done" type="button" hidden aria-label="Concluir desenho na carta" aria-keyshortcuts="Escape" title="Concluir desenho na carta (Esc)" style="background:var(--bg3);border:1px solid var(--border);color:var(--accent);padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;display:inline-flex;align-items:center;justify-content:center">
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="1.5" width="13" height="17" rx="2.5"/>
+        <path d="m6.5 10 2.4 2.4 4.7-5"/>
+      </svg>
+    </button>
     <button id="pencil-subtool-draw" title="Desenhar (D)" style="background:var(--accent2);border:1px solid var(--accent2);color:#fff;font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;height:24px;display:inline-flex;align-items:center;justify-content:center">
       <svg viewBox="0 0 14 14" fill="none" style="width:13px;height:13px"><path d="M10 2l2 2-7 7L2 12l1-3 7-7z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
