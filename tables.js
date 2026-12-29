@@ -339,12 +339,13 @@ const Sheets=(()=>{
     const sources=slots.slice().sort(compareRows(raw||calculate(t.rows,null,true),order));
     const cells=sources.map(i=>copy.rows[i][col]);
     slots.forEach((row,i)=>copy.rows[row][col]=cells[i]);
+    copy.columnOrder={...order};
     return copy;
   }
   // Project already calculated values. Never move cells or rewrite formula coordinates.
   function project(t,text,pinned){
     const active=hasView(t);
-    const raw=active||t.rows.some(row=>row.some(v=>v.rule))?calculate(t.rows,null,true):null;
+    const raw=active||t.columnOrder||t.rows.some(row=>row.some(v=>v.rule))?calculate(t.rows,null,true):null;
     let indices=t.rows.map((_,i)=>i);
     if(active){
       const {filters,order}=t.view;
@@ -672,7 +673,7 @@ const Sheets=(()=>{
       refresh();
     };
     dataEl('data-clear').onclick=()=>{
-      if(mode==='view'){view.filters=[];view.order=null;baseOrder=null;pending=null;loadColumn()}
+      if(mode==='view'){delete draft.columnOrder;view.filters=[];view.order=null;baseOrder=null;pending=null;loadColumn()}
       else{modify((list,i,j,k)=>list.splice(k,1));slot=0;loadRule()}
       refresh();
     };
@@ -681,8 +682,10 @@ const Sheets=(()=>{
       if(pending){
         const sorted=result();
         draft.rows=sorted.rows;
+        draft.columnOrder=sorted.columnOrder;
         view.order=sorted.view.order;
       }
+      if(view.order&&!view.order.rank&&view.order!==baseOrder)delete draft.columnOrder;
       if(!hasView(draft))delete draft.view;
       dataDialog.close();
       if(mode==='link'){
@@ -711,7 +714,17 @@ const Sheets=(()=>{
     // Defer filtering and resorting until the current edit is committed.
     const pinned=live?.canvas===ctx.canvas?ctx.canvas.layout?.rows:null;
     const {indices,grid,raw}=project(t,results,pinned);
-    if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.viewRows=indices;
+    if(ctx.canvas.classList.contains('sheet-preview')){
+      ctx.canvas.viewRows=indices;
+      // A column-only sort moves cells once. Stop highlighting it if edits break the order.
+      const order=t.columnOrder;
+      ctx.canvas.sortedColumn=null;
+      if(Number.isInteger(order?.col)&&t.w[order.col]&&['asc','desc'].includes(order.dir)){
+        const slots=indices.filter(i=>!t.header||i!==0),compare=compareRows(raw,order);
+        if(slots.length>1&&slots.every((i,k)=>!k||compare(slots[k-1],i)<=0))
+          ctx.canvas.sortedColumn=order;
+      }
+    }
     const rules=ruleContext(t,raw);
     t=grid;
     ctx.save();
@@ -1752,10 +1765,11 @@ const Sheets=(()=>{
         if(!hasView(t))delete t.view;
         return sortedColumn(t,order);
       }
+      delete t.columnOrder;
       view.order=order;
     }
     else if(action==='original')delete view.order;
-    else if(action==='clear')delete t.view;
+    else if(action==='clear'){delete t.view;delete t.columnOrder}
     else if(action==='freeze')t.freeze=!t.freeze;
     else if(action==='reveal'){delete view.rows;delete view.cols}
     else if(action==='row'||action==='col'){
@@ -1889,7 +1903,7 @@ const Sheets=(()=>{
         seen.add(value);option(value?{op:'display',value}:{op:'empty',value:''},value||'(Vazias)');
       }
       if(t.view?.order)option('original','Ordem original');
-      if(hasView(t))option('clear','Limpar visão');
+      if(hasView(t)||t.columnOrder)option('clear','Limpar visão');
       more('Filtro por condição');
     }else if(kind==='organize'){
       const view=t.view||{};
@@ -2588,7 +2602,7 @@ const Sheets=(()=>{
         };
         if(!row&&!t.spans.length){
           const filter=document.createElement('i');
-          filter.className='axis-filter'+(t.view?.filters?.some(f=>f.col===index)?' applied':'');
+          filter.className='axis-filter';filter.dataset.column=index;
           filter.title='Filtrar '+name;filter.setAttribute('role','button');filter.setAttribute('aria-label',filter.title);
           filter.onmousedown=e=>{e.preventDefault();e.stopPropagation()};
           filter.onclick=e=>{
@@ -2643,15 +2657,49 @@ const Sheets=(()=>{
   }
   function visibleAxes(canvas,n){
     const t=n.sheet,el=canvas.parentElement;
-    if(!el||!hasView(t))return;
-    const layout=canvas.layout=layoutFor(t,canvas.viewRows);
-    const badge=el.querySelector('.view-badge');
-    if(badge)badge.textContent='⇅ '+(layout.rows.length-Number(t.header&&layout.rows.includes(0)))+'/'+(t.h.length-Number(t.header))+' · '+t.view.filters.map(f=>letter(f.col)).join(' ');
-    const signature=JSON.stringify(layout);
-    if(canvas.axisSignature===signature)return;
-    canvas.axisSignature=signature;
-    el.querySelectorAll('.sheet-axis').forEach(axis=>axis.remove());
-    mountAxes(el,n,layout);
+    if(!el)return;
+    const view=hasView(t)?t.view:null;
+    const order=view?.order&&!view.order.rank?view.order:null;
+    const solo=canvas.sortedColumn;
+    const filters=view?.filters||[];
+    const arrow=item=>item.dir==='asc'?'↑':'↓';
+    let rebuilt=false;
+    if(view){
+      const layout=canvas.layout=layoutFor(t,canvas.viewRows);
+      const badge=el.querySelector('.view-badge');
+      if(badge){
+        const count=layout.rows.length-Number(t.header&&layout.rows.includes(0));
+        const parts=[];
+        if(filters.length)parts.push('Filtro '+filters.map(f=>letter(f.col)).join(', ')+' · '+count+'/'+(t.h.length-Number(t.header)));
+        if(order)parts.push('Tabela '+letter(order.col)+arrow(order));
+        if(!parts.length)parts.push(view.order?.rank?'Posições mantidas':'Dados ocultos');
+        const caption=parts.join(' · ');
+        if(badge.textContent!==caption){
+          badge.textContent=caption;
+          badge.title=caption+' — Editar filtros e ordenação';
+          badge.setAttribute('aria-label',badge.title);
+        }
+      }
+      const signature=JSON.stringify(layout);
+      if(canvas.axisSignature!==signature){
+        canvas.axisSignature=signature;
+        el.querySelectorAll('.sheet-axis').forEach(axis=>axis.remove());
+        mountAxes(el,n,layout);
+        rebuilt=true;
+      }
+    }
+    const status=JSON.stringify([filters.map(f=>f.col),order?.col,order?.dir,solo?.col,solo?.dir]);
+    if(!rebuilt&&status===canvas.filterStatus)return;
+    canvas.filterStatus=status;
+    for(const icon of el.querySelectorAll('.axis-filter')){
+      const j=+icon.dataset.column,name=letter(j),labels=[];
+      if(filters.some(f=>f.col===j))labels.push('Filtro ativo em '+name);
+      if(order?.col===j)labels.push('Tabela por '+name+arrow(order));
+      if(solo?.col===j)labels.push('Só coluna '+name+arrow(solo));
+      icon.classList.toggle('applied',!!labels.length);
+      icon.title=labels.join(' · ')||'Filtrar '+name;
+      icon.setAttribute('aria-label',icon.title);
+    }
   }
   function resumeView(n,i,j){
     const el=document.getElementById(n.id),canvas=el?.querySelector('.sheet-preview');
@@ -2686,7 +2734,7 @@ const Sheets=(()=>{
     else{
       const badge=document.createElement('button');
       badge.className='view-badge';badge.title='Editar filtros e ordenação';
-      badge.textContent='⇅ '+(n.sheet.view.order?.rank?'':n.sheet.view.order?.dir==='desc'?'↓':n.sheet.view.order?'↑':'')+' '+n.sheet.view.filters.map(x=>letter(x.col)).join(' · ');
+
       badge.onmousedown=e=>e.stopPropagation();
       badge.onclick=e=>{e.stopPropagation();configure(n,[0,0,0,0],null,null,null,'badge')};
       el.append(badge);
@@ -3130,6 +3178,7 @@ const Sheets=(()=>{
     if(s.spans.some(a=>a[index]<=at&&a[index+2]>=at&&(remove||a[index]<at)))
       return 'Separe as células afetadas primeiro.';
     for(const a of s.spans)if(a[index]>=at){a[index]+=remove?-1:1;a[index+2]+=remove?-1:1}
+    delete s.columnOrder;
     if(s.view&&!validView(s))delete s.view;
     if(s.view){
       if(row&&s.view.order)delete s.view.order.rank;

@@ -2,6 +2,12 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Indicadores de filtro e ordenação
+
+- O funil verde identifica a coluna filtrada ou ordenada. Passe o ponteiro sobre ele para conferir o alcance e a direção. No modo Só coluna, o indicador acompanha a última ordenação isolada enquanto os valores visíveis continuarem nessa ordem.
+- O selo clicável **Filtro B · 1/2** indica uma linha visível em duas. **Tabela B↑** indica linhas inteiras em ordem crescente por B. O selo combina os dois estados quando necessário.
+- Limpar visão remove os indicadores de filtro e ordenação. Para desfazer o movimento das células de uma coluna, use Ctrl+Z.
+
 ## Ordenação e filtros da tabela
 
 - Clique na letra **B** para ordenar só as células visíveis dessa coluna. O cabeçalho, as linhas ocultas e as demais colunas ficam no lugar. Essa ação altera os dados e pode separar um valor do registro original. Use **Ctrl+Z** para desfazer. Limpar visão remove filtros e ordem visual, sem restaurar dados movidos.

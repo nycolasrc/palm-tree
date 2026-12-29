@@ -428,3 +428,9 @@
   #sheet-data footer{gap:4px}
 }
 #sheet-data #view-settings label:has(#view-op):has(+ #view-value[hidden]){grid-column:1/-1}
+
+.sheet-cols .axis-filter:not(.applied):not(:hover){color:#afb2bf}
+.sheet-cols .axis-filter.applied{opacity:1;color:#71e6ac;background:#183e32;box-shadow:inset 0 0 0 1px #3b865f;border-radius:4px}
+.sheet-cols .axis-filter.applied:before{inset:3px}
+.node .view-badge{display:inline-flex;align-items:center;gap:5px;max-width:none;font-size:11px;color:#86edbb;background:#183e32;border-color:#3b865f}
+.node .view-badge::before{content:"";width:10px;height:10px;background:currentColor;clip-path:polygon(0 0,100% 0,64% 48%,64% 86%,36% 100%,36% 48%)}

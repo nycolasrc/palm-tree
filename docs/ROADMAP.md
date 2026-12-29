@@ -316,3 +316,7 @@ O ponto de milhar brasileiro vale para digitação nova. Não migrar valores exi
 Entregue no editor web. A seleção de coluna ordena células visíveis e altera o conteúdo. A tabela inteira usa a projeção de linhas existente. Ctrl+A no quadro preserva a coluna de origem para ordenar. A combinação de ordem geral com ordenação isolada pode guardar posições em view.order.rank. Uma nova ordenação geral ou alteração estrutural de linhas libera essa ordem fixa.
 
 O painel separa alcance, coluna, ordem, condição e prévia. A filtragem continua operando em linhas. Cenários de regressão em tests/e2e/sort-scope.spec.ts cobrem cancelar, reaplicar, desfazer, refazer, persistência, valores brasileiros, fórmulas e tela estreita. Próxima revisão opcional, mediante aprovação, é avaliar referências relativas ao mover células com fórmulas. Manter o planejamento das próximas versões.
+
+### Indicadores de filtros e ordenação
+
+Funis ativos verdes e selo de tabela com colunas, direção e contagem. O campo opcional columnOrder guarda a última ordenação isolada para o indicador, sem criar projeção de linhas. Trees anteriores continuam compatíveis, sem inferir ordenações isoladas antigas. Testes de persistência, limpeza e escopo em tests/e2e/sort-scope.spec.ts. A próxima etapa permanece sujeita a aprovação.
