@@ -120,7 +120,7 @@
 .node:is(:hover,.selected,:focus-within) .sheet-axis>span:is(:hover,:last-child) button,.sheet-axis button:focus-visible{opacity:1;pointer-events:auto}
 .sheet-axis button:hover{background:#78d9a9;color:#12221b}
 .sheet-axis button:disabled{display:none}
-.node .sheet-grip{left:-21px;bottom:calc(100% + 6px);height:23px}
+.node .sheet-grip{left:-43px;width:22px;bottom:calc(100% + 6px);height:23px}
 
 /* Sheet tools stay outside the editable text. */
 #cell-bar .auto-sum,#sheet .auto-sum{background:transparent;color:#86e7bf;font:600 16px sans-serif;padding:3px;border:0;cursor:pointer}
@@ -434,3 +434,14 @@
 .sheet-cols .axis-filter.applied:before{inset:3px}
 .node .view-badge{display:inline-flex;align-items:center;gap:5px;max-width:none;font-size:11px;color:#86edbb;background:#183e32;border-color:#3b865f}
 .node .view-badge::before{content:"";width:10px;height:10px;background:currentColor;clip-path:polygon(0 0,100% 0,64% 48%,64% 86%,36% 100%,36% 48%)}
+
+/* Select all at the intersection of the row and column headings. */
+.node .sheet-select-all,#sheet section .sheet-select-all{
+  display:grid;place-items:center;width:23px;height:23px;padding:0;min-width:0;
+  color:#b4b9ca;background:#2b2e39;border:1px solid #424653;border-radius:6px;cursor:pointer
+}
+.node .sheet-select-all{position:absolute;right:calc(100% + 6px);bottom:calc(100% + 6px);z-index:9}
+.sheet-select-all::before{content:"";width:11px;height:11px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.node .sheet-select-all:is(:hover,:focus-visible),#sheet section .sheet-select-all:is(:hover,:focus-visible){
+  background:#214239;color:#91efc1;border-color:currentColor
+}

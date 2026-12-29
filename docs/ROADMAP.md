@@ -328,3 +328,7 @@ O quadro e o painel mantêm ordens isoladas simultâneas em columnOrders e leem 
 ### Seleção vertical no funil
 
 O funil e a letra usam selectVisibleColumn no quadro. Ao aplicar ou limpar o filtro, a seleção da coluna acompanha a visão atual. Sem linhas visíveis, o funil abre o painel de condições. O teste em sort-scope.spec.ts cobre a troca da tabela inteira pela coluna C, a filtragem, a limpeza e a ordenação isolada. Próxima etapa sob aprovação.
+
+### Seleção da tabela em um clique
+
+O canto entre os eixos ganhou um botão no quadro e no editor completo. No quadro, reutiliza a seleção de Ctrl+A, preservando filtros e a coluna de ordenação. A alça de movimento fica à esquerda. O editor completo seleciona a grade original. Testes em sort-scope.spec.ts cobrem os dois botões e a formatação sem alterar linhas filtradas. Aguardar aprovação antes da próxima etapa.

@@ -2,6 +2,10 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Selecionar a tabela inteira
+
+Clique no triângulo entre A e 1. No quadro, o botão equivale a Ctrl+A fora da edição de texto. Seleciona as células visíveis e mantém a coluna ativa como chave de ordenação. Os pontos à esquerda servem para mover a tabela. No editor completo, o mesmo triângulo seleciona toda a grade original, incluindo dados ocultos no quadro.
+
 ## Seleção pelo funil
 
 No quadro, clicar no funil de C seleciona a mesma coluna vertical que clicar na letra C e abre o menu de filtros. Aplicar ou limpar o filtro ajusta a seleção às linhas visíveis. As linhas ocultas ficam fora da seleção. Para selecionar a tabela inteira, use Ctrl+A fora da edição de texto.

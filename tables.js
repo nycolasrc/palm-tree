@@ -943,7 +943,7 @@ const Sheets=(()=>{
     bar.hidden=true;syncWrap();
   }
   document.addEventListener('mousedown',e=>{
-    if(e.target.closest('#cell-actions,.axis-filter'))return;
+    if(e.target.closest('#cell-actions,.axis-filter,.sheet-select-all'))return;
     if(live&&e.target===live.canvas&&currentTool==='select'&&!e.altKey)return;
     if(live&&e.target!==live.field&&!e.target.closest('#number-menu,#btn-delete,#context-row,#cp-popup,#type-menu,.alignment-options,#size-options'))finish();
   },true);
@@ -1547,17 +1547,34 @@ const Sheets=(()=>{
     showReferences(false);redraw(live.canvas,n);scheduleDraft();
     return true;
   }
+  function selectAllButton(action){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='sheet-select-all';
+    button.title='Selecionar tabela inteira';
+    button.setAttribute('aria-label',button.title);
+    button.onmousedown=e=>{e.preventDefault();e.stopPropagation()};
+    button.onclick=e=>{e.stopPropagation();action()};
+    return button;
+  }
+  function selectWholeTable(el,n,canvas){
+    if(currentTool!=='select'||nodes[n.id]!==n)return;
+    const key=live?.n===n?(live.sortKey??live.b):null;
+    if(live?.n!==n){clearSelection();selectNode(n.id)}
+    const {rows,cols}=visibleGrid(canvas,n.sheet);
+    if(!rows.length||!cols.length)return;
+    edit(el,n,canvas,rows[0],cols[0]);
+    if(!live)return;
+    const grid=visibleGrid(canvas,n.sheet);
+    live.sortKey=grid.cols.includes(key)?key:grid.cols[0];
+    selectRange(grid.rows.at(-1),grid.cols.at(-1));
+  }
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
     if(!live.editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
       e.preventDefault();
-      const {el,n,canvas,b,sortKey}=live;
-      const {rows,cols}=visibleGrid(canvas,n.sheet);
-      if(!rows.length||!cols.length)return;
-      edit(el,n,canvas,rows[0],cols[0]);
-      live.sortKey=sortKey??b;
-      selectRange(rows.at(-1),cols.at(-1));
+      selectWholeTable(live.el,live.n,live.canvas);
       return;
     }
     if(!live.editing&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
@@ -2773,7 +2790,9 @@ const Sheets=(()=>{
     grip.className='sheet-grip';
     grip.title='Arraste para mover a tabela';
     grip.setAttribute('aria-label',grip.title);
-    el.append(grip);
+    const selectAll=selectAllButton(()=>selectWholeTable(el,n,canvas));
+    selectAll.title+=' (Ctrl+A)';
+    el.append(grip,selectAll);
     if(!viewed)mountAxes(el,n);
     else{
       const badge=document.createElement('button');
@@ -3125,6 +3144,11 @@ const Sheets=(()=>{
       el.className=i<0?'column':'line';
       el.style.gridArea=(i+2)+' / '+(j+2);
       el.textContent=text;
+      if(i<0&&j<0)el.append(selectAllButton(()=>{
+        area.querySelector('textarea').focus({preventScroll:true});
+        r=c=0;endR=s.h.length-1;endC=s.w.length-1;
+        highlight();
+      }));
       if(i>=0||j>=0)bindAxis(el,i>=0,Math.max(i,j));
       if(i>=0||j>=0)axisSizer(el,i>=0,Math.max(i,j),null);
       area.append(el);

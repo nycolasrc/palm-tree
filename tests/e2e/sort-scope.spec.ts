@@ -222,3 +222,25 @@ test('funil de C seleciona a coluna como a letra e acompanha as linhas visíveis
   await expect(ref).toHaveText('C1:C3')
   expect(await rows(p)).toEqual([source[0],['Suco','3','B'],['Água','10','A']])
 })
+
+test('canto seleciona tudo no editor e no quadro, mantendo a coluna de ordenação',async({page:p})=>{
+  await p.click('#sheet .sheet-select-all')
+  await expect(p.locator('#grid-ref')).toHaveText('A1–C3')
+  await p.click(apply)
+  await column(p)
+  await p.click('.node .sheet-select-all')
+  await expect(p.locator('#cell-bar b')).toHaveText('A1:C3')
+  await p.click('#cell-data')
+  await expect(p.locator('#sort-all')).toHaveAttribute('aria-pressed','true')
+  await expect(p.locator('#view-column')).toHaveValue('1')
+})
+
+test('canto da tabela filtrada formata só as células visíveis',async({page:p})=>{
+  await p.click(apply)
+  await p.locator('.axis-filter').nth(1).click()
+  await p.click('[data-action=value]:text-is("10")')
+  await p.click('.node .sheet-select-all')
+  await p.click('#btn-italic')
+  expect(await p.evaluate('nodes.n2.sheet.rows.map(row=>row.map(v=>!!v.italic))'))
+    .toEqual([[true,true,true],[false,false,false],[true,true,true]])
+})
