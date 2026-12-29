@@ -40,7 +40,6 @@
     if(token!==request||treeId!==activeProject?.id||!panel.matches(':popover-open'))return;
     const items=scope.value==='all'?all:all.filter(item=>treeId&&item.treeId===treeId);
     list.replaceChildren();
-    if(!items.length)status.textContent='Selecione itens no quadro e salve seu primeiro modelo.';
     for(const part of items.sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'))){
       const row=document.createElement('article'), btn=document.createElement('button');
       const del=document.createElement('button'), canvas=document.createElement('canvas');
@@ -65,8 +64,19 @@
       drawMiniature(canvas,{nodes,bgImages:images,pencilDrawings:strokes,wires,layers:part.layers}).catch(()=>canvas.hidden=true);
     }
   }
+  const help=document.getElementById('parts-help'),tips=document.getElementById('parts-tips');
+  function showTips(open){
+    tips.hidden=!open;
+    help.setAttribute('aria-expanded',String(open));
+  }
+  help.onclick=()=>showTips(tips.hidden);
+  panel.onbeforetoggle=e=>{
+    if(e.newState!=='open')return;
+    showTips(false);
+    scope.value='tree';name.value='';status.textContent='';
+  };
   panel.ontoggle=e=>{
-    if(e.newState==='open'){scope.value='tree';name.value='';status.textContent='';refresh().catch(failure)}
+    if(e.newState==='open')refresh().catch(failure);
     else list.replaceChildren();
   };
   panel.onkeydown=e=>e.stopPropagation();

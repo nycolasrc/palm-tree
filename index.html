@@ -9,7 +9,7 @@
 <script src="tracos.js"></script>
 
 <link rel="stylesheet" href="style.css?v=edges2">
-<link rel="stylesheet" href="components.css?v=0172b">
+<link rel="stylesheet" href="components.css?v=help1">
 <link rel="stylesheet" href="tables.css?v=0191">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 </head>
@@ -788,13 +788,13 @@
 <script src="editor-tools.js?v=0162"></script>
 <script src="export.js?v=0190hq"></script>
 <aside popover id="parts" aria-label="Componentes e modelos">
-  <header>Componentes e modelos<button popovertarget="parts" popovertargetaction="hide" aria-label="Fechar componentes">×</button></header>
+  <header>Componentes e modelos<button id="parts-help" aria-label="Ajuda de componentes e modelos" title="Ajuda" aria-expanded="false" aria-controls="parts-tips">?</button><button popovertarget="parts" popovertargetaction="hide" aria-label="Fechar componentes">×</button></header>
+  <small id="parts-tips" hidden>Selecione itens no quadro e salve seu primeiro modelo.<br>Clique para inserir no centro ou arraste até o quadro. Links mantêm o destino original.</small>
   <form><input required maxlength="60" placeholder="Nome da seleção" aria-label="Nome da seleção"><button>Salvar</button></form>
   <select id="parts-scope" aria-label="Mostrar modelos"><option value="tree">Nesta Tree</option><option value="all">Todos os modelos</option></select>
-  <small>Clique para inserir no centro ou arraste até o quadro. Links mantêm o destino original.</small>
   <output role="status"></output><section></section>
 </aside>
-<script src="components.js?v=0172b"></script>
+<script src="components.js?v=help1"></script>
 <script src="pages.js?v=0190r2"></script>
 <script src="pages-ui.js?v=multi1"></script>
 <script src="workspace-ui.js?v=dock3"></script>

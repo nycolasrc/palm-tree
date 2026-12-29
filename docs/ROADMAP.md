@@ -269,3 +269,7 @@ Componentes e modelos voltou ao lado do nome da Tree e saiu de Elementos. A seta
 ### Propriedades de várias Folhas
 
 O painel aplica cada campo às Folhas selecionadas, indica valores diferentes e permite desfazer a edição em uma etapa. Folhas bloqueadas só participam do controle de bloqueio. Alterar o nome em conjunto atribui o mesmo nome às Folhas editáveis. A próxima etapa continua pendente de aprovação.
+
+### Ajuda de Componentes e modelos
+
+As instruções de criação e inserção ficam no botão **?** do cabeçalho e começam recolhidas a cada abertura. Avisos de operação continuam visíveis. A próxima etapa aguarda aprovação.

@@ -10,3 +10,8 @@
 #parts small{color:#babdcc}
 #parts output{display:block;color:#99e7bf;margin:8px 0}
 @media(prefers-reduced-motion:no-preference){#parts:popover-open{animation:parts-in .18s ease-out}@keyframes parts-in{from{opacity:0;transform:translateY(6px)}}}
+#parts header button{flex:none;width:30px;padding-inline:0}
+#parts-help{margin-left:auto}
+#parts-help[aria-expanded=true]{background:#39795f}
+#parts-tips:not([hidden]){display:block;margin-bottom:10px;line-height:1.6}
+#parts output:empty{margin:0}

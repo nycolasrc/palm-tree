@@ -314,7 +314,7 @@ Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas. 
 
 ### Componentes
 
-Selecione os objetos e abra **Componentes e modelos** na barra inferior esquerda. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
+Selecione os objetos e abra **Componentes e modelos** na barra inferior esquerda. Clique em **?** ao lado de **×** para mostrar ou ocultar as instruções. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
 
 Cada inserção na camada ativa cria IDs novos e mantém grupos, frames e fios internos. Fios para itens fora da seleção ficam de fora. Links mantêm o destino original. Os modelos ficam em IndexedDB (palm-components) e não entram no backup das Trees. Para preservar o conteúdo, mantenha uma cópia numa Tree antes de limpar os dados do navegador.
 
