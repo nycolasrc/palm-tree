@@ -2,6 +2,15 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+## Edição, cópias e exportação
+
+- **Colar estilo** preserva os endereços dos links nos trechos do título e do corpo. Nas formas, negrito e itálico ficam à mão. Use **T** para abrir a formatação completa.
+- **Espaço** alterna entre enquadrar a Tree e voltar a 100%. A tecla **0** vai direto a 100%. Clique no percentual para abrir as opções de zoom.
+- **Precisão** inclui linhas livres na seleção, rotação, alinhamento e distribuição. Você pode agrupá-las com outros objetos. Para editar os pontos de uma linha agrupada, dê um duplo clique na linha. Dimensões sem extensão, como a altura de uma linha horizontal, ficam desabilitadas. Conexões entre nós acompanham os pontos de origem e destino.
+- **Duplicar** uma tabela junto com seus indicadores, gráficos ou tabelas dependentes mantém as relações entre as cópias. Tabelas nomeadas no conjunto recebem nomes exclusivos, como `Vendas_copia`. Se copiar somente o indicador, ele continua lendo o original. A mesma regra vale ao inserir modelos e duplicar Folhas.
+- **Checklists** mantêm quebras de linha, progresso, marcação e texto riscado na exportação. O texto longo quebra conforme a largura disponível.
+- Fórmulas como `=Vendas ! A2` e `=Vendas!A2` acompanham as mesmas alterações na tabela de origem.
+
 ## Cálculos e edição de tabelas
 
 - **Σ AutoSoma** no quadro usa as células visíveis no momento da criação. Agrupa endereços adjacentes e avisa quando há intervalos demais. A fórmula continua apontando para essas células se o filtro mudar.
@@ -276,7 +285,7 @@ Em **Nova tabela** ou **Editar tabela**, dê à origem um nome único na Tree, c
 
 O menu **fx** também inclui MED (mediana), ABS, PRODUTO, E, OU e NÃO. PROCX usa intervalos de mesmo comprimento, sem busca aproximada. Os cálculos usam os valores originais antes da formatação.
 
-Renomear a origem atualiza os vínculos. Uma cópia no quadro começa sem nome. Use o quadro para selecionar intervalos externos pelo mouse. Nomes ausentes ou ambíguos geram `#REF!` e ciclos geram `#CIRC!`.
+Renomear a origem atualiza os vínculos. Uma tabela duplicada sozinha começa sem nome. Use o quadro para selecionar intervalos externos pelo mouse. Nomes ausentes ou ambíguos geram `#REF!` e ciclos geram `#CIRC!`.
 
 
 

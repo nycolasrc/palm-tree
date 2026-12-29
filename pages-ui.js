@@ -465,17 +465,19 @@
     change(()=>{
       chosen.clear();
       try{
+        const batch=[];
         for(const [index,p] of ps.entries()){
           const set=groups[index],dx=nextX-p.x;
           nextX+=p.width+40;
           clipboard={nodes:Object.values(nodes).filter(n=>set.has(n)),images:bgImages.filter(n=>set.has(n)),
             strokes:pencilDrawings.filter(n=>set.has(n)),wires:wires.filter(n=>set.has(n))};
-          if(set.size)pasteClipboard(false,0,{x:dx,y:0},false);
+          if(set.size)pasteClipboard(false,0,{x:dx,y:0},false,batch);
           const q={...p,x:p.x+dx,id:uid(),name:p.name+' (cópia)',locked:false};
           pages().push(q);chosen.add(q.id);active=q;afterCopy?.(q);
           for(const child of originals)if(nested(p,child))
             pages().push({...child,id:uid(),x:child.x+dx});
         }
+        Sheets.remapCopies(batch);
       }finally{clipboard=prev}
     });focusPage(active);
   }

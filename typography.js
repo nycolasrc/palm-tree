@@ -264,7 +264,12 @@ function putStyle(style=copiedStyle){
         if(n.figure!=='sticky'&&/^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]))
           n.cornerRound=style.outline.cornerRound;
       }
-      if(style.text.fontFamily){delete n.textRuns;delete n.titleRuns}
+      if(style.text.fontFamily)for(const key of ['text','title']){
+        const links=runs(n,key).filter(r=>validLink(r.style.url))
+          .map(({start,end,style})=>({start,end,style:{url:style.url}}));
+        if(links.length)n[key+'Runs']=links;
+        else delete n[key+'Runs'];
+      }
       renderNode(id);markNode(id);
       syncTextControls(n);
     }

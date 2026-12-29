@@ -123,7 +123,7 @@
     if(key.includes(':')||key==='same')
       button(layout,null,b.title,()=>precisionAction(key)).dataset.layout=key;
   }
-  button(layout,null,'Criar frame',()=>membership('frame',false));
+  const frame=button(layout,null,'Criar frame',()=>membership('frame',false));
   const unframe=button(layout,null,'Retirar do frame',()=>membership('frame',true));
   const group=button(organization,'quick-group','Agrupar',()=>membership('group',false),'⊡');
   const split=button(organization,'quick-split','Desagrupar',()=>membership('group',true),'⊟');
@@ -153,7 +153,16 @@
     }
   }
   let last='';
-  function syncText(){text.setAttribute('aria-pressed',context.classList.contains('show-type'))}
+  const emphasis=[by('btn-bold'),by('btn-italic')];
+  const anchor=document.createComment('emphasis');
+  emphasis[0].before(anchor);
+  function syncText(){
+    const expanded=context.classList.contains('show-type');
+    text.setAttribute('aria-pressed',expanded);
+    const compact=context.classList.contains('shape-mode')&&!expanded;
+    if(compact&&emphasis[0].parentElement!==properties)text.before(...emphasis);
+    else if(!compact&&emphasis[0].parentElement===properties)anchor.after(...emphasis);
+  }
   document.addEventListener('focusin',e=>{
     if(e.target.matches('.node[data-figure] .node-text')&&e.target.isContentEditable){
       context.classList.add('show-type');syncText();
@@ -162,7 +171,11 @@
   window.syncWorkspace=(cards,items=selection())=>{
     const blocks=items.length>1?movable(items):[];
     const key=cards.map(n=>n.id).join(',');
-    if(last!==key){last=key;context.classList.remove('show-type')}
+    if(last!==key){
+      last=key;
+      const field=document.activeElement;
+      context.classList.toggle('show-type',field.matches('.node[data-figure] .node-text')&&field.isContentEditable&&cards.some(n=>n.id===field.closest('.node').id));
+    }
     const geometric=cards.filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
     properties.hidden=!geometric.length;
     context.classList.toggle('shape-mode',!!geometric.length&&geometric.length===cards.length);
@@ -176,10 +189,11 @@
     split.hidden=!items.some(n=>n.group);
     organization.hidden=actions.hidden||(arrange.hidden&&group.hidden&&split.hidden);
     by('wire-color').hidden=by('wire-tools').hidden;
+    frame.hidden=!items.some(n=>!n.free);
     unframe.hidden=!items.some(n=>n.frame);
     for(const b of layout.querySelectorAll('[data-layout]')){
       const key=b.dataset.layout;
-      b.hidden=blocks.length<(key.includes('space')?3:2)||key==='same'&&blocks.some(a=>a.length>1);
+      b.hidden=blocks.length<(key.includes('space')?3:2)||key==='same'&&!canMatchSize(blocks);
     }
   };
   const icons={

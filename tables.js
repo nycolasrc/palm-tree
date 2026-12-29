@@ -121,17 +121,55 @@ const Sheets=(()=>{
     previousTables=tables;
     previousNodes=nodes;
   }
+  function remapNames(table,names){
+    if(!valid(table)||!names.size)return;
+    const rename=text=>text.replace(/"(?:[^"]|"")*(?:"|$)|([\p{L}_][\p{L}\d_]*)(?=\s*!)/gu,
+      (token,key)=>key?names.get(key.toUpperCase())??token:token);
+    for(const row of table.rows)for(const v of row){
+      if(v.calc)v.text=rename(v.text);
+      for(const rule of stackOf(v))if(rule.op==='formula')rule.value=rename(String(rule.value));
+    }
+  }
   function renameLinks(oldName,next){
     if(!oldName||oldName===next||named().filter(n=>n.sheet.name.toUpperCase()===oldName.toUpperCase()).length>1)return;
-    for(const n of Object.values(nodes)){
-      const table=n===target?s:n.sheet;
-      if(!valid(table))continue;
-      for(const row of table.rows)for(const v of row){
-        const rename=text=>text.replace(/"(?:[^"]|"")*"|([\p{L}_][\p{L}\d_]*)!/gu,
-          (token,key)=>key?.toUpperCase()===oldName.toUpperCase()?next+'!':token);
-        if(v.calc)v.text=rename(v.text);
-        for(const rule of stackOf(v))if(rule.op==='formula')rule.value=rename(String(rule.value));
+    const names=new Map([[oldName.toUpperCase(),next]]);
+    for(const n of Object.values(nodes))remapNames(n===target?s:n.sheet,names);
+  }
+  // Allocate all names before rewriting references, including across selected pages.
+  // If pages overlap, prefer the source copied on the same page.
+  function remapCopies(groups){
+    const used=new Set(named().map(n=>n.sheet.name.toUpperCase()));
+    const allNames=new Map(),allIds=new Map();
+    const count=groups.reduce((n,g)=>n+g.originals.length,0);
+    for(const group of groups){
+      group.names=new Map();
+      for(const original of group.originals){
+        const id=group.idMap[original.id],name=original.sheet?.name;
+        allIds.set(original.id,id);
+        if(!name||count===1)continue;
+        let i=1,next;
+        do{
+          const suffix='_copia'+(i===1?'':i);
+          next=name.slice(0,40-suffix.length)+suffix;i++;
+        }while(used.has(next.toUpperCase()));
+        used.add(next.toUpperCase());
+        group.names.set(name.toUpperCase(),next);
+        allNames.set(name.toUpperCase(),next);
+        nodes[id].sheet.name=next;
       }
+    }
+    for(const group of groups){
+      const names=new Map([...allNames,...group.names]);
+      for(const original of group.originals){
+        const copy=nodes[group.idMap[original.id]];
+        for(const link of [copy.chart,copy.cellLink]){
+          if(link&&allIds.has(link.source))link.source=group.idMap[link.source]??allIds.get(link.source);
+        }
+        remapNames(copy.sheet,names);
+      }
+    }
+    for(const {originals,idMap} of groups)for(const n of originals){
+      if(n.sheet||n.chart||n.cellLink)renderNode(idMap[n.id]);
     }
   }
   function valid(t){
@@ -1231,11 +1269,11 @@ const Sheets=(()=>{
   const palette=['#74baff','#ffae70','#d0a1ff','#ff87ac','#68e0dc','#efdc71'];
   function references(value){
     if(!value.startsWith('=')||value.length>4096)return [];
-    const pattern=/"(?:[^"]|"")*(?:"|$)|[\p{L}_][\p{L}\d_]*!|(?<![\p{L}\d_.$])\$?[a-z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[a-z]{1,2}\$?[1-9]\d*)?(?![\p{L}\d_.$(])/giu;
+    const pattern=/"(?:[^"]|"")*(?:"|$)|[\p{L}_][\p{L}\d_]*\s*!|(?<![\p{L}\d_.$])\$?[a-z]{1,2}\$?[1-9]\d*(?:\s*:\s*\$?[a-z]{1,2}\$?[1-9]\d*)?(?![\p{L}\d_.$(])/giu;
     const colors=new Map(),refs=[];
     for(const m of value.matchAll(pattern)){
       if(m[0].endsWith('!')||m[0].startsWith('"'))continue;
-      const external=value.slice(0,m.index).match(/([\p{L}_][\p{L}\d_]*)!$/u)?.[1];
+      const external=value.slice(0,m.index).match(/([\p{L}_][\p{L}\d_]*)\s*!\s*$/u)?.[1];
       const key=(external?.toUpperCase()||'')+'!'+m[0].replace(/[$\s]/g,'').toUpperCase();
       if(!colors.has(key))colors.set(key,palette[colors.size%palette.length]);
       const points=m[0].split(/\s*:\s*/).map(token=>{
@@ -1383,7 +1421,7 @@ const Sheets=(()=>{
     if(plainTextCell())return;
     const before=input.value.slice(0,input.selectionStart);
     const after=input.value.slice(input.selectionEnd);
-    const qualifier=before.match(/([\p{L}_][\p{L}\d_]*)!$/u)?.[0];
+    const qualifier=before.match(/([\p{L}_][\p{L}\d_]*)\s*!\s*$/u)?.[0];
     const base=qualifier?before.slice(0,-qualifier.length):before;
     if(qualifier&&!name)return;
     if(!before.startsWith('=')||!/[=+\-*/^&(;:<>]\s*$/.test(base)||before.split('"').length%2===0)return;
@@ -3967,5 +4005,5 @@ const Sheets=(()=>{
     const marker=document.createElement('i');marker.className='linked-cell';
     if(placeVisible(marker,visibleGrid(canvas,t),i,j))el.append(marker);
   }
-  return {markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  return {remapCopies,markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();

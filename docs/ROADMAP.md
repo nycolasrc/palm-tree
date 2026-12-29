@@ -360,3 +360,9 @@ O painel explica a diferença entre **Só as células** e **Linhas inteiras** ju
 - Entradas brasileiras, lógica, tipos mistos e agregações receberam testes. A barra mostra resultados e dicas de erro. O editor permite alternar entre a grade original e as células visíveis.
 - A ordenação de registros é visual. A ordenação isolada pelo cabeçalho ou por **Só coluna** move dados e ajusta referências relativas. Ctrl+Z desfaz esse movimento. A revisão também cobre o encaixe das barras em telas estreitas.
 - Limitações atuais incluem um total fixado por tabela e edição individual na visão atual. Operações em bloco continuam na grade original. Próxima etapa sujeita a aprovação.
+
+### Revisão geral do editor · etapas 1 a 7
+
+As cópias em conjunto preservam referências internas de tabelas, indicadores e gráficos. A edição de referências aceita espaços em torno de !. Colar estilo conserva links por trecho. Os atalhos de zoom acessam o comando diretamente. As formas exibem negrito e itálico na barra compacta. Linhas livres participam da precisão e de grupos. A exportação desenha tarefas em várias linhas, com progresso e conclusão.
+
+Dimensões nulas de linhas livres não são redimensionáveis por escala. As conexões entre nós mantêm o comportamento próprio. As melhorias preventivas da etapa 8 aguardam aprovação.

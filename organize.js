@@ -9,14 +9,16 @@ const layerToggle = document.getElementById('organize');
 const layerList = document.getElementById('layer-list');
 const frameList = document.getElementById('frame-list');
 const allItems = () => [...Object.values(nodes), ...bgImages, ...pencilDrawings];
+const groupItems=()=>[...allItems(),...wires.filter(w=>w.free)];
 function selection() {
   return [...[...selectedNodeIds].map(id => nodes[id]),
     ...bgImages.filter(img => selectedBgImageIds.has(img.id)),
-    ...[...selectedStrokeIds].map(i => pencilDrawings[i])].filter(visibleNode);
+    ...[...selectedStrokeIds].map(i => pencilDrawings[i]),...selectedConnections().filter(w=>w.free)].filter(visibleNode);
 }
 // Stroke points are already transformed. Their angle only tracks the tool setting.
-function itemRect(n) { return n.points?localRect(n):PalmCore.rotatedRect(localRect(n),n.angle); }
+function itemRect(n) { return n.free||n.points?localRect(n):PalmCore.rotatedRect(localRect(n),n.angle); }
 function localRect(n) {
+  if(n.free)return lineRect(n);
   if (n.points) {
     const b = strokeBBox(n);
     return {x:b.minX,y:b.minY,w:b.maxX-b.minX,h:b.maxY-b.minY};
@@ -74,7 +76,7 @@ function organizeChange(change) {
 }
 function frameBoxes(key = 'frame') {
   const boxes = new Map();
-  for (const n of allItems()) {
+  for (const n of groupItems()) {
     if (!n[key] || !visibleNode(n)) continue;
     const rect = itemRect(n);
     if (!boxes.has(n[key])) boxes.set(n[key],{
@@ -239,7 +241,7 @@ function layerTools(row,layer,members){
 function updateOrganization() {
   if (panel.hidden) return;
   const chosen = selection();
-  const movable = [...chosen,...selectedConnections().filter(w=>w.free)];
+  const movable = chosen;
   const all = allItems();
   layerList.replaceChildren();
   for (const [i,l] of layers.entries()) {
@@ -279,7 +281,7 @@ function updateOrganization() {
   document.getElementById('selection-count').textContent = movable.length ? movable.length+' na seleção' : 'Selecione no quadro';
   document.getElementById('make-group').disabled = chosen.length < 2;
   document.getElementById('split-group').disabled = !chosen.some(n => n.group);
-  document.getElementById('make-frame').disabled = !chosen.length;
+  document.getElementById('make-frame').disabled = !chosen.some(n=>!n.free);
   document.getElementById('split-frame').disabled = !chosen.some(n => n.frame);
   frameList.replaceChildren();
   for (const f of frameBoxes()) {
@@ -290,8 +292,8 @@ function updateOrganization() {
       for (const n of all) if (n.frame === f.id) n.frameName = name;
     });
     action(row,'+','Adicionar seleção ao frame',() => organizeChange(() => {
-      for (const n of chosen) { n.frame = f.id; n.frameName = f.name; }
-    }),!chosen.some(n => n.frame !== f.id));
+      for (const n of chosen) if(!n.free){ n.frame = f.id; n.frameName = f.name; }
+    }),!chosen.some(n => !n.free&&n.frame !== f.id));
     action(row,'⌖','Centralizar frame',() => {
       viewX = canvasWrap.clientWidth/2-(f.x+f.w/2)*viewScale;
       viewY = canvasWrap.clientHeight/2-(f.y+f.h/2)*viewScale;
@@ -316,7 +318,7 @@ document.getElementById('new-layer').onclick = () => organizeChange(() => {
   layers.push({id:activeLayer,name:'Camada '+(layers.length+1),hidden:false});
 });
 function membership(key,remove) {
-  const chosen = selection();
+  const chosen = selection().filter(n=>key==='group'||!n.free);
   if (!chosen.length || (!remove && key === 'group' && chosen.length < 2)) return;
   organizeChange(() => {
     const id = crypto.randomUUID();
@@ -365,8 +367,9 @@ function drawInkLayers(w,h) {
   for (const el of unused.values()) el.remove();
 }
 function markPeers(group) {
-  for (const n of allItems()) {
+  for (const n of groupItems()) {
     if (n.group !== group || !visibleNode(n) || n.locked) continue;
+    if(n.free){selectedWireIds.add(n.id);wirePath(n.id)?.classList.add('selected');continue}
     if (n.points) selectedStrokeIds.add(pencilDrawings.indexOf(n));
     else if (n.src) {
       selectedBgImageIds.add(n.id);
@@ -428,12 +431,16 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
     if (box) {
       ratio = Math.max(.05,Math.min(20,1+(sx*dx*w+sy*dy*h)/(w*w+h*h)));
       for (const [,src] of original) {
-        if (!src.points && !src.src) ratio = Math.min(100/(src.factor||1),Math.max(.05/(src.factor||1),ratio));
+        if (!src.free && !src.points && !src.src) ratio = Math.min(100/(src.factor||1),Math.max(.05/(src.factor||1),ratio));
       }
     }
     const X = x => box ? ax+(x-ax)*ratio : x+dx;
     const Y = y => box ? ay+(y-ay)*ratio : y+dy;
     for (const [n,src] of original) {
+      if(n.free){
+        mapLine(n,src,(x,y)=>({x:X(x),y:Y(y)}));
+        continue;
+      }
       if (n.points) {
         n.points = src.points.map(p => Array.isArray(p) ? [X(p[0]),Y(p[1]),...p.slice(2)] : {...p,x:X(p.x),y:Y(p.y)});
         n.size = (src.size || 4)*ratio;
@@ -454,7 +461,8 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
       }
     }
     if (original.some(([n])=>n.points)) redrawAllStrokes();
-    refreshWireGeometry(original.map(([n])=>n.id));
+    if(original.some(([n])=>n.free))renderWires();
+    else refreshWireGeometry(original.map(([n])=>n.id));
     if(box) resizeHint(e,extent(members),members);
   }
   function finish() {
@@ -507,7 +515,7 @@ board.addEventListener('mousedown',e => {
   if (!n.group && e.target.closest('.resize-handle,.img-resize-handle')) return;
   e.stopImmediatePropagation();
   e.preventDefault();
-  const peers = n.group && n !== isolated ? allItems().filter(item => item.group === n.group && visibleNode(item)) : [n];
+  const peers = n.group && n !== isolated ? groupItems().filter(item => item.group === n.group && visibleNode(item)) : [n];
   let next = peers;
   if (additive) next = chosen.includes(n) ? chosen.filter(item => !peers.includes(item)) : [...new Set([...chosen,...peers])];
   else if (chosen.includes(n)) next = chosen;

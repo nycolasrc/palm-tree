@@ -52,12 +52,42 @@ function changePoints(n,fn) {
     return tuple?[q.x,q.y,...p.slice(2)]:{...p,...q};
   });
 }
+// Control handles are offsets from anchors, so translation cancels out.
+function mapLine(n,source,map,reshape=false){
+  const pts=anchors(source);
+  let handles=source.handles;
+  // Freeze automatic tangents before rotation or non-uniform scaling.
+  if(reshape&&!['orthogonal','smart','line'].includes(source.route)){
+    handles=pts.map((p,i)=>{
+      const pair={};
+      if(i)pair.in=vecDiff(tangent(source,pts,i,'in'),p);
+      if(i<pts.length-1)pair.out=vecDiff(tangent(source,pts,i,'out'),p);
+      return pair;
+    });
+  }
+  const point=p=>map(p.x,p.y);
+  n.free=source.free.map(point);
+  if(source.via)n.via=source.via.map(point);
+  if(handles){
+    const origin=map(0,0);
+    n.handles=handles.map(pair=>{
+      const result={};
+      for(const key of ['in','out'])if(pair[key])result[key]=vecDiff(point(pair[key]),origin);
+      return result;
+    });
+  }
+}
 function shiftItem(n,dx,dy) {
+  if(n.free)return mapLine(n,n,(x,y)=>({x:x+dx,y:y+dy}));
   if(n.points) changePoints(n,(x,y)=>({x:x+dx,y:y+dy}));
   else { n.x+=dx; n.y+=dy; }
 }
 function resizeItem(n,w,h) {
   const r=localRect(n);
+  if(n.free){
+    const sx=r.w?w/r.w:1,sy=r.h?h/r.h:1;
+    return mapLine(n,n,(x,y)=>({x:r.x+(x-r.x)*sx,y:r.y+(y-r.y)*sy}),true);
+  }
   if(n.points) {
     const pad=(n.size||2)*2;
     const sx=(w-pad*2)/Math.max(.001,r.w-pad*2),sy=(h-pad*2)/Math.max(.001,r.h-pad*2);
@@ -95,14 +125,18 @@ function changePose(items,action,value,center){
     return {x:cx+v.x,y:cy+v.y};
   }
   for(const n of items) {
-    if(n.points)changePoints(n,map);
+    if(n.free)mapLine(n,n,map,true);
+    else if(n.points)changePoints(n,map);
     else if(items.length>1){
       const b=localRect(n),q=map(b.x+b.w/2,b.y+b.h/2);
       n.x=q.x-b.w/2;n.y=q.y-b.h/2;
     }
     if(action==='angle') n.angle=((n.angle||0)+value)%360;
-    else { n.angle=-(n.angle||0); if(!n.points)n[action]=!n[action]; }
+    else { n.angle=-(n.angle||0); if(!n.free&&!n.points)n[action]=!n[action]; }
   }
+}
+function canMatchSize(blocks){
+  return blocks.length>1&&blocks.every(b=>b.length===1&&(!b[0].free||['w','h'].every(k=>localRect(b[0])[k]>=1)));
 }
 function syncPrecision() {
   if(precisionPanel.hidden) return;
@@ -123,17 +157,17 @@ function syncPrecision() {
   precEl('prec-angle').placeholder=angle===null?'—':'';
   for(const key of ['w','h','angle']) {
     const field=precEl('prec-'+key);
-    field.disabled=key==='angle'?!items.length:!one;
+    field.disabled=key==='angle'?!items.length:!one||!!(items[0].free&&r[key]<1e-7);
     if(document.activeElement!==field) field.value=field.disabled?'':key==='angle'?
       (angle===null?'':formatDim(angle)):formatDim(r[key]);
   }
   precisionPanel.querySelectorAll('[data-action]').forEach(btn=>{
     const action=btn.dataset.action;
-    btn.disabled=action==='same'?blocks.length<2||blocks.some(b=>b.length!==1):
+    btn.disabled=action==='same'?!canMatchSize(blocks):
       action.includes('space')?blocks.length<3:action.includes(':')?blocks.length<2:!items.length;
   });
   precEl('prec-summary').textContent=!items.length?'Selecione objetos no quadro':one?
-    (items[0].points?'Traço':'Dimensões locais em px'):items.length+' objetos'+(angle===null?' · ângulos diferentes':'');
+    (items[0].free?'Linha livre · dimensões em px':items[0].points?'Traço':'Dimensões locais em px'):items.length+' objetos'+(angle===null?' · ângulos diferentes':'');
 }
 // A single selected group can be laid out internally without losing its ID.
 function arrangeBlocks(blocks,mode,gap,columns){
@@ -162,7 +196,7 @@ function arrangeBlocks(blocks,mode,gap,columns){
 }
 function precisionAction(action,value) {
   const blocks=movable(),items=blocks.flat();
-  if(!items.length) return;
+  if(!items.length||action==='same'&&!canMatchSize(blocks)) return;
   capturePendingUndo();
   if(action==='layout'){
     arrangeBlocks(blocks.length===1?items.map(n=>[n]):blocks,value.mode,value.gap,value.columns);
@@ -178,7 +212,7 @@ function precisionAction(action,value) {
     items.slice(1).forEach(n=>resizeItem(n,r.w,r.h));
   } else if(action==='w'||action==='h') {
     const r=localRect(items[0]);
-    if(!items[0].points && !items[0].src) {
+    if(!items[0].free && !items[0].points && !items[0].src) {
       delete items[0].autoWidth;
       items[0][action]=value/(items[0].factor||1);
     } else resizeItem(items[0],action==='w'?value:r.w,action==='h'?value:r.h);
@@ -194,7 +228,7 @@ function precisionAction(action,value) {
 }
 function paintPrecision(items){
   for(const n of items) {
-    if(n.points) continue;
+    if(n.free||n.points) continue;
     if(n.src) renderBgImage(n.id);
     else {
       const el=precEl(n.id);
@@ -423,7 +457,7 @@ window.addEventListener('mousedown',e=>{
   if(!target||target.locked) return;
   e.stopImmediatePropagation(); e.preventDefault();
   const picked=selection();
-  const members=picked.includes(target)?picked:target.group?allItems().filter(n=>n.group===target.group):[target];
+  const members=picked.includes(target)?picked:target.group?groupItems().filter(n=>n.group===target.group):[target];
   selectMembers(members);
   function cancel() {
     window.removeEventListener('mousemove',start);
@@ -472,7 +506,7 @@ function installRotationDrag(){
     const handle=e.currentTarget,id=e.pointerId;
     const items=movable().flat();
     if(!items.length)return;
-    const initial=items.map(n=>n.points?{angle:n.angle,points:n.points}:{angle:n.angle,x:n.x,y:n.y});
+    const initial=items.map(n=>n.free?{...n,angle:n.angle,handles:n.handles}:n.points?{angle:n.angle,points:n.points}:{angle:n.angle,x:n.x,y:n.y});
     const angle=commonAngle(items)??0,center=rotationCenter(items);
     let started=false,delta=0,frame=0;
     const restore=()=>items.forEach((n,i)=>Object.assign(n,initial[i]));

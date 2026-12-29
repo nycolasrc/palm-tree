@@ -85,7 +85,7 @@ function handle(w,p,kind,i,hint){
     e.preventDefault();e.stopPropagation();
     if(kind!=='anchor'||i===0||i>=(w.via?.length||0)+1)return;
     saveUndo();w.via.splice(i-1,1);w.handles?.splice(i,1);
-    renderWires();syncWireTools();scheduleDraft();
+    renderWires();syncWireTools();syncPrecision();scheduleDraft();
   };
 }
 function drawVectorControls(){
@@ -93,7 +93,7 @@ function drawVectorControls(){
   vectorOverlay.replaceChildren();
   if(currentTool!=='select'||selectedWireIds.size!==1||placing)return;
   const w=vectorDrag?.draft||selectedConnections()[0];
-  if(!w)return;
+  if(!w||w.free&&w.group&&w!==isolated)return;
   const pts=anchors(w),last=pts.length-1;
   if(['orthogonal','smart'].includes(w.route)){
     const corners=vectorCorners(w,pts);
@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   vectorEl('reset-path').onclick=()=>{
     saveUndo();
     for(const w of selectedConnections()){delete w.via;delete w.handles}
-    renderWires();syncWireTools();scheduleDraft();
+    renderWires();syncWireTools();syncPrecision();scheduleDraft();
   };
   window.addEventListener('mousedown',e=>{
     if(e.button!==0||!vectorMode||!canvasWrap.contains(e.target))return;
@@ -275,7 +275,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       saveUndo();
       Object.assign(g.w,g.draft);
       if(!g.draft.handles)delete g.w.handles;
-      renderWires();syncWireTools();scheduleDraft();
+      renderWires();syncWireTools();syncPrecision();scheduleDraft();
     }
   },true);
   window.addEventListener('keydown',e=>{

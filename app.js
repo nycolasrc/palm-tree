@@ -767,7 +767,7 @@ function copySelected() {
   clipboard = { nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
-function pasteClipboard(duplicate = false, distance=30, placement=null, record=true) {
+function pasteClipboard(duplicate = false, distance=30, placement=null, record=true, batch=null) {
   if (!clipboard) return;
   if(record) saveUndo();
 
@@ -804,13 +804,9 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     newIds.push(nid);
   });
 
-  for(const id of newIds){
-    const chart=nodes[id]?.chart;
-    if(chart&&Object.hasOwn(idMap,chart.source)){
-      chart.source=idMap[chart.source];
-      renderNode(id);
-    }
-  }
+  const group={originals:clipboard.nodes,idMap};
+  if(batch)batch.push(group);
+  else Sheets.remapCopies([group]);
   // Paste strokes
   clipboard.strokes.forEach(s => {
     const copy = JSON.parse(JSON.stringify(s));
@@ -843,7 +839,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     if (!w.free && !(from && to)) return;
     const copy=shiftVector(w,offsetX,offsetY);
     copy.id=wireIdCounter++;
-    if(copy.free){copy.layer=activeLayer;pastedLines.push(copy.id)}
+    if(copy.free){copyMembership(w,copy,copies);copy.layer=activeLayer;pastedLines.push(copy.id)}
     else Object.assign(copy,{from,to});
     wires.push(copy);
   });
@@ -1140,6 +1136,15 @@ function renderWires() {
 
     const selectWire = (e) => {
       e.stopPropagation();
+      if(w.free&&w.group&&currentTool==='select'&&w!==isolated){
+        const peers=groupItems().filter(item=>item.group===w.group&&visibleNode(item)&&!item.locked);
+        const picked=selection();
+        if(e.detail===2){selectMembers([w],true);return}
+        const next=e.shiftKey?(picked.includes(w)?picked.filter(n=>!peers.includes(n)):[...new Set([...picked,...peers])]):picked.includes(w)?picked:peers;
+        selectMembers(next);
+        if(!e.shiftKey)transformMembers(e,next);
+        return;
+      }
       if (!e.shiftKey) clearSelection();
       if (e.shiftKey && selectedWireIds.has(w.id)) selectedWireIds.delete(w.id);
       else selectedWireIds.add(w.id);
@@ -1193,6 +1198,7 @@ function renderWires() {
     decorateLink(w,path);
     window.pageEditor?.clipWire(w,group);
   }
+  if(wires.some(w=>w.free&&w.group))drawGroups();
   drawVectorControls();
   document.getElementById('st-wires').textContent = wires.length;
 }
@@ -2657,7 +2663,7 @@ function drawExportTile(canvas,minX,minY,scale,options) {
         const y = ny + (bodyTextEl.offsetTop + el.clientTop + bodyTextEl.offsetHeight/2) * scale;
         wrapText(ctx, n.text, x, y, maxW, fs * 1.5);
       }
-      } finally { if(n.cellLink)Sheets.paintLink(ctx,n,el,nx,ny,nw,nh,scale);ctx.restore(); Tasks.paint(ctx,n,el,nx,ny,nw,nh,scale); }
+      } finally { if(n.cellLink)Sheets.paintLink(ctx,n,el,nx,ny,nw,nh,scale);ctx.restore(); Tasks.paint(ctx,n,el,nx,ny,nw,nh,scale,region,ox,oy,exportScale); }
     });
 
     function roundRect(ctx, x, y, w, h, r) {
@@ -4139,7 +4145,7 @@ function updateStatus() {
   scheduleOrganization();
   document.getElementById('st-nodes').textContent = Object.keys(nodes).length;
   document.getElementById('st-wires').textContent = wires.length;
-  document.getElementById('st-sel').textContent = selected.length + selectedWireIds.size;
+  document.getElementById('st-sel').textContent = selected.filter(n=>!n.free).length + selectedWireIds.size;
 }
 
 // ═══════════════════════════════════════════════

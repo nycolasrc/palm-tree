@@ -143,7 +143,7 @@ const commands = {
   select:['Selecionar',['V'],()=>setTool('select'),'tool-select'],
   pan:['Mover quadro',['H'],()=>setTool('pan'),'tool-pan'],
   fit:['Centralizar',['F','Espaço'],fitView,'btn-fit'],
-  zoom:['Zoom de 100%',['0'],()=>zoomLabel.click(),'zoom-label'],
+  zoom:['Zoom de 100%',['0'],()=>zoomBy(1/viewScale),'zoom-label'],
   search:['Buscar',['Ctrl+F','Ctrl+K'],()=>libEl('find-node').click(),'find-node'],
   zen:['Modo Zen',['Z'],toggleZen,'zen'],
   help:['Atalhos de teclado',['?'],showShortcuts],
