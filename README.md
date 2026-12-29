@@ -8,7 +8,7 @@ Em **••• → Animações**, o padrão é **Ligadas**. Se você já escolhe
 
 Na barra flutuante, as cores ficam à direita das ferramentas de edição, antes de **Duplicar** e **Excluir**. Selecione uma forma para ver o fundo e a borda ou abra **T** para mudar a cor do texto.
 
-- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela, Checklist e Componentes e modelos. Use a estrela para fixar favoritos. A lista de recentes mostra até três acessos sem repetir os favoritos. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
+- **+ Nó** cria um nó próximo ao centro. **Elementos** (quatro quadrados com um sinal de mais) reúne Carta, Nota adesiva, Tabela e Checklist. Use a estrela para fixar favoritos. A lista de recentes mostra até três acessos sem repetir os favoritos. Abra **Lápis** para acessar Laser, Pincel aquarela e Spray.
 - **Formas** agrupa as opções por categoria. Clique na estrela para favoritar. As favoritas e as cinco formas recentes da galeria ficam neste navegador.
 - **Seleção** mostra as ações compatíveis. Use **Estilo da borda** para escolher contínua, tracejada ou pontilhada e **Espessura da borda** à direita para ajustar a largura em pixels. Ajuste os cantos, use **T** para alternar a formatação ou dê dois cliques na forma para escrever. Com vários objetos, abra **Alinhar, distribuir e organizar**. A distribuição exige três conjuntos móveis. Um grupo conta como um conjunto.
 - **Exportar** oferece PNG, PDF e JSON. O menu junto ao nome da Tree dá acesso ao histórico, à duplicação e aos Links. Importação, interface, desempenho e atalhos ficam em **•••**.
@@ -313,7 +313,7 @@ Cole valores tabulados do Excel com Ctrl + V. Limite de 50 linhas e 50 colunas. 
 
 ### Componentes
 
-Selecione os objetos e abra **Elementos → Componentes e modelos**. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
+Selecione os objetos e abra **Componentes e modelos** na barra inferior esquerda. Dê um nome ao modelo e salve. O painel começa em **Nesta Tree**. Para acessar modelos de outras Trees ou anteriores à correção (sem identificação de origem), escolha **Todos os modelos**. Depois, clique na miniatura para inserir no centro ou arraste para o local desejado. O × exclui o modelo sem afetar as cópias.
 
 Cada inserção na camada ativa cria IDs novos e mantém grupos, frames e fios internos. Fios para itens fora da seleção ficam de fora. Links mantêm o destino original. Os modelos ficam em IndexedDB (palm-components) e não entram no backup das Trees. Para preservar o conteúdo, mantenha uma cópia numa Tree antes de limpar os dados do navegador.
 
@@ -622,7 +622,7 @@ Antes de publicar mudanças, crie e conecte nós, teste o conta-gotas, salve e r
 
 ## Navegação e personalização
 
-Use **••• → Interface** para ocultar ou reabrir a barra inferior. A bolinha junto ao menu **•••** indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
+Use **••• → Arquivo → Duplicar Tree** para criar uma cópia. Use **••• → Interface** para ocultar ou reabrir a barra inferior. A bolinha junto ao menu **•••** indica o estado do salvamento. Passe o cursor sobre ela para ler os detalhes.
 
 Na barra inferior esquerda, edite o nome da Tree para definir o nome dos arquivos JSON, PNG e PDF. No menu de grade do canto inferior direito, escolha pontos, linhas, quadros ou fundo sem grade. O navegador lembra o estilo, o espaçamento e o ajuste à grade. O PNG segue o estilo selecionado.
 

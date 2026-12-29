@@ -47,7 +47,6 @@
   for(const [title,items] of [
     ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva']]],
     ['Organização',[['table','new-table','Tabela'],['task','add-task','Checklist']]],
-    ['Reutilizáveis',[['parts','parts-open','Componentes e modelos']]]
   ]){
     make(insert,'strong',null,title);
     for(const [key,id,label] of items){
@@ -128,16 +127,12 @@
   section(by('perf-toggle').parentElement,'Avançado');
   section(by('shortcuts'),'Ajuda');
 
-  const tree=button(by('dock'),'tree-actions','Opções da Tree',null,'⌄');
-  by('tree-name').after(tree);
-  const treeMenu=menu(tree,'tree-options',true);
-  button(treeMenu,null,'Renomear Tree',()=>{nameField.focus();nameField.select()});
-  button(treeMenu,null,'Duplicar Tree',async()=>{
+  const duplicateTree=button(more,'duplicate-tree','Duplicar Tree',async()=>{
+    more.hidePopover();
     await by('library-open').onclick();
     if(library.open&&!busy&&activeProject)projectForm(activeProject,true);
   });
-  for(const [id,title] of [['current-history','Histórico de versões'],['portal-open','Links entre Trees'],['library-open','Abrir biblioteca']])
-    button(treeMenu,null,title,()=>by(id).click());
+  by('current-history').before(duplicateTree);
 
   const camera=make(document.body,'nav','camera-tools');
   camera.setAttribute('aria-label','Visualização do quadro');
@@ -234,7 +229,6 @@
     'arrange-open':'M4 3V21M8 6H21V10H8ZM8 14H16V18H8Z',
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
     'quick-split':'M8 3H3V8M16 3H21V8M3 16V21H8M16 21H21V16M7 7H13V13H7ZM11 13V17H17V11H13',
-    'tree-actions':'M5 9L12 16L19 9',
     'figure-text':'M5 8V5H19V8M12 5V19M9 19H15'
   };
   for(const [id,d] of Object.entries(icons))

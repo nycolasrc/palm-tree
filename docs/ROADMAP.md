@@ -261,3 +261,7 @@ Adicionados X e Y da seleção, linha, coluna e grade com distância e número d
 ### Contorno das formas
 
 A barra flutuante separa estilo e espessura em menus independentes. As opções disponíveis e o formato salvo permanecem iguais. A próxima etapa do plano aguarda aprovação.
+
+### Atalhos da barra inferior esquerda
+
+Componentes e modelos voltou ao lado do nome da Tree e saiu de Elementos. A seta foi removida. Duplicar Tree passou para Arquivo no menu superior. A próxima etapa aguarda aprovação.

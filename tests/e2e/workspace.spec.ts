@@ -58,8 +58,10 @@ test('duplicar Tree e reabrir a barra inferior',async({page:p})=>{
   await expect(p.locator('#dock')).toBeHidden()
   await p.click('#more-button')
   await p.click('#dock-toggle')
-  await p.click('#tree-actions')
-  await p.click('#tree-options button:text-is("Duplicar Tree")')
+  await expect(p.locator('#tree-actions')).toHaveCount(0)
+  await expect(p.locator('#dock #parts-open')).toBeVisible()
+  await p.click('#more-button')
+  await p.click('#duplicate-tree')
   await expect(p.locator('#lib-detail')).toBeVisible()
 })
 
