@@ -410,3 +410,10 @@ Próximos passos sujeitos a aprovação incluem validação em instalações lim
 ### Distribuição desktop
 
 O GitHub Actions gera o EXE, o DEB e os hashes SHA-256 a partir de tags de versão. A publicação da beta usa o fluxo manual sobre a tag original. Consulte [o guia de releases](../desktop/README.md#github-releases). Próximos passos sob aprovação incluem assinatura de código e validação da instalação Windows.
+
+### Desktop · beta 2 — desempenho do launcher
+
+- Adiada a montagem da última Tree até a seleção, com exceção da recuperação de edições pendentes. A biblioteca desenha os cartões quando exibida e libera as miniaturas ao fechar no modo launcher. Continuar a mesma revisão preserva o histórico e verifica a revisão persistida.
+- Menos controles simultâneos no zoom panorâmico, grade pontilhada reutilizável com espaçamento inteiro e sem animação de entrada em massa a partir de 128 nós.
+- Para comparar, rode `node tests/launcher-perf.mjs` com a prévia local na porta 3000 e Chromium instalado. São três recargas com 31 Trees, uma delas com 1.000 nós, em perfil descartável. O tempo total inclui abrir a primeira Tree. Conferir também `tests/viewport.mjs` e `desktop/smoke.cjs`.
+- Limites atuais incluem a leitura dos dados e dos bancos de imagens de todos os projetos na entrada. Próximo passo sob aprovação é separar metadados e conteúdo pesado no armazenamento e medir em bibliotecas com muitos anexos.

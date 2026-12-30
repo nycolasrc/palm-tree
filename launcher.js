@@ -1,7 +1,7 @@
 // Share the real library and its transaction boundaries with the desktop home.
 (()=>{
   const desktop=location.protocol==='palm:';
-  if(!desktop&&!new URLSearchParams(location.search).has('launcher'))return;
+  if(!launcherMode)return;
   const by=id=>document.getElementById(id);
   const home=document.createElement('dialog');
   home.id='launch-home';
@@ -20,34 +20,59 @@
     <footer><button data-action="lib-import">Importar Tree</button><button data-action="lib-restore">Restaurar backup</button></footer>
     <small></small></section>`;
   home.querySelector('img').src=document.querySelector('link[rel=icon]').href;
-  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta':'Prévia web';
+  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 2':'Prévia web';
   home.querySelector('section small').textContent=desktop?'Biblioteca neste computador · Faça backups regularmente.':'Esta prévia usa apenas a biblioteca deste navegador.';
   document.body.append(home);
   const launch=document.createElement('button');
   launch.textContent='Início';launch.title='Abrir launcher';
   by('lib-close').before(launch);
   launch.onclick=show;
+  library.addEventListener('close',()=>{
+    if(library.open)return;
+    previewObserver.disconnect();
+    by('lib-items').replaceChildren();
+    libraryNeedsDraw=true;
+  });
   function show(){
     if(!ready||busy||!library.open||library.inert)return;
-    if(desktop)by('launch-export').disabled=!activeProject;
+    if(desktop)by('launch-export').disabled=!(activeProject||pendingTree);
     const recent=by('launch-projects');
     recent.replaceChildren();
     const available=projects.filter(p=>!p.trash&&!p.unavailable).sort((a,b)=>b.updated-a.updated);
-    const current=available.find(p=>p.id===activeProject?.id);
+    const current=available.find(p=>p.id===(activeProject||pendingTree)?.id);
     if(current)available.unshift(...available.splice(available.indexOf(current),1));
     for(const project of available.slice(0,4)){
       const button=document.createElement('button');
       const name=document.createElement('strong'),date=document.createElement('small');
       name.textContent=project.name;date.textContent=project===current?'Continuar →':new Date(project.updated).toLocaleDateString('pt-BR');
       button.append(name,date);recent.append(button);
-      button.onclick=()=>{home.close();runLibrary(()=>openProject(project))};
+      button.onclick=()=>runLibrary(async()=>{
+        button.disabled=true;
+        date.textContent='Abrindo…';
+        try{
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          await openProject(project,true);
+          home.close();
+        }catch(error){
+          home.close();revealLibrary();throw error;
+        }
+      });
     }
     if(!recent.children.length)recent.textContent='Crie uma Tree ou importe um arquivo para começar.';
     home.showModal();
   }
-  home.addEventListener('keydown',e=>e.stopPropagation());
+  function backToLibrary(event){
+    event.preventDefault();
+    if(!busy){home.close();revealLibrary()}
+  }
+  home.oncancel=backToLibrary;
+  home.addEventListener('keydown',event=>{
+    event.stopPropagation();
+    if(event.key==='Escape')backToLibrary(event);
+  });
   for(const button of home.querySelectorAll('[data-action]'))button.onclick=()=>{
-    home.close();if(button.dataset.action!=='library')by(button.dataset.action).click();
+    if(busy)return;
+    home.close();revealLibrary();if(button.dataset.action!=='library')by(button.dataset.action).click();
   };
   if(desktop){
     const exportTree=document.createElement("button");
@@ -55,10 +80,10 @@
     exportTree.textContent='Exportar Tree atual';
     exportTree.title='Salvar uma cópia .palmtree da Tree ativa';
     exportTree.onclick=()=>{
-      if(!activeProject)return;
+      if(!activeProject&&!pendingTree)return;
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([_snapshotNow()],{type:'application/json'}));
-      a.download=treeName+'.palmtree';
+      a.href=URL.createObjectURL(new Blob([pendingTree?pendingTree.data:_snapshotNow()],{type:'application/json'}));
+      a.download=(pendingTree?.name||treeName)+'.palmtree';
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     };
@@ -66,7 +91,8 @@
     window.palmDesktop.onSave(async()=>{
       document.activeElement?.blur();
       if(busy||!ready)return false;
-      if(!activeProject)return !hasChanges();
+      if(!activeProject)return !!pendingTree||!hasChanges();
+      if(library.open)return !writing&&_snapshotNow()===draftState;
       return !!await writeDraft(true);
     });
     window.palmDesktop.onFile(async(name,text)=>{
@@ -74,7 +100,7 @@
       if(!ready||busy||document.querySelector('dialog[open]:not(#launch-home):not(#library)')){
         await PalmUI.notice('Finalize a edição e abra o arquivo novamente.');return;
       }
-      home.close();
+      home.close();revealLibrary();
       const transfer=new DataTransfer();
       transfer.items.add(new File([text],name,{type:'application/json'}));
       const input=by('file-input');

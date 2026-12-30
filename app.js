@@ -84,6 +84,7 @@ const drawCtx = drawCanvas.getContext('2d');
 // ═══════════════════════════════════════════════
 //  GRID
 // ═══════════════════════════════════════════════
+let dotTile;
 function drawGrid() {
   const W = canvasWrap.clientWidth;
   const H = canvasWrap.clientHeight;
@@ -96,7 +97,23 @@ function drawGrid() {
   const ox = ((viewX % gs) + gs) % gs;
   const oy = ((viewY % gs) + gs) % gs;
 
-  paintGrid(ctx, W, H, gs, ox, oy);
+  // A repeating tile replaces thousands of fillRect calls during pans.
+  // Fractional spacing still uses the exact grid coordinates.
+  if(pattern.value==='dots'&&Number.isInteger(gs)&&gs>=6&&gs<=128&&
+      Number.isInteger(ox)&&Number.isInteger(oy)){
+    if(dotTile?.step!==gs){
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=gs;
+      const brush=tile.getContext('2d');
+      brush.fillStyle='#484957';brush.fillRect(0,0,2,2);
+      dotTile={step:gs,pattern:ctx.createPattern(tile,'repeat')};
+    }
+    ctx.save();
+    ctx.translate(ox-1,oy-1);
+    ctx.fillStyle=dotTile.pattern;
+    ctx.fillRect(0,0,W-ox+1,H-oy+1);
+    ctx.restore();
+  }else paintGrid(ctx, W, H, gs, ox, oy);
 }
 
 function paintGrid(ctx, W, H, step, ox, oy) {
@@ -542,6 +559,11 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   ctx.restore();
 }
 
+transformRoot.addEventListener('pointerover',event=>{
+  if(!nodeViewport.dense())return;
+  const el=event.target.closest('.node');
+  if(el?.virtualControls&&!el.contains(event.relatedTarget))syncNodeControls(el,true);
+});
 function renderNode(id) {
   const n = nodes[id];
   let el = nodeViewport.mount(id);
@@ -567,7 +589,7 @@ function renderNode(id) {
 
   el.virtualControls = !n.figure && !n.sheet && !n.chart && !n.tasks && !n.portal;
   const deferControls = el.virtualControls && !selectedNodeIds.has(id) &&
-    (el.classList.contains('offscreen') || (!el.controlsInitialized && transformRoot.childElementCount>=128 &&
+    (nodeViewport.dense() || el.classList.contains('offscreen') || (!el.controlsInitialized && transformRoot.childElementCount>=128 &&
       !n.angle && !n.factor && (n.x*viewScale+viewX>gridCanvas.width+180 ||
       n.y*viewScale+viewY>gridCanvas.height+180)));
   el.innerHTML = `
@@ -2426,10 +2448,16 @@ function loadState(state) {
   nodeIdCounter = state.nodeIdCounter; wireIdCounter = state.wireIdCounter;
   nodeViewport.reset();
   transformRoot.replaceChildren(bgImagesLayer);
-  Object.keys(nodes).forEach(id => {
-    if (nodes[id].type === 'junction') renderJunctionNode(id);
+  const ids=Object.keys(nodes);
+  for(const id of ids){
+    if(nodes[id].type==='junction')renderJunctionNode(id);
     else renderNode(id);
-  });
+    // Avoid hundreds of independent entrance animations on load and remount.
+    if(ids.length>=128){
+      const el=document.getElementById(id);
+      if(el)el.style.animation='none';
+    }
+  }
   Object.keys(nodes).forEach(id => {
     if (nodes[id].type === 'junction') updateJunctionArrow(id);
   });

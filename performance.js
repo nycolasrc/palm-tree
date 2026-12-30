@@ -5,7 +5,9 @@ const viewportWatcher=new IntersectionObserver(entries=>{
   for(const entry of entries) {
     if(!entry.target.isConnected)continue;
     entry.target.classList.toggle('offscreen',!entry.isIntersecting);
-    syncNodeControls(entry.target,entry.isIntersecting);
+    const visible=entry.isIntersecting;
+    const sparse=visible&&entry.target.virtualControls&&nodeViewport.dense();
+    syncNodeControls(entry.target,visible&&(!sparse||entry.target.matches(':hover')));
   }
 },{rootMargin:'180px'});
 const wireWatcher=new IntersectionObserver(entries=>{
@@ -220,7 +222,7 @@ const nodeViewport = (() => {
   function reset(){
     cancelAnimationFrame(pending);
     pending=0;
-    keepAll=false;
+    keepAll=false;compact=false;
     entries.clear();cells.clear();large.clear();mounted.clear();dirty.clear();
   }
   function measure(v){
@@ -241,6 +243,8 @@ const nodeViewport = (() => {
       v.keys.push(key);
     }))large.add(v);
   }
+  function dense(){return entries.size>=256&&viewScale<.45}
+  let compact=false;
   function show(v){
     if(!v?.slot)return;
     v.slot.replaceWith(v.el);
@@ -265,6 +269,14 @@ const nodeViewport = (() => {
   }
   function sync(){
     if(pending){cancelAnimationFrame(pending);pending=0}
+    // At overview zoom, only hovered, focused and selected cards need handles.
+    if(compact!==dense()){
+      compact=dense();
+      for(const v of mounted){
+        const visible=!v.el.classList.contains('offscreen');
+        syncNodeControls(v.el,visible&&(!compact||v.el.matches(':hover')));
+      }
+    }
     if(entries.size<threshold){
       if(entries.size!==mounted.size)entries.forEach(show);
       return;
@@ -348,5 +360,5 @@ const nodeViewport = (() => {
     try{return draw()}
     finally{temporary.forEach(hide)}
   }
-  return {sync,track,reset,forget,update,resized,refresh,mount,element,cached,exportTile,schedule};
+  return {dense,sync,track,reset,forget,update,resized,refresh,mount,element,cached,exportTile,schedule};
 })();

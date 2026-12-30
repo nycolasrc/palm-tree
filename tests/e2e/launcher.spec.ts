@@ -19,3 +19,40 @@ test('launcher offline cria Tree, volta ao início e continua',async({page})=>{
   await expect(home).toHaveCount(0)
   await expect(page.locator('#library')).toBeVisible()
 })
+
+test('adiar abertura não cria cartões ocultos e continuar não recarrega o quadro',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/?launcher=1')
+  await p.waitForSelector('#launch-home[open]')
+  expect(await p.evaluate('!!pendingTree && !activeProject')).toBe(true)
+  await expect(p.locator('#lib-items article')).toHaveCount(0)
+  await p.keyboard.press('Escape')
+  await expect(p.locator('#lib-items article').first()).toBeVisible()
+  await p.click('#lib-close')
+  await expect(p.locator('#library')).toBeHidden()
+  await p.evaluate('window.savedNode=nodes.n1')
+  await p.click('#library-open')
+  await p.getByRole('button',{name:'Início',exact:true}).click()
+  await p.click('#launch-projects button:first-child')
+  await expect(p.locator('#library')).toBeHidden()
+  expect(await p.evaluate('nodes.n1===window.savedNode')).toBe(true)
+})
+
+test('zoom panorâmico mantém controles por aproximação e restaura no zoom normal',async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/')
+  await p.click('#lib-close')
+  await p.evaluate(`{
+    const s=JSON.parse(initialTree)
+    for(let i=0;i<400;i++){
+      const id='n'+(i+1)
+      s.nodes[id]={...s.nodes.n1,id,x:i%20*190,y:Math.floor(i/20)*120}
+    }
+    viewScale=.26;viewX=50;viewY=110;loadState(s);applyTransform()
+  }`)
+  await expect.poll(()=>p.locator('.node .port').count()).toBeLessThan(40)
+  await p.locator('#n48').hover()
+  await expect(p.locator('#n48 .port')).toHaveCount(4)
+  await p.evaluate('viewScale=1;applyTransform()')
+  await expect(p.locator('#n1 .port')).toHaveCount(4)
+})

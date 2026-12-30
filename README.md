@@ -1,8 +1,10 @@
 # Palm Tree
 
-## Desktop · 1.0.0-beta.1
+## Desktop · 1.0.0-beta.2
 
-[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.1) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
+A beta 2 adia a montagem da Tree até a escolha no launcher e preserva o histórico de desfazer ao continuar a mesma revisão. Em mapas com 256 ou mais nós comuns, abaixo de 45% de zoom, aproxime o ponteiro do nó ou selecione-o para mostrar os controles.
+
+[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.2) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
 
 [Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A beta tem atualização manual e instalador sem assinatura.
 
