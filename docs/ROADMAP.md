@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.12 · Fundo pessoal
+
+themes.js guarda uma cópia WebP estática de até 3840 px no maior lado em IndexedDB palm-appearance. A preferência local é separada do documento e do histórico. Os testes em themes.spec.ts cobrem arquivo inválido, troca, pausa, reabertura e remoção. Limpar dados do perfil apaga a preferência. Próximo passo opcional após aprovação — ajuste de posição e luminosidade.
+
 ## Desktop 1.0.0-beta.11 · Espaço
 
 Terceiro tema com arte local space.webp, incluída por vite.config.ts e servida pelo protocolo palm. A imagem cobre a janela com recorte conforme a proporção da tela. Validar desempenho em Trees grandes antes de considerar efeitos animados, mediante aprovação.

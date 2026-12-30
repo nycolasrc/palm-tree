@@ -24,11 +24,11 @@
   background:var(--accent) center/13px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='%23112420' stroke-width='2.2'/%3E%3C/svg%3E");
   border-color:var(--accent)
 }
-:is(#more-actions,#precision-panel,#sheet-data) input.palm-switch[type=checkbox] {
+:is(#more-actions,#precision-panel,#sheet-data,#wallpaper) input.palm-switch[type=checkbox] {
   appearance:none;flex:none;display:inline-block;vertical-align:middle;cursor:pointer;
   width:29px;height:16px;padding:0;margin:0;border-radius:10px;background:#42465a;border:0;position:relative;
 }
-:is(#more-actions,#precision-panel,#sheet-data) input.palm-switch:checked {background:var(--accent)}
+:is(#more-actions,#precision-panel,#sheet-data,#wallpaper) input.palm-switch:checked {background:var(--accent)}
 .palm-switch:before {content:'';position:absolute;inset:3px auto auto 3px;width:10px;height:10px;border-radius:50%;background:white}
 .palm-switch:checked:before {transform:translateX(13px);background:#12342b}
 .palm-dialog { margin:auto; width:min(370px,92vw);border:1px solid var(--border2);background:var(--panel);color:var(--text);padding:20px;box-shadow:0 16px 50px #0008;font:var(--ui-label) var(--ui-font);overflow-wrap:anywhere }

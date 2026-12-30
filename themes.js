@@ -41,3 +41,74 @@
     });
   });
 })();
+
+// One local preference per profile. Keep the image outside Tree data and history.
+document.addEventListener('DOMContentLoaded',()=>{
+  const by=id=>document.getElementById(id)
+  const board=by('canvas-wrap'), preview=by('wall-preview'), status=by('wall-status')
+  const file=by('wall-file'), pick=by('wall-pick'), toggle=by('wall-enable'), remove=by('wall-remove')
+  const hint=status.textContent
+  let current=null,url=null
+  function preference(value){
+    return new Promise((resolve,reject)=>{
+      const open=indexedDB.open('palm-appearance',1)
+      open.onupgradeneeded=()=>open.result.createObjectStore('preferences')
+      open.onerror=()=>reject(open.error)
+      open.onsuccess=()=>{
+        const db=open.result
+        const tx=db.transaction('preferences',value===undefined?'readonly':'readwrite')
+        const store=tx.objectStore('preferences')
+        const request=value===undefined?store.get('photo'):value?store.put(value,'photo'):store.delete('photo')
+        tx.oncomplete=()=>resolve(value===undefined?request.result:value)
+        tx.onabort=()=>reject(tx.error)
+        db.close()
+      }
+    })
+  }
+  function show(value){
+    if(value?.blob!==current?.blob){
+      if(url)URL.revokeObjectURL(url)
+      url=value?URL.createObjectURL(value.blob):null
+      for(const el of [board,preview])el.style.setProperty('--wall-photo',url?'url("'+url+'")':'')
+    }
+    current=value
+    by('wall-settings').hidden=!value
+    toggle.checked=!!value?.enabled
+    board.classList.toggle('has-wallpaper',toggle.checked)
+    pick.textContent=value?'Trocar foto':'＋ Escolher foto'
+  }
+  async function update(task){
+    pick.disabled=toggle.disabled=remove.disabled=true
+    status.textContent=hint
+    try{show(await task())}
+    catch(error){
+      toggle.checked=!!current?.enabled
+      status.textContent=error.name==='EncodingError'?'Escolha uma foto válida em JPG, PNG, WebP ou AVIF.':'Não foi possível acessar o fundo. Confira o espaço e as permissões de armazenamento.'
+    }finally{pick.disabled=toggle.disabled=remove.disabled=false}
+  }
+  async function prepare(photo){
+    if(!/^image\/(jpeg|png|webp|avif)$/.test(photo.type))throw new DOMException('Formato','EncodingError')
+    const image=await createImageBitmap(photo).catch(()=>{throw new DOMException('Imagem','EncodingError')})
+    try{
+      const scale=Math.min(1,3840/Math.max(image.width,image.height))
+      const canvas=document.createElement('canvas')
+      canvas.width=Math.max(1,Math.round(image.width*scale))
+      canvas.height=Math.max(1,Math.round(image.height*scale))
+      const ctx=canvas.getContext('2d')
+      ctx.imageSmoothingQuality='high'
+      ctx.drawImage(image,0,0,canvas.width,canvas.height)
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.92))
+      if(!blob)throw new DOMException('Imagem','EncodingError')
+      return preference({blob,enabled:true})
+    }finally{image.close()}
+  }
+  pick.onclick=()=>file.click()
+  file.onchange=()=>{
+    const photo=file.files[0]
+    file.value=''
+    if(photo)update(()=>prepare(photo))
+  }
+  toggle.onchange=()=>update(()=>preference({...current,enabled:toggle.checked}))
+  remove.onclick=()=>update(()=>preference(null))
+  update(()=>preference())
+})

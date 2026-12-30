@@ -163,3 +163,17 @@ html[data-theme=space] #grid-canvas {opacity:.34}
   html[data-theme=space] {--glass:#101f28}
   html[data-theme=space] #library {background:linear-gradient(#030a10aa,#030a10aa),var(--horizon)}
 }
+
+#wallpaper {border-top:1px solid var(--border2);margin-top:16px;padding-top:12px}
+.wall-row,#wallpaper label {display:flex;align-items:center;gap:8px}
+.wall-row {justify-content:space-between;flex-wrap:wrap}
+#wallpaper label {cursor:pointer}
+#wallpaper button {padding:6px 9px;font:500 12px var(--ui-font);border-radius:8px}
+#wallpaper #wall-pick {border-color:var(--border2);color:var(--ui-ink);background:#65eab70d}
+#wallpaper #wall-remove {color:var(--ui-danger)}
+#wallpaper small {display:block;margin-top:6px;color:var(--ui-muted);font-size:11px}
+#wall-preview {height:112px;margin:12px 0 6px;border:1px solid var(--border2);border-radius:10px}
+#wall-preview,html[data-theme] #canvas-wrap.has-wallpaper {
+  background:linear-gradient(#05091540,#05091540),var(--wall-photo) center/cover no-repeat,var(--bg)
+}
+html[data-theme] #canvas-wrap.has-wallpaper #grid-canvas {mix-blend-mode:normal;opacity:.45}

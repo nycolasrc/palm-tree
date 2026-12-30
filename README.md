@@ -1,5 +1,9 @@
 # Palm Tree
 
+## Foto de fundo · Beta 12
+
+Em **Temas → Fundo do quadro → Escolher foto**, selecione JPG, PNG, WebP ou AVIF. A foto centralizada cobre o quadro, com possível corte nas bordas. Vale para todas as Trees desse perfil, independentemente do tema. Desligue **Usar foto** para ocultar, ou escolha **Trocar foto** ou **Remover**. A foto fica fora dos backups das Trees e das exportações.
+
 ## Espaço · Beta 11
 
 Em **Temas → Espaço**, a biblioteca e o quadro recebem um céu estrelado com nebulosa verde. O fundo é estático, funciona offline e fica fora das exportações. Experimente com `?launcher=1&theme=space` sem substituir sua preferência.
