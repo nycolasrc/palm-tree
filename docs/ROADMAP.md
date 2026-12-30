@@ -384,3 +384,7 @@ O teclado e o menu compartilham a captura dos intervalos, os tipos literais e o 
 ### Recorte das fotos das cartas
 
 O editor da foto permite recorte retangular sem proporção fixa por mouse, toque ou teclado. A seleção fica registrada por face em coordenadas relativas à foto original e acompanha a exportação da carta. A imagem completa continua no projeto para permitir novos ajustes. O recorte não remove dados da foto no arquivo JSON. A etapa 8 permanece pendente de aprovação.
+
+### Cartas — ajuste de imagem
+
+Lixeira no rodapé do ajuste, com desfazer e preservação da outra face. A remoção é imediata. Testes em `tests/e2e/creative.spec.ts`. Próxima etapa sob aprovação.

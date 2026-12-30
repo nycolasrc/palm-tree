@@ -162,3 +162,5 @@ aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
  #chart-editor nav {grid-template-columns:repeat(4,minmax(0,1fr))}
  #chart-editor .chart-tabs button {padding-inline:3px}
 }
+#photo-editor #photo-remove {margin-right:auto;color:var(--ui-danger);display:grid;place-items:center;padding:7px}
+#photo-editor form>div:last-child {flex-wrap:wrap}

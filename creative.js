@@ -248,6 +248,10 @@ function turnCard(el,face,direction){
   cardTurns.set(el,finish);
   incoming.onfinish=incoming.oncancel=finish;
 }
+function removeFacePhoto(n){
+  if(n?.photo)changeCreative(n,()=>{delete n.photo;delete n.photoView});
+}
+
 function changeCreative(n,change,animate=false){
   if(nodes[n.id]!==n)return;
   const el=creativeEl(n.id);
@@ -453,7 +457,7 @@ function setupCreative(){
   el('card-done').onclick=()=>stopCardInk();
   el('card-draw').onclick=()=>beginCardInk(selected());
   el('card-undo').onclick=()=>{const n=selected();changeCreative(n,()=>n.ink.pop())};
-  el('remove-photo').onclick=()=>{const n=selected();changeCreative(n,()=>{delete n.photo;delete n.photoView})};
+  el('remove-photo').onclick=()=>removeFacePhoto(selected());
   el('adjust-photo').onclick=()=>editCardPhoto(selected());
   el('add-photo').onclick=()=>el('face-file').click();
   el('face-file').onchange=async e=>{
@@ -723,6 +727,7 @@ function editCardPhoto(n){
   slider.oninput=()=>{fullView();view.zoom=slider.value/100;refresh()};
   creativeEl('photo-turn').onclick=()=>{fullView();view.angle=(view.angle+90)%360;refresh()};
   creativeEl('photo-center').onclick=()=>{fullView();view.x=view.y=0;refresh()};
+  creativeEl('photo-remove').onclick=()=>dialog.close('remove');
   creativeEl('photo-reset').onclick=()=>{view={...initial};cutting=false;refresh()};
   dialog.onkeydown=e=>{
     e.stopPropagation();
@@ -744,8 +749,9 @@ function editCardPhoto(n){
   dialog.returnValue='';
   dialog.onclose=()=>{
     img.removeAttribute('src');
-    if(dialog.returnValue==='apply'&&n.flipped===side&&n.photo===source)
-      changeCreative(n,()=>n.photoView=view);
+    if(n.flipped!==side||n.photo!==source)return;
+    if(dialog.returnValue==='remove')removeFacePhoto(n);
+    else if(dialog.returnValue==='apply')changeCreative(n,()=>n.photoView=view);
   };
   refresh();dialog.showModal();
 }

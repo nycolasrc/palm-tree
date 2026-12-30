@@ -102,6 +102,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     input.parentElement.insertAdjacentHTML('afterbegin',icon(key));
     input.parentElement.title=input.ariaLabel;
   }
+  replace(document.getElementById('photo-remove'),'trash','Remover imagem desta face');
   for(const b of document.querySelectorAll('#photo-editor [data-fit]')){
     const names={cover:'Preencher',contain:'Inteira',fill:'Exata'};
     const title=b.title;

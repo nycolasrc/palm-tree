@@ -2,6 +2,8 @@
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
+Em **Ajustar imagem**, a lixeira remove a foto e o recorte apenas da face aberta. Use **Ctrl+Z** para recuperar os dois. **Sem corte** mantém a imagem.
+
 ## Edição, cópias e exportação
 
 - **Colar estilo** preserva os endereços dos links nos trechos do título e do corpo. Nas formas, negrito e itálico ficam à mão. Use **T** para abrir a formatação completa.

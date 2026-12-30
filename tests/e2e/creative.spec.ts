@@ -439,3 +439,18 @@ test('recorte livre da carta preserva a origem, a exportação e o histórico',a
   await p.click('#photo-apply')
   await expect.poll(crop).toBeUndefined()
 })
+
+test('remover imagem no ajuste preserva a carta e permite desfazer',async({page:p})=>{
+  await place(p,'card',260,260)
+  await p.setInputFiles('#face-file',{name:'foto.gif',mimeType:'image/gif',buffer:Buffer.from(pixel,'base64')})
+  await p.click('#adjust-photo')
+  await p.setViewportSize({width:360,height:740})
+  const remove=p.getByRole('button',{name:'Remover imagem desta face'})
+  await expect(remove).toBeInViewport()
+  const state=await p.evaluate('[nodes.n2.photo,nodes.n2.photoView]')
+  await p.click('#photo-turn')
+  await remove.press('Enter')
+  await expect.poll(()=>p.evaluate('[!!nodes.n2,!!nodes.n2.photo,!!nodes.n2.photoView]')).toEqual([true,false,false])
+  await p.keyboard.press('Control+z')
+  await expect.poll(()=>p.evaluate('[nodes.n2.photo,nodes.n2.photoView]')).toEqual(state)
+})
