@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.6
+# Palm Tree Desktop · 1.0.0-beta.7
 
 ## Instalar
 
@@ -7,17 +7,17 @@
 
 ## Usar
 
-O launcher lista até quatro Trees, com a atual em primeiro lugar. Use **Biblioteca → Início** para voltar. A biblioteca fica no perfil local do Electron (IndexedDB na origem palm://app). Mantenha a origem, o nome do produto e a pasta de dados estáveis em novas versões.
+O aplicativo abre diretamente na biblioteca. Use **+** para criar uma Tree. A biblioteca fica no perfil local do Electron (IndexedDB na origem palm://app). Mantenha a origem, o nome do produto e a pasta de dados estáveis em novas versões.
 
-Para migrar da web, baixe um backup na biblioteca do navegador. No launcher, clique em **Restaurar backup** e confirme a importação como cópias. Para uma única Tree, use **Importar Tree**. A biblioteca é independente do navegador e não é sincronizada. Guarde um backup antes de atualizar ou desinstalar.
+Para migrar da web, baixe um backup na biblioteca do navegador. No launcher, clique em **Arquivos → Restaurar backup** e confirme a importação como cópias. Para uma única Tree, use **Importar Tree**. A biblioteca é independente do navegador e não é sincronizada. Guarde um backup antes de atualizar ou desinstalar.
 
-**Exportar Tree atual** cria uma cópia JSON com a extensão .palmtree. A versão beta ainda usa o mesmo esquema do editor web. Abrir pelo sistema operacional importa uma nova cópia, sem sobrescrever o original. O limite de abertura pelo launcher é 128 MB. O sistema pode pedir que você escolha o aplicativo padrão.
+**Arquivos → Exportar Tree atual** cria uma cópia JSON com a extensão .palmtree. A versão beta ainda usa o mesmo esquema do editor web. Abrir pelo sistema operacional importa uma nova cópia, sem sobrescrever o original. O limite de abertura pelo launcher é 128 MB. O sistema pode pedir que você escolha o aplicativo padrão.
 
 A execução é local. Fontes externas opcionais dependem das alternativas instaladas. Links HTTP(S) abrem no navegador externo mediante confirmação. A consulta de atualizações só é iniciada pelo usuário.
 
 ## Atualizar pelo launcher
 
-Instale a beta 6 uma vez pelo GitHub Releases se estiver em uma versão anterior. Depois, acesse **Biblioteca → Início → Verificar atualizações**. A prévia web oferece um atalho para Releases.
+Se estiver na beta 6, use Início → Verificar atualizações para migrar. Na beta 7, acesse **Biblioteca → Verificar atualizações**. A prévia web oferece um atalho para Releases.
 
 - O launcher verifica o canal público nycolasrc/palm-tree ao iniciar. O botão verde sinaliza uma atualização disponível. Uma consulta manual já inicia o download se houver uma versão nova. O GitHub pode limitar consultas anônimas.
 - A versão beta aceita pré-releases e versões estáveis. A estável considera somente versões estáveis. O launcher compara as 100 publicações mais recentes com pacote compatível.
@@ -57,6 +57,6 @@ O fluxo `.github/workflows/desktop.yml` empacota o commit da tag, executa os tes
 
 O índice local de recentes guarda metadados em `summary:<id>` na mesma transação da Tree. A primeira abertura de uma biblioteca antiga pode demorar enquanto o app lê os registros para montar o índice. A galeria completa e o backup ainda carregam os projetos completos.
 
-Com o servidor local na porta 3000, execute `node tests/launcher-images.mjs` para medir quatro aberturas com 32 Trees ilustradas. Confira zero leituras de bancos de imagens na tela inicial e uma ao abrir a Tree escolhida.
+Com o servidor local na porta 3000, execute `node tests/launcher-images.mjs` para medir quatro aberturas com 32 Trees ilustradas. Na beta 7, as miniaturas visíveis também solicitam imagens. No modo compacto, a abertura não lê bancos de imagens.
 
-O workflow publica diretamente em nycolasrc/palm-tree. A beta 5 aponta para outro endereço e precisa ser substituída manualmente pela beta 6.
+O workflow publica diretamente em nycolasrc/palm-tree. A beta 5 aponta para outro endereço e precisa ser substituída manualmente pela beta 7.

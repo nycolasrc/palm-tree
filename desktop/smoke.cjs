@@ -20,10 +20,10 @@ async function close(page){
 }
 async function run(){
   const p=await launch()
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
   console.log('Launcher',await p.title())
   assert.equal(await p.evaluate(()=>typeof require),'undefined')
-  await p.click('#launch-home [data-action=lib-new]')
+  await p.click('#lib-new')
   await p.fill('#lib-detail input:first-of-type','Teste offline')
   await p.click('#lib-detail .lib-primary')
   await p.waitForSelector('#library',{state:'hidden'})
@@ -37,7 +37,7 @@ async function run(){
   fs.writeFileSync(file,await p.evaluate('_snapshotNow()'))
   await close(p)
   const q=await launch()
-  await q.click('#launch-projects button:first-child')
+  await q.click('.palm-current .lib-name')
   await q.waitForSelector('#library',{state:'hidden'})
   assert.equal(await q.evaluate('wires.length'),count)
   console.log('Persistência OK')

@@ -4,7 +4,7 @@ try{
   const p=await browser.newPage()
   await p.route('https://**',r=>r.abort())
   await p.goto((process.env.PALM_URL||'http://localhost:3000')+'/?launcher=1')
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
   await p.evaluate(async()=>{
     const state=JSON.parse(initialTree)
     for(let i=1;i<=1000;i++){
@@ -17,10 +17,10 @@ try{
   })
   for(let i=0;i<3;i++){
     await p.reload()
-    await p.waitForSelector('#launch-home[open]')
+    await p.waitForSelector('#lib-items .lib-name')
     console.log(await p.evaluate(async()=>{
       const home=Math.round(performance.now()),cards=document.querySelectorAll('#lib-items article').length
-      document.querySelector('#launch-projects button').click()
+      document.querySelector('.palm-current .lib-name').click()
       while(library.open)await new Promise(requestAnimationFrame)
       await new Promise(requestAnimationFrame)
       return {home,cards,total:Math.round(performance.now()),nodes:Object.keys(nodes).length}

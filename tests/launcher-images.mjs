@@ -12,7 +12,7 @@ try{
     }
   })
   await p.goto((process.env.PALM_URL||'http://localhost:3000')+'/?launcher=1')
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
   await p.evaluate(async()=>{
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=512
@@ -33,10 +33,10 @@ try{
   })
   for(let i=0;i<4;i++){
     await p.reload()
-    await p.waitForSelector('#launch-home[open]')
+    await p.waitForSelector('#lib-items .lib-name')
     console.log(await p.evaluate(async()=>{
       const home=Math.round(performance.now()),banks=window.readImages
-      document.querySelector('#launch-projects button').click()
+      document.querySelector('.palm-current .lib-name').click()
       while(library.open)await new Promise(requestAnimationFrame)
       if(treeName!=='Arte 0'||!bgImages[0].src.startsWith('data:image/png'))throw Error('image missing')
       return {home,banks,total:Math.round(performance.now()),opened:window.readImages}

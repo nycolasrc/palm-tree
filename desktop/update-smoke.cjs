@@ -8,7 +8,7 @@ async function run(){
   const app=await _electron.launch({executablePath:process.argv[2],args:['--user-data-dir='+profile]})
   const p=await app.firstWindow()
   p.setDefaultTimeout(10000)
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
   await app.evaluate(({dialog})=>{
     globalThis.fetch=async()=>new Response(null,{status:404})
     dialog.showMessageBox=async()=>({response:0})

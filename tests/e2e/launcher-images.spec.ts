@@ -13,7 +13,7 @@ test.beforeEach(async({page:p})=>{
     }
   })
   await p.goto('/?launcher=1')
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
   await p.evaluate(`(async()=>{
     const s=JSON.parse(initialTree)
     s.bgImages=[{id:'img1',src:0,x:0,y:0,w:80,h:80,layer:'base',opacity:100}]
@@ -25,14 +25,15 @@ test.beforeEach(async({page:p})=>{
       if(!i)await transact('readwrite',store=>store.delete(PalmCore.summaryKey(p.id)))
     }
   })()`)
+  await p.evaluate(()=>localStorage.setItem('palm-library-layout',JSON.stringify({view:'compact'})))
   await p.reload()
-  await p.waitForSelector('#launch-home[open]')
+  await p.waitForSelector('#lib-items .lib-name')
 })
-test('biblioteca antiga cria índice, abre só o banco escolhido e preserva o backup',async({page:p})=>{
+test('biblioteca compacta, abre só o banco escolhido e preserva o backup',async({page:p})=>{
   expect(await p.evaluate('imagesRead.length')).toBe(0)
-  expect(await p.evaluate('projects.every(p=>!p.data&&!p.history)')).toBe(true)
-  expect(await p.evaluate('readKey(PalmCore.summaryKey(pendingTree.id)).then(s=>s.name)')).toBe('Arte 0')
-  await p.click('#launch-projects button:first-child')
+  expect(await p.evaluate('projects.filter(p=>p.assetCount).every(p=>packedRows.has(p))')).toBe(true)
+  expect(await p.evaluate('pendingTree.name')).toBe('Arte 0')
+  await p.click('.palm-current .lib-name')
   await expect(p.locator('#library')).toBeHidden()
   expect(await p.evaluate('imagesRead')).toEqual([await p.evaluate('PalmCore.assetKey(activeProject.id)')])
   await p.click('#library-open')
@@ -46,12 +47,12 @@ test('biblioteca antiga cria índice, abre só o banco escolhido e preserva o ba
     expect(JSON.parse(row.data).bgImages[0].src).toMatch(/^data:image/)
 })
 test('criar e cancelar não lê imagens de outras Trees',async({page:p})=>{
-  await p.click('#launch-home [data-action=lib-new]')
+  await p.click('#lib-new')
   await p.click('#lib-detail header button')
-  await expect(p.locator('#launch-home')).toBeVisible()
-  await p.click('#launch-home [data-action=lib-new]')
+  await expect(p.locator('#library')).toBeVisible()
+  await p.click('#lib-new')
   await p.click('#lib-detail .lib-primary')
-  await expect(p.locator('#launch-home')).toBeHidden()
+  await expect(p.locator('#library')).toBeHidden()
   expect(await p.evaluate('imagesRead.length')).toBe(0)
 })
 test('conflito de revisão impede abrir uma versão antiga e mantém o índice correto',async({page:p})=>{
@@ -59,8 +60,9 @@ test('conflito de revisão impede abrir uma versão antiga e mantém o índice c
     const old=await resolveProject(pendingTree)
     await commitProject({...old,name:'Revisada',revision:old.revision+1},old.revision)
   })()`)
-  await p.click('#launch-projects button:first-child')
+  await p.click('.palm-current .lib-name')
   await expect(p.locator('#lib-status')).toContainText('mudou')
+  await p.evaluate(()=>localStorage.setItem('palm-library-layout',JSON.stringify({view:'compact'})))
   await p.reload()
-  await expect(p.locator('#launch-projects button:first-child')).toContainText('Revisada')
+  await expect(p.locator('.palm-current .lib-name')).toContainText('Revisada')
 })

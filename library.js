@@ -71,19 +71,25 @@ async function readSummaries(cache=true){
     await readSummaries(false);
   }
 }
+// Packed rows retain searchable text. Load image banks only for visible previews or actions.
+const packedRows=new WeakSet();
 async function resolveProject(project){
-  if(!project?.summary)return project;
+  if(!project?.summary&&!packedRows.has(project))return project;
   const stored=await readKey(projectKey(project.id));
-  if(!stored||stored.trash||stored.revision!==project.revision)
+  if(!stored||!!stored.trash!==!!project.trash||stored.revision!==project.revision)
     throw Error('A Tree mudou. Abra a biblioteca para atualizar.');
   return stored;
 }
-async function readProjects() {
+async function readProjects(deferImages=false) {
   const rows = await transact('readonly',(store,done,fail) => {
     const req = store.getAll(IDBKeyRange.bound('tree:','tree:~'));
     req.onsuccess = () => {
       const rows=req.result;
       done(rows);
+      if(deferImages){
+        for(const row of rows)if(row.assetCount)packedRows.add(row);
+        return;
+      }
       // transact resolves only once every request in this same transaction completes.
       rows.forEach((row,i)=>readBank(store,row,p=>rows[i]=p,()=>{
         // Do not let one missing bank disable the entire library.
@@ -345,18 +351,7 @@ libEl('storage-retry').onclick=()=>startLibrary(true);
 
 // Keep the editor untouched until a launcher choice. Never postpone recovery.
 const launcherMode=location.protocol==='palm:'||new URLSearchParams(location.search).has('launcher');
-let pendingTree=null,libraryNeedsDraw=false;
-async function revealLibrary(){
-  if(!libraryNeedsDraw)return;
-  if(projects.some(p=>p.summary)){
-    library.inert=true;
-    try{
-      await readProjects();
-      if(pendingTree)pendingTree=projects.find(p=>p.id===pendingTree.id&&!p.trash&&!p.unavailable)||null;
-    }finally{library.inert=false}
-  }
-  drawLibrary();
-}
+let pendingTree=null;
 async function startLibrary(retry=false) {
   if (library.inert) return;
   library.showModal();
@@ -368,7 +363,7 @@ async function startLibrary(retry=false) {
     await migrateSession();
     const light=launcherMode&&!retry&&canDeferStartup();
     if(light){
-      await readSummaries();
+      await readProjects(true);
       folders=await readKey('folders')||[];
     }else await refresh(false);
     if (await readKey('library-v1')==='legacy-preserved') {
@@ -416,8 +411,7 @@ async function startLibrary(retry=false) {
     } catch { /* The database copy is still available. */ }
     recovery.hidden=true;
     message(notice);
-    libraryNeedsDraw=true;
-    if(!launcherMode||notice||retry)await revealLibrary();
+    drawLibrary();
   } catch (err) {
     console.warn(err);
     temporaryMode(err);
@@ -431,7 +425,7 @@ async function runLibrary(action) {
   catch(err) {
     console.error(err);
     message(err.message || 'Não foi possível concluir.');
-    if (!library.open || libEl('launch-home')?.open) PalmUI.notice(err.message);
+    if (!library.open) PalmUI.notice(err.message);
   } finally { busy=false; }
 }
 libEl('library-open').onclick=()=>{
@@ -537,6 +531,7 @@ function changeScope(next) {
   drawLibrary();
 }
 async function patchProject(p,changes) {
+  p=await resolveProject(p);
   if (p.unavailable) throw new Error('Dados incompletos. Restaure um backup da biblioteca.');
   const next={...p,...changes,revision:p.revision+1};
   await commitProject(next,p.revision);
@@ -575,7 +570,7 @@ function projectForm(p,duplicate=false) {
     if (p) next.grid=p.grid;
     await commitProject(next,0,!p);
     if (p) { scope='recent'; libEl('lib-filter').value=''; libEl('lib-search').value=''; await refresh(); }
-    else { activateTree(next); libEl('launch-home')?.close(); library.close(); }
+    else { activateTree(next); library.close(); }
   });
 }
 libEl('lib-new').onclick=()=>projectForm(null);
@@ -735,7 +730,8 @@ function historyPanel(p) {
     });
   }
 }
-function actions(p) {
+async function actions(p) {
+  p=await resolveProject(p);
   showDetail(p.name);
   if (p.unavailable) {
     element(detailBody,'p','Dados incompletos. Restaure uma cópia pelo menu Arquivos.');
@@ -800,8 +796,8 @@ function projectIndex(p){
   searchIndex.set(p,index);return index;
 }
 let subfolders=false;
-function quickLook(rows,i){
-  const p=rows[i];
+async function quickLook(rows,i){
+  const p=await resolveProject(rows[i]);
   showDetail(p.name);
   const view=element(detailBody,'div',null,'lib-look');
   const canvas=element(view,'canvas');
@@ -809,7 +805,7 @@ function quickLook(rows,i){
   catch{canvas.replaceWith('Prévia indisponível')}
   element(view,'small',[p.folder||'Sem pasta',dateText(p.updated),Math.ceil(new Blob([p.data]).size/1024)+' KB'].join(' · '));
   const bar=element(view,'div',null,'look-bar');
-  const step=d=>quickLook(rows,(i+d+rows.length)%rows.length);
+  const step=d=>quickLook(rows,(i+d+rows.length)%rows.length).catch(err=>PalmUI.notice(err.message));
   if(rows.length>1){
     button(bar,'‹','Anterior',()=>step(-1));
     element(bar,'small',(i+1)+' / '+rows.length);
@@ -822,7 +818,6 @@ function quickLook(rows,i){
   view.tabIndex=-1;view.focus();
 }
 function drawLibrary() {
-  libraryNeedsDraw=false;
   const nav=libEl('lib-nav'), dirs=libEl('lib-folders'), items=libEl('lib-items');
   resetPreviews();
   nav.replaceChildren();dirs.replaceChildren();items.replaceChildren();
@@ -921,7 +916,7 @@ function drawLibrary() {
     const card=element(items,'article');
     card.draggable=!trash;
     card.ondragstart=e=>e.dataTransfer.setData('application/x-palm-tree',p.id);
-    const open=()=>trash?actions(p):openProject(p);
+    const open=()=>trash?actions(p):openProject(p,launcherMode);
     const preview=button(card,'','Abrir '+p.name,open);
     preview.className='lib-preview';
     const canvas=element(preview,'canvas');
@@ -934,7 +929,7 @@ function drawLibrary() {
     const title=button(info,p.name,p.name,open);
     title.className='lib-name';
     for(const trigger of [title,preview])trigger.onkeydown=e=>{
-      if(e.key===' '){e.preventDefault();quickLook(rows,i)}
+      if(e.key===' '){e.preventDefault();runLibrary(()=>quickLook(rows,i))}
     };
     if(p.tag) title.style.borderLeft='4px solid '+p.tag;
     element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
@@ -944,7 +939,7 @@ function drawLibrary() {
       fav.classList.toggle('on',p.star);
     }
     const more=button(info,'','Opções de '+p.name,()=>actions(p));more.className='lib-more';more.innerHTML=PalmUI.icon('more');
-    if(p.id===activeProject?.id){card.classList.add('palm-current');element(preview,'span','Atual')}
+    if(p.id===(activeProject||pendingTree)?.id){card.classList.add('palm-current');element(preview,'span','Atual')}
   }
 }
 libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibrary;
@@ -1071,7 +1066,7 @@ function paintNextPreview(){
     const project=projects.find(row=>row.id===canvas.dataset.id);
     if(!project?.data)continue;
     previewJobs++;
-    Promise.resolve().then(()=>drawMiniature(canvas,JSON.parse(project.data),
+    resolveProject(project).then(row=>library.open&&canvas.isConnected&&drawMiniature(canvas,JSON.parse(row.data),
       preferences.view==='gallery'?2:1,()=>library.open&&canvas.isConnected))
       .catch(()=>{canvas.title='Prévia indisponível'})
       .finally(()=>{previewJobs--;schedulePreviews()});

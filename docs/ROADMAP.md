@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.7 · Biblioteca ao iniciar
+
+A biblioteca substitui a tela de início. O cabeçalho reúne a criação por **+** e a consulta de atualizações. Exportar Tree atual fica em Arquivos. A abertura adia a montagem do quadro e lê os bancos de imagens conforme as miniaturas aparecem. Próximo passo sugerido para aprovação — medir o consumo de memória em bibliotecas grandes no Windows.
+
 ## Desktop 1.0.0-beta.6 · Canal público unificado
 
 Atualizações pelo repositório original, tela cheia e seleção de nós visíveis. O instalador Windows aguarda a liberação do executável antes da extração. Próximos passos incluem validar no Windows com o editor aberto e assinar os instaladores.
