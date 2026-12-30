@@ -379,3 +379,63 @@ test('lápis compartilhado mantém pincel, marcador e borracha na face ativa',as
   expect(await p.evaluate('nodes.n2.ink[0].style')).toBe('marker')
   expect(await p.evaluate('pencilDrawings.length')).toBe(0)
 })
+
+test('recorte livre da carta preserva a origem, a exportação e o histórico',async({page:p})=>{
+  await place(p,'card',260,260)
+  const png=await p.evaluate(()=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=600
+    canvas.height=300
+    const ctx=canvas.getContext('2d')!
+    ctx.fillStyle='red'
+    ctx.fillRect(0,0,300,300)
+    ctx.fillStyle='blue'
+    ctx.fillRect(300,0,300,300)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await p.setInputFiles('#face-file',{name:'cores.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  await p.click('#adjust-photo')
+  const source=await p.evaluate('nodes.n2.photo')
+  await p.click('#photo-crop')
+  const box=p.locator('#crop-box')
+  await expect(box.locator('button')).toHaveCount(8)
+  const rect=(await box.boundingBox())!
+  await p.mouse.move(rect.x,rect.y+rect.height/2)
+  await p.mouse.down()
+  await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2,{steps:4})
+  await p.mouse.up()
+  await p.click('#photo-crop')
+  await p.click('#photo-apply')
+  const crop=()=>p.evaluate('nodes.n2.photoView.crop')
+  await expect.poll(crop).toEqual([.5,0,1,1])
+  await p.keyboard.press('Control+z')
+  expect(await crop()).toBeUndefined()
+  await p.keyboard.press('Control+y')
+  expect(await crop()).toEqual([.5,0,1,1])
+  await reload(p)
+  expect(await crop()).toEqual([.5,0,1,1])
+  expect(await p.evaluate('nodes.n2.photo')).toEqual(source)
+  const photo=p.locator('#n2 .face-photo')
+  await expect(photo).toHaveCSS('clip-path',/50%/)
+  const blue=await p.evaluate(`(()=>{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    c.width=c.height=100;
+    exportCreative(ctx,nodes.n2,document.querySelector('#n2 .face-photo'),100,100);
+    return ctx.getImageData(15,50,1,1).data[2]
+  })()`)
+  expect(blue).toBeGreaterThan(240)
+  await p.click('#n2')
+  await p.click('#adjust-photo')
+  await p.setViewportSize({width:360,height:640})
+  await p.click('#photo-crop')
+  await box.locator('[data-edge=se]').press('ArrowUp')
+  await box.press('ArrowLeft')
+  expect(await p.locator('#photo-editor').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  await p.click('#crop-clear')
+  await p.keyboard.press('Escape')
+  expect(await crop()).toEqual([.5,0,1,1])
+  await p.click('#adjust-photo')
+  await p.click('#crop-clear')
+  await p.click('#photo-apply')
+  await expect.poll(crop).toBeUndefined()
+})

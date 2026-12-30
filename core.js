@@ -530,6 +530,11 @@ var PalmCore = (function(exports) {
           if (face.photoView != null) {
             const v = face.photoView;
             check(object(v) && finite(v.x) && finite(v.y) && (v.fit === void 0 || v.fit === "contain" || v.fit === "cover" || v.fit === "fill") && finite(v.zoom) && v.zoom >= 0.05 && v.zoom <= 20 && finite(v.angle) && [0, 90, 180, 270].includes(v.angle));
+            if (v.crop != null) {
+              check(Array.isArray(v.crop) && v.crop.length === 4 && v.crop.every(finite));
+              const [l, t, r, b] = v.crop;
+              check(l >= 0 && t >= 0 && r <= 1 && b <= 1 && r - l >= 1e-3 && b - t >= 1e-3);
+            }
           }
           if (face.ink != null) {
             records(face.ink);

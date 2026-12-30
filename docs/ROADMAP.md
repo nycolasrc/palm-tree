@@ -380,3 +380,7 @@ Colar valores preserva resultados de texto, números pequenos e valores lógicos
 ### Revisão da transferência de células e dos modelos
 
 O teclado e o menu compartilham a captura dos intervalos, os tipos literais e o tratamento de referências. Recortar move o intervalo visível mantendo os endereços. Colar fórmulas sem alterações não cria uma etapa para desfazer. Modelos novos identificam as tabelas mesmo após renomeação e reutilização do nome. Em modelos anteriores, referências externas sem identificação exigem revisão. O navegador precisa manter o formato interno para transportar a origem e os tipos entre comandos. A etapa 8 segue aguardando aprovação.
+
+### Recorte das fotos das cartas
+
+O editor da foto permite recorte retangular sem proporção fixa por mouse, toque ou teclado. A seleção fica registrada por face em coordenadas relativas à foto original e acompanha a exportação da carta. A imagem completa continua no projeto para permitir novos ajustes. O recorte não remove dados da foto no arquivo JSON. A etapa 8 permanece pendente de aprovação.

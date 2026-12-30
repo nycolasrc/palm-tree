@@ -2135,3 +2135,17 @@ body.zen #camera-tools {display:none}
 .prec-pair,.prec-layout-buttons {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
 .prec-pair input {width:100%;appearance:textfield}
 .prec-layout-buttons {grid-template-columns:repeat(3,1fr)}
+
+#photo-editor [hidden] {display:none!important}
+#photo-editor #crop-clear {margin-right:auto}
+#photo-preview.cropping {overflow:visible;border-radius:0;outline:none;cursor:default}
+#photo-preview.cropping .photo-frame {border-radius:0}
+#photo-preview.cropping::before {
+  content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:#090a14a6;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,var(--l) var(--t),var(--l) var(--b),var(--r) var(--b),var(--r) var(--t),var(--l) var(--t));
+}
+#crop-box {position:absolute;z-index:2;box-sizing:border-box;cursor:move;outline:2px solid white;background:linear-gradient(90deg,transparent 33.33%,#fff7 33.33% calc(33.33% + 1px),transparent calc(33.33% + 1px) 66.66%,#fff7 66.66% calc(66.66% + 1px),transparent calc(66.66% + 1px)),linear-gradient(transparent 33.33%,#fff7 33.33% calc(33.33% + 1px),transparent calc(33.33% + 1px) 66.66%,#fff7 66.66% calc(66.66% + 1px),transparent calc(66.66% + 1px))}
+#photo-editor #crop-box button {position:absolute;width:13px;height:13px;padding:0;transform:translate(-50%,-50%);background:white;border:1px solid #2228;border-radius:3px;box-shadow:0 1px 4px #0008}
+#photo-editor #crop-box button::before {content:'';position:absolute;inset:-8px}
+#photo-editor #crop-box button:is(:hover,:focus-visible) {background:var(--accent)}
+@media(max-width:420px){#photo-editor {padding:13px}#photo-editor button {padding:6px}#photo-editor form>div:first-child {flex-wrap:wrap}}
