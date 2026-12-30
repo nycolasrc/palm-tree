@@ -43,6 +43,41 @@ function readKey(key) {
       ? readBank(store,request.result,done,fail) : done(request.result);
   });
 }
+// Older libraries have no summaries. Fill gaps without touching the image banks.
+// Read the live key set in the same transaction, so deleted projects stay deleted.
+async function readSummaries(cache=true){
+  try{
+    const rows=await transact(cache?'readwrite':'readonly',(store,done)=>{
+      const keys=store.getAllKeys(IDBKeyRange.bound('tree:','tree:~'));
+      const summaries=store.getAll(IDBKeyRange.bound('summary:','summary:~'));
+      summaries.onsuccess=()=>{
+        const index=new Map(summaries.result.filter(p=>p?.summary).map(p=>[p.id,p]));
+        const list=keys.result.map((key,i)=>{
+          const summary=index.get(key.slice(5));
+          if(summary)return summary;
+          const request=store.get(key);
+          request.onsuccess=()=>{
+            const project=request.result;
+            list[i]=PalmCore.projectSummary(project);
+            if(cache)PalmCore.writeSummary(store,project);
+          };
+        });
+        done(list);
+      };
+    });
+    projects=rows;
+  }catch(error){
+    if(!cache)throw error;
+    await readSummaries(false);
+  }
+}
+async function resolveProject(project){
+  if(!project?.summary)return project;
+  const stored=await readKey(projectKey(project.id));
+  if(!stored||stored.trash||stored.revision!==project.revision)
+    throw Error('A Tree mudou. Abra a biblioteca para atualizar.');
+  return stored;
+}
 async function readProjects() {
   const rows = await transact('readonly',(store,done,fail) => {
     const req = store.getAll(IDBKeyRange.bound('tree:','tree:~'));
@@ -198,6 +233,7 @@ function writeDraft(flush=false,automatic=false) {
   return pendingSave;
 }
 async function openProject(project,reuse=false) {
+  project=await resolveProject(project);
   if (project.unavailable) throw new Error('Dados incompletos. Restaure um backup da biblioteca.');
   // Check before changing the persisted startup project or the navigation trail.
   const resume=reuse&&activeProject?.id===project.id&&activeProject.revision===project.revision;
@@ -284,6 +320,7 @@ async function migrateSession() {
           const first=makeTree(incompatible ? 'Nova Tree' : entry?.name || 'Minha primeira Tree',data);
           first.view=(!incompatible && entry?.view) || defaultView;
           store.add(first,projectKey(first.id));
+          PalmCore.writeSummary(store,first);
           store.put(first.id,'current');
           store.put(incompatible ? 'legacy-preserved' : true,'library-v1');
         } catch (error) { fail(error); }
@@ -309,9 +346,15 @@ libEl('storage-retry').onclick=()=>startLibrary(true);
 // Keep the editor untouched until a launcher choice. Never postpone recovery.
 const launcherMode=location.protocol==='palm:'||new URLSearchParams(location.search).has('launcher');
 let pendingTree=null,libraryNeedsDraw=false;
-function revealLibrary(){
+async function revealLibrary(){
   if(!libraryNeedsDraw)return;
-  libraryNeedsDraw=false;
+  if(projects.some(p=>p.summary)){
+    library.inert=true;
+    try{
+      await readProjects();
+      if(pendingTree)pendingTree=projects.find(p=>p.id===pendingTree.id&&!p.trash&&!p.unavailable)||null;
+    }finally{library.inert=false}
+  }
   drawLibrary();
 }
 async function startLibrary(retry=false) {
@@ -323,7 +366,11 @@ async function startLibrary(retry=false) {
     const temporary = retry ? _snapshotNow() : null;
     draftDB=await openStorage();
     await migrateSession();
-    await refresh(false);
+    const light=launcherMode&&!retry&&canDeferStartup();
+    if(light){
+      await readSummaries();
+      folders=await readKey('folders')||[];
+    }else await refresh(false);
     if (await readKey('library-v1')==='legacy-preserved') {
       const old=await readKey('latest');
       libEl('legacy-recovery').hidden=false;
@@ -341,7 +388,7 @@ async function startLibrary(retry=false) {
       baseline(copy);
       projects.unshift(copy);
       notice='Edições preservadas em '+copy.name+'.';
-    } else if(current&&launcherMode&&!retry&&!current.unavailable&&canDeferStartup()){
+    } else if(current&&light){
       pendingTree=current;
     } else if (current) {
       try { activateTree(current); }
@@ -370,7 +417,7 @@ async function startLibrary(retry=false) {
     recovery.hidden=true;
     message(notice);
     libraryNeedsDraw=true;
-    if(!launcherMode||notice||retry)revealLibrary();
+    if(!launcherMode||notice||retry)await revealLibrary();
   } catch (err) {
     console.warn(err);
     temporaryMode(err);
@@ -384,7 +431,7 @@ async function runLibrary(action) {
   catch(err) {
     console.error(err);
     message(err.message || 'Não foi possível concluir.');
-    if (!library.open) PalmUI.notice(err.message);
+    if (!library.open || libEl('launch-home')?.open) PalmUI.notice(err.message);
   } finally { busy=false; }
 }
 libEl('library-open').onclick=()=>{
@@ -528,7 +575,7 @@ function projectForm(p,duplicate=false) {
     if (p) next.grid=p.grid;
     await commitProject(next,0,!p);
     if (p) { scope='recent'; libEl('lib-filter').value=''; libEl('lib-search').value=''; await refresh(); }
-    else { activateTree(next); library.close(); }
+    else { activateTree(next); libEl('launch-home')?.close(); library.close(); }
   });
 }
 libEl('lib-new').onclick=()=>projectForm(null);
@@ -638,6 +685,7 @@ function relocateFolder(path,target='') {
           p.folder=mapping.get(p.folder);
           p.revision++;
           row.update(p);
+          PalmCore.writeSummary(store,p);
           if (p.id===activeProject?.id) moved.push(p);
         }
         row.continue();
@@ -719,6 +767,7 @@ async function purge(items) {
       req.onsuccess=()=>{
         if (req.result?.trash && req.result.revision===p.revision) {
           store.delete(projectKey(p.id));
+          store.delete(PalmCore.summaryKey(p.id));
           store.delete(PalmCore.assetKey(p.id));
         }
       };
@@ -775,7 +824,7 @@ function quickLook(rows,i){
 function drawLibrary() {
   libraryNeedsDraw=false;
   const nav=libEl('lib-nav'), dirs=libEl('lib-folders'), items=libEl('lib-items');
-  previewObserver.disconnect();
+  resetPreviews();
   nav.replaceChildren();dirs.replaceChildren();items.replaceChildren();
   const inFolder=!!folderHere();
   const trash=scope==='trash' && !inFolder;
@@ -1005,19 +1054,46 @@ divider.onkeydown=e=>{
   saveLayout();
 };
 applyLayout();
-// Render only visible cards, without storing another copy of image data.
-const previewObserver=new IntersectionObserver(entries=>{
-  for(const entry of entries) {
-    if (!entry.isIntersecting || !entry.target.isConnected || !library.open) continue;
-    const canvas=entry.target;
+// Limit concurrent image decoding and yield between cards during scrolling.
+const previewQueue=new Set();
+let previewFrame=0,previewJobs=0;
+function schedulePreviews(){
+  if(!previewFrame&&previewJobs<2&&previewQueue.size&&library.open)
+    previewFrame=requestAnimationFrame(paintNextPreview);
+}
+function paintNextPreview(){
+  previewFrame=0;
+  if(!library.open)return;
+  for(const canvas of previewQueue){
+    previewQueue.delete(canvas);
     previewObserver.unobserve(canvas);
-    const p=projects.find(row=>row.id===canvas.dataset.id);
-    if (!p) continue;
-    try { drawMiniature(canvas,JSON.parse(p.data),preferences.view==="gallery"?2:1).catch(console.warn); }
-    catch { canvas.title='Prévia indisponível'; }
+    if(!canvas.isConnected)continue;
+    const project=projects.find(row=>row.id===canvas.dataset.id);
+    if(!project?.data)continue;
+    previewJobs++;
+    Promise.resolve().then(()=>drawMiniature(canvas,JSON.parse(project.data),
+      preferences.view==='gallery'?2:1,()=>library.open&&canvas.isConnected))
+      .catch(()=>{canvas.title='Prévia indisponível'})
+      .finally(()=>{previewJobs--;schedulePreviews()});
+    break;
   }
+  schedulePreviews();
+}
+const previewObserver=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(isIntersecting&&target.isConnected&&library.open)previewQueue.add(target);
+    else previewQueue.delete(target);
+  }
+  schedulePreviews();
 });
-async function drawMiniature(canvas,state,scale=1) {
+function resetPreviews(){
+  previewObserver.disconnect();
+  cancelAnimationFrame(previewFrame);
+  previewFrame=0;
+  previewQueue.clear();
+}
+library.addEventListener('close',()=>{if(!library.open)resetPreviews()});
+async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
   canvas.width=500*scale;canvas.height=270*scale;
   const ctx=canvas.getContext('2d');
   ctx.scale(scale,scale);
@@ -1084,7 +1160,8 @@ async function drawMiniature(canvas,state,scale=1) {
       let img=decoded.get(n.src);
       if(!img){
         img=new Image();img.src=n.src;
-        try{await img.decode()}catch{continue}
+        try{await img.decode()}catch{if(!keep())return;continue}
+        if(!keep())return;
         if(decoded.size<8 && img.naturalWidth*img.naturalHeight<=1000000)decoded.set(n.src,img);
       }
       ctx.save();
@@ -1180,7 +1257,10 @@ libEl('lib-file').onchange=e=>{
     await transact('readwrite',store=>{
       const req=store.get('folders');
       req.onsuccess=()=>store.put([...new Set([...(req.result||[]),...backup.folders])].sort(),'folders');
-      for(const p of copies) store.add(p,projectKey(p.id));
+      for(const p of copies){
+        store.add(p,projectKey(p.id));
+        PalmCore.writeSummary(store,p);
+      }
     });
     scope='recent';libEl('lib-filter').value='';libEl('lib-search').value='';
     await refresh();
@@ -1235,14 +1315,14 @@ function travel(id,back=false,card=null,index=portalTrail.length-1) {
       const target = await readKey(projectKey(id));
       if (!target || target.trash || target.id===activeProject.id) {
         if (back) portalTrail.splice(index,1);
-        await readProjects();
+        await readSummaries();
         syncPortals();
         portalDialog.close();
         if (card) { repair=true; return; }
         throw new Error('Destino indisponível. Confira a lixeira da biblioteca.');
       }
       const trail = back ? portalTrail.slice(0,index) : [...portalTrail,activeProject.id].slice(-50);
-      await readProjects();
+      await readSummaries();
       await openProject(target);
       portalTrail.push(...trail);
       syncBack();

@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.3
+# Palm Tree Desktop · 1.0.0-beta.4
 
 ## Instalar
 
@@ -52,3 +52,9 @@ O fluxo `.github/workflows/desktop.yml` empacota o commit da tag, executa os tes
 1. Após aprovação, atualize a versão em `desktop/package.json` e revise o texto da interface e as notas de lançamento. O empacotamento deriva as versões do NSIS e do DEB desse arquivo.
 2. Publique o commit e envie uma tag correspondente à versão com prefixo `v`. O fluxo também aceita execução manual em Actions → Publicar Palm Tree Desktop com o nome de uma tag existente.
 3. Confira os três anexos em Releases. Compare os arquivos com o SHA-256 da mesma release, pois compilações locais podem ter hashes diferentes. Uma release existente não é substituída automaticamente.
+
+## Desempenho da beta 4
+
+O índice local de recentes guarda metadados em `summary:<id>` na mesma transação da Tree. A primeira abertura de uma biblioteca antiga pode demorar enquanto o app lê os registros para montar o índice. A galeria completa e o backup ainda carregam os projetos completos.
+
+Com o servidor local na porta 3000, execute `node tests/launcher-images.mjs` para medir quatro aberturas com 32 Trees ilustradas. Confira zero leituras de bancos de imagens na tela inicial e uma ao abrir a Tree escolhida.

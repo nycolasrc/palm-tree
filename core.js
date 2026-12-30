@@ -392,6 +392,13 @@ var PalmCore = (function(exports) {
     });
   }
   const projectKey = (id) => "tree:" + id;
+  const summaryKey = (id) => "summary:" + id;
+  function projectSummary({ id, name, folder, updated, revision, trash }) {
+    return { id, name, folder, updated, revision, trash, summary: true };
+  }
+  function writeSummary(store, project2) {
+    store.put(projectSummary(project2), summaryKey(project2.id));
+  }
   function commitProject(db, project2, expected, activate = false, remove = false, assets) {
     return transact(db, "readwrite", (store, done, fail) => {
       if (project2.folder && !remove) {
@@ -409,8 +416,13 @@ var PalmCore = (function(exports) {
         }
         if (assets?.length && !remove) store.put(assets, assetKey(project2.id));
         else if (req.result?.assetCount && (remove || !project2.assetCount)) store.delete(assetKey(project2.id));
-        if (remove) store.delete(key);
-        else store.put(project2, key);
+        if (remove) {
+          store.delete(key);
+          store.delete(summaryKey(project2.id));
+        } else {
+          store.put(project2, key);
+          writeSummary(store, project2);
+        }
         if (activate) store.put(project2.id, "current");
         done(project2);
       };
@@ -721,6 +733,7 @@ var PalmCore = (function(exports) {
   exports.port = port;
   exports.project = project;
   exports.projectKey = projectKey;
+  exports.projectSummary = projectSummary;
   exports.promoteFolders = promoteFolders;
   exports.reconnectCopies = reconnectCopies;
   exports.remember = remember;
@@ -731,12 +744,14 @@ var PalmCore = (function(exports) {
   exports.snapshotOf = snapshotOf;
   exports.strokeBBox = strokeBBox;
   exports.strokeHitsPoint = strokeHitsPoint;
+  exports.summaryKey = summaryKey;
   exports.transact = transact;
   exports.turn = turn;
   exports.unionRects = unionRects;
   exports.unpackProject = unpackProject;
   exports.unproject = unproject;
   exports.validateTree = validateTree;
+  exports.writeSummary = writeSummary;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
 })({});

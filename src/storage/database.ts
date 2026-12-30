@@ -16,6 +16,15 @@ export function transact<T>(db: IDBDatabase, mode: IDBTransactionMode, action: O
 }
 export const projectKey = (id:string) => 'tree:'+id
 
+// The launcher index is disposable. Never store document contents or history here.
+export const summaryKey = (id:string) => 'summary:'+id
+export function projectSummary({id,name,folder,updated,revision,trash}:Project) {
+  return {id,name,folder,updated,revision,trash,summary:true}
+}
+export function writeSummary(store:IDBObjectStore,project:Project) {
+  store.put(projectSummary(project),summaryKey(project.id))
+}
+
 // The revision check and update must happen inside the same transaction.
 export function commitProject(db: IDBDatabase, project: StoredProject, expected: number, activate=false, remove=false, assets?: string[]) {
   return transact<Project>(db,'readwrite',(store,done,fail)=>{
@@ -35,8 +44,13 @@ export function commitProject(db: IDBDatabase, project: StoredProject, expected:
       // Images and their references must commit or roll back together.
       if (assets?.length && !remove) store.put(assets,assetKey(project.id))
       else if (req.result?.assetCount && (remove || !project.assetCount)) store.delete(assetKey(project.id))
-      if (remove) store.delete(key)
-      else store.put(project,key)
+      if (remove) {
+        store.delete(key)
+        store.delete(summaryKey(project.id))
+      } else {
+        store.put(project,key)
+        writeSummary(store,project)
+      }
       if (activate) store.put(project.id,'current')
       done(project)
     }

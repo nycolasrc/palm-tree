@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.4 · Recentes e miniaturas
+
+Entregue o índice de recentes com recuperação para bibliotecas antigas. O launcher adia a leitura das imagens até a escolha da Tree. A galeria inicia uma miniatura por quadro, com até duas em andamento.
+
+Próximo passo sujeito a aprovação — carregar projetos da galeria completa por demanda e medir o consumo de memória com fotos grandes no Windows.
+
 A ordem considera risco de perda de dados, dependências entre ferramentas e impacto no uso diário. As versões 0.11, 0.12, 0.13, 0.14, 0.15 e 0.16 foram entregues. A v0.17 começou com os modelos locais. Cada versão seguinte precisa de aprovação explícita. Os números entre parênteses remetem à lista de pedidos. Os exemplos e metas orientam os testes e podem mudar.
 
 ## v0.11 · Estabilidade e recuperação

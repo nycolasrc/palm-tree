@@ -21,7 +21,7 @@
     <footer><button data-action="lib-import">Importar Tree</button><button data-action="lib-restore">Restaurar backup</button></footer>
     <small></small></section>`;
   home.querySelector('img').src=document.querySelector('link[rel=icon]').href;
-  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 3':'Prévia web';
+  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 4':'Prévia web';
   home.querySelector('section small').textContent=desktop?'Biblioteca neste computador · Faça backups regularmente.':'Esta prévia usa apenas a biblioteca deste navegador.';
   document.body.append(home);
   const update=by('launch-update'),notice=by('launch-notice');
@@ -66,7 +66,7 @@
   launch.onclick=show;
   library.addEventListener('close',()=>{
     if(library.open)return;
-    previewObserver.disconnect();
+    if(home.open)home.close();
     by('lib-items').replaceChildren();
     libraryNeedsDraw=true;
   });
@@ -84,6 +84,7 @@
       name.textContent=project.name;date.textContent=project===current?'Continuar →':new Date(project.updated).toLocaleDateString('pt-BR');
       button.append(name,date);recent.append(button);
       button.onclick=()=>runLibrary(async()=>{
+        if(library.inert)return;
         button.disabled=true;
         date.textContent='Abrindo…';
         try{
@@ -91,39 +92,57 @@
           await openProject(project,true);
           home.close();
         }catch(error){
-          home.close();revealLibrary();throw error;
+          await revealLibrary();home.close();throw error;
         }
       });
     }
     if(!recent.children.length)recent.textContent='Crie uma Tree ou importe um arquivo para começar.';
     home.showModal();
   }
+  async function enterLibrary(){
+    if(busy||library.inert)return false;
+    try{
+      notice.textContent='Abrindo biblioteca…';
+      await revealLibrary();
+      home.close();
+      notice.textContent='';
+      return true;
+    }catch{
+      notice.textContent='Falha ao carregar a biblioteca. Tente novamente.';
+      return false;
+    }
+  }
   function backToLibrary(event){
     event.preventDefault();
-    if(!busy){home.close();revealLibrary()}
+    enterLibrary();
   }
   home.oncancel=backToLibrary;
   home.addEventListener('keydown',event=>{
     event.stopPropagation();
     if(event.key==='Escape')backToLibrary(event);
   });
-  for(const button of home.querySelectorAll('[data-action]'))button.onclick=()=>{
-    if(busy)return;
-    home.close();revealLibrary();if(button.dataset.action!=='library')by(button.dataset.action).click();
+  for(const button of home.querySelectorAll('[data-action]'))button.onclick=async()=>{
+    if(busy||library.inert)return;
+    const action=button.dataset.action;
+    // Keep Home behind the creation dialog. Cancel returns without loading the gallery.
+    if(action==='lib-new'){by(action).click();return}
+    if(await enterLibrary()&&action!=='library')by(action).click();
   };
   if(desktop){
     const exportTree=document.createElement("button");
     exportTree.id='launch-export';
     exportTree.textContent='Exportar Tree atual';
     exportTree.title='Salvar uma cópia .palmtree da Tree ativa';
-    exportTree.onclick=()=>{
+    exportTree.onclick=()=>runLibrary(async()=>{
+      if(library.inert)return;
       if(!activeProject&&!pendingTree)return;
+      const pending=await resolveProject(pendingTree);
       const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([pendingTree?pendingTree.data:_snapshotNow()],{type:'application/json'}));
+      a.href=URL.createObjectURL(new Blob([pending?pending.data:_snapshotNow()],{type:'application/json'}));
       a.download=(pendingTree?.name||treeName)+'.palmtree';
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-    };
+    });
     home.querySelector("footer").append(exportTree);
     window.palmDesktop.onSave(async()=>{
       document.activeElement?.blur();
@@ -137,7 +156,7 @@
       if(!ready||busy||document.querySelector('dialog[open]:not(#launch-home):not(#library)')){
         await PalmUI.notice('Finalize a edição e abra o arquivo novamente.');return;
       }
-      home.close();revealLibrary();
+      if(home.open&&!await enterLibrary())return;
       const transfer=new DataTransfer();
       transfer.items.add(new File([text],name,{type:'application/json'}));
       const input=by('file-input');
