@@ -26,6 +26,8 @@ async function run(){
   await page.click('#lib-detail .lib-primary')
   await page.waitForSelector('#library',{state:'hidden'})
   const tree=await page.evaluate('activeProject.id')
+  assert(await page.evaluate("nativeFlush()"))
+  assert(await page.evaluate("palmDesktop.vault({action:'index'}).then(rows=>rows.some(r=>r.id===activeProject.id))"))
   await close(app)
   fs.writeFileSync(marker,JSON.stringify({from:'1.0.0-beta.8',to:version,tree,rollback:false,attempted:false}))
   const second=await launch()

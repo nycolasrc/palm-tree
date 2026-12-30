@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.12
+# Palm Tree Desktop · 1.0.0-beta.16
 
 ## Instalar
 

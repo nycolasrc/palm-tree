@@ -1,7 +1,7 @@
 name: Publicar Palm Tree Desktop
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [check-vault16]
   workflow_dispatch:
     inputs:
       tag:
@@ -11,42 +11,13 @@ permissions:
   contents: read
 concurrency: desktop-${{ inputs.tag || github.ref_name }}
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - name: Validar versão
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$ ]]
-          test "$TAG" = "v$(node -p "require('./desktop/package.json').version")"
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-pil
-          npm ci
-          npm test
-          node --test desktop/update-test.cjs
-          npm run build
-          /usr/bin/python3 desktop/build.py linux /tmp/cache packages
-      - uses: actions/upload-artifact@v6
-        with:
-          name: linux
-          path: packages/
-          retention-days: 3
   windows:
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          ref: check-vault16
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -93,23 +64,3 @@ jobs:
           name: windows
           path: packages/
           retention-days: 3
-  publish:
-    needs: [build, windows]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          sha256sum PalmTree-Setup-x64.exe PalmTree-Setup-x64.exe.blockmap latest.yml PalmTree-amd64.deb >PalmTree-SHA256.txt
-          sha256sum -c PalmTree-SHA256.txt
-          flags=()
-          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
-            --title "Palm Tree Desktop $TAG" --notes "Windows x64 (.exe) e Debian/Ubuntu x64 (.deb). Beta sem assinatura Authenticode. Confira o SHA-256. Faça backup antes de migrar da biblioteca web. Atualizações diferenciais no Windows a partir desta instalação." \
-            PalmTree-Setup-x64.exe PalmTree-amd64.deb PalmTree-SHA256.txt PalmTree-Setup-x64.exe.blockmap latest.yml

@@ -119,7 +119,7 @@
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     } catch(err) {
       if(err.name!=='AbortError')PalmUI.notice('Não foi possível exportar. '+err.message);
-    } finally {status.close()}
+    } finally {releaseExportAssets();status.close()}
   }
   for(const format of ['png','pdf']) document.getElementById('btn-export-'+format).onclick=()=>run(format);
 })();

@@ -6,6 +6,7 @@ const {randomUUID}=require('node:crypto')
 const home='palm://app/index.html'
 protocol.registerSchemesAsPrivileged([{scheme:'palm',privileges:{standard:true,secure:true,supportFetchAPI:true}}])
 app.setAppUserModelId('org.palmtree.desktop')
+let worker
 let win,pending,closing=false,loaded=false
 const updates=require('./updates.cjs')
 let windows=null,staged=false,applyOnClose=false,restart=false,boot=null
@@ -92,6 +93,7 @@ async function finish(ok,tree){
   if(!pending)return
   clearTimeout(pending.timer)
   pending=null
+  if(ok&&worker)await worker.terminate()
   if(windows&&staged&&(restart||applyOnClose)){
     installing=true
     try{
@@ -166,6 +168,36 @@ async function launch(){
       })
     }
     return {action:'deny'}
+  })
+  // Only a trusted top-level editor may request operations in the private vault.
+  const {Worker}=require('node:worker_threads')
+  const vaultDir=path.join(app.getPath('userData'),'Trees')
+  let serial=0
+  const jobs=new Map()
+  ipcMain.handle('vault',async(e,request)=>{
+    if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==home)throw Error('Editor inválido')
+    if(request.action==='folder')return shell.openPath(vaultDir)
+    if(!worker){
+      worker=new Worker(path.join(__dirname.replace(/app\.asar$/,'app.asar.unpacked'),'vault.cjs'),{workerData:vaultDir})
+      worker.on('message',({id,error,result})=>{
+        const job=jobs.get(id)
+        jobs.delete(id)
+        if(error)job.reject(Error(error))
+        else job.resolve(result)
+      })
+      worker.on('error',error=>console.error(error))
+      worker.on('exit',()=>{
+        for(const job of jobs.values())job.reject(Error('Armazenamento indisponível'))
+        jobs.clear()
+        worker=null
+      })
+      worker.unref()
+    }
+    return new Promise((resolve,reject)=>{
+      const id=++serial
+      jobs.set(id,{resolve,reject})
+      worker.postMessage({id,request})
+    })
   })
   ipcMain.handle('library-ready',async e=>{
     if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||!boot)return null

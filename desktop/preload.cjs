@@ -1,5 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron')
 contextBridge.exposeInMainWorld('palmDesktop',{
+  vault:request=>ipcRenderer.invoke("vault",request),
   libraryReady:()=>ipcRenderer.invoke('library-ready'),
   update:action=>ipcRenderer.invoke('desktop-update',action),
   onProgress:handler=>{ipcRenderer.on('update-percent',(_,n)=>handler(n))},
@@ -7,6 +8,6 @@ contextBridge.exposeInMainWorld('palmDesktop',{
   onFile:handler=>ipcRenderer.on('tree',(_,name,text)=>handler(name,text)),
   onSave:(handler,currentTree)=>ipcRenderer.on('flush',async(_,id)=>{
     let ok=false
-    try{ok=await handler()}finally{ipcRenderer.send('saved',id,ok===true,currentTree())}
+    try{ok=await handler()}catch(e){console.error(e.message)}finally{ipcRenderer.send('saved',id,ok===true,currentTree())}
   })
 })

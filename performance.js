@@ -6,6 +6,7 @@ const viewportWatcher=new IntersectionObserver(entries=>{
     if(!entry.target.isConnected)continue;
     entry.target.classList.toggle('offscreen',!entry.isIntersecting);
     const visible=entry.isIntersecting;
+    if(entry.target.picture)updateImageSource(entry.target,visible);
     const sparse=visible&&entry.target.virtualControls&&nodeViewport.dense();
     syncNodeControls(entry.target,visible&&(!sparse||entry.target.matches(':hover')));
   }
@@ -16,7 +17,7 @@ const wireWatcher=new IntersectionObserver(entries=>{
 // Items can disappear through undo, layer changes or a complete Tree switch.
 const removedItems=new MutationObserver(records=>{
   for(const record of records) for(const el of record.removedNodes) {
-    if (el.nodeType===1 && !el.isConnected) viewportWatcher.unobserve(el);
+    if (el.nodeType===1 && !el.isConnected) {viewportWatcher.unobserve(el);sizeWatcher.unobserve(el)}
   }
 });
 for (const id of ['transform-root','bg-images-layer']) {
@@ -245,11 +246,15 @@ const nodeViewport = (() => {
   }
   function dense(){return entries.size>=256&&viewScale<.45}
   let compact=false;
-  function show(v){
-    if(!v?.slot)return;
+  function show(v,rendering=false){
+    if(!v?.slot){
+      if(rendering!==true&&v?.el.pendingEditor)renderNode(v.n.id);
+      return;
+    }
     v.slot.replaceWith(v.el);
     v.slot=null;
     mounted.add(v);
+    if(rendering!==true&&v.el.pendingEditor)renderNode(v.n.id);
     v.el.classList.remove('offscreen');
     sizeWatcher.observe(v.el);
     viewportWatcher.observe(v.el);
@@ -278,7 +283,7 @@ const nodeViewport = (() => {
       }
     }
     if(entries.size<threshold){
-      if(entries.size!==mounted.size)entries.forEach(show);
+      entries.forEach(show);
       return;
     }
     dirty.forEach(measure);
@@ -294,7 +299,7 @@ const nodeViewport = (() => {
     // cards. Separate enter/exit thresholds avoid churn at the boundary.
     keepAll=entries.size<=1536 && next.size>=entries.size*(keepAll ? .25 : .4);
     if(keepAll){
-      if(entries.size!==mounted.size)entries.forEach(show);
+      entries.forEach(show);
       return;
     }
     for(const v of mounted)if(!next.has(v))hide(v);
@@ -337,9 +342,9 @@ const nodeViewport = (() => {
     if(entries.size>=threshold)entries.forEach(v=>dirty.add(v));
     schedule();
   }
-  function mount(id){
+  function mount(id,rendering=false){
     const v=entries.get(id);
-    show(v);
+    show(v,rendering);
     return v?.el||document.getElementById(id);
   }
   function element(id){return entries.get(id)?.el||document.getElementById(id)}
