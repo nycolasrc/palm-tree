@@ -11,7 +11,7 @@ test.beforeEach(async ({page}) => {
 test('criar ramo, desfazer, refazer e recuperar após recarregar', async ({page}) => {
   await page.mouse.click(100,200)
   await page.keyboard.press('n')
-  await page.keyboard.press('Alt+Enter')
+  await page.keyboard.press('Alt+Shift+Enter')
   const wires = page.locator('.wire')
   await expect(wires).toHaveCount(1)
   await page.keyboard.press('Control+z')
@@ -207,7 +207,7 @@ test('posiciona no cursor sem sobrepor e duplica o ramo com cor e fio',async({pa
   await page.fill('#cp-hex-input','#FF0099')
   await page.press('#cp-hex-input','Enter')
   await page.click('#tool-select')
-  await page.keyboard.press('Alt+Enter')
+  await page.keyboard.press('Alt+Shift+Enter')
   await page.keyboard.press('Control+a')
   await page.keyboard.press('Control+d')
   await expect(page.locator('.wire')).toHaveCount(2)
@@ -1050,4 +1050,15 @@ test('menu seleciona apenas nós na área visível, inclusive parciais', async (
   expect(await page.evaluate('[...selectedNodeIds]')).toEqual(ids)
   await page.locator('#canvas-wrap').click({button:'right',position:{x:50,y:55}})
   await expect(action).toBeHidden()
+})
+
+test('F11 e Alt+Enter alternam tela cheia sem criar ramos',async({page})=>{
+  await page.keyboard.press('n')
+  const before=await page.locator('.node').count()
+  for(const key of ['F11','Alt+Enter','Alt+Enter','F11']){
+    const was=await page.evaluate(()=>!!document.fullscreenElement)
+    await page.keyboard.press(key)
+    await expect.poll(()=>page.evaluate(()=>!!document.fullscreenElement)).toBe(!was)
+  }
+  await expect(page.locator('.node')).toHaveCount(before)
 })

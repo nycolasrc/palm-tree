@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Editor · Tela cheia
+
+F11 e Alt + Enter alternam a tela cheia no navegador e no desktop. O comando de nó conectado passou para Alt + Shift + Enter. A próxima compilação desktop deve incluir esses atalhos e a seleção de nós visíveis.
+
 ## Editor · Seleção de nós visíveis
 
 O menu de nó seleciona os nós comuns que intersectam a área atual do quadro. O teste em editor.spec.ts cobre zoom, deslocamento, grupos e camadas ocultas. Incluir na próxima compilação desktop.

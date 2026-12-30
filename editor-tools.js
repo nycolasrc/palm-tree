@@ -148,7 +148,8 @@ const commands = {
   zen:['Modo Zen',['Z'],toggleZen,'zen'],
   help:['Atalhos de teclado',['?'],showShortcuts],
   node:['Novo nó',['N'],()=>addNearby()],
-  branch:['Nó conectado',['Alt+Enter'],()=>{if(selectedNodeIds.size===1)addBranch()}],
+  fullscreen:['Tela cheia',['F11','Alt+Enter'],toggleFullscreen],
+  branch:['Nó conectado',['Alt+Shift+Enter'],()=>{if(selectedNodeIds.size===1)addBranch()}],
   text:['Texto livre',['T'],()=>armFigure('text'),'text-button'],
   pencil:['Lápis',['P'],()=>setTool('pencil'),'tool-pencil'],
   draw:['Desenhar',['D'],()=>{if(!drawingCard)setTool('pencil');setPencilSubTool('draw')},'pencil-subtool-draw'],
@@ -180,7 +181,32 @@ try {
   const stored=JSON.parse(localStorage.getItem(keyPrefs));
   for(const id of Object.keys(commands)) if(Array.isArray(stored?.[id]) && stored[id].every(k=>typeof k==='string'))
     bindings[id]=stored[id];
+  if (!stored?.fullscreen && bindings.branch.includes('Alt+Enter')) {
+    bindings.branch=bindings.branch.filter(k=>k!=='Alt+Enter');
+    if(!bindings.branch.length && !Object.values(bindings).some(keys=>keys.includes('Alt+Shift+Enter')))
+      bindings.branch.push('Alt+Shift+Enter');
+  }
+  if (!stored?.fullscreen) bindings.fullscreen=bindings.fullscreen.filter(key=>
+    !Object.keys(bindings).some(id=>id!=='fullscreen' && bindings[id].includes(key)));
 } catch {}
+async function toggleFullscreen(){
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    PalmUI.notice('Tela cheia indisponível. Abra o Palm Tree em uma aba própria.');
+  }
+}
+window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented || e.isComposing || e.target.closest('.listening'))return;
+  const key=combo(e);
+  if(!bindings.fullscreen.includes(key))return;
+  if(key!=='F11' && (e.target.isContentEditable || e.target.closest('input,textarea,select')))return;
+  if(key==='F11' && !document.fullscreenEnabled)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if(!e.repeat)toggleFullscreen();
+},true);
 function combo(e,withoutShift=false) {
   const key=e.shiftKey && e.code?.startsWith('Digit')?e.code.slice(5):e.key===' '?'Espaço':e.key.length===1?e.key.toUpperCase():e.key;
   return [(e.ctrlKey||e.metaKey)&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&!withoutShift&&key!=='?'&&'Shift',key].filter(Boolean).join('+');

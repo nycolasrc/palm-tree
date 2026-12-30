@@ -99,8 +99,10 @@ async function launch(){
     return net.fetch(pathToFileURL(path.join(root,url.pathname)).href)
   })
   const ses=session.defaultSession
-  ses.setPermissionCheckHandler(()=>false)
-  ses.setPermissionRequestHandler((_,__,done)=>done(false))
+  const allowFullscreen=(contents,permission)=>permission==='fullscreen' &&
+    contents===win?.webContents && contents?.getURL()===home
+  ses.setPermissionCheckHandler(allowFullscreen)
+  ses.setPermissionRequestHandler((contents,permission,done)=>done(allowFullscreen(contents,permission)))
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_,done)=>done({cancel:true}))
   win=new BrowserWindow({width:1260,height:840,minWidth:720,minHeight:520,show:false,
     backgroundColor:'#171820',autoHideMenuBar:true,icon:path.join(__dirname,'palm.png'),

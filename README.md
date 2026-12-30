@@ -1,5 +1,9 @@
 # Palm Tree
 
+## Tela cheia
+
+Use **F11** ou **Alt + Enter** para entrar e sair da tela cheia. Durante a edição de texto, use **F11**. Nas células, **Alt + Enter** mantém a quebra de linha. Para criar um nó conectado, use **Alt + Shift + Enter**.
+
 ## Seleção de nós visíveis
 
 Clique com o botão direito em um nó e escolha **Selecionar nós visíveis**. A seleção inclui nós comuns parcialmente na tela e respeita o zoom e as camadas ocultas. Membros de grupos fora da tela ficam de fora.
@@ -785,7 +789,7 @@ Para editar, dê dois cliques no elemento. Use Esc para terminar a edição. Arr
 
 ## Nós inteligentes e conexões avançadas · v0.5
 
-Selecione um nó e pressione **Alt + Enter** ou clique nele com o botão direito e escolha **Nó conectado**. O novo nó herda as cores de fundo, borda e barra e recebe uma seta a partir da origem. O editor procura espaço à direita, abaixo dos nós que já ocupam a região. A seleção passa para o novo nó. Repita o atalho para criar uma sequência ou selecione novamente a origem para criar outra ramificação.
+Selecione um nó e pressione **Alt + Shift + Enter** ou clique nele com o botão direito e escolha **Nó conectado**. O novo nó herda as cores de fundo, borda e barra e recebe uma seta a partir da origem. O editor procura espaço à direita, abaixo dos nós que já ocupam a região. A seleção passa para o novo nó. Repita o atalho para criar uma sequência ou selecione novamente a origem para criar outra ramificação.
 
 **Edição em lote** — Clique em uma conexão e use Shift + clique para incluir ou remover outras. Também pode arrastar uma área que contenha o meio das linhas. Na barra flutuante, o botão com o contador seleciona apenas as conexões com algum trecho na tela, considerando o zoom e a posição atual do quadro. Escolha o traçado, as setas ou o tracejado. Cada clique altera apenas essa propriedade e mantém os rótulos. Ctrl+Z desfaz a alteração em todo o lote.
 
