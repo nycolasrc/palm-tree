@@ -56,3 +56,16 @@ test('zoom panorâmico mantém controles por aproximação e restaura no zoom no
   await p.evaluate('viewScale=1;applyTransform()')
   await expect(p.locator('#n1 .port')).toHaveCount(4)
 })
+
+test('atualizações na prévia encaminham à página de releases e mantêm o launcher',async({page:p})=>{
+  await p.context().route('https://**',r=>r.abort())
+  await p.goto('/?launcher=1')
+  await p.setViewportSize({width:360,height:680})
+  const update=p.getByRole('button',{name:'Verificar atualizações'})
+  await expect(update).toBeInViewport()
+  await p.evaluate('window.open=url=>{window.releaseURL=url}')
+  await update.click()
+  expect(await p.evaluate('window.releaseURL')).toBe('https://github.com/nycolasrc/palm-tree/releases')
+  await expect(p.locator('#launch-notice')).toContainText('desktop')
+  await expect(p.locator('#launch-home')).toBeVisible()
+})

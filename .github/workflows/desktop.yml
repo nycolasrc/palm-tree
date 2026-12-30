@@ -32,6 +32,7 @@ jobs:
           sudo apt-get install -y nsis python3-pil
           npm ci
           npm test
+          node --test desktop/update-test.cjs
           npm run build
           /usr/bin/python3 desktop/build.py linux /tmp/cache packages
           /usr/bin/python3 desktop/build.py win32 /tmp/cache packages

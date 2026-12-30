@@ -21,3 +21,8 @@
 #launch-home button:is(:focus-visible,:hover){outline:2px solid var(--accent);outline-offset:1px}
 @media(max-width:620px){.launch-hero svg{display:none}.launch-hero{padding:18px}}
 @media(prefers-reduced-motion:no-preference){html:not(.motion-off) #launch-home[open]{animation:palmIn .16s ease-out}}
+#launch-home header {flex-wrap:wrap}
+#launch-home #launch-update {font-size:12px;color:var(--accent);padding:6px 10px}
+#launch-update::before {content:'↻';font-size:17px;line-height:1}
+#launch-home #launch-update:disabled {cursor:progress;opacity:.7}
+#launch-notice:not(:empty) {padding:12px 24px 0;font-size:12px;color:var(--text2)}

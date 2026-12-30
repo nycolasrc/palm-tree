@@ -7,7 +7,8 @@
   home.id='launch-home';
   home.setAttribute('aria-label','Palm Tree');
   home.innerHTML=`
-    <header><img alt="" width="38" height="38"><strong>Palm Tree</strong><small></small></header>
+    <header><img alt="" width="38" height="38"><strong>Palm Tree</strong><small></small><button id="launch-update">Verificar atualizações</button></header>
+    <div id="launch-notice" role="status"></div>
     <section><div class="launch-hero">
       <span>SEU ESPAÇO DE CRIAÇÃO</span><h1>Por onde começar?</h1>
       <button data-action="lib-new">＋ Nova Tree</button>
@@ -20,9 +21,45 @@
     <footer><button data-action="lib-import">Importar Tree</button><button data-action="lib-restore">Restaurar backup</button></footer>
     <small></small></section>`;
   home.querySelector('img').src=document.querySelector('link[rel=icon]').href;
-  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 2':'Prévia web';
+  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 3':'Prévia web';
   home.querySelector('section small').textContent=desktop?'Biblioteca neste computador · Faça backups regularmente.':'Esta prévia usa apenas a biblioteca deste navegador.';
   document.body.append(home);
+  const update=by('launch-update'),notice=by('launch-notice');
+  let action='check';
+  const feedback={
+    current:'Você já tem a versão mais recente.',
+    cancelled:'Atualização cancelada.',
+    access:'Acesso negado. Confira a permissão de leitura do repositório.',
+    network:'Não foi possível acessar o GitHub. Confira a conexão e tente novamente.',
+    integrity:'A verificação do instalador falhou. A instalação foi bloqueada.',
+    busy:'Aguarde a operação atual.',
+    saving:'Salvando antes de instalar…',
+    retry:'Tente verificar novamente.'
+  };
+  function result({status,tag,bytes}){
+    action=status==='ready'?'install':'check';
+    update.disabled=status==='saving';
+    update.textContent=action==='install'?'Baixar e instalar':'Verificar atualizações';
+    notice.textContent=action==='install'
+      ?tag+' disponível · '+Math.ceil(bytes/1048576)+' MB'
+      :feedback[status]||feedback.retry;
+  }
+  if(desktop){
+    window.palmDesktop.onProgress(n=>{notice.textContent='Baixando atualização · '+n+'%'});
+    window.palmDesktop.onFailed(()=>result({status:'retry'}));
+  }
+  update.onclick=async()=>{
+    if(!desktop){
+      notice.textContent='A instalação pelo launcher está disponível no aplicativo desktop.';
+      window.open('https://github.com/nycolasrc/palm-tree/releases','_blank','noopener,noreferrer');
+      return;
+    }
+    update.disabled=true;
+    update.textContent=action==='install'?'Baixando…':'Verificando…';
+    notice.textContent='Consultando GitHub Releases…';
+    try{result(await window.palmDesktop.update(action))}
+    catch{result({status:'network'})}
+  };
   const launch=document.createElement('button');
   launch.textContent='Início';launch.title='Abrir launcher';
   by('lib-close').before(launch);

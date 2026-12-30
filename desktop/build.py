@@ -31,7 +31,7 @@ subprocess.run(['unzip','-q',archive,'-d',root],check=True)
 (root/'resources/default_app.asar').unlink()
 app=root/'resources/app'
 app.mkdir()
-for file in ['main.cjs','preload.cjs','package.json']:
+for file in ['main.cjs','updates.cjs','access.html','access.cjs','preload.cjs','package.json']:
     shutil.copy(Path('desktop')/file,app)
 web=app/'web'
 shutil.copytree('dist',web)

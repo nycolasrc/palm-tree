@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.2
+# Palm Tree Desktop · 1.0.0-beta.3
 
 ## Instalar
 
@@ -13,7 +13,16 @@ Para migrar da web, baixe um backup na biblioteca do navegador. No launcher, cli
 
 **Exportar Tree atual** cria uma cópia JSON com a extensão .palmtree. A versão beta ainda usa o mesmo esquema do editor web. Abrir pelo sistema operacional importa uma nova cópia, sem sobrescrever o original. O limite de abertura pelo launcher é 128 MB. O sistema pode pedir que você escolha o aplicativo padrão.
 
-A execução é local. Fontes externas opcionais dependem das alternativas instaladas. Links HTTP(S) abrem no navegador externo mediante confirmação. Atualizações são manuais. Feche o aplicativo antes de instalar outra versão.
+A execução é local. Fontes externas opcionais dependem das alternativas instaladas. Links HTTP(S) abrem no navegador externo mediante confirmação. A consulta de atualizações só é iniciada pelo usuário.
+
+## Atualizar pelo launcher
+
+Instale a beta 3 uma vez pelo GitHub Releases se estiver em uma versão anterior. Depois, acesse **Biblioteca → Início → Verificar atualizações**. A prévia web oferece um atalho para Releases.
+
+- Se o repositório for privado, use uma conta com acesso e um token refinado do GitHub. Em **Criar token**, selecione apenas **nycolasrc/palm-tree**, dê a **Contents** permissão **Read-only** e defina uma expiração. Informe o token somente na janela local de acesso, nunca na conversa. O aplicativo o mantém em memória até encerrar o processo.
+- A versão beta aceita pré-releases e versões estáveis. A estável considera somente versões estáveis. O launcher compara as 100 publicações mais recentes com pacote compatível.
+- **Baixar e instalar** transfere o pacote para uma pasta temporária e compara tamanho e SHA-256 com os metadados da API do GitHub. Isso detecta corrupção, mas não substitui a assinatura do editor. Após confirmar e salvar, conclua no instalador do sistema. No Linux é necessário ter um aplicativo associado a pacotes DEB.
+- Para testes com respostas simuladas, rode `node --test desktop/update-test.cjs` e `node desktop/update-smoke.cjs /caminho/do/palm-tree` em Linux. O segundo testa a janela de acesso, download, cancelamento e falha de abertura sem instalar software.
 
 ## Reproduzir os pacotes
 
