@@ -3,7 +3,7 @@ import json, os, base64, hashlib, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
 
-release=json.loads(Path('desktop/package.json').read_text())['version']
+release=json.loads(Path('desktop/package.json').read_text(encoding='utf-8'))['version']
 if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?',release):
     raise ValueError('Invalid desktop version')
 version='45.8.3'
@@ -41,13 +41,13 @@ else:
 web=app/'web'
 if web.exists(): shutil.rmtree(web)
 shutil.copytree('dist',web)
-html=(web/'index.html').read_text()
+html=(web/'index.html').read_text(encoding='utf-8')
 html=re.sub(r'<link href="https://fonts.googleapis.com/[^>]*>','',html)
 html=html.replace('<head>',"""<head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; worker-src 'self' blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'">""")
-(web/'index.html').write_text(html.replace('Salvo neste navegador','Salvo neste computador'))
+(web/'index.html').write_text(html.replace('Salvo neste navegador','Salvo neste computador'),encoding='utf-8')
 library=web/'library.js'
-library.write_text(library.read_text().replace('Salvo neste navegador','Salvo neste computador'))
+library.write_text(library.read_text(encoding='utf-8').replace('Salvo neste navegador','Salvo neste computador'),encoding='utf-8')
 icon=app/'palm.png'
 icon.write_bytes(base64.b64decode(re.search('href="data:image/png;base64,([^"]+)',html)[1]))
 if target=='win32':

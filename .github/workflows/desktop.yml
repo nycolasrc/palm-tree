@@ -29,6 +29,7 @@ jobs:
           set -eo pipefail
           npm ci
           npm ci --prefix desktop --ignore-scripts
+          node --test desktop/windows-update-test.cjs
           npm run build
           python -m pip install pillow
       - name: Gerar pacote e mapa de blocos
@@ -39,6 +40,11 @@ jobs:
         run: python desktop/build.py win32 cache packages
       - name: Testar instalação silenciosa no Windows
         run: |
+          $legacy = "$env:RUNNER_TEMP/legacy.exe"
+          Invoke-WebRequest https://github.com/nycolasrc/palm-tree/releases/download/v1.0.0-beta.8/PalmTree-Setup-x64.exe -OutFile $legacy
+          if ((Get-FileHash $legacy).Hash -ne "c7bdd6a8677e76d46fcadc6395f899f4114ec5e349ad5d648ea1ddd090175f74") { throw "Beta 8 inválida" }
+          $old = Start-Process $legacy -ArgumentList "/S" -PassThru -Wait
+          if ($old.ExitCode -ne 0 -or !(Test-Path "$env:LOCALAPPDATA/Programs/Palm Tree/PalmTree.exe")) { throw "Falha na Beta 8" }
           $installer = Resolve-Path packages/PalmTree-Setup-x64.exe
           $result = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw 'Falha na instalação' }
