@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.5
+# Palm Tree Desktop · 1.0.0-beta.6
 
 ## Instalar
 
@@ -17,7 +17,7 @@ A execução é local. Fontes externas opcionais dependem das alternativas insta
 
 ## Atualizar pelo launcher
 
-Instale a beta 5 uma vez pelo GitHub Releases se estiver em uma versão anterior. Depois, acesse **Biblioteca → Início → Verificar atualizações**. A prévia web oferece um atalho para Releases.
+Instale a beta 6 uma vez pelo GitHub Releases se estiver em uma versão anterior. Depois, acesse **Biblioteca → Início → Verificar atualizações**. A prévia web oferece um atalho para Releases.
 
 - O launcher verifica o canal público nycolasrc/palm-tree ao iniciar. O botão verde sinaliza uma atualização disponível. Uma consulta manual já inicia o download se houver uma versão nova. O GitHub pode limitar consultas anônimas.
 - A versão beta aceita pré-releases e versões estáveis. A estável considera somente versões estáveis. O launcher compara as 100 publicações mais recentes com pacote compatível.
@@ -59,4 +59,4 @@ O índice local de recentes guarda metadados em `summary:<id>` na mesma transaç
 
 Com o servidor local na porta 3000, execute `node tests/launcher-images.mjs` para medir quatro aberturas com 32 Trees ilustradas. Confira zero leituras de bancos de imagens na tela inicial e uma ao abrir a Tree escolhida.
 
-O workflow publica diretamente em nycolasrc/palm-tree. A consulta sem login requer visibilidade pública. A beta 5 instalada ainda usa o endereço anterior e precisa ser substituída manualmente pela próxima versão.
+O workflow publica diretamente em nycolasrc/palm-tree. A beta 5 aponta para outro endereço e precisa ser substituída manualmente pela beta 6.

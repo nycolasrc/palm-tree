@@ -1,16 +1,20 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.6 · Canal público unificado
+
+Atualizações pelo repositório original, tela cheia e seleção de nós visíveis. O instalador Windows aguarda a liberação do executável antes da extração. Próximos passos incluem validar no Windows com o editor aberto e assinar os instaladores.
+
 ## Editor · Tela cheia
 
-F11 e Alt + Enter alternam a tela cheia no navegador e no desktop. O comando de nó conectado passou para Alt + Shift + Enter. A próxima compilação desktop deve incluir esses atalhos e a seleção de nós visíveis.
+F11 e Alt + Enter alternam a tela cheia no navegador e no desktop. O comando de nó conectado passou para Alt + Shift + Enter.
 
 ## Editor · Seleção de nós visíveis
 
-O menu de nó seleciona os nós comuns que intersectam a área atual do quadro. O teste em editor.spec.ts cobre zoom, deslocamento, grupos e camadas ocultas. Incluir na próxima compilação desktop.
+O menu de nó seleciona os nós comuns que intersectam a área atual do quadro. O teste em editor.spec.ts cobre zoom, deslocamento, grupos e camadas ocultas.
 
 ## Desktop 1.0.0-beta.5 · Atualização sem login
 
-Consulta silenciosa no início e download por clique. A próxima compilação usará diretamente as releases de nycolasrc/palm-tree. Confirmar acesso público, testar a consulta anônima e validar o instalador Windows antes de distribuir.
+Consulta silenciosa no início e download por clique.
 
 ## Desktop 1.0.0-beta.4 · Recentes e miniaturas
 

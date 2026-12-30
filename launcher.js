@@ -21,7 +21,7 @@
     <footer><button data-action="lib-import">Importar Tree</button><button data-action="lib-restore">Restaurar backup</button></footer>
     <small></small></section>`;
   home.querySelector('img').src=document.querySelector('link[rel=icon]').href;
-  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 5':'Prévia web';
+  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 6':'Prévia web';
   home.querySelector('section small').textContent=desktop?'Biblioteca neste computador · Faça backups regularmente.':'Esta prévia usa apenas a biblioteca deste navegador.';
   document.body.append(home);
   const update=by('launch-update'),notice=by('launch-notice');

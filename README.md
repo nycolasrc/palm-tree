@@ -8,16 +8,16 @@ Use **F11** ou **Alt + Enter** para entrar e sair da tela cheia. Durante a ediç
 
 Clique com o botão direito em um nó e escolha **Selecionar nós visíveis**. A seleção inclui nós comuns parcialmente na tela e respeita o zoom e as camadas ocultas. Membros de grupos fora da tela ficam de fora.
 
-## Desktop · 1.0.0-beta.5
+## Desktop · 1.0.0-beta.6
 
-A beta 5 remove o pedido de token. A próxima compilação usará o GitHub Releases do próprio nycolasrc/palm-tree. A consulta sem login depende de tornar o repositório público. Instale a próxima versão manualmente uma vez.
+A beta 6 consulta diretamente as releases públicas de nycolasrc/palm-tree, sem token. Feche o Palm Tree e instale esta versão manualmente para migrar da beta 5. O instalador Windows verifica se o executável está disponível para gravação antes de extrair os arquivos.
 
 A beta 4 abre os recentes sem carregar os bancos de imagens. Ao escolher uma Tree, o launcher busca apenas as imagens dela. A biblioteca completa distribui a criação das miniaturas visíveis entre quadros.
 A beta 2 adia a montagem da Tree até a escolha no launcher e preserva o histórico de desfazer ao continuar a mesma revisão. Em mapas com 256 ou mais nós comuns, abaixo de 45% de zoom, aproxime o ponteiro do nó ou selecione-o para mostrar os controles.
 
-[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.5) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
+[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.6) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
 
-[Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A partir da beta 5, use **Verificar atualizações** no launcher. O instalador continua sem assinatura digital.
+[Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A partir da beta 6, use **Verificar atualizações** no launcher. O instalador continua sem assinatura digital.
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 
@@ -690,7 +690,7 @@ Queremos construir uma ferramenta de código aberto que dê a quem cria a liberd
 - **Liberdade criativa** — misturar textos, desenhos, imagens e conexões em uma área que cresce com a ideia.
 - **Controle dos arquivos** — criar, salvar, copiar e reabrir Trees no próprio computador, mesmo sem internet ou conta.
 - **Acesso rápido** — encontrar uma Tree pela miniatura ou pelo nome e continuar de onde parou.
-- **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório ainda é privado e a licença será definida antes da abertura do código.
+- **Código aberto** — permitir que a comunidade estude, adapte e amplie o editor. O repositório é público. A licença de código aberto ainda precisa ser definida.
 - **Acesso livre** — manter todas as ferramentas disponíveis sem assinaturas ou planos premium.
 
 ## Links entre Trees · v0.8
