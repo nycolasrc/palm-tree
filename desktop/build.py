@@ -1,8 +1,11 @@
 """Run after npm run build on Debian with nsis, python3-pil and dpkg-dev."""
-import os, base64, hashlib, re, shutil, subprocess, sys, tempfile
+import json, os, base64, hashlib, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
 
+release=json.loads(Path('desktop/package.json').read_text())['version']
+if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?',release):
+    raise ValueError('Invalid desktop version')
 version='45.8.3'
 checks={
     'linux':'274b637d90afc70e027efac2423161769b4ccc953c3af248d0287af6e6fe5d4c',
@@ -50,14 +53,14 @@ if target=='win32':
             cmd='RMDir' if item.is_dir() else 'Delete'
             name=str(item.relative_to(root)).replace('/','\\')
             print(f'{cmd} "$INSTDIR\\{name}"',file=f)
-    subprocess.run(['makensis','-V2','setup.nsi'],cwd=stage,check=True)
+    subprocess.run(['makensis','-V2',f'-DRELEASE={release}','setup.nsi'],cwd=stage,check=True)
     shutil.move(stage/'PalmTree-Setup-x64.exe',out/'PalmTree-Setup-x64.exe')
 else:
     (root/'electron').rename(root/'palm-tree')
     (root/'chrome-sandbox').chmod(0o4755)
     (stage/'DEBIAN').mkdir()
-    (stage/'DEBIAN/control').write_text("""Package: palm-tree
-Version: 1.0.0~beta1
+    (stage/'DEBIAN/control').write_text(f"""Package: palm-tree
+Version: {release.replace('-', '~')}
 Architecture: amd64
 Maintainer: Palm Tree <desktop@palm-tree.invalid>
 Depends: libgtk-3-0 | libgtk-3-0t64, libnss3, libxss1, libasound2 | libasound2t64, libgbm1, libx11-xcb1, libxtst6, libnotify4, libdrm2

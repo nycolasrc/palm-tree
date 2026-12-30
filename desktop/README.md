@@ -35,3 +35,11 @@ node desktop/smoke.cjs /tmp/palm-check/opt/palm-tree/palm-tree
 ```
 
 O teste Electron precisa de uma sessão gráfica Linux e usa um perfil temporário. A automação Playwright não valida o sandbox do sistema instalado. Antes da versão estável, testar em máquinas limpas a instalação, os atalhos, o duplo clique, a atualização e a desinstalação com preservação da biblioteca. Validar assinatura e distribuição separadamente.
+
+## GitHub Releases
+
+O fluxo `.github/workflows/desktop.yml` empacota o commit da tag, executa os testes unitários e publica os instaladores com o arquivo de integridade. Uma tag com sufixo como `-beta.2` gera uma pré-release. A automação não atualiza as instalações existentes.
+
+1. Após aprovação, atualize a versão em `desktop/package.json` e revise o texto da interface e as notas de lançamento. O empacotamento deriva as versões do NSIS e do DEB desse arquivo.
+2. Publique o commit e envie uma tag correspondente à versão com prefixo `v`. O fluxo também aceita execução manual em Actions → Publicar Palm Tree Desktop com o nome de uma tag existente.
+3. Confira os três anexos em Releases. Compare os arquivos com o SHA-256 da mesma release, pois compilações locais podem ter hashes diferentes. Uma release existente não é substituída automaticamente.

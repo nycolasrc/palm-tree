@@ -406,3 +406,7 @@ Lixeira no rodapé do ajuste, com desfazer e preservação da outra face. A remo
 O usuário autorizou o início do desktop. Implementados launcher compartilhado, perfil local isolado, editor empacotado, salvamento ao fechar, associação de .palmtree com importação como cópia JSON e empacotamento NSIS e DEB x64. Consulte [desktop/README.md](../desktop/README.md) para reproduzir e validar.
 
 Próximos passos sujeitos a aprovação incluem validação em instalações limpas, assinatura, distribuição de atualizações verificadas e evolução do formato portátil. A publicação do código e a escolha da licença continuam pendentes.
+
+### Distribuição desktop
+
+O GitHub Actions gera o EXE, o DEB e os hashes SHA-256 a partir de tags de versão. A publicação da beta usa o fluxo manual sobre a tag original. Consulte [o guia de releases](../desktop/README.md#github-releases). Próximos passos sob aprovação incluem assinatura de código e validação da instalação Windows.

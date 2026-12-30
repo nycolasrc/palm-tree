@@ -2,6 +2,8 @@
 
 ## Desktop · 1.0.0-beta.1
 
+[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.1) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
+
 [Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A beta tem atualização manual e instalador sem assinatura.
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.

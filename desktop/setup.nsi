@@ -22,7 +22,7 @@ Section
   CreateShortcut "$SMPROGRAMS\Palm Tree.lnk" "$INSTDIR\PalmTree.exe" "" "$INSTDIR\palm.ico"
   CreateShortcut "$DESKTOP\Palm Tree.lnk" "$INSTDIR\PalmTree.exe" "" "$INSTDIR\palm.ico"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "Palm Tree"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.0.0-beta.1"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${RELEASE}"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\palm.ico"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "Software\Classes\.palmtree" "" "PalmTree.Document"
