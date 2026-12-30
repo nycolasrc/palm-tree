@@ -4,6 +4,16 @@ O Palm Tree é um editor visual para conectar ideias, desenhar e organizar refer
 
 Em **Ajustar imagem**, a lixeira remove a foto e o recorte apenas da face aberta. Use **Ctrl+Z** para recuperar os dois. **Sem corte** mantém a imagem.
 
+## Germinar
+
+Em **Elementos → Germinar** ou **Alt+G**, escreva o tema e as ideias em texto corrido ou uma por linha. Experimente “Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas, balanceamento”. Os atalhos **E se…**, **Por quê?** e **Como?** iniciam novas perguntas.
+
+1. Clique em **Organizar**. A primeira ideia vira o tema central. O agrupamento usa regras locais em português, sem enviar o texto a um serviço externo.
+2. Revise os campos. Renomeie ramos, apague uma ideia para descartá-la ou esvazie o nome de um ramo para ligar suas ideias diretamente ao tema. **Voltar** reabre o texto original.
+3. Se quiser, marque a conexão ao nó selecionado ou à sugestão por palavras em comum. Clique em **Germinar**. Os nós e fios podem ser editados normalmente e **Ctrl+Z** desfaz a criação inteira.
+
+**Ctrl+Enter** avança uma etapa. Até 3.000 caracteres e 40 fragmentos por vez. A divisão automática pode interpretar nomes, pontuação ou temas de forma imprecisa. Revise antes de inserir. O rascunho do painel não faz parte do arquivo da Tree.
+
 ## Edição, cópias e exportação
 
 - **Colar estilo** preserva os endereços dos links nos trechos do título e do corpo. Nas formas, negrito e itálico ficam à mão. Use **T** para abrir a formatação completa.

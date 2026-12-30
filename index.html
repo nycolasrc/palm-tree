@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="components.css?v=help1">
 <link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
-<link rel="stylesheet" href="design.css?v=photo1-2">
+<link rel="stylesheet" href="design.css?v=seed1">
 <script src="design.js?v=photo1-2"></script>
 </head>
 <body>
@@ -819,6 +819,22 @@
 <script src="components.js?v=audit10"></script>
 <script src="pages.js?v=0190r2"></script>
 <script src="pages-ui.js?v=audit9"></script>
-<script src="workspace-ui.js?v=audit7"></script>
+<script src="workspace-ui.js?v=seed1"></script>
+<dialog id="seed" aria-label="Germinar">
+  <header><strong>Germinar</strong><small>Local · Alt+G</small></header>
+  <section id="seed-write">
+    <p>Comece pelo tema. Continue com frases ou uma ideia por linha.</p>
+    <textarea autofocus maxlength="3000" aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
+    <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button></div>
+  </section>
+  <section id="seed-review" hidden>
+    <p>Revise os ramos. Deixe uma linha vazia para descartá-la.</p>
+    <div id="seed-list"></div>
+    <label id="seed-link" hidden><input type="checkbox"> <span></span></label>
+  </section>
+  <small role="status"></small>
+  <footer><button id="seed-back">Cancelar</button><button type="submit" id="seed-next">Organizar</button></footer>
+</dialog>
+<script src="germinate.js?v=1"></script>
 </body>
 </html>

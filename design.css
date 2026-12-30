@@ -164,3 +164,18 @@ aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
 }
 #photo-editor #photo-remove {margin-right:auto;color:var(--ui-danger);display:grid;place-items:center;padding:7px}
 #photo-editor form>div:last-child {flex-wrap:wrap}
+
+#seed {width:min(450px,94vw);max-height:90dvh}
+#seed header {justify-content:space-between}
+#seed small {color:var(--text2)}
+#seed textarea {width:100%;resize:vertical;min-height:128px;background:var(--bg);color:inherit;border:1px solid var(--border2);border-radius:var(--ui-radius);font:inherit;line-height:1.6;padding:12px}
+#seed :is(textarea,input):focus {outline:1px solid var(--accent)}
+#seed-prompts {display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+#seed-prompts button {color:var(--accent);font-size:12px}
+#seed-list {max-height:44dvh;overflow:auto;padding:3px}
+#seed-list input {display:block;margin-bottom:5px}
+#seed-list .branch {color:var(--accent);margin-top:10px}
+#seed-list .leaf {margin-left:20px;width:calc(100% - 20px)}
+#seed-link:not([hidden]) {margin:12px 0;display:flex;align-items:center;gap:8px}
+#seed-link input {width:16px;min-height:16px;flex:none}
+#seed-next:disabled {opacity:.45}

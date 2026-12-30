@@ -388,3 +388,9 @@ O editor da foto permite recorte retangular sem proporção fixa por mouse, toqu
 ### Cartas — ajuste de imagem
 
 Lixeira no rodapé do ajuste, com desfazer e preservação da outra face. A remoção é imediata. Testes em `tests/e2e/creative.spec.ts`. Próxima etapa sob aprovação.
+
+### Germinar — primeira versão local entregue
+
+- Acesso em Elementos ou Alt+G. Texto livre, perguntas, revisão de categorias por palavras-chave e vínculo opcional a um nó existente.
+- `germinate.js` cria nós e fios nativos com uma operação de histórico. Interface em `workspace-ui.js`, `index.html` e `design.css`. Testes em `tests/e2e/germinate.spec.ts`.
+- Limites atuais de 40 fragmentos e 3.000 caracteres. A classificação é heurística. Próximos passos possíveis, sob aprovação, incluem categorias personalizadas e reordenar ideias entre ramos.

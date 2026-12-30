@@ -44,7 +44,7 @@
   const insert=menu(elements,'elements-menu');
   for(const [title,items] of [
     ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva']]],
-    ['Organização',[['table','new-table','Tabela'],['task','add-task','Checklist']]],
+    ['Organização',[['seed','germinate','Germinar'],['table','new-table','Tabela'],['task','add-task','Checklist']]],
   ]){
     make(insert,'strong',null,title);
     for(const [key,id,label] of items){
@@ -58,7 +58,7 @@
       action.replaceChildren();
       if(symbol)action.append(symbol);
       else {
-        const path=key==='card'?'M6 2H18V19H6ZM3 6V22H15':'M3 3H21V15L15 21H3ZM15 21V15H21';
+        const path=key==='seed'?'M12 22v-8C12 7 3 7 3 7c0 7 6 7 9 7M12 11C12 3 21 3 21 3c0 8-6 8-9 8':key==='card'?'M6 2H18V19H6ZM3 6V22H15':'M3 3H21V15L15 21H3ZM15 21V15H21';
         action.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round"><path d="'+path+'"/></svg>';
       }
       action.append(label);
