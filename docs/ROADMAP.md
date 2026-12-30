@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.10 · Revisão do Glass
+
+Superfícies compartilhadas em themes.css para menus, busca, portais, controles de imagem, tabelas e gráficos. O desfoque é aplicado aos painéis externos, sem filtros por nó ou célula. Os testes de tema cobrem seleção, persistência, tela estreita e transparência reduzida. Próxima validação sugerida após aprovação — medir o custo de composição no Windows com Trees grandes e comparar os temas.
+
 ## Desktop 1.0.0-beta.9 · Atualizações diferenciais
 
 No Windows, electron-builder gera NSIS, mapa de blocos e metadados. O electron-updater baixa em segundo plano usando a release pública selecionada. O salvamento precede a instalação silenciosa. A primeira abertura recupera a Tree pelo identificador local. O retorno à versão anterior exige confirmação e uma cópia íntegra. O Linux preserva o fluxo DEB.

@@ -1,5 +1,9 @@
 # Palm Tree
 
+## Glass · Beta 10
+
+Em **Temas → Glass**, a biblioteca, as barras do quadro, os menus e os diálogos de edição compartilham luz jade, bordas claras e fundos translúcidos. A preferência do sistema para reduzir transparência desliga o desfoque dos painéis em navegadores compatíveis. As cores das Trees continuam independentes do tema.
+
 ## Atualizações no Windows · Beta 9
 
 Na Beta 8, clique em **Biblioteca → Verificar atualizações** e conclua o instalador completo. Guarde um backup da biblioteca antes de migrar. Da Beta 9 em diante, o Palm Tree verifica novas versões ao iniciar e prepara a atualização em segundo plano. Escolha **Reiniciar agora** ou **Atualizar ao fechar** na biblioteca. A Tree é salva antes da instalação silenciosa e reaberta na próxima inicialização, se disponível.

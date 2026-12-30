@@ -35,3 +35,21 @@ test('prévia de Glass em tela pequena permite cancelar e voltar ao padrão',asy
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme','classic')
 })
+
+test('Glass cobre painéis e respeita transparência reduzida',async({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/?launcher=1&theme=glass')
+  const frost=(selector:string)=>page.locator(selector).evaluate(el=>getComputedStyle(el).backdropFilter)
+  await page.click('#lib-new')
+  expect(await frost('#lib-detail')).toContain('blur')
+  await page.keyboard.press('Escape')
+  await page.click('#lib-close')
+  await page.click('#more-button')
+  for(const id of ['more-actions','camera-tools','finder','sheet','portals','sheet-data','photo-editor']){
+    expect(await frost('#'+id),id).toContain('blur')
+  }
+  const session=await page.context().newCDPSession(page)
+  await session.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-transparency',value:'reduce'}]})
+  expect(await frost('#more-actions')).toBe('none')
+  expect(await frost('#camera-tools')).toBe('none')
+})

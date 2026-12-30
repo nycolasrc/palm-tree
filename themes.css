@@ -27,21 +27,32 @@
 }
 html[data-theme=glass] {
   --bg:#0b1d19;--bg2:#112c25;--bg3:#203e35;--panel:#16332b;--panel2:#23483c;
-  --border:#305347;--border2:#45695c;--text:#effbf4;--text2:#b2cec1;--text3:#8bab9d;
-  --ui-muted:#b7d4c8;--ui-selected:#255940;--ui-ink:#b7e5ba;
-  --jade:#b7e5ba;--rim:#dcfff12e;
-  --glass:linear-gradient(120deg,#ffffff0c,transparent 68%),#102c25eb;
-  --horizon:radial-gradient(ellipse 75% 85% at 0% 0%,#5ca87c99,transparent 69%),
-    radial-gradient(ellipse 70% 95% at 100% 110%,#288760cc,transparent 72%),
-    linear-gradient(138deg,#1a5140,#0a1d19 46%,#101b19 70%,#194e3d)
+  --border:#305347;--border2:#45695c;--text:#effbf4;--text2:#b2cec1;
+  --ui-muted:#b7d4c8;--ui-ink:#b7e5ba;
+  --jade:#b7e5ba;
+  --glass:linear-gradient(125deg,#eefff719,transparent 48%,#59edac0d),#0a221ee8;
+  --horizon:radial-gradient(ellipse 64% 90% at 12% -12%,#5ca87c,transparent 76%),
+    radial-gradient(ellipse 52% 70% at 105% 100%,#288760,transparent 82%),
+    radial-gradient(ellipse 46% 55% at 70% 35%,#15433599,transparent 85%),
+    linear-gradient(136deg,#113526,#0b1817 56%,#122e27);
+  --edge:inset 0 1px #ffffff27,inset 1px 0 #ffffff0e,inset 0 -1px #05211c33;
+  --frost:blur(18px) saturate(132%);
+  --rim:#d6fff138;
+  --well:#001b174f;
+  --ui-selected:#236248;
+  --text3:#bbd9cc;
 }
 html[data-theme=glass] #canvas-wrap {background:var(--horizon)}
 html[data-theme=glass] #grid-canvas {mix-blend-mode:screen;opacity:.64}
-html[data-theme=glass] #library::backdrop {background:var(--horizon);backdrop-filter:none}
+html[data-theme=glass] #library::backdrop {background:
+    radial-gradient(ellipse 30% 50% at 81% 86%,#59dc9c91,transparent 72%),
+    radial-gradient(ellipse 22% 45% at 44% 0%,#36b97787,transparent 70%),
+    var(--horizon);backdrop-filter:none}
 html[data-theme=glass] #library {
-  background:linear-gradient(132deg,#e4fff813,transparent 55%),#081f1a80;
-  border:1px solid #d0ffed47;border-radius:22px;color:var(--text);
-  box-shadow:inset 0 1px #ffffff19,0 20px 65px #00130f50
+  background:linear-gradient(135deg,#e4fff821,transparent 43%,#c5ffe60d),#051e194d;
+  backdrop-filter:var(--frost);
+  border:1px solid #d0ffed69;border-radius:22px;color:var(--text);
+  box-shadow:var(--edge),0 20px 65px #00130f50
 }
 html[data-theme=glass] #library aside {background:#061f185e;border-color:var(--rim)}
 html[data-theme=glass] #library :is(footer,nav,#lib-files summary,#lib-views) {border-color:var(--rim)}
@@ -59,36 +70,62 @@ html[data-theme=glass] #library #lib-items article {
 }
 html[data-theme=glass] #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
 html[data-theme=glass] #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
-html[data-theme=glass] :is(#toolbar,#statusbar,#dock,#context-bar,#pencil-subtoolbar,#cell-bar) {
-  background:linear-gradient(120deg,#e3fff510,transparent),#09241de8;
-  border-color:var(--rim);color:var(--text);box-shadow:inset 0 1px #ffffff0c
-}
-html[data-theme=glass] :is(#theme-picker,#lib-detail,#lib-files div,#ctx-menu,#cp-popup,#more-actions,#figure-menu,#grid-options,#precision-panel,#layers-panel,.palm-dialog,#font-picker-dropdown,#sheet-data,#chart-editor,#photo-editor,#seed,.pt-pages,[popover]:not(#measure-label)) {
-  background:var(--glass);color:var(--text);border-color:#cdffeb40;
-  box-shadow:inset 0 1px #ffffff14,0 14px 42px #00120e52
-}
-@media(prefers-reduced-transparency:no-preference) {
-  html[data-theme=glass] :is(#theme-picker,#lib-detail,#lib-files div,#ctx-menu,#more-actions,#figure-menu,#grid-options,#precision-panel,#layers-panel,.palm-dialog,#dock,#context-bar,#pencil-subtoolbar,#cell-bar) {
-    background:linear-gradient(125deg,#effffb11,transparent 62%),#0b281fce;
-    backdrop-filter:blur(16px) saturate(135%)
-  }
-}
-/* Keep the decorative light and facets behind the library, off the drawing surface. */
-html[data-theme=glass] #library {
-  isolation:isolate;
-  background:radial-gradient(ellipse at 76% 108%,#2887606b,transparent 48%),
-    linear-gradient(132deg,#e4fff819,transparent 55%),#081f1a66
-}
-html[data-theme=glass] #library::before {
-  content:'';position:absolute;pointer-events:none;z-index:-1;inset:0;
-  background:radial-gradient(ellipse 34% 56% at 94% 87%,#55d59655,transparent 78%),
-    radial-gradient(ellipse 21% 37% at 69% 68%,#28876052,transparent 70%),
-    linear-gradient(143deg,transparent 67%,#7cd89c0d 67%,transparent 78%);
-}
-html[data-theme=glass] #library section {background:linear-gradient(160deg,#e4fff907,transparent 50%)}
 html[data-theme=glass] #lib-items .lib-info {background:#07261d42}
 html[data-theme=glass] #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
-@media(prefers-reduced-transparency:reduce){
-  html[data-theme=glass] #library section {background:#102c25}
-  html[data-theme=glass] #library::before {display:none}
+
+/* Blur the outer surface only. Avoid compositing every row, cell or Tree. */
+html[data-theme=glass] :is(dialog:not(#library),[popover]:not(#measure-label),
+  #lib-files div,#toolbar,#statusbar,#dock,#camera-tools,#context-bar,#pencil-subtoolbar,
+  #cell-bar,#img-panel,#ctx-menu,#cp-popup,#precision-panel,#layers-panel,#perf-panel,
+  #font-picker-dropdown,#sheet-format-panel,#chart-hover,.pt-pages,.workspace-menu,
+  .fx-guide,.fx-list,.crop-tools,.selection-stats,.fill-tip) {
+  background:var(--glass);color:var(--text);
+  border-color:var(--rim);border-top-color:#eafff957;
+  box-shadow:var(--edge),0 10px 32px #00150f38;
+  backdrop-filter:var(--frost);
+}
+html[data-theme=glass] dialog:not(#library)::backdrop {
+  background:#00140e61;backdrop-filter:blur(3px)
+}
+html[data-theme=glass] :is(#toolbar,#statusbar) {
+  background:linear-gradient(105deg,#305b4c,#112e28 50%,#174435);
+  box-shadow:var(--edge);backdrop-filter:none
+}
+@supports (backdrop-filter:blur(1px)) {
+  @media not (prefers-reduced-transparency:reduce) {
+    html[data-theme=glass] {
+      --glass:linear-gradient(125deg,#eefff72c,transparent 52%,#69ffbd14),#071f1aa8;
+    }
+  }
+}
+html[data-theme=glass] :is(dialog,[popover],#cell-bar,#layers-panel,#precision-panel,#context-bar,#pencil-subtoolbar,#img-panel,#cp-popup)
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(:disabled) {
+  background-color:var(--well);border-color:var(--rim);color:var(--text);
+}
+html[data-theme=glass] :is(#sheet-data,#csv-review,#sheet,#chart-editor,#parts,#cell-bar,#photo-editor,#lib-detail)
+button:not(:disabled,:hover,[aria-pressed=true],[type=submit],[data-op=apply],.lib-primary,.folder-danger,.cp-swatch,[style],#data-save,#csv-confirm,#csv-open) {
+  background-color:#edfff70d;border-color:var(--rim);color:var(--text)
+}
+html[data-theme=glass] :is(#sheet-data footer,#chart-editor footer,#filter-scope,
+ #sheet-data .sort-scope,#sheet-data #organize-settings>div,#sheet nav div,#csv-sample,
+ #sheet section,#quick-gallery .quick-filter-scope,.layer-row:not(.active)) {
+  background:var(--well);border-color:var(--rim)
+}
+html[data-theme=glass] :is(#sheet-data,#chart-editor,#sheet,#photo-editor,#parts,#quick-gallery)
+button[aria-pressed=true] {background:var(--ui-selected);border-color:#8ce9b494;color:#ebfff1}
+html[data-theme=glass] select::picker(select) {
+  background:var(--glass);backdrop-filter:var(--frost);border-color:var(--rim);box-shadow:var(--edge),0 10px 28px #00140e55
+}
+html[data-theme=glass] select option {color:var(--text);background:var(--panel)}
+html[data-theme=glass] select option:is(:hover,:checked) {background:var(--ui-selected)}
+html[data-theme=glass] #library #lib-items article {
+  background:linear-gradient(142deg,#e9fff723,#abffcb08),#07241c36;
+  box-shadow:var(--edge),0 8px 24px #031b1426
+}
+@media(prefers-reduced-transparency:reduce) {
+  html[data-theme=glass] {--glass:#12342b;--frost:none}
+  html[data-theme=glass] #library {background:#102c25}
+  html[data-theme=glass] dialog:not(#library)::backdrop {backdrop-filter:none}
+  html[data-theme=glass] [data-choice=glass] span::before,
+  html[data-theme=glass] [data-choice=glass] span::after {backdrop-filter:none;background:#245844}
 }
