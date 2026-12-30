@@ -57,7 +57,7 @@ async function nativeFlush(){
   if(nativeFailed){nativeSync();await nativeQueue}
   return !nativeFailed
 }
-if(window.palmDesktop?.vault){
+function startNativeLibrary(){
   libraryStarted.then(()=>{if(ready)nativeSync()})
   const menu=libEl('lib-files')
   const recover=button(menu.querySelector('div'),'Backups locais','Backups locais',async()=>{

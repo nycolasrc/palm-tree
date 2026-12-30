@@ -100,6 +100,7 @@ async function readProjects(deferImages=false) {
     };
   });
   projects = rows;
+  window.treeTabs?.refresh(rows);
 }
 async function refresh(render=true) {
   await readProjects();
@@ -121,6 +122,7 @@ function baseline(project) {
   draftState = project.data;
   draftView = project.view;
   draftName = project.name;
+  window.treeTabs?.rename(project);
   if (draftDB) draftStatus('Salvo neste navegador','ok');
 }
 // Emergency snapshot is scoped to this tab and the exact database revision.
@@ -150,7 +152,7 @@ function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   clearSelection();
   syncTextControls();
   loadState(state);
-  editorHistory.reset();
+  if(window.treeTabs)treeTabs.activate(project);else editorHistory.reset();
   updatePencilHistoryBtns();
   if (project.grid && Number.isFinite(project.grid.gridSize) && project.grid.gridSize >= 10 && project.grid.gridSize <= 80) {
     ({gridSize,snapEnabled} = project.grid);
@@ -167,6 +169,7 @@ function activateTree(project,state=validateTree(JSON.parse(project.data))) {
   displayName();
   savedState = _snapshotNow();
   baseline(project);
+  window.treeTabs?.draw();
   draftState = savedState;
   draftView = currentView();
 }
@@ -259,6 +262,8 @@ async function openProject(project,reuse=false) {
       store.put(project.id,'current');
     };
   });
+  if(window.palmDesktop?.workspace&&!await palmDesktop.workspace('claim',project.id))
+    throw Error('Esta Tree já está aberta em outra janela.');
   if(!resume)activateTree(project,state);
   library.close();
 }
@@ -542,14 +547,14 @@ async function patchProject(p,changes) {
   const next={...p,...changes,revision:p.revision+1};
   await commitProject(next,p.revision);
   if (p.id===activeProject?.id) {
-    if (next.trash) activeProject=null;
+    if (next.trash) {activeProject=null;window.palmDesktop?.workspace?.('claim',null)}
     else {
       activeProject=next;
       treeName=draftName=next.name;
       displayName();
     }
   }
-  if (!activeProject && !next.trash) activateTree(next);
+  if (!activeProject && !next.trash&&!window.palmDesktop?.workspace) activateTree(next);
   await refresh();
   return next;
 }
@@ -1463,3 +1468,4 @@ for (const id of ['more-button','trail-button']) {
 }
 
 const libraryStarted=startLibrary();
+if(window.palmDesktop?.vault)startNativeLibrary();

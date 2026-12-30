@@ -140,6 +140,9 @@ window.addEventListener('blur',()=>endGesture());
 
 // Editable board commands. Browser text editing and dialog keys stay native.
 const commands = {
+  nextTab:['Próxima aba',['Alt+]'],()=>treeTabs.cycle(1)],
+  prevTab:['Aba anterior',['Alt+['],()=>treeTabs.cycle(-1)],
+  preferences:['Configurações',['Ctrl+,'],()=>libEl('studio-open').click()],
   select:['Selecionar',['V'],()=>setTool('select'),'tool-select'],
   pan:['Mover quadro',['H'],()=>setTool('pan'),'tool-pan'],
   fit:['Centralizar',['F','Espaço'],fitView,'btn-fit'],

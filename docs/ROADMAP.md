@@ -1,5 +1,13 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.19 · Betas 17 a 19
+
+- **17 · Abas e janelas.** Abra outra Tree pela biblioteca para ver as abas. Cada uma mantém seu histórico na memória enquanto estiver aberta e na mesma revisão. No desktop, use Mais opções → Destacar Tree em outra janela ou Arquivos → Nova janela. Se outra janela já estiver editando essa Tree, ela recebe o foco. Feche as janelas extras antes de instalar uma atualização.
+- **18 · Configurações.** Use a engrenagem da biblioteca, Mais opções no quadro ou Ctrl + vírgula. Ajuste animações e barras, consulte o desempenho, personalize atalhos e entre no modo foco pelo quadro.
+- **19 · Personalização.** Em Ferramentas, escolha os botões visíveis. Em Aparência, ajuste a escala da interface e a cor de destaque. Glass oferece desfoque e opacidade. Uma foto de fundo habilita ajustes de posição, zoom e iluminação. As preferências ficam no dispositivo.
+
+Próximo passo após aprovação da Beta 20 — validar o uso prolongado de várias janelas com Trees grandes e definir o próximo escopo. Para regressões, confira `tests/e2e/studio.spec.ts` e `desktop/workspace-smoke.cjs`.
+
 ## Desktop 1.0.0-beta.16 · pacote das Betas 13 a 16
 
 - **13** — auditoria reproduzível e criação adiada dos editores de nós simples distantes.

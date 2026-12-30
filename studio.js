@@ -1,0 +1,267 @@
+(()=>{
+  const by=id=>document.getElementById(id),desktop=window.palmDesktop?.workspace
+  const more=by('more-actions')
+  function action(parent,label,fn,id){
+    const b=element(parent,'button',label)
+    b.type='button'
+    if(id)b.id=id
+    b.onclick=fn
+    return b
+  }
+  const strip=element(document.body,'nav')
+  strip.id='tree-tabs'
+  strip.setAttribute('aria-label','Trees abertas')
+  strip.hidden=true
+  by('toolbar').before(strip)
+  const tabs=new Map()
+  function draw(){
+    strip.hidden=tabs.size<2
+    strip.replaceChildren()
+    if(strip.hidden)return
+    const list=element(strip,'div')
+    for(const [id,tab] of tabs){
+      const box=element(list,'span')
+      const open=action(box,tab.name,()=>switchTo(id))
+      open.title=tab.name
+      open.setAttribute('aria-pressed',String(id===activeProject?.id))
+      const close=action(box,'',()=>closeTab(id))
+      PalmUI.replace(close,'close','Fechar aba '+tab.name)
+    }
+    action(strip,'＋',()=>by('library-open').click()).title='Abrir outra Tree'
+    if(desktop)action(strip,'↗',detach).title='Destacar em outra janela'
+    list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+  }
+  window.treeTabs={cycle,closeTab,draw,
+    activate(p){
+      const old=tabs.get(p.id)
+      editorHistory=old?.revision===p.revision?old.history:new PalmCore.EditorHistory()
+      tabs.set(p.id,{history:editorHistory,revision:p.revision,name:p.name})
+      desktop?.('claim',p.id)
+    },
+    rename(p){
+      const item=tabs.get(p.id)
+      if(!item)return
+      item.revision=p.revision
+      if(item.name!==p.name){item.name=p.name;draw()}
+    },
+    refresh(rows){
+      for(const [id,item] of tabs){
+        const row=rows.find(p=>p.id===id)
+        if(!row||row.trash)tabs.delete(id)
+        else item.name=row.name
+      }
+      draw()
+    }
+  }
+  library.addEventListener('close',draw)
+  libraryStarted.then(()=>{if(activeProject&&!tabs.has(activeProject.id)){
+    tabs.set(activeProject.id,{history:editorHistory,revision:activeProject.revision,name:activeProject.name})
+    desktop?.('claim',activeProject.id)
+  }})
+  new ResizeObserver(()=>{drawGrid();resizeDrawCanvas();nodeViewport.sync()}).observe(canvasWrap)
+  async function save(){
+    document.activeElement?.blur()
+    Sheets.finish()
+    if(cropImageId)exitCropMode()
+    if(!await writeDraft(true))throw Error('Não foi possível salvar. A aba continuará aberta.')
+  }
+  function switchTo(id,closing){
+    if(id===activeProject?.id||library.open)return
+    return runLibrary(async()=>{
+      document.body.classList.add('switching-tree')
+      try{
+        await save()
+        const next=await readKey(projectKey(id))
+        if(!next||next.trash){tabs.delete(id);draw();throw Error('Tree indisponível.')}
+        await openProject(next,true)
+        if(closing)tabs.delete(closing)
+        draw()
+      }finally{document.body.classList.remove('switching-tree')}
+    })
+  }
+  function closeTab(id){
+    if(busy)return
+    if(id!==activeProject?.id){tabs.delete(id);draw();return}
+    const ids=[...tabs.keys()],i=ids.indexOf(id)
+    const other=ids[i+1]||ids[i-1]
+    if(other)return switchTo(other,id)
+    by('library-open').click()
+  }
+  function detach(){
+    more.hidePopover()
+    if(!activeProject||library.open)return
+    runLibrary(async()=>{
+      const project=activeProject
+      document.body.classList.add('switching-tree')
+      try{
+        await save()
+        if(!await desktop('detach',project.id))throw Error('Não foi possível destacar a Tree.')
+        tabs.delete(project.id)
+        pendingTree=activeProject
+        activeProject=null
+        library.showModal()
+        await refresh()
+        const other=tabs.keys().next().value
+        if(other)await openProject(await readKey(projectKey(other)),true)
+      }finally{document.body.classList.remove('switching-tree')}
+    })
+  }
+  if(desktop){
+    const newWindow=()=>{more.hidePopover();desktop('new')}
+    action(more,'Nova janela',newWindow,'new-window')
+    action(more,'Destacar Tree em outra janela',detach,'detach-tree')
+    action(by('lib-files').querySelector('div'),'Nova janela',newWindow,'lib-window')
+  }
+  function cycle(step){
+    const ids=[...tabs.keys()]
+    if(ids.length>1)switchTo(ids[(ids.indexOf(activeProject?.id)+ids.length+step)%ids.length])
+  }
+  const dialog=element(document.body,'dialog')
+  dialog.id='studio'
+  dialog.setAttribute('aria-label','Configurações')
+  dialog.innerHTML='<header><strong>Configurações</strong><button aria-label="Fechar configurações"></button></header><nav></nav><main></main><small role="status">Preferências salvas neste dispositivo</small>'
+  const dismiss=dialog.querySelector('button')
+  PalmUI.replace(dismiss,'close','Fechar configurações')
+  dismiss.onclick=()=>dialog.close()
+  dialog.onkeydown=e=>e.stopPropagation()
+  const settings=action(more,'Configurações',openSettings,'studio-open')
+  by('shortcuts').before(settings)
+  const gear=action(by('lib-themes').parentElement,'',openSettings,'lib-settings')
+  PalmUI.replace(gear,'settings','Configurações')
+  by('lib-themes').after(gear)
+  const key='palm-studio-v1'
+  const tools={'new-node':'Novo nó','figure-button':'Formas','text-button':'Texto livre','tool-pencil':'Lápis','btn-insert-image':'Imagem','open-icons':'Ícones','elements-open':'Elementos','vector-button':'Linhas'}
+  const defaults={accent:'#68dba5',scale:100,blur:18,opacity:66,light:75,x:50,y:50,zoom:100,hidden:[]}
+  function read(){
+    try{return {...defaults,...JSON.parse(localStorage.getItem(key))}}catch{return {...defaults}}
+  }
+  let prefs=read()
+  const frames=[canvasWrap,by('wall-preview')]
+  let ratio=0
+  function fit(){
+    for(const el of frames){
+      const width=Math.max(el.clientWidth,el.clientHeight*ratio)
+      if(ratio&&width)el.style.setProperty('--photo-size',width*prefs.zoom/100+'px auto')
+      else el.style.removeProperty('--photo-size')
+    }
+  }
+  document.addEventListener('palm-photo',e=>{ratio=e.detail;fit()})
+  const fields=[]
+  const sections=[]
+  function section(title){
+    const page=element(dialog.querySelector('main'),'section')
+    const b=action(dialog.querySelector('nav'),title,()=>{
+      for(const [btn,box] of sections){
+        box.hidden=box!==page
+        btn.setAttribute('aria-pressed',String(box===page))
+      }
+    })
+    sections.push([b,page])
+    return page
+  }
+  const general=section('Geral'),look=section('Aparência'),bar=section('Ferramentas')
+  function openSettings(){
+    more.hidePopover()
+    sync()
+    sections[0][0].click()
+    dialog.showModal()
+  }
+  function apply(){
+    const root=document.documentElement.style
+    const set=(k,v)=>root.setProperty('--studio-'+k,v)
+    set('accent',prefs.accent)
+    set('scale',prefs.scale/100)
+    set('blur',prefs.blur+'px')
+    set('opacity',prefs.opacity/100)
+    set('shade',1-prefs.light/100)
+    set('x',prefs.x+'%')
+    set('y',prefs.y+'%')
+    fit()
+    for(const id in tools)by(id)?.classList.toggle('studio-hidden',prefs.hidden.includes(id))
+  }
+  function savePrefs(){
+    apply()
+    try{localStorage.setItem(key,JSON.stringify(prefs))}
+    catch{dialog.querySelector('small').textContent='Alterações válidas apenas nesta janela.'}
+  }
+  function row(box,label){
+    const wrap=element(box,'label')
+    element(wrap,'span',label)
+    return wrap
+  }
+  function mirror(id,name,check=false){
+    const original=by(id),wrap=row(general,name)
+    const input=original.cloneNode(true)
+    input.removeAttribute('id')
+    if(check)input.className='palm-switch'
+    input.removeAttribute('aria-label')
+    wrap.append(input)
+    input.onchange=()=>{
+      if(check)original.checked=input.checked
+      else original.value=input.value
+      original.dispatchEvent(new Event('change',{bubbles:true}))
+    }
+    fields.push(()=>{input.value=original.value;input.checked=original.checked})
+  }
+  function toggle(box,name,get,change){
+    const input=element(row(box,name),'input')
+    input.type='checkbox'
+    input.className='palm-switch'
+    input.onchange=()=>change(input.checked)
+    fields.push(()=>input.checked=get())
+  }
+  function range(box,id,name,min,max,unit='%'){
+    const wrap=row(box,name)
+    const input=element(wrap,'input'),out=element(wrap,'output')
+    input.type='range'
+    input.min=min;input.max=max
+    input.id='studio-'+id
+    input.setAttribute('aria-label',name)
+    const refresh=()=>{input.value=prefs[id];out.textContent=input.value+unit}
+    fields.push(refresh)
+    input.oninput=()=>{prefs[id]=+input.value;refresh();savePrefs()}
+  }
+  function sync(){fields.forEach(fn=>fn())}
+  mirror('motion-mode','Animações')
+  mirror('context-align','Barra flutuante')
+  toggle(general,'Barra inferior',()=>!document.body.classList.contains('dock-hidden'),()=>by('dock-toggle').click())
+  mirror('perf-toggle','Monitor de desempenho',true)
+  action(general,'Personalizar atalhos',()=>{dialog.close();showShortcuts()})
+  const focus=action(general,'Modo foco',()=>{dialog.close();toggleZen()})
+  fields.push(()=>focus.hidden=library.open)
+  const color=element(row(look,'Cor de destaque'),'input')
+  color.type='color'
+  color.oninput=()=>{prefs.accent=color.value;savePrefs()}
+  fields.push(()=>color.value=prefs.accent)
+  range(look,'scale','Escala da interface',85,115)
+  const themes=action(look,'Temas e foto de fundo',()=>{dialog.close();by('lib-themes').click()})
+  const glass=element(look,'div')
+  element(glass,'small','Glass')
+  range(glass,'blur','Desfoque',0,36,' px')
+  range(glass,'opacity','Opacidade',40,95)
+  fields.push(()=>glass.hidden=document.documentElement.dataset.theme!=='glass')
+  const photo=element(look,'div')
+  const sample=element(photo,'div')
+  sample.id='studio-preview'
+  frames.push(sample)
+  const resize=new ResizeObserver(fit)
+  frames.forEach(el=>resize.observe(el))
+  range(photo,'light','Luminosidade',10,100)
+  range(photo,'zoom','Ampliação',100,250)
+  range(photo,'x','Horizontal',0,100)
+  range(photo,'y','Vertical',0,100)
+  fields.push(()=>{
+    photo.hidden=by('wall-settings').hidden
+    sample.style.setProperty('--wall-photo',by('wall-preview').style.getPropertyValue('--wall-photo'))
+  })
+  action(look,'Restaurar aparência',()=>{prefs={...defaults,hidden:prefs.hidden};savePrefs();sync()})
+  for(const [id,name] of Object.entries(tools)){
+    if(by(id))toggle(bar,name,()=>!prefs.hidden.includes(id),visible=>{
+      prefs.hidden=visible?prefs.hidden.filter(k=>k!==id):[...prefs.hidden,id]
+      savePrefs()
+    })
+  }
+  action(bar,'Mostrar todas',()=>{prefs.hidden=[];savePrefs();sync()})
+  window.addEventListener('storage',event=>{if(event.key===key){prefs=read();apply();sync()}})
+  apply()
+})()

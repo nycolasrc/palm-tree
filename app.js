@@ -41,7 +41,7 @@ let strokeDragOrigins = [];  // [{idx, points snapshot}]
 let isStrokeLasso = false;
 let strokeLassoStart = { x: 0, y: 0 };
 
-const editorHistory = new PalmCore.EditorHistory();
+let editorHistory = new PalmCore.EditorHistory();
 const defaultText = Object.freeze({
   fontFamily: "'Poppins', sans-serif", fontSize: 12, fontColor: '#d4d4e0'
 });

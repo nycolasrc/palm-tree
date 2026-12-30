@@ -12,6 +12,7 @@ const updates=require('./updates.cjs')
 let windows=null,staged=false,applyOnClose=false,restart=false,boot=null
 let checking=false,available=null,installFile=null,installing=false
 async function runUpdate(event,action){
+  if(editors.size>1)return {status:"windows"}
   if(installing||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
       event.senderFrame.url!==home||checking||pending)return {status:'busy'}
   checking=true
@@ -46,7 +47,7 @@ async function runUpdate(event,action){
     const result=await dialog.showMessageBox(win,{type:'question',buttons:['Cancelar','Fechar e instalar'],
       defaultId:0,cancelId:0,message:'Instalar Palm Tree '+release.tag+'?',
       detail:'SHA-256 conferido com o GitHub. O instalador não tem assinatura digital. O Palm Tree será fechado após salvar. Conclua a instalação na janela do sistema.'})
-    if(result.response!==1||pending)return {status:'cancelled'}
+    if(result.response!==1||pending||editors.size>1)return {status:'cancelled'}
     installFile=file
     dir=null
     win.close()
@@ -123,6 +124,79 @@ function close(event){
   if(win.webContents.isCrashed())return finish(false)
   win.webContents.send('flush',pending.id)
 }
+const editors=new Map()
+function trusted(e){
+  const owner=editors.get(e.sender)
+  return owner&&e.senderFrame===e.sender.mainFrame&&e.senderFrame.url===home?owner:null
+}
+function createEditor(tree=null){
+  const target=new BrowserWindow({width:1260,height:840,minWidth:720,minHeight:520,show:false,
+    backgroundColor:'#171820',autoHideMenuBar:true,icon:path.join(__dirname,'palm.png'),
+    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false}})
+  const contents=target.webContents
+  const state={target,tree,initial:tree}
+  editors.set(contents,state)
+  target.removeMenu()
+  contents.on('will-navigate',e=>e.preventDefault())
+  contents.setWindowOpenHandler(({url})=>{
+    if(/^https?:\/\//i.test(url)){
+      dialog.showMessageBox(target,{message:'Abrir no navegador externo?',detail:url,buttons:['Cancelar','Abrir'],cancelId:0}).then(({response})=>{
+        if(response===1)shell.openExternal(url)
+      })
+    }
+    return {action:'deny'}
+  })
+  target.on('close',event=>{
+    if(editors.size===1){close(event);return}
+    event.preventDefault()
+    if(state.request||pending||installing)return
+    state.request=randomUUID()
+    state.timer=setTimeout(()=>closeEditor(state,false),30000)
+    if(contents.isCrashed())return closeEditor(state,false)
+    contents.send('flush',state.request)
+  })
+  target.on('closed',()=>{
+    clearTimeout(state.timer)
+    editors.delete(contents)
+    if(win===target&&editors.size)win=editors.values().next().value.target
+  })
+  target.once('ready-to-show',()=>target.show())
+  return target
+}
+function closeEditor(state,ok,tree){
+  clearTimeout(state.timer)
+  state.request=null
+  if(editors.size===1){
+    pending={id:randomUUID()}
+    return finish(ok,tree)
+  }
+  if(!ok&&dialog.showMessageBoxSync(state.target,{type:'warning',message:'Não foi possível salvar esta janela.',buttons:['Voltar','Sair sem salvar'],cancelId:0})!==1)return
+  state.target.destroy()
+}
+ipcMain.handle('workspace',async(e,action,id)=>{
+  const state=trusted(e)
+  if(!state||pending||installing||closing||installFile)return false
+  if(id!=null&&(typeof id!=='string'||id.length>256))return false
+  if(action==='claim'){
+    const owner=id&&[...editors.values()].find(other=>other!==state&&other.tree===id)
+    if(owner){
+      if(owner.target.isMinimized())owner.target.restore()
+      owner.target.focus()
+      return false
+    }
+    state.tree=id
+    return true
+  }
+  if(action==='new'||action==='detach'){
+    if(action==='detach'&&(!id||id!==state.tree))return false
+    const child=createEditor(action==='detach'?id:null)
+    if(action==='detach')state.tree=null
+    try{await child.loadURL(home);return true}
+    catch{if(!child.isDestroyed())child.destroy();if(action==='detach')state.tree=id;return false}
+  }
+  return false
+})
+
 async function launch(){
   if(process.platform==='win32'){
     windows=require('./windows-update.cjs').windowsUpdate({
@@ -152,30 +226,18 @@ async function launch(){
   })
   const ses=session.defaultSession
   const allowFullscreen=(contents,permission)=>permission==='fullscreen' &&
-    contents===win?.webContents && contents?.getURL()===home
+    editors.has(contents) && contents?.getURL()===home
   ses.setPermissionCheckHandler(allowFullscreen)
   ses.setPermissionRequestHandler((contents,permission,done)=>done(allowFullscreen(contents,permission)))
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_,done)=>done({cancel:true}))
-  win=new BrowserWindow({width:1260,height:840,minWidth:720,minHeight:520,show:false,
-    backgroundColor:'#171820',autoHideMenuBar:true,icon:path.join(__dirname,'palm.png'),
-    webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false}})
-  win.removeMenu()
-  win.webContents.on('will-navigate',e=>e.preventDefault())
-  win.webContents.setWindowOpenHandler(({url})=>{
-    if(/^https?:\/\//i.test(url)){
-      dialog.showMessageBox(win,{message:'Abrir no navegador externo?',detail:url,buttons:['Cancelar','Abrir'],cancelId:0}).then(({response})=>{
-        if(response===1)shell.openExternal(url)
-      })
-    }
-    return {action:'deny'}
-  })
+  win=createEditor()
   // Only a trusted top-level editor may request operations in the private vault.
   const {Worker}=require('node:worker_threads')
   const vaultDir=path.join(app.getPath('userData'),'Trees')
   let serial=0
   const jobs=new Map()
   ipcMain.handle('vault',async(e,request)=>{
-    if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||e.senderFrame.url!==home)throw Error('Editor inválido')
+    if(!trusted(e))throw Error('Editor inválido')
     if(request.action==='folder')return shell.openPath(vaultDir)
     if(!worker){
       worker=new Worker(path.join(__dirname.replace(/app\.asar$/,'app.asar.unpacked'),'vault.cjs'),{workerData:vaultDir})
@@ -200,18 +262,26 @@ async function launch(){
     })
   })
   ipcMain.handle('library-ready',async e=>{
-    if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||!boot)return null
+    const stateWindow=trusted(e)
+    if(!stateWindow)return null
+    if(stateWindow.initial){
+      const tree=stateWindow.initial
+      stateWindow.initial=null
+      return {tree}
+    }
+    if(e.sender!==win.webContents||!boot)return null
     const state=boot
     boot=null
     await windows.healthy().catch(()=>{})
     return {tree:queue.length?null:state.tree,interrupted:!!state.interrupted}
   })
   ipcMain.on('saved',(e,id,ok,tree)=>{
+    const state=trusted(e)
+    if(!state)return
+    if(state.request&&state.request===id)return closeEditor(state,ok===true,typeof tree==='string'?tree:null)
     if(e.sender===win.webContents&&pending?.id===id)finish(ok===true,typeof tree==='string'?tree:null)
   })
   ipcMain.handle('desktop-update',runUpdate)
-  win.on('close',close)
-  win.once('ready-to-show',()=>win.show())
   await win.loadURL(home)
   loaded=true
   deliver()

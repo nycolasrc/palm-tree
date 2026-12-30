@@ -6,7 +6,7 @@
   const checkButton=document.createElement('button');
   checkButton.id='launch-update';
   checkButton.textContent='Verificar atualizações';
-  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 16':'Prévia web');
+  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 19':'Prévia web');
   by('lib-new').before(checkButton);
   const status=document.createElement('div');
   status.id='launch-notice';
@@ -53,7 +53,7 @@
     update.textContent=action==='install'?'Baixar e instalar':'Verificar atualizações';
     notice.textContent=action==='install'
       ?tag+' disponível · '+Math.ceil(bytes/1048576)+' MB'
-      :feedback[status]||feedback.retry;
+      :status==='windows'?'Feche as outras janelas para atualizar.':feedback[status]||feedback.retry;
   }
   if(desktop){
     window.palmDesktop.onProgress(n=>{

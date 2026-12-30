@@ -69,6 +69,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(value?.blob!==current?.blob){
       if(url)URL.revokeObjectURL(url)
       url=value?URL.createObjectURL(value.blob):null
+      const image=new Image()
+      image.onload=()=>{if(image.src===url)document.dispatchEvent(new CustomEvent('palm-photo',{detail:image.naturalWidth/image.naturalHeight}))}
+      if(url)image.src=url
+      else document.dispatchEvent(new CustomEvent('palm-photo',{detail:0}))
       for(const el of [board,preview])el.style.setProperty('--wall-photo',url?'url("'+url+'")':'')
     }
     current=value

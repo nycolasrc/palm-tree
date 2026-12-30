@@ -1,5 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron')
 contextBridge.exposeInMainWorld('palmDesktop',{
+  workspace:(action,id)=>ipcRenderer.invoke("workspace",action,id),
   vault:request=>ipcRenderer.invoke("vault",request),
   libraryReady:()=>ipcRenderer.invoke('library-ready'),
   update:action=>ipcRenderer.invoke('desktop-update',action),
