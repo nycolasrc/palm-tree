@@ -16,24 +16,30 @@ cache=Path(sys.argv[2]).resolve()
 out=Path(sys.argv[3]).resolve()
 cache.mkdir(parents=True,exist_ok=True)
 out.mkdir(parents=True,exist_ok=True)
+if target not in ('linux','win32'): raise ValueError(target)
 archive=cache/f'electron-v{version}-{target}-x64.zip'
-if not archive.exists():
-    subprocess.run(['curl','-fSL',f'https://github.com/electron/electron/releases/download/v{version}/{archive.name}','-o',archive],check=True)
-if hashlib.sha256(archive.read_bytes()).hexdigest()!=checks[target]:
-    raise ValueError('Electron checksum mismatch')
+if target=='linux':
+    if not archive.exists():
+        subprocess.run(['curl','-fSL',f'https://github.com/electron/electron/releases/download/v{version}/{archive.name}','-o',archive],check=True)
+    if hashlib.sha256(archive.read_bytes()).hexdigest()!=checks[target]:
+        raise ValueError('Electron checksum mismatch')
 temp=tempfile.TemporaryDirectory()
 stage=Path(temp.name)
 os.umask(0o022)
 stage.chmod(0o755)
 root=stage/'opt/palm-tree' if target=='linux' else stage/'app'
 root.mkdir(parents=True)
-subprocess.run(['unzip','-q',archive,'-d',root],check=True)
-(root/'resources/default_app.asar').unlink()
-app=root/'resources/app'
-app.mkdir()
-for file in ['main.cjs','updates.cjs','preload.cjs','package.json']:
-    shutil.copy(Path('desktop')/file,app)
+if target=='linux':
+    subprocess.run(['unzip','-q',archive,'-d',root],check=True)
+    (root/'resources/default_app.asar').unlink()
+    app=root/'resources/app'
+    app.mkdir()
+    for file in ['main.cjs','updates.cjs','preload.cjs','package.json']:
+        shutil.copy(Path('desktop')/file,app)
+else:
+    app=Path('desktop')
 web=app/'web'
+if web.exists(): shutil.rmtree(web)
 shutil.copytree('dist',web)
 html=(web/'index.html').read_text()
 html=re.sub(r'<link href="https://fonts.googleapis.com/[^>]*>','',html)
@@ -45,16 +51,10 @@ library.write_text(library.read_text().replace('Salvo neste navegador','Salvo ne
 icon=app/'palm.png'
 icon.write_bytes(base64.b64decode(re.search('href="data:image/png;base64,([^"]+)',html)[1]))
 if target=='win32':
-    Image.open(icon).save(root/'palm.ico')
-    (root/'electron.exe').rename(root/'PalmTree.exe')
-    shutil.copy('desktop/setup.nsi',stage)
-    with (stage/'remove.nsh').open('w') as f:
-        for item in sorted(root.rglob('*'),reverse=True):
-            cmd='RMDir' if item.is_dir() else 'Delete'
-            name=str(item.relative_to(root)).replace('/','\\')
-            print(f'{cmd} "$INSTDIR\\{name}"',file=f)
-    subprocess.run(['makensis','-V2',f'-DRELEASE={release}','setup.nsi'],cwd=stage,check=True)
-    shutil.move(stage/'PalmTree-Setup-x64.exe',out/'PalmTree-Setup-x64.exe')
+    Image.open(icon).resize((256,256)).save(app/'palm.ico')
+    subprocess.run(['node','node_modules/electron-builder/cli.js','--win','nsis','--x64','--config','builder.cjs','--publish','never'],cwd=app,check=True)
+    for name in ('PalmTree-Setup-x64.exe','PalmTree-Setup-x64.exe.blockmap','latest.yml'):
+        shutil.copy(Path('dist-packages/windows')/name,out/name)
 else:
     (root/'electron').rename(root/'palm-tree')
     (root/'chrome-sandbox').chmod(0o4755)

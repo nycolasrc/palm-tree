@@ -37,11 +37,21 @@ function select(rows,current,platform){
   }
   return result
 }
-async function check(current,platform){
+async function releases(){
   const response=await fetch(api+'?per_page=100',{headers,redirect:'error',signal:AbortSignal.timeout(15000)})
   if([401,404].includes(response.status)||response.status===403&&response.headers.get('x-ratelimit-remaining')!=='0')throw Error('access')
   if(!response.ok)throw Error('network')
-  return select(await response.json(),current,platform)
+  return response.json()
+}
+function digestFor(rows,version){
+  return rows.find(row=>!row.draft&&row.tag_name==='v'+version)?.assets.find(a=>a.name==='PalmTree-Setup-x64.exe')?.digest
+}
+async function previousDigest(version){return digestFor(await releases(),version)}
+async function check(current,platform){
+  const rows=await releases()
+  const result=select(rows,current,platform)
+  if(result&&platform==='win32')result.previous=digestFor(rows,current)
+  return result
 }
 async function download(asset,dir,progress){
   const signal=AbortSignal.timeout(600000)
@@ -71,4 +81,4 @@ async function download(asset,dir,progress){
   }
   return file
 }
-module.exports={check,download,select}
+module.exports={check,download,select,previousDigest}
