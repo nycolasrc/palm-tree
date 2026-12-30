@@ -23,16 +23,16 @@ test('verifica arquivo, nÃ£o repassa token no redirecionamento e rejeita corrupÃ
   let data='abc'
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     if(String(url).startsWith('https://api.github.com/')){
-      assert.equal(options.headers.Authorization,'Bearer dummy')
+      assert.equal(options.headers.Authorization,undefined)
       return Response.redirect('https://release-assets.githubusercontent.com/test',302)
     }
     assert.equal(options.headers,undefined)
     return new Response(data)
   })
-  const file=await download(asset,'dummy',dir,()=>{})
+  const file=await download(asset,dir,()=>{})
   assert.equal(await fs.readFile(file,'utf8'),'abc')
   await fs.unlink(file)
   data='abd'
-  await assert.rejects(download(asset,'dummy',dir,()=>{}),/integrity/)
+  await assert.rejects(download(asset,dir,()=>{}),/integrity/)
   assert.deepEqual(await fs.readdir(dir),[])
 })

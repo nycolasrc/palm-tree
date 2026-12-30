@@ -3,7 +3,7 @@ const {createWriteStream}=require('node:fs')
 const {pipeline}=require('node:stream/promises')
 const {createHash}=require('node:crypto')
 const path=require('node:path')
-const api='https://api.github.com/repos/nycolasrc/palm-tree/releases'
+const api='https://api.github.com/repos/nycolasrc/palm-tree-releases/releases'
 const headers={'User-Agent':'Palm-Tree-Desktop',Accept:'application/vnd.github+json'}
 const maxBytes=512*1024*1024
 
@@ -37,22 +37,18 @@ function select(rows,current,platform){
   }
   return result
 }
-function auth(token){
-  return token?{...headers,Authorization:'Bearer '+token}:headers
-}
-async function check(current,platform,token){
-  const response=await fetch(api+'?per_page=100',{headers:auth(token),redirect:'error',signal:AbortSignal.timeout(15000)})
+async function check(current,platform){
+  const response=await fetch(api+'?per_page=100',{headers,redirect:'error',signal:AbortSignal.timeout(15000)})
   if([401,404].includes(response.status)||response.status===403&&response.headers.get('x-ratelimit-remaining')!=='0')throw Error('access')
   if(!response.ok)throw Error('network')
   return select(await response.json(),current,platform)
 }
-async function download(asset,token,dir,progress){
+async function download(asset,dir,progress){
   const signal=AbortSignal.timeout(600000)
-  let response=await fetch(api+'/assets/'+asset.id,{headers:{...auth(token),Accept:'application/octet-stream'},redirect:'manual',signal})
+  let response=await fetch(api+'/assets/'+asset.id,{headers:{...headers,Accept:'application/octet-stream'},redirect:'manual',signal})
   if(response.status===302){
     const url=new URL(response.headers.get('location'))
     if(url.protocol!=='https:'||!['release-assets.githubusercontent.com','objects.githubusercontent.com'].includes(url.hostname))throw Error('integrity')
-    // Never forward the repository token to the signed storage URL.
     response=await fetch(url,{redirect:'error',signal})
   }
   if(!response.ok||!response.body)throw Error('network')

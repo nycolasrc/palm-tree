@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.5 · Atualização sem login
+
+Consulta silenciosa no início e download por clique. A confirmação final protege o trabalho aberto. Para ativar o canal, criar nycolasrc/palm-tree-releases público com README e espelhar cada release pelo script de desktop. Pendências seguintes incluem validar no Windows e assinar instaladores.
+
 ## Desktop 1.0.0-beta.4 · Recentes e miniaturas
 
 Entregue o índice de recentes com recuperação para bibliotecas antigas. O launcher adia a leitura das imagens até a escolha da Tree. A galeria inicia uma miniatura por quadro, com até duas em andamento.

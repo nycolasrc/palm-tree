@@ -26,3 +26,4 @@
 #launch-update::before {content:'↻';font-size:17px;line-height:1}
 #launch-home #launch-update:disabled {cursor:progress;opacity:.7}
 #launch-notice:not(:empty) {padding:12px 24px 0;font-size:12px;color:var(--text2)}
+#launch-home #launch-update.available {background:var(--accent);color:#10231d}

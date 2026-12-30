@@ -8,25 +8,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'palm',privileges:{standard:true,s
 app.setAppUserModelId('org.palmtree.desktop')
 let win,pending,closing=false,loaded=false
 const updates=require('./updates.cjs')
-let token='',checking=false,available=null,installFile=null,installing=false
-function requestAccess(){
-  return new Promise(resolve=>{
-    const prompt=new BrowserWindow({parent:win,modal:true,width:490,height:370,resizable:false,
-      backgroundColor:'#21212c',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,
-        partition:'access-'+randomUUID(),preload:path.join(__dirname,'access.cjs')}})
-    prompt.removeMenu()
-    prompt.webContents.on('will-navigate',event=>event.preventDefault())
-    prompt.webContents.setWindowOpenHandler(()=>({action:'deny'}))
-    prompt.webContents.ipc.on('access-help',()=>shell.openExternal('https://github.com/settings/personal-access-tokens/new'))
-    prompt.webContents.ipc.on('access-result',(_,value)=>{
-      if(typeof value!=='string'||!/^github_pat_[A-Za-z0-9_]+$/.test(value))return
-      resolve(value)
-      prompt.close()
-    })
-    prompt.on('closed',()=>resolve(''))
-    prompt.loadFile(path.join(__dirname,'access.html')).catch(()=>prompt.destroy())
-  })
-}
+let checking=false,available=null,installFile=null,installing=false
 async function runUpdate(event,action){
   if(event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
       event.senderFrame.url!==home||checking||pending)return {status:'busy'}
@@ -35,19 +17,13 @@ async function runUpdate(event,action){
   try{
     if(action==='check'){
       available=null
-      try{available=await updates.check(app.getVersion(),process.platform,token)}
-      catch(error){
-        if(error.message!=='access')throw error
-        token=await requestAccess()
-        if(!token)return {status:'cancelled'}
-        available=await updates.check(app.getVersion(),process.platform,token)
-      }
+      available=await updates.check(app.getVersion(),process.platform)
       return available?{status:'ready',tag:available.tag,bytes:available.asset.size}:{status:'current'}
     }
     if(action!=='install'||!available)return {status:'retry'}
     const release=available
     dir=await fs.mkdtemp(path.join(app.getPath('temp'),'palm-update-'))
-    const file=await updates.download(release.asset,token,dir,n=>{
+    const file=await updates.download(release.asset,dir,n=>{
       if(!win.isDestroyed())win.webContents.send('update-percent',n)
     })
     if(win.isDestroyed()||pending)return {status:'retry'}
@@ -60,7 +36,6 @@ async function runUpdate(event,action){
     win.close()
     return {status:'saving'}
   }catch(error){
-    if(error.message==='access')token=''
     return {status:['integrity','access'].includes(error.message)?error.message:'network'}
   }finally{
     checking=false

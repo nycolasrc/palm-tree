@@ -14,20 +14,18 @@ async function run(){
     dialog.showMessageBox=async()=>({response:0})
   })
   const button=p.locator('#launch-update')
-  const prompt=app.waitForEvent('window',{timeout:10000})
   await button.click()
-  const access=await prompt
-  await access.fill('input','github_pat_dummy')
+  await p.getByText(/Canal de atualizações indisponível/).waitFor()
+  assert.equal(app.windows().length,1)
   await app.evaluate(()=>{
     globalThis.fetch=async(url,options)=>{
-      if(options.headers.Authorization!=='Bearer github_pat_dummy')return new Response(null,{status:403})
+      if(options.headers.Authorization||!url.includes('/nycolasrc/palm-tree-releases/releases'))return new Response(null,{status:403})
       if(String(url).includes('/assets/'))return new Response('abc')
       return Response.json([{tag_name:'v99.0.0',assets:[{state:'uploaded',name:'PalmTree-amd64.deb',id:42,size:3,
         digest:'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'}]}])
     }
   })
-  await access.click('#ok')
-  await p.getByText('Baixar e instalar',{exact:true}).click()
+  await button.click()
   await p.getByText('Atualização cancelada.',{exact:true}).waitFor()
   await app.evaluate(({dialog,shell})=>{
     dialog.showMessageBox=async()=>({response:1})
@@ -35,7 +33,6 @@ async function run(){
     shell.openPath=async file=>{globalThis.opened=file;return 'Falha simulada'}
   })
   await button.click()
-  await p.getByText('Baixar e instalar',{exact:true}).click()
   await p.getByText('Tente verificar novamente.').waitFor()
   const file=await app.evaluate(()=>globalThis.opened)
   assert.equal(path.basename(file),'PalmTree-amd64.deb')
@@ -47,7 +44,7 @@ async function run(){
   await button.click()
   await p.getByText(/Não foi possível acessar o GitHub/).waitFor()
   assert.equal(await button.isEnabled(),true)
-  console.log('Acesso, download simulado, cancelamento, versão atual e modo offline OK')
+  console.log('Sem token, download simulado, cancelamento, versão atual e modo offline OK')
   await app.close()
 }
 run().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

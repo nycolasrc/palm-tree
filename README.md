@@ -1,13 +1,15 @@
 # Palm Tree
 
-## Desktop · 1.0.0-beta.4
+## Desktop · 1.0.0-beta.5
+
+A beta 5 remove o pedido de token. Instale esta versão manualmente uma vez. O launcher consulta o canal público nycolasrc/palm-tree-releases, que depende da publicação dos instaladores nesse repositório separado.
 
 A beta 4 abre os recentes sem carregar os bancos de imagens. Ao escolher uma Tree, o launcher busca apenas as imagens dela. A biblioteca completa distribui a criação das miniaturas visíveis entre quadros.
 A beta 2 adia a montagem da Tree até a escolha no launcher e preserva o histórico de desfazer ao continuar a mesma revisão. Em mapas com 256 ou mais nós comuns, abaixo de 45% de zoom, aproxime o ponteiro do nó ou selecione-o para mostrar os controles.
 
-[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.4) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
+[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.5) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
 
-[Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A partir da beta 3, use **Verificar atualizações** no launcher. O instalador continua sem assinatura digital.
+[Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A partir da beta 5, use **Verificar atualizações** no launcher. O instalador continua sem assinatura digital.
 
 O Palm Tree é um editor visual para conectar ideias, desenhar e organizar referências. Cada criação se chama **Tree**. Uma Tree pode começar como um mapa mental e crescer até reunir esboços, anotações e imagens no mesmo espaço.
 

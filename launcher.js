@@ -21,7 +21,7 @@
     <footer><button data-action="lib-import">Importar Tree</button><button data-action="lib-restore">Restaurar backup</button></footer>
     <small></small></section>`;
   home.querySelector('img').src=document.querySelector('link[rel=icon]').href;
-  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 4':'Prévia web';
+  home.querySelector('header small').textContent=desktop?'Desktop · 1.0 beta 5':'Prévia web';
   home.querySelector('section small').textContent=desktop?'Biblioteca neste computador · Faça backups regularmente.':'Esta prévia usa apenas a biblioteca deste navegador.';
   document.body.append(home);
   const update=by('launch-update'),notice=by('launch-notice');
@@ -29,7 +29,7 @@
   const feedback={
     current:'Você já tem a versão mais recente.',
     cancelled:'Atualização cancelada.',
-    access:'Acesso negado. Confira a permissão de leitura do repositório.',
+    access:'Canal de atualizações indisponível. Tente mais tarde.',
     network:'Não foi possível acessar o GitHub. Confira a conexão e tente novamente.',
     integrity:'A verificação do instalador falhou. A instalação foi bloqueada.',
     busy:'Aguarde a operação atual.',
@@ -39,6 +39,7 @@
   function result({status,tag,bytes}){
     action=status==='ready'?'install':'check';
     update.disabled=status==='saving';
+    update.classList.toggle('available',action==='install');
     update.textContent=action==='install'?'Baixar e instalar':'Verificar atualizações';
     notice.textContent=action==='install'
       ?tag+' disponível · '+Math.ceil(bytes/1048576)+' MB'
@@ -48,6 +49,17 @@
     window.palmDesktop.onProgress(n=>{notice.textContent='Baixando atualização · '+n+'%'});
     window.palmDesktop.onFailed(()=>result({status:'retry'}));
   }
+  let lookup;
+  function check(){
+    return lookup??=window.palmDesktop.update('check').finally(()=>{lookup=null});
+  }
+  if(desktop)setTimeout(async()=>{
+    if(update.disabled||action!=='check'||notice.textContent)return;
+    try{
+      const info=await check();
+      if(info.status==='ready'&&!update.disabled&&!notice.textContent)result(info);
+    }catch{} // Offline startup stays quiet.
+  },1500);
   update.onclick=async()=>{
     if(!desktop){
       notice.textContent='A instalação pelo launcher está disponível no aplicativo desktop.';
@@ -57,7 +69,15 @@
     update.disabled=true;
     update.textContent=action==='install'?'Baixando…':'Verificando…';
     notice.textContent='Consultando GitHub Releases…';
-    try{result(await window.palmDesktop.update(action))}
+    try{
+      if(action==='check'){
+        const info=await check();
+        if(info.status!=='ready')return result(info);
+      }
+      update.textContent='Baixando…';
+      notice.textContent='Preparando atualização…';
+      result(await window.palmDesktop.update('install'));
+    }
     catch{result({status:'network'})}
   };
   const launch=document.createElement('button');
