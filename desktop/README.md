@@ -19,7 +19,7 @@ A execução é local. Fontes externas opcionais dependem das alternativas insta
 
 Instale a beta 5 uma vez pelo GitHub Releases se estiver em uma versão anterior. Depois, acesse **Biblioteca → Início → Verificar atualizações**. A prévia web oferece um atalho para Releases.
 
-- O launcher verifica o canal público nycolasrc/palm-tree-releases ao iniciar. O botão verde sinaliza uma atualização disponível. Uma consulta manual já inicia o download se houver uma versão nova. O GitHub pode limitar consultas anônimas.
+- O launcher verifica o canal público nycolasrc/palm-tree ao iniciar. O botão verde sinaliza uma atualização disponível. Uma consulta manual já inicia o download se houver uma versão nova. O GitHub pode limitar consultas anônimas.
 - A versão beta aceita pré-releases e versões estáveis. A estável considera somente versões estáveis. O launcher compara as 100 publicações mais recentes com pacote compatível.
 - **Baixar e instalar** transfere o pacote para uma pasta temporária e compara tamanho e SHA-256 com os metadados da API do GitHub. Isso detecta corrupção, mas não substitui a assinatura do editor. Após confirmar e salvar, conclua no instalador do sistema. No Linux é necessário ter um aplicativo associado a pacotes DEB.
 - Para testes com respostas simuladas, rode `node --test desktop/update-test.cjs` e `node desktop/update-smoke.cjs /caminho/do/palm-tree` em Linux. O segundo testa a ausência de autenticação, download, cancelamento e falha de abertura sem instalar software.
@@ -59,4 +59,4 @@ O índice local de recentes guarda metadados em `summary:<id>` na mesma transaç
 
 Com o servidor local na porta 3000, execute `node tests/launcher-images.mjs` para medir quatro aberturas com 32 Trees ilustradas. Confira zero leituras de bancos de imagens na tela inicial e uma ao abrir a Tree escolhida.
 
-Para publicar no canal público após o workflow privado, execute `bash desktop/publish-public.sh v1.0.0-beta.5` com acesso de escrita a nycolasrc/palm-tree-releases. O repositório público precisa ter uma branch inicial. Repita com a tag de cada entrega. O script verifica os hashes e envia apenas os instaladores e o arquivo SHA-256. Os pacotes Electron incluem os arquivos de execução do editor, que podem ser extraídos.
+O workflow publica diretamente em nycolasrc/palm-tree. A consulta sem login requer visibilidade pública. A beta 5 instalada ainda usa o endereço anterior e precisa ser substituída manualmente pela próxima versão.

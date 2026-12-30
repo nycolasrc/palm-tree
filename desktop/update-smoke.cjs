@@ -19,7 +19,7 @@ async function run(){
   assert.equal(app.windows().length,1)
   await app.evaluate(()=>{
     globalThis.fetch=async(url,options)=>{
-      if(options.headers.Authorization||!url.includes('/nycolasrc/palm-tree-releases/releases'))return new Response(null,{status:403})
+      if(options.headers.Authorization||!url.includes('/nycolasrc/palm-tree/releases'))return new Response(null,{status:403})
       if(String(url).includes('/assets/'))return new Response('abc')
       return Response.json([{tag_name:'v99.0.0',assets:[{state:'uploaded',name:'PalmTree-amd64.deb',id:42,size:3,
         digest:'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'}]}])

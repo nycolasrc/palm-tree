@@ -3,7 +3,7 @@ const {createWriteStream}=require('node:fs')
 const {pipeline}=require('node:stream/promises')
 const {createHash}=require('node:crypto')
 const path=require('node:path')
-const api='https://api.github.com/repos/nycolasrc/palm-tree-releases/releases'
+const api='https://api.github.com/repos/nycolasrc/palm-tree/releases'
 const headers={'User-Agent':'Palm-Tree-Desktop',Accept:'application/vnd.github+json'}
 const maxBytes=512*1024*1024
 

@@ -10,7 +10,7 @@ Clique com o botão direito em um nó e escolha **Selecionar nós visíveis**. A
 
 ## Desktop · 1.0.0-beta.5
 
-A beta 5 remove o pedido de token. Instale esta versão manualmente uma vez. O launcher consulta o canal público nycolasrc/palm-tree-releases, que depende da publicação dos instaladores nesse repositório separado.
+A beta 5 remove o pedido de token. A próxima compilação usará o GitHub Releases do próprio nycolasrc/palm-tree. A consulta sem login depende de tornar o repositório público. Instale a próxima versão manualmente uma vez.
 
 A beta 4 abre os recentes sem carregar os bancos de imagens. Ao escolher uma Tree, o launcher busca apenas as imagens dela. A biblioteca completa distribui a criação das miniaturas visíveis entre quadros.
 A beta 2 adia a montagem da Tree até a escolha no launcher e preserva o histórico de desfazer ao continuar a mesma revisão. Em mapas com 256 ou mais nós comuns, abaixo de 45% de zoom, aproxime o ponteiro do nó ou selecione-o para mostrar os controles.

@@ -10,7 +10,7 @@ O menu de nó seleciona os nós comuns que intersectam a área atual do quadro. 
 
 ## Desktop 1.0.0-beta.5 · Atualização sem login
 
-Consulta silenciosa no início e download por clique. A confirmação final protege o trabalho aberto. Para ativar o canal, criar nycolasrc/palm-tree-releases público com README e espelhar cada release pelo script de desktop. Pendências seguintes incluem validar no Windows e assinar instaladores.
+Consulta silenciosa no início e download por clique. A próxima compilação usará diretamente as releases de nycolasrc/palm-tree. Confirmar acesso público, testar a consulta anônima e validar o instalador Windows antes de distribuir.
 
 ## Desktop 1.0.0-beta.4 · Recentes e miniaturas
 
