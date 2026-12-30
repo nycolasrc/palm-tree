@@ -1,5 +1,9 @@
 # Palm Tree
 
+## Espaço · Beta 11
+
+Em **Temas → Espaço**, a biblioteca e o quadro recebem um céu estrelado com nebulosa verde. O fundo é estático, funciona offline e fica fora das exportações. Experimente com `?launcher=1&theme=space` sem substituir sua preferência.
+
 ## Glass · Beta 10
 
 Em **Temas → Glass**, a biblioteca, as barras do quadro, os menus e os diálogos de edição compartilham luz jade, bordas claras e fundos translúcidos. A preferência do sistema para reduzir transparência desliga o desfoque dos painéis em navegadores compatíveis. As cores das Trees continuam independentes do tema.

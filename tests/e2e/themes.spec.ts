@@ -53,3 +53,18 @@ test('Glass cobre painéis e respeita transparência reduzida',async({page})=>{
   expect(await frost('#more-actions')).toBe('none')
   expect(await frost('#camera-tools')).toBe('none')
 })
+
+test('Espaço usa a nebulosa local na biblioteca e no quadro',async({page})=>{
+  await page.setViewportSize({width:360,height:680})
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/?launcher=1')
+  await page.click('#lib-themes')
+  await expect(page.locator('[data-choice=space]')).toBeInViewport()
+  await page.click('[data-choice=space]')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','space')
+  expect(await page.locator('#library').evaluate(el=>getComputedStyle(el,'::backdrop').backgroundImage)).toContain('space.webp')
+  await page.evaluate(async()=>{const img=new Image();img.src='space.webp';await img.decode()})
+  await page.click('#lib-close')
+  await expect(page.locator('#canvas-wrap')).toHaveCSS('background-image',/space\.webp/)
+})

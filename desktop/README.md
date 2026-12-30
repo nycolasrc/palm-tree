@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.10
+# Palm Tree Desktop · 1.0.0-beta.11
 
 ## Instalar
 
@@ -7,7 +7,7 @@
 
 ## Usar
 
-Em **Temas**, escolha Padrão ou Glass. A preferência persiste no perfil local do aplicativo, separada da versão web.
+Em **Temas**, escolha Padrão, Glass ou Espaço. A preferência persiste no perfil local do aplicativo, separada da versão web.
 
 O aplicativo abre diretamente na biblioteca. Use **+** para criar uma Tree. A biblioteca fica no perfil local do Electron (IndexedDB na origem palm://app). Mantenha a origem, o nome do produto e a pasta de dados estáveis em novas versões.
 

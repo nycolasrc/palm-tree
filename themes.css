@@ -4,7 +4,7 @@
 }
 #lib-themes svg {color:var(--accent)}
 #theme-picker {
-  margin:auto;width:min(364px,94vw);padding:16px 18px 20px;
+  margin:auto;width:min(502px,94vw);padding:16px 18px 20px;
   border:1px solid var(--border2);border-radius:18px;background:var(--panel);
   color:var(--text);font:13px var(--ui-font);box-shadow:0 22px 70px #0006
 }
@@ -12,7 +12,7 @@
 #theme-picker form {display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:14px}
 #theme-picker button {cursor:pointer;background:transparent;color:inherit;border:1px solid transparent;border-radius:10px}
 #theme-picker form button {font-size:20px;width:30px;line-height:28px}
-.theme-options {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.theme-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #theme-picker [data-choice] {padding:5px 5px 9px;text-align:left;text-indent:6px;border-color:var(--border2);font-weight:500}
 #theme-picker button:is(:hover,:focus-visible) {background:#ffffff0d;outline:1px solid var(--accent)}
 #theme-picker [aria-pressed=true] {border-color:var(--accent);background:#63d69c16}
@@ -25,7 +25,7 @@
 @media(prefers-reduced-motion:no-preference){
   html:not(.motion-off) #theme-picker[open]{animation:panel-enter .2s var(--panel-ease)}
 }
-html[data-theme=glass] {
+html:is([data-theme=glass],[data-theme=space]) {
   --bg:#0b1d19;--bg2:#112c25;--bg3:#203e35;--panel:#16332b;--panel2:#23483c;
   --border:#305347;--border2:#45695c;--text:#effbf4;--text2:#b2cec1;
   --ui-muted:#b7d4c8;--ui-ink:#b7e5ba;
@@ -42,39 +42,39 @@ html[data-theme=glass] {
   --ui-selected:#236248;
   --text3:#bbd9cc;
 }
-html[data-theme=glass] #canvas-wrap {background:var(--horizon)}
-html[data-theme=glass] #grid-canvas {mix-blend-mode:screen;opacity:.64}
-html[data-theme=glass] #library::backdrop {background:
+html:is([data-theme=glass],[data-theme=space]) #canvas-wrap {background:var(--horizon)}
+html:is([data-theme=glass],[data-theme=space]) #grid-canvas {mix-blend-mode:screen;opacity:.64}
+html:is([data-theme=glass],[data-theme=space]) #library::backdrop {background:
     radial-gradient(ellipse 30% 50% at 81% 86%,#59dc9c91,transparent 72%),
     radial-gradient(ellipse 22% 45% at 44% 0%,#36b97787,transparent 70%),
     var(--horizon);backdrop-filter:none}
-html[data-theme=glass] #library {
+html:is([data-theme=glass],[data-theme=space]) #library {
   background:linear-gradient(135deg,#e4fff821,transparent 43%,#c5ffe60d),#051e194d;
   backdrop-filter:var(--frost);
   border:1px solid #d0ffed69;border-radius:22px;color:var(--text);
   box-shadow:var(--edge),0 20px 65px #00130f50
 }
-html[data-theme=glass] #library aside {background:#061f185e;border-color:var(--rim)}
-html[data-theme=glass] #library :is(footer,nav,#lib-files summary,#lib-views) {border-color:var(--rim)}
-html[data-theme=glass] #library :is(.lib-section,small,#lib-density,#launch-update,#lib-folders button) {color:var(--text2)}
-html[data-theme=glass] #library :is(#lib-themes svg,#launch-update::before,.lib-brand svg,#lib-folder,#lib-side-toggle) {color:var(--jade)}
-html[data-theme=glass] #library #launch-update.available {color:#092318;background:var(--jade)}
-html[data-theme=glass] #library #launch-update.available::before {color:inherit}
-html[data-theme=glass] #library :is(input:not([type=range]),select,#lib-files summary,#lib-views) {background:#041e193d;border-color:var(--rim);color:var(--text)}
-html[data-theme=glass] #lib-search::placeholder {color:#c4e0d2b8}
-html[data-theme=glass] #library :is(nav,#lib-folders) button.current,
-html[data-theme=glass] #lib-views button[aria-pressed=true] {background:#b7e5ba24;color:#d1ffda}
-html[data-theme=glass] #library #lib-items article {
+html:is([data-theme=glass],[data-theme=space]) #library aside {background:#061f185e;border-color:var(--rim)}
+html:is([data-theme=glass],[data-theme=space]) #library :is(footer,nav,#lib-files summary,#lib-views) {border-color:var(--rim)}
+html:is([data-theme=glass],[data-theme=space]) #library :is(.lib-section,small,#lib-density,#launch-update,#lib-folders button) {color:var(--text2)}
+html:is([data-theme=glass],[data-theme=space]) #library :is(#lib-themes svg,#launch-update::before,.lib-brand svg,#lib-folder,#lib-side-toggle) {color:var(--jade)}
+html:is([data-theme=glass],[data-theme=space]) #library #launch-update.available {color:#092318;background:var(--jade)}
+html:is([data-theme=glass],[data-theme=space]) #library #launch-update.available::before {color:inherit}
+html:is([data-theme=glass],[data-theme=space]) #library :is(input:not([type=range]),select,#lib-files summary,#lib-views) {background:#041e193d;border-color:var(--rim);color:var(--text)}
+html:is([data-theme=glass],[data-theme=space]) #lib-search::placeholder {color:#c4e0d2b8}
+html:is([data-theme=glass],[data-theme=space]) #library :is(nav,#lib-folders) button.current,
+html:is([data-theme=glass],[data-theme=space]) #lib-views button[aria-pressed=true] {background:#b7e5ba24;color:#d1ffda}
+html:is([data-theme=glass],[data-theme=space]) #library #lib-items article {
   background:linear-gradient(135deg,#eefffa17,#cbfff007);border-color:var(--rim);
   box-shadow:inset 0 1px #ffffff0d,0 6px 18px #04161023
 }
-html[data-theme=glass] #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
-html[data-theme=glass] #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
-html[data-theme=glass] #lib-items .lib-info {background:#07261d42}
-html[data-theme=glass] #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
+html:is([data-theme=glass],[data-theme=space]) #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
+html:is([data-theme=glass],[data-theme=space]) #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
+html:is([data-theme=glass],[data-theme=space]) #lib-items .lib-info {background:#07261d42}
+html:is([data-theme=glass],[data-theme=space]) #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
 
 /* Blur the outer surface only. Avoid compositing every row, cell or Tree. */
-html[data-theme=glass] :is(dialog:not(#library),[popover]:not(#measure-label),
+html:is([data-theme=glass],[data-theme=space]) :is(dialog:not(#library),[popover]:not(#measure-label),
   #lib-files div,#toolbar,#statusbar,#dock,#camera-tools,#context-bar,#pencil-subtoolbar,
   #cell-bar,#img-panel,#ctx-menu,#cp-popup,#precision-panel,#layers-panel,#perf-panel,
   #font-picker-dropdown,#sheet-format-panel,#chart-hover,.pt-pages,.workspace-menu,
@@ -84,48 +84,82 @@ html[data-theme=glass] :is(dialog:not(#library),[popover]:not(#measure-label),
   box-shadow:var(--edge),0 10px 32px #00150f38;
   backdrop-filter:var(--frost);
 }
-html[data-theme=glass] dialog:not(#library)::backdrop {
+html:is([data-theme=glass],[data-theme=space]) dialog:not(#library)::backdrop {
   background:#00140e61;backdrop-filter:blur(3px)
 }
-html[data-theme=glass] :is(#toolbar,#statusbar) {
+html:is([data-theme=glass],[data-theme=space]) :is(#toolbar,#statusbar) {
   background:linear-gradient(105deg,#305b4c,#112e28 50%,#174435);
   box-shadow:var(--edge);backdrop-filter:none
 }
 @supports (backdrop-filter:blur(1px)) {
   @media not (prefers-reduced-transparency:reduce) {
-    html[data-theme=glass] {
+    html:is([data-theme=glass],[data-theme=space]) {
       --glass:linear-gradient(125deg,#eefff72c,transparent 52%,#69ffbd14),#071f1aa8;
     }
   }
 }
-html[data-theme=glass] :is(dialog,[popover],#cell-bar,#layers-panel,#precision-panel,#context-bar,#pencil-subtoolbar,#img-panel,#cp-popup)
+html:is([data-theme=glass],[data-theme=space]) :is(dialog,[popover],#cell-bar,#layers-panel,#precision-panel,#context-bar,#pencil-subtoolbar,#img-panel,#cp-popup)
 :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(:disabled) {
   background-color:var(--well);border-color:var(--rim);color:var(--text);
 }
-html[data-theme=glass] :is(#sheet-data,#csv-review,#sheet,#chart-editor,#parts,#cell-bar,#photo-editor,#lib-detail)
+html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data,#csv-review,#sheet,#chart-editor,#parts,#cell-bar,#photo-editor,#lib-detail)
 button:not(:disabled,:hover,[aria-pressed=true],[type=submit],[data-op=apply],.lib-primary,.folder-danger,.cp-swatch,[style],#data-save,#csv-confirm,#csv-open) {
   background-color:#edfff70d;border-color:var(--rim);color:var(--text)
 }
-html[data-theme=glass] :is(#sheet-data footer,#chart-editor footer,#filter-scope,
+html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data footer,#chart-editor footer,#filter-scope,
  #sheet-data .sort-scope,#sheet-data #organize-settings>div,#sheet nav div,#csv-sample,
  #sheet section,#quick-gallery .quick-filter-scope,.layer-row:not(.active)) {
   background:var(--well);border-color:var(--rim)
 }
-html[data-theme=glass] :is(#sheet-data,#chart-editor,#sheet,#photo-editor,#parts,#quick-gallery)
+html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data,#chart-editor,#sheet,#photo-editor,#parts,#quick-gallery)
 button[aria-pressed=true] {background:var(--ui-selected);border-color:#8ce9b494;color:#ebfff1}
-html[data-theme=glass] select::picker(select) {
+html:is([data-theme=glass],[data-theme=space]) select::picker(select) {
   background:var(--glass);backdrop-filter:var(--frost);border-color:var(--rim);box-shadow:var(--edge),0 10px 28px #00140e55
 }
-html[data-theme=glass] select option {color:var(--text);background:var(--panel)}
-html[data-theme=glass] select option:is(:hover,:checked) {background:var(--ui-selected)}
-html[data-theme=glass] #library #lib-items article {
+html:is([data-theme=glass],[data-theme=space]) select option {color:var(--text);background:var(--panel)}
+html:is([data-theme=glass],[data-theme=space]) select option:is(:hover,:checked) {background:var(--ui-selected)}
+html:is([data-theme=glass],[data-theme=space]) #library #lib-items article {
   background:linear-gradient(142deg,#e9fff723,#abffcb08),#07241c36;
   box-shadow:var(--edge),0 8px 24px #031b1426
 }
 @media(prefers-reduced-transparency:reduce) {
-  html[data-theme=glass] {--glass:#12342b;--frost:none}
-  html[data-theme=glass] #library {background:#102c25}
-  html[data-theme=glass] dialog:not(#library)::backdrop {backdrop-filter:none}
-  html[data-theme=glass] [data-choice=glass] span::before,
-  html[data-theme=glass] [data-choice=glass] span::after {backdrop-filter:none;background:#245844}
+  html:is([data-theme=glass],[data-theme=space]) {--glass:#12342b;--frost:none}
+  html:is([data-theme=glass],[data-theme=space]) #library {background:#102c25}
+  html:is([data-theme=glass],[data-theme=space]) dialog:not(#library)::backdrop {backdrop-filter:none}
+  html:is([data-theme=glass],[data-theme=space]) [data-choice=glass] span::before,
+  html:is([data-theme=glass],[data-theme=space]) [data-choice=glass] span::after {backdrop-filter:none;background:#245844}
+}
+
+/* Local artwork stays behind the viewport, independent of camera and export. */
+html[data-theme=space] {
+  --horizon:radial-gradient(circle at 19px 53px,#f4ffea 0.6px,#89ffcd33 1.4px,transparent 3px) 0 0/331px 257px,
+    radial-gradient(circle at 84px 67px,#c9faffab 0.7px,transparent 1.4px) 0 0/197px 159px,
+    radial-gradient(circle at 108px 93px,#e4ffea99 0.4px,transparent 1px) 0 0/143px 117px,
+    radial-gradient(circle at 197px 106px,#effffd 1px,#85e9ff44 1.8px,transparent 4px) 0 0/569px 383px,
+    linear-gradient(#00070c08,#00080c26),url("./space.webp") 38% center/cover no-repeat #030a0c;
+  --glass:linear-gradient(125deg,#afdfed10,transparent 65%),#08151be6;
+  --bg:#040b10;--bg2:#09181e;--bg3:#152933;--panel:#101f28;--panel2:#1b333c;
+  --border:#263f45;--border2:#40606a;--rim:#c1eee932;--jade:#9cebc9;
+  --well:#00091166;--ui-selected:#1c5147;--text2:#c0d7dc;--text3:#9ebcc2;
+}
+html[data-theme=space] #library::backdrop {background:var(--horizon)}
+html[data-theme=space] #library {
+  background:linear-gradient(125deg,#06121994,#040b123d);
+  backdrop-filter:none
+}
+html[data-theme=space] #library aside {background:#0612198f}
+html[data-theme=space] #library #lib-items article {background:#0c2029cb}
+html[data-theme=space] :is(#toolbar,#statusbar) {background:linear-gradient(110deg,#11272b,#071117 65%,#102528)}
+html[data-theme=space] #grid-canvas {opacity:.34}
+[data-choice=space] span {background:url('./space.webp') 38% center/cover #030a0c}
+[data-choice=space] span::before,[data-choice=space] span::after {display:none}
+@media(max-width:430px){
+  #theme-picker {padding:12px}
+  .theme-options {gap:5px}
+  #theme-picker [data-choice] {text-indent:0;font-size:12px;text-align:center}
+  #theme-picker [aria-pressed=true]::after {float:none;margin:0 0 0 3px}
+}
+@media(prefers-reduced-transparency:reduce){
+  html[data-theme=space] {--glass:#101f28}
+  html[data-theme=space] #library {background:linear-gradient(#030a10aa,#030a10aa),var(--horizon)}
 }
