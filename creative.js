@@ -198,7 +198,9 @@ function decorateCreative(el,n){
   el.classList.toggle('card-photo',!!n.photo);
   el.style.setProperty('--face-h',n.h+'px');
   if(n.photo){
-    const img=new Image();img.src=n.photo;img.draggable=false;img.className='face-photo';
+    const img=new Image();img.decoding='async';img.draggable=false;img.className='face-photo';
+    img.photoSource=n.photo;
+    if(!el.classList.contains('offscreen')||exportReaders)img.src=n.photo;
     const frame=document.createElement('div');
     frame.className='photo-frame';frame.append(img);el.append(frame);
     positionPhoto(img,n.photoView);

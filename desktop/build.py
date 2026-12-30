@@ -34,7 +34,7 @@ if target=='linux':
     (root/'resources/default_app.asar').unlink()
     app=root/'resources/app'
     app.mkdir()
-    for file in ['main.cjs','updates.cjs','preload.cjs','package.json']:
+    for file in ['main.cjs','vault.cjs','updates.cjs','preload.cjs','package.json']:
         shutil.copy(Path('desktop')/file,app)
 else:
     app=Path('desktop')

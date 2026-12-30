@@ -1304,7 +1304,7 @@
         download(zip(entries),treeName+'.zip');
       }else download(files[0][1],files[0][0]);
       message.textContent='Exportação preparada.';
-    }catch(e){message.textContent=e.message}finally{save.disabled=false}
+    }catch(e){message.textContent=e.message}finally{releaseExportAssets();save.disabled=false}
   }
   reset();
 })();

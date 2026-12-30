@@ -120,3 +120,21 @@ test('migra imagem embutida e reverte a gravação inteira em caso de falha',asy
   })()`)
   expect(result).toEqual([false,'Salvo',true,true,'Pendente',true])
 })
+
+test('libera imagens distantes, recarrega na câmera e no exportador',async({page})=>{
+  await page.evaluate(`{
+    const src=document.createElement('canvas').toDataURL()
+    bgImages.push({id:'img1',src,layer:activeLayer,x:5000,y:100,w:80,h:80,opacity:100})
+    viewScale=1;viewX=viewY=0;renderBgImage('img1');applyTransform()
+  }`)
+  const img=page.locator('#img1 img')
+  await expect(img).not.toHaveAttribute('src',/data:/)
+  await page.evaluate('prepareExportAssets()')
+  expect(await img.evaluate((e:HTMLImageElement)=>e.naturalWidth)).toBeGreaterThan(0)
+  await page.evaluate('releaseExportAssets()')
+  await expect(img).not.toHaveAttribute('src',/data:/)
+  await page.evaluate('viewX=-4800;applyTransform()')
+  await expect(img).toHaveAttribute('src',/data:/)
+  await page.evaluate('viewX=0;applyTransform()')
+  await expect(img).not.toHaveAttribute('src',/data:/)
+})

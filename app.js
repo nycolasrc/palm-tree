@@ -564,9 +564,38 @@ transformRoot.addEventListener('pointerover',event=>{
   const el=event.target.closest('.node');
   if(el?.virtualControls&&!el.contains(event.relatedTarget))syncNodeControls(el,true);
 });
+// Reuse measured markup for distant plain cards during bulk loads.
+// Preserve real text for geometry. Bind editors only when the card comes into view.
+function loadPlainCard(n,templates){
+  if(n.type!=='node'||n.figure||n.tasks||n.sheet||n.chart||n.portal||n.cellLink||
+     n.textRuns||n.titleRuns||n.angle||n.factor||n.group||n.frame||
+     (n.x*viewScale+viewX<gridCanvas.width+300 && n.y*viewScale+viewY<gridCanvas.height+300))return false;
+  const {id,x,y,text,title,...style}=n;
+  const key=JSON.stringify(style);
+  let template=templates.get(key);
+  if(!template){
+    if(templates.size>=64)return false;
+    renderNode(id);
+    template=document.getElementById(id).cloneNode(true);
+    template.querySelectorAll(':scope > .port,:scope > .resize-handle').forEach(el=>el.remove());
+    templates.set(key,template);
+    return true;
+  }
+  const el=template.cloneNode(true);
+  el.id=id;
+  el.style.left=x+'px';el.style.top=y+'px';
+  const heading=el.querySelector('.node-title');
+  if(heading)heading.textContent=title||'';
+  el.querySelector('.node-text').textContent=text||'';
+  el.virtualControls=true;
+  el.pendingEditor=true;
+  transformRoot.appendChild(el);
+  nodeViewport.track(n,el);
+  return true;
+}
 function renderNode(id) {
   const n = nodes[id];
-  let el = nodeViewport.mount(id);
+  let el = nodeViewport.mount(id,true);
   if (!el) {
     el = document.createElement('div');
     el.className = 'node';
@@ -576,6 +605,11 @@ function renderNode(id) {
     bindNodeEvents(el, id);
   }
 
+  if(el.pendingEditor){
+    el.pendingEditor=false;
+    styleLayer(n,el);
+    bindNodeEvents(el,id);
+  }
   el.style.left = n.x + 'px';
   el.style.top = n.y + 'px';
   el.style.width = n.w + 'px';
@@ -2449,9 +2483,10 @@ function loadState(state) {
   nodeViewport.reset();
   transformRoot.replaceChildren(bgImagesLayer);
   const ids=Object.keys(nodes);
+  const templates=new Map();
   for(const id of ids){
     if(nodes[id].type==='junction')renderJunctionNode(id);
-    else renderNode(id);
+    else if(ids.length<256||!loadPlainCard(nodes[id],templates))renderNode(id);
     // Avoid hundreds of independent entrance animations on load and remount.
     if(ids.length>=128){
       const el=document.getElementById(id);
@@ -2467,7 +2502,7 @@ function loadState(state) {
     bgImages = state.bgImages.map(img => ({ ...img, locked: img.locked ?? false }));
     bgImageCounter = state.bgImageCounter || (bgImages.length + 1);
     bgImagesLayer.innerHTML = '';
-    bgImages.forEach(img => renderBgImage(img.id));
+    bgImages.forEach(img => renderBgImage(img.id,img));
     deselectBgImages();
   }
 
@@ -2518,11 +2553,12 @@ document.getElementById('file-input').addEventListener('change', async function(
   if (!file) return;
   try {
     const next = validateTree(JSON.parse(await file.text()));
-    await Promise.all(next.bgImages.map(img => {
-      const image = new Image();
-      image.src = img.src;
-      return image.decode();
-    }));
+    const sources=[...new Set(next.bgImages.map(img=>img.src))];
+    await inPairs(sources,async src=>{
+      const image=new Image();
+      image.src=src;
+      try{await image.decode()}finally{image.removeAttribute('src')}
+    });
     if (draftDB) {
       await importProject(next, file.name);
       return;
@@ -2542,10 +2578,33 @@ document.getElementById('btn-load').onclick = loadJSON;
 
 
 // Draw a viewport of the Tree at export resolution, independent of screen zoom.
+async function inPairs(items,task){
+  for(let i=0;i<items.length;i+=2)await Promise.all(items.slice(i,i+2).map(task));
+}
+let exportReaders=0;
+function updateImageSource(el,visible){
+  const img=el.querySelector('img');
+  if(!img||!el.picture)return;
+  if(!visible&&!exportReaders&&el.id!==cropImageId){
+    if(img.hasAttribute('src'))img.removeAttribute('src');
+  }else if(img.getAttribute('src')!==el.picture.src)img.src=el.picture.src;
+}
 async function prepareExportAssets(){
+  exportReaders++;
   await document.fonts.ready;
-  await Promise.all([...document.querySelectorAll('.face-photo'),...bgImages.map(img=>document.getElementById(img.id)?.querySelector('img'))]
-    .filter(img=>img?.src&&!img.complete).map(img=>img.decode()));
+  const images=[...document.querySelectorAll('.face-photo')];
+  for(const img of images)if(!img.hasAttribute('src')&&img.photoSource)img.src=img.photoSource;
+  for(const el of bgImagesLayer.querySelectorAll('.bg-image-el')){
+    updateImageSource(el,true);
+    images.push(el.querySelector('img'));
+  }
+  await inPairs(images.filter(img=>img?.src&&(!img.complete||!img.naturalWidth)),img=>img.decode());
+}
+function releaseExportAssets(){
+  if(--exportReaders===0){
+    for(const img of document.querySelectorAll('.offscreen .face-photo'))img.removeAttribute('src');
+    for(const el of bgImagesLayer.querySelectorAll('.bg-image-el.offscreen'))updateImageSource(el,false);
+  }
 }
 
 function renderExportTile(canvas,minX,minY,scale,options={}) {
@@ -3217,8 +3276,7 @@ function addBgImage(src, x, y, w, h) {
   }
 }
 
-function renderBgImage(id) {
-  const img = bgImages.find(i => i.id === id);
+function renderBgImage(id,img=bgImages.find(i => i.id === id)) {
   if (!img) return;
   let el = document.getElementById(id);
   if (!el) {
@@ -3227,7 +3285,7 @@ function renderBgImage(id) {
     el.className = 'bg-image-el';
     viewportWatcher.observe(el);
     el.innerHTML = `
-      <img src="${img.src}" alt="" draggable="false">
+      <img decoding="async" alt="" draggable="false">
       <div class="img-resize-handle ir-nw" data-corner="nw" title="Arrastar: livre | Shift+Arrastar: proporcional"></div>
       <div class="img-resize-handle ir-ne" data-corner="ne" title="Arrastar: livre | Shift+Arrastar: proporcional"></div>
       <div class="img-resize-handle ir-sw" data-corner="sw" title="Arrastar: livre | Shift+Arrastar: proporcional"></div>
@@ -3272,7 +3330,13 @@ function renderBgImage(id) {
   el.style.visibility = visibleNode(img) ? '' : 'hidden';
   scheduleOrganization();
   const imgEl = el.querySelector('img');
-  if (imgEl.src !== img.src) imgEl.src = img.src;
+  if(!el.picture&&!img.angle&&!img.factor){
+    const far=(img.x+img.w)*viewScale+viewX < -200 || (img.y+img.h)*viewScale+viewY < -200 ||
+      img.x*viewScale+viewX > gridCanvas.width+200 || img.y*viewScale+viewY > gridCanvas.height+200;
+    if(far)el.classList.add('offscreen');
+  }
+  el.picture=img;
+  updateImageSource(el,!el.classList.contains('offscreen'));
   imgEl.style.clipPath = Object.hasOwn(shapeMasks,img.mask)?shapeMasks[img.mask]:'';
   imgEl.style.borderRadius = img.borderRadius + 'px';
   el.classList.toggle('img-selected', selectedBgImageIds.has(id) && !img.locked);

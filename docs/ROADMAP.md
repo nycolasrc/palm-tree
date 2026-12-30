@@ -1,5 +1,14 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.16 · pacote das Betas 13 a 16
+
+- **13** — auditoria reproduzível e criação adiada dos editores de nós simples distantes.
+- **14** — base SQLite local, blocos comprimidos e migração sem apagar a biblioteca IndexedDB.
+- **15** — oito revisões por Tree, três backups diários e recuperação por cópias.
+- **16** — reaproveitamento de imagens no disco, descarregamento fora da câmera e preparação para exportação.
+
+[Auditoria e detalhes técnicos](BETAS-13-16.md). Antes de ampliar a escala, medir bibliotecas grandes com imagens reais no Windows e avaliar gravação direta sem duplicar o IndexedDB. Próxima etapa sujeita a aprovação — Beta 17, abas e múltiplas janelas. A coordenação das revisões entre janelas ainda precisa ser projetada.
+
 ## Desktop 1.0.0-beta.12 · Fundo pessoal
 
 themes.js guarda uma cópia WebP estática de até 3840 px no maior lado em IndexedDB palm-appearance. A preferência local é separada do documento e do histórico. Os testes em themes.spec.ts cobrem arquivo inválido, troca, pausa, reabertura e remoção. Limpar dados do perfil apaga a preferência. Próximo passo opcional após aprovação — ajuste de posição e luminosidade.

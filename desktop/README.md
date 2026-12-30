@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.12
+# Palm Tree Desktop · 1.0.0-beta.16
+
+## Backups locais · Beta 16
+
+Em **Biblioteca → Arquivos → Backups locais**, escolha a origem e a versão. A recuperação cria cópias. **Abrir pasta** mostra a subpasta Trees no perfil do Electron. O arquivo library.sqlite guarda revisões incrementais e os arquivos backup-AAAA-MM-DD.sqlite são independentes. Não edite o banco com o aplicativo aberto. Exporte um backup JSON para proteção contra perda do perfil ou do disco.
+
+Para testes do armazenamento use Node 22.13 ou superior com `node --test desktop/vault-test.cjs`. No Linux, execute `node desktop/vault-smoke.cjs /caminho/para/palm-tree` com uma tela disponível. [Medições e limitações](../docs/BETAS-13-16.md)
 
 ## Instalar
 

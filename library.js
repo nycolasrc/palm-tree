@@ -26,7 +26,9 @@ function makeTree(name,data=initialTree,folder='') {
     revision:1, view:null, grid:{...initialGrid}, history:[], tag:'', star:false, trash:false};
 }
 function transact(mode,action) {
-  return PalmCore.transact(draftDB,mode,action);
+  const result=PalmCore.transact(draftDB,mode,action);
+  if(mode==='readwrite'&&ready&&window.palmDesktop?.vault)result.then(()=>nativeSync(),()=>{});
+  return result;
 }
 function readBank(store,row,done,fail) {
   if (!row?.assetCount) return done(row);
@@ -106,7 +108,10 @@ async function refresh(render=true) {
   if(render)drawLibrary();
 }
 function commitProject(project,expected,activate=false,remove=false) {
-  return PalmCore.commitProject(draftDB,project,expected,activate,remove);
+  return PalmCore.commitProject(draftDB,project,expected,activate,remove).then(result=>{
+    if(ready&&window.palmDesktop?.vault)nativeSync();
+    return result;
+  });
 }
 // At most one committed capture and one in-flight transaction per editor.
 let confirmed=null, inFlightId=null;
@@ -217,6 +222,7 @@ function writeDraft(flush=false,automatic=false) {
   draftStatus('Salvando…');
   pendingSave = PalmCore.commitProject(draftDB,packed.record,old.revision,false,false,
     packed.reuse ? undefined : packed.assets).then(() => {
+    if(window.palmDesktop?.vault)nativeSave(packed);
     PalmCore.retainBank(next,packed.assets);
     editorStats.save=performance.now()-started;
     for (const entry of pending) {
@@ -756,12 +762,14 @@ async function actions(p) {
   option('Exportar JSON',()=>download(p.name,p.data),'download');
 }
 async function purge(items) {
+  const purged=[];
   if (!items.length || !await PalmUI.confirm('Excluir definitivamente '+items.length+' Tree(s) e seus históricos?')) return;
   await transact('readwrite',store=>{
     for (const p of items) {
       const req=store.get(projectKey(p.id));
       req.onsuccess=()=>{
         if (req.result?.trash && req.result.revision===p.revision) {
+          purged.push(p.id);
           store.delete(projectKey(p.id));
           store.delete(PalmCore.summaryKey(p.id));
           store.delete(PalmCore.assetKey(p.id));
@@ -769,6 +777,7 @@ async function purge(items) {
       };
     }
   });
+  if(window.palmDesktop?.vault&&purged.length)nativeSync(purged);
   await refresh();
 }
 libEl('lib-empty').onclick=()=>runLibrary(()=>purge(projects.filter(p=>p.trash)));
@@ -1225,9 +1234,12 @@ libEl('lib-file').onchange=e=>{
   e.target.value='';
   if(!file) return;
   runLibrary(async()=>{
-    const raw=await file.text();
+    return restoreCopies(await file.text());
+  });
+};
+async function restoreCopies(raw){
     let backup;
-    try { backup=JSON.parse(raw); }
+    try { backup=typeof raw==='string'?JSON.parse(raw):raw; }
     catch { throw new Error('Não foi possível ler o JSON do backup. Confira se o arquivo está completo.'); }
     if(backup?.format!=='palm-library-1' || !Array.isArray(backup.projects) || !Array.isArray(backup.folders) ||
       !backup.folders.every(path=>typeof path==='string')) throw new Error('Backup inválido. Para uma Tree individual, use Importar JSON.');
@@ -1260,8 +1272,7 @@ libEl('lib-file').onchange=e=>{
     scope='recent';libEl('lib-filter').value='';libEl('lib-search').value='';
     await refresh();
     message('Backup restaurado. '+copies.length+' cópia(s) adicionada(s).');
-  });
-};
+}
 
 // Portals use project IDs. Names and availability come from the local library.
 const portalTrail = [];

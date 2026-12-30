@@ -1,5 +1,13 @@
 # Palm Tree
 
+## Desktop Beta 16 · desempenho, armazenamento e recuperação
+
+Esta distribuição reúne as Betas 13 a 16. A abertura de quadros grandes reutiliza a estrutura de cartões simples. Imagens distantes podem liberar a cópia de exibição. O original continua na Tree e volta durante a exportação.
+
+No desktop, abra **Biblioteca → Arquivos → Backups locais**. Escolha uma versão ou um backup diário e restaure como cópia. O primeiro uso indexa as Trees existentes em segundo plano. O armazenamento em SQLite complementa o IndexedDB e fica no mesmo perfil. Mantenha um backup JSON em outro disco antes de atualizar ou desinstalar.
+
+[Resultados, limites e instruções de teste](docs/BETAS-13-16.md)
+
 ## Foto de fundo · Beta 12
 
 Em **Temas → Fundo do quadro → Escolher foto**, selecione JPG, PNG, WebP ou AVIF. A foto centralizada cobre o quadro, com possível corte nas bordas. Vale para todas as Trees desse perfil, independentemente do tema. Desligue **Usar foto** para ocultar, ou escolha **Trocar foto** ou **Remover**. A foto fica fora dos backups das Trees e das exportações.
