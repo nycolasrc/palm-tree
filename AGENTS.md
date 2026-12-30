@@ -1,6 +1,6 @@
 # Palm Tree
 
-Por enquanto, concentre as alterações no editor web. O launcher fica para uma etapa futura.
+O launcher desktop foi autorizado. Mantenha compatibilidade entre o editor web e o desktop. Consulte desktop/README.md ao alterar o empacotamento.
 
 A cada atualização solicitada, teste as mudanças, faça commit dos arquivos pertinentes e publique na main do repositório privado nycolasrc/palm-tree. Confirme o commit remoto antes de informar que a atualização foi publicada. Preserve o histórico remoto.
 

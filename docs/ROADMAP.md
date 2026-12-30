@@ -400,3 +400,9 @@ Lixeira no rodapé do ajuste, com desfazer e preservação da outra face. A remo
 - Entregues ramos personalizados, captura por linha, reorganização por menus, destaque de duplicatas e recuperação via sessionStorage por Tree. Os vínculos sugeridos precisam ser confirmados novamente ao reabrir.
 - Entrada de até 8.000 caracteres e 80 fragmentos. Sem armazenamento da revisão no documento. Se o navegador bloquear o armazenamento, a recuperação se limita à memória da página.
 - Testes em `tests/e2e/germinate.spec.ts`. Uma futura revisão pode explorar organização por arraste e dicionários personalizados, mediante aprovação.
+
+### v1.0 · Launcher instalável — beta 1
+
+O usuário autorizou o início do desktop. Implementados launcher compartilhado, perfil local isolado, editor empacotado, salvamento ao fechar, associação de .palmtree com importação como cópia JSON e empacotamento NSIS e DEB x64. Consulte [desktop/README.md](../desktop/README.md) para reproduzir e validar.
+
+Próximos passos sujeitos a aprovação incluem validação em instalações limpas, assinatura, distribuição de atualizações verificadas e evolução do formato portátil. A publicação do código e a escolha da licença continuam pendentes.

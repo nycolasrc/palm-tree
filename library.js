@@ -219,7 +219,7 @@ async function importProject(state,name) {
   }
   library.inert=true;
   try {
-    const project = makeTree(name.replace(/\.json$/i,''),JSON.stringify(state),folderHere());
+    const project = makeTree(name.replace(/\.(json|palmtree)$/i,''),JSON.stringify(state),folderHere());
     await commitProject(project,0,true);
     activateTree(project);
     library.close();
@@ -1354,4 +1354,4 @@ for (const id of ['more-button','trail-button']) {
   },true);
 }
 
-startLibrary();
+const libraryStarted=startLibrary();

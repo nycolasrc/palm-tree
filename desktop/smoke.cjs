@@ -1,0 +1,52 @@
+const { _electron }=require('playwright')
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const path=require('node:path')
+const profile=fs.mkdtempSync('/tmp/palm-check-')
+const launch=async(...files)=>{
+  const app=await _electron.launch({executablePath:process.argv[2],args:['--user-data-dir='+profile,...files],timeout:20000})
+  const page=await app.firstWindow()
+  page.setDefaultTimeout(9000)
+  page.on('pageerror',e=>console.error(e.message))
+  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,130))})
+  page.desktopApp=app
+  return page
+}
+async function close(page){
+  const done=page.waitForEvent('close')
+  await page.desktopApp.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows()[0].close()})
+  await done
+  await new Promise(r=>setTimeout(r,800))
+}
+async function run(){
+  const p=await launch()
+  await p.waitForSelector('#launch-home[open]')
+  console.log('Launcher',await p.title())
+  assert.equal(await p.evaluate(()=>typeof require),'undefined')
+  await p.click('#launch-home [data-action=lib-new]')
+  await p.fill('#lib-detail input:first-of-type','Teste offline')
+  await p.click('#lib-detail .lib-primary')
+  await p.waitForSelector('#library',{state:'hidden'})
+  await p.keyboard.press('Alt+g')
+  await p.fill('#seed textarea','Protótipo\nCena: sol, lua')
+  await p.click('#seed-next')
+  await p.click('#seed-next')
+  const count=await p.evaluate('wires.length')
+  assert.equal(count,3)
+  const file=path.join(profile,'Teste.palmtree')
+  fs.writeFileSync(file,await p.evaluate('_snapshotNow()'))
+  await close(p)
+  const q=await launch()
+  await q.click('#launch-projects button:first-child')
+  await q.waitForSelector('#library',{state:'hidden'})
+  assert.equal(await q.evaluate('wires.length'),count)
+  console.log('Persistência OK')
+  await close(q)
+  const r=await launch(file)
+  await r.waitForSelector('#library',{state:'attached'})
+  await r.waitForFunction(()=>document.title.startsWith('Teste ·')&&!document.querySelector('#library').open)
+  assert.equal(await r.evaluate('wires.length'),count)
+  console.log('Importação OK')
+  await close(r)
+}
+run().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})
