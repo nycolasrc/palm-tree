@@ -56,7 +56,10 @@
       :feedback[status]||feedback.retry;
   }
   if(desktop){
-    window.palmDesktop.onProgress(n=>{notice.textContent='Baixando atualização · '+n+'%'});
+    window.palmDesktop.onProgress(n=>{
+      update.textContent=n===100?'Verificando…':'Baixando · '+n+'%';
+      notice.textContent=n===100?'Conferindo o instalador…':'Você pode continuar editando durante o download.';
+    });
     window.palmDesktop.onFailed(()=>result({status:'retry'}));
   }
   let lookup;
@@ -67,7 +70,10 @@
     if(update.disabled||action!=='check'||notice.textContent)return;
     try{
       const info=await check();
-      if(info.status==='ready'&&!update.disabled&&!notice.textContent)result(info);
+      if(info.status==='ready'&&!update.disabled&&!notice.textContent){
+        result(info);
+        if(info.background)await update.onclick();
+      }
     }catch{} // Offline startup stays quiet.
   },1500);
   update.onclick=async()=>{
@@ -86,7 +92,7 @@
         if(info.status!=='ready')return result(info);
       }
       update.textContent='Baixando…';
-      notice.textContent='Preparando atualização…';
+      notice.textContent='Preparando atualização em segundo plano…';
       result(await window.palmDesktop.update('install'));
     }
     catch{result({status:'network'})}

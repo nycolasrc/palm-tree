@@ -11,7 +11,7 @@ const updates=require('./updates.cjs')
 let windows=null,staged=false,applyOnClose=false,restart=false,boot=null
 let checking=false,available=null,installFile=null,installing=false
 async function runUpdate(event,action){
-  if(event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+  if(installing||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
       event.senderFrame.url!==home||checking||pending)return {status:'busy'}
   checking=true
   let dir
@@ -28,7 +28,7 @@ async function runUpdate(event,action){
     if(action==='check'){
       available=null
       available=await updates.check(app.getVersion(),process.platform)
-      return available?{status:'ready',tag:available.tag,bytes:available.asset.size}:{status:'current'}
+      return available?{status:'ready',tag:available.tag,bytes:available.asset.size,background:!!windows}:{status:'current'}
     }
     if(action!=='install'||!available)return {status:'retry'}
     const release=available

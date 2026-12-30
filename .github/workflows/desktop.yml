@@ -13,6 +13,7 @@ concurrency: desktop-${{ inputs.tag || github.ref_name }}
 jobs:
   windows:
     runs-on: windows-2025
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
@@ -57,6 +58,7 @@ jobs:
           if ($app.HasExited -or !$app.MainWindowHandle) { throw 'Falha ao abrir o editor' }
           $app.CloseMainWindow()
           if (!$app.WaitForExit(25000)) { throw 'Falha ao fechar o editor' }
+          node desktop/windows-session.cjs "$exe"
       - uses: actions/upload-artifact@v6
         with:
           name: windows

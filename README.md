@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Atualizações no Windows · Beta 9
+
+Na Beta 8, clique em **Biblioteca → Verificar atualizações** e conclua o instalador completo. Guarde um backup da biblioteca antes de migrar. Da Beta 9 em diante, o Palm Tree verifica novas versões ao iniciar e prepara a atualização em segundo plano. Escolha **Reiniciar agora** ou **Atualizar ao fechar** na biblioteca. A Tree é salva antes da instalação silenciosa e reaberta na próxima inicialização, se disponível.
+
+O Windows reutiliza blocos do instalador anterior quando possível. Se o cache ou o mapa de blocos faltar, pode baixar o arquivo inteiro. No Linux, o pacote DEB continua sendo instalado pelo sistema. Consulte [recuperação, assinatura e testes](desktop/README.md).
+
 ## Temas · Beta 8
 
 Escolha **Temas** no rodapé da biblioteca ou em **Mais opções → Temas** no editor. O **Padrão** preserva a aparência original. **Glass** combina superfícies translúcidas com tons de jade. A escolha é local e independente das Trees. Para experimentar sem gravar a preferência, abra a prévia web com `?launcher=1&theme=glass`.
@@ -12,7 +18,7 @@ Use **F11** ou **Alt + Enter** para entrar e sair da tela cheia. Durante a ediç
 
 Clique com o botão direito em um nó e escolha **Selecionar nós visíveis**. A seleção inclui nós comuns parcialmente na tela e respeita o zoom e as camadas ocultas. Membros de grupos fora da tela ficam de fora.
 
-## Desktop · 1.0.0-beta.8
+## Desktop · 1.0.0-beta.9
 
 A beta 7 abre diretamente na biblioteca. Use **+** para criar uma Tree e **Verificar atualizações** no cabeçalho. A exportação da Tree atual fica em **Arquivos**. As miniaturas visíveis carregam as imagens sob demanda.
 
@@ -21,7 +27,7 @@ A beta 6 consulta diretamente as releases públicas de nycolasrc/palm-tree, sem 
 A beta 4 abre os recentes sem carregar os bancos de imagens. Ao escolher uma Tree, o launcher busca apenas as imagens dela. A biblioteca completa distribui a criação das miniaturas visíveis entre quadros.
 A beta 2 adia a montagem da Tree até a escolha no launcher e preserva o histórico de desfazer ao continuar a mesma revisão. Em mapas com 256 ou mais nós comuns, abaixo de 45% de zoom, aproxime o ponteiro do nó ou selecione-o para mostrar os controles.
 
-[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.8) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
+[Baixar a beta no GitHub Releases](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.9) · [Histórico de versões](https://github.com/nycolasrc/palm-tree/releases)
 
 [Instalação e testes](desktop/README.md) para Windows e Debian/Ubuntu x64. Launcher local com recentes, criação, biblioteca, restauração de backup e importação de arquivos .palmtree. Na web, use `/?launcher=1` para testar a interface. A biblioteca desktop é separada da web. Migre usando um backup. A partir da beta 6, use **Verificar atualizações** no launcher. O instalador continua sem assinatura digital.
 
