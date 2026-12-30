@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.19
+# Palm Tree Desktop · 1.0.0-beta.21
+
+## Desktop 1.0.0-beta.21 · Betas 20 e 21
+
+- **20 · Várias janelas.** A fila de cópias locais reúne pedidos de varredura que ainda não começaram e preserva as exclusões pendentes. A última janela aguarda até 30 segundos pela confirmação de salvamento antes de oferecer a saída sem salvar.
+- **21 · Retomar sessão.** Ao fechar normalmente, o desktop guarda os identificadores das abas da última janela e a Tree ativa. Na próxima abertura, recupera a ordem e abre a Tree ativa. Se você saiu na biblioteca, volta à biblioteca. Abas na lixeira ou excluídas são ignoradas. Desative em Configurações → Geral → Restaurar abas ao iniciar.
+- **Limites.** Outras janelas, histórico de desfazer e mudanças sem confirmação não fazem parte da sessão. A prévia com `?launcher=1` retoma as abas ao recarregar a mesma guia. Arquivos abertos diretamente e recuperação após atualização têm prioridade.
+
+Testes de regressão em `desktop/workspace-smoke.cjs` (duas janelas, 2.000 nós adicionais por Tree, 30 rodadas de escrita em paralelo e reinício) e `tests/e2e/studio.spec.ts`. Próximo passo proposto para a Beta 22, sujeito a aprovação — avaliar restauração de várias janelas e medir memória em sessões longas.
 
 ## Desktop 1.0.0-beta.19 · Betas 17 a 19
 
@@ -6,7 +14,6 @@
 - **18 · Configurações.** Use a engrenagem da biblioteca, Mais opções no quadro ou Ctrl + vírgula. Ajuste animações e barras, consulte o desempenho, personalize atalhos e entre no modo foco pelo quadro.
 - **19 · Personalização.** Em Ferramentas, escolha os botões visíveis. Em Aparência, ajuste a escala da interface e a cor de destaque. Glass oferece desfoque e opacidade. Uma foto de fundo habilita ajustes de posição, zoom e iluminação. As preferências ficam no dispositivo.
 
-Próximo passo após aprovação da Beta 20 — validar o uso prolongado de várias janelas com Trees grandes e definir o próximo escopo. Para regressões, confira `tests/e2e/studio.spec.ts` e `desktop/workspace-smoke.cjs`.
 
 ## Backups locais · Beta 16
 

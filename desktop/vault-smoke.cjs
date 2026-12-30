@@ -33,6 +33,8 @@ async function run(){
   assert(await p.evaluate('nativeFlush()'))
   await close(p)
   const q=await launch()
+  await q.waitForFunction(()=>typeof activeProject!=="undefined"&&activeProject?.id&&!library.open)
+  await q.click("#library-open")
   await q.click('#lib-files summary')
   await q.click('#vault-open')
   const select=q.locator('#lib-detail select').last()

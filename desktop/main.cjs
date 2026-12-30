@@ -120,7 +120,7 @@ function close(event){
   if(closing)return
   event.preventDefault()
   if(pending||installing)return
-  pending={id:randomUUID(),timer:setTimeout(()=>finish(false),10000)}
+  pending={id:randomUUID(),timer:setTimeout(()=>finish(false),30000)}
   if(win.webContents.isCrashed())return finish(false)
   win.webContents.send('flush',pending.id)
 }
@@ -129,12 +129,12 @@ function trusted(e){
   const owner=editors.get(e.sender)
   return owner&&e.senderFrame===e.sender.mainFrame&&e.senderFrame.url===home?owner:null
 }
-function createEditor(tree=null){
+function createEditor(tree=null,primary=false){
   const target=new BrowserWindow({width:1260,height:840,minWidth:720,minHeight:520,show:false,
     backgroundColor:'#171820',autoHideMenuBar:true,icon:path.join(__dirname,'palm.png'),
     webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false}})
   const contents=target.webContents
-  const state={target,tree,initial:tree}
+  const state={target,tree,initial:tree,primary}
   editors.set(contents,state)
   target.removeMenu()
   contents.on('will-navigate',e=>e.preventDefault())
@@ -230,7 +230,7 @@ async function launch(){
   ses.setPermissionCheckHandler(allowFullscreen)
   ses.setPermissionRequestHandler((contents,permission,done)=>done(allowFullscreen(contents,permission)))
   ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*','ws://*/*','wss://*/*']},(_,done)=>done({cancel:true}))
-  win=createEditor()
+  win=createEditor(null,!queue.length)
   // Only a trusted top-level editor may request operations in the private vault.
   const {Worker}=require('node:worker_threads')
   const vaultDir=path.join(app.getPath('userData'),'Trees')
@@ -269,11 +269,14 @@ async function launch(){
       stateWindow.initial=null
       return {tree}
     }
-    if(e.sender!==win.webContents||!boot)return null
+    if(!stateWindow.primary&&e.sender!==win.webContents)return null
+    const restore=stateWindow.primary&&!queue.length
+    stateWindow.primary=false
+    if(!boot)return {restore}
     const state=boot
     boot=null
     await windows.healthy().catch(()=>{})
-    return {tree:queue.length?null:state.tree,interrupted:!!state.interrupted}
+    return {restore,tree:restore?state.tree:null,interrupted:!!state.interrupted}
   })
   ipcMain.on('saved',(e,id,ok,tree)=>{
     const state=trusted(e)

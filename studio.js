@@ -14,6 +14,39 @@
   strip.hidden=true
   by('toolbar').before(strip)
   const tabs=new Map()
+  const sessionKey='palm-tabs-v1'
+  function enabled(){
+    try{return localStorage.getItem('palm-resume-tabs')!=='off'}catch{return false}
+  }
+  async function remember(){
+    if(!ready||!enabled())return
+    try{
+      const value={ids:[...tabs.keys()],active:library.open?null:activeProject?.id}
+      if(desktop)await PalmCore.transact(draftDB,'readwrite',store=>store.put(value,sessionKey))
+      else sessionStorage.setItem(sessionKey,JSON.stringify(value))
+    }catch{console.warn('Não foi possível guardar as abas')}
+  }
+  async function restore(preferred){
+    if(!ready||busy||!library.open||document.querySelector('dialog[open]:not(#library)'))return
+    let saved
+    if(enabled()&&!activeProject){
+      try{saved=desktop?await readKey(sessionKey):JSON.parse(sessionStorage.getItem(sessionKey))}catch{}
+    }
+    const available=new Map(projects.filter(p=>!p.trash&&!p.unavailable).map(p=>[p.id,p]))
+    if(Array.isArray(saved?.ids)){
+      for(const id of saved.ids){
+        const row=available.get(id)
+        if(row)tabs.set(id,{name:row.name})
+      }
+    }
+    const target=available.get(preferred||saved?.active)
+    if(target)await runLibrary(()=>openProject(target,true))
+    draw()
+  }
+  if(launcherMode&&!desktop){
+    libraryStarted.then(()=>restore())
+    window.addEventListener('pagehide',remember)
+  }
   function draw(){
     strip.hidden=tabs.size<2
     strip.replaceChildren()
@@ -31,10 +64,10 @@
     if(desktop)action(strip,'↗',detach).title='Destacar em outra janela'
     list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   }
-  window.treeTabs={cycle,closeTab,draw,
+  window.treeTabs={remember,restore,cycle,closeTab,draw,
     activate(p){
       const old=tabs.get(p.id)
-      editorHistory=old?.revision===p.revision?old.history:new PalmCore.EditorHistory()
+      editorHistory=old?.history&&old.revision===p.revision?old.history:new PalmCore.EditorHistory()
       tabs.set(p.id,{history:editorHistory,revision:p.revision,name:p.name})
       desktop?.('claim',p.id)
     },
@@ -222,6 +255,13 @@
     input.oninput=()=>{prefs[id]=+input.value;refresh();savePrefs()}
   }
   function sync(){fields.forEach(fn=>fn())}
+  if(launcherMode)toggle(general,'Restaurar abas ao iniciar',enabled,on=>{
+    try{
+      localStorage.setItem('palm-resume-tabs',on?'on':'off')
+      if(!on&&desktop)PalmCore.transact(draftDB,'readwrite',store=>store.delete(sessionKey)).catch(()=>{})
+      if(!on&&!desktop)sessionStorage.removeItem(sessionKey)
+    }catch{sync()}
+  })
   mirror('motion-mode','Animações')
   mirror('context-align','Barra flutuante')
   toggle(general,'Barra inferior',()=>!document.body.classList.contains('dock-hidden'),()=>by('dock-toggle').click())

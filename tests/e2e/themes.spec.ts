@@ -90,6 +90,8 @@ test('Foto local persiste, aceita troca, pausa e remoção sem editar a Tree',as
   expect(await page.evaluate('_snapshotNow()')).toEqual(before)
   await page.setViewportSize({width:360,height:680})
   await page.reload()
+  await expect(page.locator("#library")).toBeHidden()
+  await page.click("#library-open")
   await expect(board).toHaveCSS('background-image',/blob:/)
   await page.click('#lib-themes')
   await expect(page.locator('#wall-remove')).toBeInViewport()

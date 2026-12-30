@@ -6,7 +6,7 @@
   const checkButton=document.createElement('button');
   checkButton.id='launch-update';
   checkButton.textContent='Verificar atualizações';
-  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 19':'Prévia web');
+  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 21':'Prévia web');
   by('lib-new').before(checkButton);
   const status=document.createElement('div');
   status.id='launch-notice';
@@ -120,6 +120,7 @@
       if(!ready)return;
       const boot=await window.palmDesktop.libraryReady();
       if(boot?.interrupted)notice.textContent='A atualização não terminou. Verifique novamente.';
+      if(boot?.restore)return treeTabs.restore(boot.tree);
       if(boot?.tree&&library.open&&!busy&&!document.querySelector('dialog[open]:not(#library)')){
         const target=projects.find(p=>p.id===boot.tree&&!p.trash);
         if(target)await runLibrary(()=>openProject(target,true));
@@ -128,9 +129,14 @@
     window.palmDesktop.onSave(async()=>{
       document.activeElement?.blur();
       if(busy||!ready)return false;
-      if(!activeProject)return (!!pendingTree||!hasChanges()) && await nativeFlush();
-      if(library.open)return !writing&&_snapshotNow()===draftState && await nativeFlush();
-      return !!await writeDraft(true) && await nativeFlush();
+      const flush=async()=>{
+        if(!activeProject)return (!!pendingTree||!hasChanges()) && await nativeFlush();
+        if(library.open)return !writing&&_snapshotNow()===draftState && await nativeFlush();
+        return !!await writeDraft(true) && await nativeFlush();
+      };
+      const ok=await flush();
+      if(ok)await treeTabs.remember();
+      return ok;
     },()=>activeProject?.id||pendingTree?.id);
     window.palmDesktop.onFile(async(name,text)=>{
       await libraryStarted;

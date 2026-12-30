@@ -42,12 +42,45 @@ async function run(){
   assert.equal(await q.evaluate('activeProject.id'),id)
   await p.waitForFunction(()=>document.title.includes('Segunda'))
   assert.equal(await p.evaluate(id=>window.palmDesktop.workspace('claim',id),id),false)
+  const ids=await Promise.all([p,q].map(page=>page.evaluate(()=>{
+    for(let i=0;i<2000;i++){
+      const id='n'+nodeIdCounter++
+      nodes[id]={...nodes.n1,id,x:(i%50)*190,y:Math.floor(i/50)*130,text:'Carga '+i}
+    }
+    return activeProject.id
+  })))
+  for(let i=0;i<30;i++){
+    await Promise.all([p,q].map(async(page,j)=>{
+      assert(await page.evaluate(async label=>{
+        nodes.n1.text=label
+        scheduleDraft()
+        return !!await writeDraft(true)
+      },j+'-'+i))
+    }))
+  }
+  for(const [j,key] of ids.entries()){
+    const data=await p.evaluate(async key=>JSON.parse((await readKey(projectKey(key))).data),key)
+    assert.equal(data.nodes.n1.text,j+'-29')
+    assert(Object.keys(data.nodes).length>=2000)
+  }
+  console.log('Carga simultânea OK')
   await q.evaluate("nodes.n1.text='Beta';scheduleDraft()")
   await close(p)
   assert(await q.evaluate("writeDraft(true)"))
+  await q.click('#library-open')
+  await q.click('#lib-new')
+  await q.fill('#lib-detail input:first-of-type','Terceira')
+  await q.click('#lib-detail .lib-primary')
+  await q.waitForSelector('#tree-tabs [aria-pressed=false]')
   await close(q)
   const r=await launch()
-  await r.waitForSelector('#lib-items article')
+  await r.waitForFunction(()=>typeof ready!=="undefined"&&ready&&!busy)
+  await r.waitForSelector('#tree-tabs [aria-pressed=false]')
+  assert.equal(await r.evaluate('activeProject.name'),'Terceira')
+  await r.click('#tree-tabs [aria-pressed=false]')
+  await r.waitForFunction(id=>activeProject.id===id&&!busy,id)
+  assert.equal(await r.evaluate('nodes.n1.text'),'Beta')
+  await r.click('#library-open')
   assert.equal(await r.evaluate(async id=>JSON.parse((await readKey(projectKey(id))).data).nodes.n1.text,id),'Beta')
   const second=r.desktopApp.waitForEvent('window',{timeout:10000})
   await r.click('#lib-files summary')

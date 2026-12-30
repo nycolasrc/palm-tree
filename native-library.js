@@ -18,8 +18,18 @@ function nativeSave({record,assets,reuse}){
     await vault({action:'save',row,assets})
   })
 }
-function nativeSync(purged=[]){
+// Merge requests still waiting behind another disk operation. Once a scan
+// starts, later edits must schedule a fresh scan.
+let queuedScan=null
+function nativeSync(removed=[]){
+  if(queuedScan){
+    for(const id of removed)queuedScan.add(id)
+    return
+  }
+  queuedScan=new Set(removed)
   enqueueNative(async()=>{
+    const purged=[...queuedScan]
+    queuedScan=null
     const index=new Map((await vault({action:'index'})).map(v=>[v.id,v]))
     const summaries=await transact('readonly',(store,done)=>{
       const req=store.getAll(IDBKeyRange.bound('summary:','summary:~'))
