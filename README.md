@@ -1,5 +1,9 @@
 # Palm Tree
 
+## Seleção de nós visíveis
+
+Clique com o botão direito em um nó e escolha **Selecionar nós visíveis**. A seleção inclui nós comuns parcialmente na tela e respeita o zoom e as camadas ocultas. Membros de grupos fora da tela ficam de fora.
+
 ## Desktop · 1.0.0-beta.5
 
 A beta 5 remove o pedido de token. Instale esta versão manualmente uma vez. O launcher consulta o canal público nycolasrc/palm-tree-releases, que depende da publicação dos instaladores nesse repositório separado.

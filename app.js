@@ -4984,8 +4984,28 @@ function decorateLink(w, path, ctx) {
   }
 }
 
+function isBoardNode(n) {
+  return n && n.type !== 'junction' && !n.figure && !n.sheet && !n.chart && !n.tasks && !n.portal;
+}
+document.getElementById('ctx-visible-nodes').onclick = () => {
+  hideCtxMenu();
+  const start = screenToWorld(0,0);
+  const end = screenToWorld(canvasWrap.clientWidth,canvasWrap.clientHeight);
+  clearSelection();
+  for (const n of Object.values(nodes)) {
+    if (!isBoardNode(n) || !visibleNode(n)) continue;
+    const r = itemRect(n);
+    // Mark individually so a group cannot pull offscreen peers into the selection.
+    if (r.x < end.x && r.y < end.y && r.x+r.w > start.x && r.y+r.h > start.y)
+      markNode(n.id);
+  }
+  updateStatus();
+  updateNodeColorPickers();
+};
+
 function positionMenu(x,y,card) {
   const item = card && nodes[card.id];
+  document.getElementById('ctx-visible-nodes').style.display = isBoardNode(item) ? 'flex' : 'none';
   const action = document.getElementById('ctx-portal');
   action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';
   action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';

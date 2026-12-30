@@ -1031,3 +1031,23 @@ test('link web destaca só o trecho e restaura a barra ao remover',async({page})
   await expect(part).toHaveCount(0)
   await expect(bar).toHaveCSS('background-color',original)
 })
+
+test('menu seleciona apenas nós na área visível, inclusive parciais', async ({page}) => {
+  const ids = await page.evaluate<string[]>(`(()=>{
+    for(const n of Object.values(nodes))moveNode(n.id,-4000,-4000)
+    viewScale=1.5; viewX=-300; viewY=-150; applyTransform();
+    const add=(x,y)=>{const p=screenToWorld(x,y);return createNode(p.x,p.y)}
+    const a=add(230,170), b=add(-60,300), c=add(canvasWrap.clientWidth+100,100)
+    nodes[b].group=nodes[c].group='g-test'
+    layers.push({id:'hidden-test',hidden:true})
+    nodes[add(530,200)].layer='hidden-test'
+    nodes[add(520,320)].figure='text'
+    return [a,b]
+  })()`)
+  await page.locator('#'+ids[0]).click({button:'right'})
+  const action=page.getByRole('button',{name:'Selecionar nós visíveis'})
+  await action.click()
+  expect(await page.evaluate('[...selectedNodeIds]')).toEqual(ids)
+  await page.locator('#canvas-wrap').click({button:'right',position:{x:50,y:55}})
+  await expect(action).toBeHidden()
+})
