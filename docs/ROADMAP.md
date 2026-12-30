@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.9 · Atualizações diferenciais
+
+No Windows, electron-builder gera NSIS, mapa de blocos e metadados. O electron-updater baixa em segundo plano usando a release pública selecionada. O salvamento precede a instalação silenciosa. A primeira abertura recupera a Tree pelo identificador local. O retorno à versão anterior exige confirmação e uma cópia íntegra. O Linux preserva o fluxo DEB.
+
+Próximos passos sujeitos a aprovação — configurar certificado Authenticode do mantenedor, medir os bytes reais entre duas versões públicas com mapa de blocos e testar recuperação de falhas anteriores à inicialização do processo principal. A validação de integridade por hash continua independente da assinatura do editor.
+
 ## Desktop 1.0.0-beta.8 · Temas
 
 Padrão e Glass disponíveis na biblioteca e no editor. A preferência local usa `palm-theme-v1`. O seletor e a paleta ficam em themes.js e themes.css. Testes em tests/e2e/themes.spec.ts. Próxima etapa sugerida para aprovação — validar contraste e desempenho no Windows em Trees grandes antes de expandir o catálogo.

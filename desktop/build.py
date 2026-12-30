@@ -3,7 +3,7 @@ import json, os, base64, hashlib, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image
 
-release=json.loads(Path('desktop/package.json').read_text())['version']
+release=json.loads(Path('desktop/package.json').read_text(encoding='utf-8'))['version']
 if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?',release):
     raise ValueError('Invalid desktop version')
 version='45.8.3'
@@ -16,45 +16,45 @@ cache=Path(sys.argv[2]).resolve()
 out=Path(sys.argv[3]).resolve()
 cache.mkdir(parents=True,exist_ok=True)
 out.mkdir(parents=True,exist_ok=True)
+if target not in ('linux','win32'): raise ValueError(target)
 archive=cache/f'electron-v{version}-{target}-x64.zip'
-if not archive.exists():
-    subprocess.run(['curl','-fSL',f'https://github.com/electron/electron/releases/download/v{version}/{archive.name}','-o',archive],check=True)
-if hashlib.sha256(archive.read_bytes()).hexdigest()!=checks[target]:
-    raise ValueError('Electron checksum mismatch')
+if target=='linux':
+    if not archive.exists():
+        subprocess.run(['curl','-fSL',f'https://github.com/electron/electron/releases/download/v{version}/{archive.name}','-o',archive],check=True)
+    if hashlib.sha256(archive.read_bytes()).hexdigest()!=checks[target]:
+        raise ValueError('Electron checksum mismatch')
 temp=tempfile.TemporaryDirectory()
 stage=Path(temp.name)
 os.umask(0o022)
 stage.chmod(0o755)
 root=stage/'opt/palm-tree' if target=='linux' else stage/'app'
 root.mkdir(parents=True)
-subprocess.run(['unzip','-q',archive,'-d',root],check=True)
-(root/'resources/default_app.asar').unlink()
-app=root/'resources/app'
-app.mkdir()
-for file in ['main.cjs','updates.cjs','preload.cjs','package.json']:
-    shutil.copy(Path('desktop')/file,app)
+if target=='linux':
+    subprocess.run(['unzip','-q',archive,'-d',root],check=True)
+    (root/'resources/default_app.asar').unlink()
+    app=root/'resources/app'
+    app.mkdir()
+    for file in ['main.cjs','updates.cjs','preload.cjs','package.json']:
+        shutil.copy(Path('desktop')/file,app)
+else:
+    app=Path('desktop')
 web=app/'web'
+if web.exists(): shutil.rmtree(web)
 shutil.copytree('dist',web)
-html=(web/'index.html').read_text()
+html=(web/'index.html').read_text(encoding='utf-8')
 html=re.sub(r'<link href="https://fonts.googleapis.com/[^>]*>','',html)
 html=html.replace('<head>',"""<head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; object-src 'none'; worker-src 'self' blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'">""")
-(web/'index.html').write_text(html.replace('Salvo neste navegador','Salvo neste computador'))
+(web/'index.html').write_text(html.replace('Salvo neste navegador','Salvo neste computador'),encoding='utf-8')
 library=web/'library.js'
-library.write_text(library.read_text().replace('Salvo neste navegador','Salvo neste computador'))
+library.write_text(library.read_text(encoding='utf-8').replace('Salvo neste navegador','Salvo neste computador'),encoding='utf-8')
 icon=app/'palm.png'
 icon.write_bytes(base64.b64decode(re.search('href="data:image/png;base64,([^"]+)',html)[1]))
 if target=='win32':
-    Image.open(icon).save(root/'palm.ico')
-    (root/'electron.exe').rename(root/'PalmTree.exe')
-    shutil.copy('desktop/setup.nsi',stage)
-    with (stage/'remove.nsh').open('w') as f:
-        for item in sorted(root.rglob('*'),reverse=True):
-            cmd='RMDir' if item.is_dir() else 'Delete'
-            name=str(item.relative_to(root)).replace('/','\\')
-            print(f'{cmd} "$INSTDIR\\{name}"',file=f)
-    subprocess.run(['makensis','-V2',f'-DRELEASE={release}','setup.nsi'],cwd=stage,check=True)
-    shutil.move(stage/'PalmTree-Setup-x64.exe',out/'PalmTree-Setup-x64.exe')
+    Image.open(icon).resize((256,256)).save(app/'palm.ico')
+    subprocess.run(['node','node_modules/electron-builder/cli.js','--win','nsis','--x64','--config','builder.cjs','--publish','never'],cwd=app,check=True)
+    for name in ('PalmTree-Setup-x64.exe','PalmTree-Setup-x64.exe.blockmap','latest.yml'):
+        shutil.copy(Path('dist-packages/windows')/name,out/name)
 else:
     (root/'electron').rename(root/'palm-tree')
     (root/'chrome-sandbox').chmod(0o4755)

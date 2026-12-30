@@ -16,11 +16,11 @@ jobs:
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - name: Validar versão
@@ -29,36 +29,87 @@ jobs:
           test "$TAG" = "v$(node -p "require('./desktop/package.json').version")"
       - run: |
           sudo apt-get update
-          sudo apt-get install -y nsis python3-pil
+          sudo apt-get install -y python3-pil
           npm ci
           npm test
           node --test desktop/update-test.cjs
           npm run build
           /usr/bin/python3 desktop/build.py linux /tmp/cache packages
-          /usr/bin/python3 desktop/build.py win32 /tmp/cache packages
-          cd packages
-          sha256sum PalmTree-Setup-x64.exe PalmTree-amd64.deb >PalmTree-SHA256.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
-          name: desktop
+          name: linux
+          path: packages/
+          retention-days: 3
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          set -eo pipefail
+          npm ci
+          npm ci --prefix desktop --ignore-scripts
+          node --test desktop/windows-update-test.cjs
+          npm run build
+          python -m pip install pillow
+      - name: Gerar pacote e mapa de blocos
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          PALM_PUBLISHER: ${{ vars.PALM_PUBLISHER }}
+        run: python desktop/build.py win32 cache packages
+      - name: Testar instalação silenciosa no Windows
+        run: |
+          $legacy = "$env:RUNNER_TEMP/legacy.exe"
+          Invoke-WebRequest https://github.com/nycolasrc/palm-tree/releases/download/v1.0.0-beta.8/PalmTree-Setup-x64.exe -OutFile $legacy
+          if ((Get-FileHash $legacy).Hash -ne "c7bdd6a8677e76d46fcadc6395f899f4114ec5e349ad5d648ea1ddd090175f74") { throw "Beta 8 inválida" }
+          $old = Start-Process $legacy -ArgumentList "/S" -PassThru -Wait
+          if ($old.ExitCode -ne 0 -or !(Test-Path "$env:LOCALAPPDATA/Programs/Palm Tree/PalmTree.exe")) { throw "Falha na Beta 8" }
+          $installer = Resolve-Path packages/PalmTree-Setup-x64.exe
+          $result = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw 'Falha na instalação' }
+          $exe = "$env:LOCALAPPDATA/Programs/Palm Tree/Palm Tree.exe"
+          if (!(Test-Path $exe)) { throw 'Executável ausente' }
+          if (!(Test-Path "$env:LOCALAPPDATA/palm-tree-updater/installer.exe")) { throw 'Cache diferencial ausente' }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 8
+          $app.Refresh()
+          if ($app.HasExited -or !$app.MainWindowHandle) { throw 'Falha ao abrir o editor' }
+          $app.CloseMainWindow()
+          if (!$app.WaitForExit(25000)) { throw 'Falha ao fechar o editor' }
+          node desktop/windows-session.cjs "$exe"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows
           path: packages/
           retention-days: 3
   publish:
-    needs: build
+    needs: [build, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
-          name: desktop
+          merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
+          sha256sum PalmTree-Setup-x64.exe PalmTree-Setup-x64.exe.blockmap latest.yml PalmTree-amd64.deb >PalmTree-SHA256.txt
           sha256sum -c PalmTree-SHA256.txt
           flags=()
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
-            --title "Palm Tree Desktop $TAG" --notes "Windows x64 (.exe) e Debian/Ubuntu x64 (.deb). Instaladores sem assinatura. Faça backup antes de migrar da biblioteca web. Instalação Windows pendente de validação." \
-            PalmTree-Setup-x64.exe PalmTree-amd64.deb PalmTree-SHA256.txt
+            --title "Palm Tree Desktop $TAG" --notes "Windows x64 (.exe) e Debian/Ubuntu x64 (.deb). Beta sem assinatura Authenticode. Confira o SHA-256. Faça backup antes de migrar da biblioteca web. Atualizações diferenciais no Windows a partir desta instalação." \
+            PalmTree-Setup-x64.exe PalmTree-amd64.deb PalmTree-SHA256.txt PalmTree-Setup-x64.exe.blockmap latest.yml

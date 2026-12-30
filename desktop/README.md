@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.8
+# Palm Tree Desktop · 1.0.0-beta.9
 
 ## Instalar
 
@@ -19,30 +19,36 @@ A execução é local. Fontes externas opcionais dependem das alternativas insta
 
 ## Atualizar pelo launcher
 
-Se estiver na beta 6, use Início → Verificar atualizações para migrar. Na beta 7, acesse **Biblioteca → Verificar atualizações**. A prévia web oferece um atalho para Releases.
+A Beta 8 obtém a Beta 9 em **Biblioteca → Verificar atualizações**. Essa migração ainda usa o instalador completo. A associação .palmtree, o perfil local do Electron e a origem palm://app permanecem. Faça backup antes de atualizar.
 
-- O launcher verifica o canal público nycolasrc/palm-tree ao iniciar. O botão verde sinaliza uma atualização disponível. Uma consulta manual já inicia o download se houver uma versão nova. O GitHub pode limitar consultas anônimas.
-- A versão beta aceita pré-releases e versões estáveis. A estável considera somente versões estáveis. O launcher compara as 100 publicações mais recentes com pacote compatível.
-- **Baixar e instalar** transfere o pacote para uma pasta temporária e compara tamanho e SHA-256 com os metadados da API do GitHub. Isso detecta corrupção, mas não substitui a assinatura do editor. Após confirmar e salvar, conclua no instalador do sistema. No Linux é necessário ter um aplicativo associado a pacotes DEB.
-- Para testes com respostas simuladas, rode `node --test desktop/update-test.cjs` e `node desktop/update-smoke.cjs /caminho/do/palm-tree` em Linux. O segundo testa a ausência de autenticação, download, cancelamento e falha de abertura sem instalar software.
+No Windows, a partir da Beta 9, a consulta inicial seleciona a versão mais nova compatível. O download começa em segundo plano. O botão **Reiniciar agora** solicita o salvamento e inicia a instalação silenciosa. **Atualizar ao fechar** agenda a mesma operação sem reabrir o programa imediatamente. Se o salvamento falhar, a janela continua aberta. Na próxima inicialização o aplicativo procura a Tree salva na biblioteca. No Linux o instalador DEB mantém o fluxo com confirmação pelo sistema.
+
+O feed aponta para a tag pública exata no GitHub. O electron-updater compara os mapas de blocos e lê a cópia instalada em `%LOCALAPPDATA%/palm-tree-updater/installer.exe`. Caso não possa reutilizar os dados, faz download completo. A validação combina SHA-512 do manifesto e SHA-256 do GitHub. Depois de uma interrupção, abra novamente o programa e consulte atualizações. Arquivos completos em cache podem ser reutilizados. Transferências parciais podem recomeçar.
+
+## Recuperação e assinatura
+
+Se a primeira inicialização após uma instalação não chegar à biblioteca, a próxima tentativa oferece restaurar a versão anterior quando houver instalador de recuperação. O aplicativo valida novamente a cópia com o GitHub antes de abrir o instalador. Isso exige internet. Se o próprio executável não iniciar, baixe manualmente a versão anterior em Releases. Restaurar o aplicativo não restaura versões anteriores das Trees.
+
+O fluxo aceita os segredos de Actions `WIN_CSC_LINK` e `WIN_CSC_KEY_PASSWORD` e a variável `PALM_PUBLISHER` com o titular do certificado Authenticode. Com a identidade configurada, a assinatura é obrigatória no build. Sem credenciais, os instaladores continuam sem assinatura. Os hashes detectam corrupção e não comprovam a identidade do editor.
 
 ## Reproduzir os pacotes
 
-Em Debian x64 com Node 22.12+, npm, Python 3, Pillow, curl, unzip, nsis e dpkg-dev, a partir da raiz do projeto:
+Use Node 22.12+, npm, Python 3 e Pillow. Execute na raiz do projeto. Use Windows x64 para gerar NSIS ou Debian x64 com curl, unzip e dpkg-dev para gerar DEB.
 
 ```sh
 npm ci
+npm ci --prefix desktop --ignore-scripts
 npm run build
-python3 desktop/build.py linux /tmp/palm-cache dist-packages
-python3 desktop/build.py win32 /tmp/palm-cache dist-packages
-```
-
-O script valida o SHA-256 dos binários oficiais do Electron 45.8.3 e conserva suas licenças. Gere os pacotes a partir de uma cópia limpa. Para atualizar o Electron, confira os dois hashes na publicação oficial e repita os testes.
-
-```sh
+node --test desktop/update-test.cjs desktop/windows-update-test.cjs
 npx playwright test launcher.spec.ts
+# Windows
+python desktop/build.py win32 cache dist-packages
+# Linux
+python3 desktop/build.py linux /tmp/palm-cache dist-packages
 dpkg-deb -x dist-packages/PalmTree-amd64.deb /tmp/palm-check
 node desktop/smoke.cjs /tmp/palm-check/opt/palm-tree/palm-tree
+node desktop/update-smoke.cjs /tmp/palm-check/opt/palm-tree/palm-tree
+node desktop/staged-smoke.cjs /tmp/palm-check/opt/palm-tree/palm-tree
 ```
 
 O teste Electron precisa de uma sessão gráfica Linux e usa um perfil temporário. A automação Playwright não valida o sandbox do sistema instalado. Antes da versão estável, testar em máquinas limpas a instalação, os atalhos, o duplo clique, a atualização e a desinstalação com preservação da biblioteca. Validar assinatura e distribuição separadamente.
@@ -53,7 +59,7 @@ O fluxo `.github/workflows/desktop.yml` empacota o commit da tag, executa os tes
 
 1. Após aprovação, atualize a versão em `desktop/package.json` e revise o texto da interface e as notas de lançamento. O empacotamento deriva as versões do NSIS e do DEB desse arquivo.
 2. Publique o commit e envie uma tag correspondente à versão com prefixo `v`. O fluxo também aceita execução manual em Actions → Publicar Palm Tree Desktop com o nome de uma tag existente.
-3. Confira os três anexos em Releases. Compare os arquivos com o SHA-256 da mesma release, pois compilações locais podem ter hashes diferentes. Uma release existente não é substituída automaticamente.
+3. Confira os cinco anexos, incluindo latest.yml e o .blockmap, em Releases. Compare os arquivos com o SHA-256 da mesma release, pois compilações locais podem ter hashes diferentes. Uma release existente não é substituída automaticamente.
 
 ## Desempenho da beta 4
 

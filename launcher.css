@@ -18,3 +18,4 @@
   #library #launch-update {order:2;padding:4px 6px}
   #library #lib-new {margin-left:auto}
 }
+#library #launch-later:not([hidden]) {align-self:flex-start;color:var(--text);font-size:12px;background:var(--bg3);margin:0 10px 6px}

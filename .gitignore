@@ -3,3 +3,6 @@ dist/
 test-results/
 playwright-report/
 dist-packages/
+desktop/web/
+desktop/palm.ico
+desktop/palm.png

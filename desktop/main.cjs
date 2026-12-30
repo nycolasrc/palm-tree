@@ -8,20 +8,35 @@ protocol.registerSchemesAsPrivileged([{scheme:'palm',privileges:{standard:true,s
 app.setAppUserModelId('org.palmtree.desktop')
 let win,pending,closing=false,loaded=false
 const updates=require('./updates.cjs')
+let windows=null,staged=false,applyOnClose=false,restart=false,boot=null
 let checking=false,available=null,installFile=null,installing=false
 async function runUpdate(event,action){
-  if(event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
+  if(installing||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||
       event.senderFrame.url!==home||checking||pending)return {status:'busy'}
   checking=true
   let dir
   try{
+    if(windows&&staged){
+      if(action==='restart'){
+        restart=true
+        win.close()
+        return {status:'saving'}
+      }
+      if(action==='later')applyOnClose=true
+      return {status:applyOnClose?'later':'staged'}
+    }
     if(action==='check'){
       available=null
       available=await updates.check(app.getVersion(),process.platform)
-      return available?{status:'ready',tag:available.tag,bytes:available.asset.size}:{status:'current'}
+      return available?{status:'ready',tag:available.tag,bytes:available.asset.size,background:!!windows}:{status:'current'}
     }
     if(action!=='install'||!available)return {status:'retry'}
     const release=available
+    if(windows){
+      const info=await windows.stage(release)
+      staged=true
+      return info
+    }
     dir=await fs.mkdtemp(path.join(app.getPath('temp'),'palm-update-'))
     const file=await updates.download(release.asset,dir,n=>{
       if(!win.isDestroyed())win.webContents.send('update-percent',n)
@@ -73,10 +88,26 @@ async function deliver(){
     win.webContents.send('tree',path.basename(file),await fs.readFile(file,'utf8'))
   }catch{dialog.showErrorBox('Palm Tree','Não foi possível ler o arquivo. Verifique o acesso e o limite de 128 MB.')}
 }
-function finish(ok){
+async function finish(ok,tree){
   if(!pending)return
   clearTimeout(pending.timer)
   pending=null
+  if(windows&&staged&&(restart||applyOnClose)){
+    installing=true
+    try{
+      if(!ok)throw Error('save')
+      win.setEnabled(false)
+      closing=true
+      await windows.commit(restart,tree)
+      return
+    }catch{
+      closing=installing=restart=applyOnClose=staged=false
+      win.setEnabled(true)
+      win.webContents.send('update-failed')
+      dialog.showErrorBox('Atualização interrompida','Não foi possível confirmar o salvamento ou o instalador. Verifique a Tree e tente novamente.')
+      return
+    }
+  }
   if(installFile)return install(ok,installFile)
   if(!ok&&dialog.showMessageBoxSync(win,{type:'warning',message:'Não foi possível confirmar o salvamento.',detail:'Volte ao editor para exportar uma cópia. Se sair agora, alterações podem ser perdidas.',buttons:['Voltar','Sair sem salvar'],defaultId:0,cancelId:0})!==1)return
   closing=true
@@ -91,6 +122,25 @@ function close(event){
   win.webContents.send('flush',pending.id)
 }
 async function launch(){
+  if(process.platform==='win32'){
+    windows=require('./windows-update.cjs').windowsUpdate({
+      updater:require('electron-updater').autoUpdater,profile:app.getPath('userData'),
+      local:process.env.LOCALAPPDATA,version:app.getVersion(),
+      progress:n=>{if(win&&!win.isDestroyed())win.webContents.send('update-percent',n)}
+    })
+    boot=await windows.startup().catch(()=>null)
+    if(boot?.attempted&&boot.rollback){
+      const choice=dialog.showMessageBoxSync({type:'warning',buttons:['Tentar abrir','Restaurar versão anterior'],
+        message:'A última inicialização não terminou. Deseja restaurar o Palm Tree anterior?'})
+      if(choice===1){
+        try{
+          const file=await windows.rollback(boot,updates.previousDigest)
+          if(!await shell.openPath(file)){app.quit();return}
+        }catch{}
+        dialog.showErrorBox('Recuperação indisponível','A versão anterior não pôde ser verificada. Tente novamente com acesso ao GitHub.')
+      }
+    }
+  }
   const root=path.join(__dirname,'web')
   protocol.handle('palm',request=>{
     const url=new URL(request.url)
@@ -117,8 +167,15 @@ async function launch(){
     }
     return {action:'deny'}
   })
-  ipcMain.on('saved',(e,id,ok)=>{
-    if(e.sender===win.webContents&&pending?.id===id)finish(ok===true)
+  ipcMain.handle('library-ready',async e=>{
+    if(e.sender!==win.webContents||e.senderFrame!==win.webContents.mainFrame||!boot)return null
+    const state=boot
+    boot=null
+    await windows.healthy().catch(()=>{})
+    return {tree:queue.length?null:state.tree,interrupted:!!state.interrupted}
+  })
+  ipcMain.on('saved',(e,id,ok,tree)=>{
+    if(e.sender===win.webContents&&pending?.id===id)finish(ok===true,typeof tree==='string'?tree:null)
   })
   ipcMain.handle('desktop-update',runUpdate)
   win.on('close',close)
