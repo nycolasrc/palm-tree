@@ -1,4 +1,4 @@
-# Palm Tree Desktop · 1.0.0-beta.7
+# Palm Tree Desktop · 1.0.0-beta.8
 
 ## Instalar
 
@@ -6,6 +6,8 @@
 - **Debian/Ubuntu x64** — na pasta do pacote, execute `sudo apt install ./PalmTree-amd64.deb`. Abra Palm Tree no menu de aplicativos. Remova com `sudo apt remove palm-tree`. A instalação pode precisar de rede para dependências do sistema.
 
 ## Usar
+
+Em **Temas**, escolha Padrão ou Glass. A preferência persiste no perfil local do aplicativo, separada da versão web.
 
 O aplicativo abre diretamente na biblioteca. Use **+** para criar uma Tree. A biblioteca fica no perfil local do Electron (IndexedDB na origem palm://app). Mantenha a origem, o nome do produto e a pasta de dados estáveis em novas versões.
 

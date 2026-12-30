@@ -2,7 +2,7 @@ import { copyFile, cp } from 'node:fs/promises'
 import { defineConfig } from 'vite'
 
 // Preserve classic script order while the DOM adapters are migrated.
-const assets = ['launcher.js','launcher.css','germinate.js','design.css','design.js','index.html','workspace-ui.js','app.js','pages.js','pages-ui.js','library.js','organize.js','tracos.js','style.css','editor-tools.js','export.js','performance.js','precision.js','typography.js','vectors.js','creative.js','components.js','components.css','formulas.js','charts.js','conditionals.js','tables.js','tables.css','tasks.js','tasks.css']
+const assets = ['themes.js','themes.css','launcher.js','launcher.css','germinate.js','design.css','design.js','index.html','workspace-ui.js','app.js','pages.js','pages-ui.js','library.js','organize.js','tracos.js','style.css','editor-tools.js','export.js','performance.js','precision.js','typography.js','vectors.js','creative.js','components.js','components.css','formulas.js','charts.js','conditionals.js','tables.js','tables.css','tasks.js','tasks.css']
 export default defineConfig({
   publicDir: false,
   build: {

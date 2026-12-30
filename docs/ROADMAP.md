@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.8 · Temas
+
+Padrão e Glass disponíveis na biblioteca e no editor. A preferência local usa `palm-theme-v1`. O seletor e a paleta ficam em themes.js e themes.css. Testes em tests/e2e/themes.spec.ts. Próxima etapa sugerida para aprovação — validar contraste e desempenho no Windows em Trees grandes antes de expandir o catálogo.
+
 ## Desktop 1.0.0-beta.7 · Biblioteca ao iniciar
 
 A biblioteca substitui a tela de início. O cabeçalho reúne a criação por **+** e a consulta de atualizações. Exportar Tree atual fica em Arquivos. A abertura adia a montagem do quadro e lê os bancos de imagens conforme as miniaturas aparecem. Próximo passo sugerido para aprovação — medir o consumo de memória em bibliotecas grandes no Windows.
