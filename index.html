@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="components.css?v=help1">
 <link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
-<link rel="stylesheet" href="design.css?v=seed1">
+<link rel="stylesheet" href="design.css?v=seed2">
 <script src="design.js?v=photo1-2"></script>
 </head>
 <body>
@@ -823,18 +823,19 @@
 <dialog id="seed" aria-label="Germinar">
   <header><strong>Germinar</strong><small>Local · Alt+G</small></header>
   <section id="seed-write">
-    <p>Comece pelo tema. Continue com frases ou uma ideia por linha.</p>
-    <textarea autofocus maxlength="3000" aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
+    <p>Comece pelo tema. Para criar um ramo, escreva “Cenário: floresta, castelo”.</p>
+    <textarea autofocus aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
+    <div id="seed-options"><label><input type="checkbox" id="seed-lines"> Uma ideia por linha</label><small id="seed-count"></small></div>
     <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button></div>
   </section>
   <section id="seed-review" hidden>
-    <p>Revise os ramos. Deixe uma linha vazia para descartá-la.</p>
+    <div id="seed-tools"><button id="seed-add">+ Ideia</button><button id="seed-group">+ Ramo</button><small id="seed-total"></small></div>
     <div id="seed-list"></div>
     <label id="seed-link" hidden><input type="checkbox"> <span></span></label>
   </section>
   <small role="status"></small>
-  <footer><button id="seed-back">Cancelar</button><button type="submit" id="seed-next">Organizar</button></footer>
+  <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
 </dialog>
-<script src="germinate.js?v=1"></script>
+<script src="germinate.js?v=2"></script>
 </body>
 </html>

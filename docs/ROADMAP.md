@@ -394,3 +394,9 @@ Lixeira no rodapé do ajuste, com desfazer e preservação da outra face. A remo
 - Acesso em Elementos ou Alt+G. Texto livre, perguntas, revisão de categorias por palavras-chave e vínculo opcional a um nó existente.
 - `germinate.js` cria nós e fios nativos com uma operação de histórico. Interface em `workspace-ui.js`, `index.html` e `design.css`. Testes em `tests/e2e/germinate.spec.ts`.
 - Limites atuais de 40 fragmentos e 3.000 caracteres. A classificação é heurística. Próximos passos possíveis, sob aprovação, incluem categorias personalizadas e reordenar ideias entre ramos.
+
+### Germinar — revisão e recuperação de rascunhos
+
+- Entregues ramos personalizados, captura por linha, reorganização por menus, destaque de duplicatas e recuperação via sessionStorage por Tree. Os vínculos sugeridos precisam ser confirmados novamente ao reabrir.
+- Entrada de até 8.000 caracteres e 80 fragmentos. Sem armazenamento da revisão no documento. Se o navegador bloquear o armazenamento, a recuperação se limita à memória da página.
+- Testes em `tests/e2e/germinate.spec.ts`. Uma futura revisão pode explorar organização por arraste e dicionários personalizados, mediante aprovação.

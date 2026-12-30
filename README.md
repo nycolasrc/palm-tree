@@ -8,11 +8,12 @@ Em **Ajustar imagem**, a lixeira remove a foto e o recorte apenas da face aberta
 
 Em **Elementos → Germinar** ou **Alt+G**, escreva o tema e as ideias em texto corrido ou uma por linha. Experimente “Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas, balanceamento”. Os atalhos **E se…**, **Por quê?** e **Como?** iniciam novas perguntas.
 
-1. Clique em **Organizar**. A primeira ideia vira o tema central. O agrupamento usa regras locais em português, sem enviar o texto a um serviço externo.
-2. Revise os campos. Renomeie ramos, apague uma ideia para descartá-la ou esvazie o nome de um ramo para ligar suas ideias diretamente ao tema. **Voltar** reabre o texto original.
-3. Se quiser, marque a conexão ao nó selecionado ou à sugestão por palavras em comum. Clique em **Germinar**. Os nós e fios podem ser editados normalmente e **Ctrl+Z** desfaz a criação inteira.
+1. Escreva o tema primeiro. Nas linhas seguintes, use **Cenário: floresta, castelo** para nomear um ramo ou deixe o agrupamento por palavras-chave sugerir os temas. Marque **Uma ideia por linha** para preservar frases com pontuação e ignorar a divisão por dois-pontos.
+2. Clique em **Organizar**. Use **+ Ideia** ou **+ Ramo** e o menu **•••** para mover ideias, reordenar, desagrupar ou excluir. Ramos sem ideias são ignorados. Repetições aparecem em amarelo e continuam no mapa se você as mantiver.
+3. **Voltar** mantém a revisão enquanto o texto e o modo não mudam. Os rascunhos ficam na sessão da aba, separados por Tree, inclusive ao recarregar. **Limpar** pede confirmação. O rascunho não integra o backup.
+4. Se quiser, marque a conexão sugerida e clique em **Germinar**. O rascunho é limpo após inserir. **Ctrl+Z** desfaz o mapa inteiro e **Ctrl+Enter** avança uma etapa.
 
-**Ctrl+Enter** avança uma etapa. Até 3.000 caracteres e 40 fragmentos por vez. A divisão automática pode interpretar nomes, pontuação ou temas de forma imprecisa. Revise antes de inserir. O rascunho do painel não faz parte do arquivo da Tree.
+Até 8.000 caracteres no texto de entrada e 80 fragmentos incluindo o tema. A classificação usa regras locais em português e pode errar. Revise antes de inserir.
 
 ## Edição, cópias e exportação
 

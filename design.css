@@ -179,3 +179,17 @@ aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
 #seed-link:not([hidden]) {margin:12px 0;display:flex;align-items:center;gap:8px}
 #seed-link input {width:16px;min-height:16px;flex:none}
 #seed-next:disabled {opacity:.45}
+#seed-options,#seed-tools,#seed-options label,.seed-row {display:flex;gap:6px;align-items:center}
+#seed-options,#seed-tools {margin:12px 0}
+#seed-options small,#seed-tools small {margin-left:auto}
+#seed-options input {width:16px;min-height:16px}
+#seed-clear {margin-right:auto;color:var(--ui-danger)}
+#seed-list .seed-row {margin-bottom:5px}
+#seed-list .seed-row input {flex:1;min-width:0;margin:0}
+#seed-list .branch-row {margin-top:10px}
+#seed-list .leaf-row {margin-left:8px;border-left:1px solid var(--border2);padding-left:11px}
+#seed-list .duplicate {border-color:var(--ui-warn)}
+#seed-list select {appearance:none;cursor:pointer;color:var(--text2);border:1px solid var(--border2);border-radius:var(--ui-radius);font:inherit;background:var(--bg3);width:33px;height:33px;text-align:center}
+#seed-list select:hover {color:var(--accent);border-color:var(--accent)}
+#seed-list option {background:var(--panel);color:var(--text)}
+#seed footer,#seed-options,#seed-tools {flex-wrap:wrap}
