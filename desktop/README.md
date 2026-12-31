@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.21
+# Palm Tree Desktop · 1.0.0-beta.22
+
+## Desktop 1.0.0-beta.22 · Espaço em pixel art
+
+Em Temas → Espaço, a nebulosa ganha estrelas que piscam em ritmos diferentes, meteoros e três planetas que se alternam. O primeiro aparece logo ao entrar. Os demais chegam após pausas de 45 a 95 segundos entre passagens.
+
+A camada decorativa de `sky.js` é local e independente da Tree. Não entra nas exportações. A animação pausa com a página oculta, cede espaço à foto pessoal no quadro e segue Configurações → Geral → Animações. Para acompanhar a preferência de movimento reduzido do sistema, escolha Sistema.
+
+Próximos passos sujeitos a aprovação — medir consumo em sessões extensas e avaliar a retomada de várias janelas. A proposta anterior de ampliar a restauração continua pendente.
 
 ## Desktop 1.0.0-beta.21 · Betas 20 e 21
 
@@ -6,7 +14,7 @@
 - **21 · Retomar sessão.** Ao fechar normalmente, o desktop guarda os identificadores das abas da última janela e a Tree ativa. Na próxima abertura, recupera a ordem e abre a Tree ativa. Se você saiu na biblioteca, volta à biblioteca. Abas na lixeira ou excluídas são ignoradas. Desative em Configurações → Geral → Restaurar abas ao iniciar.
 - **Limites.** Outras janelas, histórico de desfazer e mudanças sem confirmação não fazem parte da sessão. A prévia com `?launcher=1` retoma as abas ao recarregar a mesma guia. Arquivos abertos diretamente e recuperação após atualização têm prioridade.
 
-Testes de regressão em `desktop/workspace-smoke.cjs` (duas janelas, 2.000 nós adicionais por Tree, 30 rodadas de escrita em paralelo e reinício) e `tests/e2e/studio.spec.ts`. Próximo passo proposto para a Beta 22, sujeito a aprovação — avaliar restauração de várias janelas e medir memória em sessões longas.
+Testes de regressão em `desktop/workspace-smoke.cjs` (duas janelas, 2.000 nós adicionais por Tree, 30 rodadas de escrita em paralelo e reinício) e `tests/e2e/studio.spec.ts`. Próximo passo proposto, sujeito a aprovação — avaliar restauração de várias janelas e medir memória em sessões longas.
 
 ## Desktop 1.0.0-beta.19 · Betas 17 a 19
 
