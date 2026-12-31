@@ -56,8 +56,11 @@
   const random=Math.random
   const sprites=[]
   function resize(){
-    width=sky.width=Math.ceil(sky.clientWidth/2)
-    height=sky.height=Math.ceil(sky.clientHeight/2)
+    const scale=Math.min(.5,960/Math.max(sky.clientWidth,sky.clientHeight,1))
+    const w=Math.ceil(sky.clientWidth*scale),h=Math.ceil(sky.clientHeight*scale)
+    if(!w||!h||w===width&&h===height)return
+    width=sky.width=w
+    height=sky.height=h
     stars=Array.from({length:Math.min(260,Math.ceil(width*height/1700))},()=>({
       x:Math.floor(random()*width),y:Math.floor(random()*height),
       phase:random()*6.28,speed:1+random()*1.8,big:random()<.25
@@ -81,7 +84,7 @@
   }
   function frame(){
     const now=performance.now()
-    elapsed+=Math.min(120,now-last)/1000
+    elapsed+=Math.min(230,now-last)/1000
     last=now
     ctx.clearRect(0,0,width,height)
     for(const s of stars)star(s.x,s.y,.1+.9*(.5+.5*Math.sin(s.phase+elapsed*s.speed))**2,s.big)
@@ -96,7 +99,7 @@
       ctx.drawImage(sprite,Math.round(width-(width+size)*t),Math.round(height*(planet.y+.105*t)-size*.35),size,Math.round(size*.692))
     }
   }
-  const observer=new ResizeObserver(resize)
+  const observer=new ResizeObserver(()=>{if(active===sky)resize()})
   // A small field of merging light pools, interpolated by the compositor.
   // The work per frame stays bounded even on a 4K canvas.
   const lamp=document.createElement('canvas')
@@ -113,15 +116,18 @@
   function sizeLamp(){
     const w=lamp.clientWidth,h=lamp.clientHeight
     if(!w||!h)return
-    const scale=176/Math.max(w,h)
-    lamp.width=Math.max(1,Math.round(w*scale))
-    lamp.height=Math.max(1,Math.round(h*scale))
+    const scale=112/Math.max(w,h)
+    const cols=Math.max(1,Math.round(w*scale)),rows=Math.max(1,Math.round(h*scale))
+    if(pixels&&pixels.width===cols&&pixels.height===rows)return
+    lamp.width=cols
+    lamp.height=rows
+    for(const pool of pools)pool[10]=new Float32Array(cols)
     aspect=lamp.width/lamp.height
     pixels=light.createImageData(lamp.width,lamp.height)
   }
   function flow(){
     const now=performance.now()
-    lampTime+=Math.min(125,now-last)*.001
+    lampTime+=Math.min(230,now-last)*.001
     last=now
     if(!pixels)return
     const {width:w,height:h,data}=pixels
@@ -132,13 +138,21 @@
       pool[7]=y+travel*Math.sin(t)
       pool[8]=(r*(1+.12*Math.cos(2*t)))**2
       pool[9]=1+.25*Math.sin(t*2)
+      // Cache horizontal distances once per column, vertical once per row.
+      for(let x=0;x<w;x++){
+        const dx=(x/w-pool[6])*aspect
+        pool[10][x]=dx*dx
+      }
     }
     for(let j=0,i=0;j<h;j++){
+      for(const pool of pools){
+        const dy=(j/h-pool[7])*pool[9]
+        pool[11]=.014+dy*dy
+      }
       for(let x=0;x<w;x++){
         let f=0
         for(const pool of pools){
-          const dx=(x/w-pool[6])*aspect,dy=(j/h-pool[7])*pool[9]
-          f+=pool[8]/(.014+dx*dx+dy*dy)
+          f+=pool[8]/(pool[10][x]+pool[11])
         }
         const v=Math.min(1,Math.max(0,(f-.42)/1.05))
         const glow=v*v*(3-2*v)*.72+.28*f/(1+f)
@@ -150,7 +164,7 @@
     }
     light.putImageData(pixels,0,0)
   }
-  const lampObserver=new ResizeObserver(sizeLamp)
+  const lampObserver=new ResizeObserver(()=>{if(active===lamp)sizeLamp()})
   const motion=document.getElementById('background-motion')
   const key='palm-background-motion'
   try{motion.checked=localStorage.getItem(key)!=='off'}catch{}
@@ -164,6 +178,51 @@
     sync()
   })
   let active=null
+  // Leave the last frame on screen during input. No per-event timer churn.
+  let idleJob=0,quietUntil=0,dragging=false
+  function stop(){
+    clearTimeout(timer)
+    if(idleJob)cancelIdleCallback(idleJob)
+    idleJob=0
+  }
+  function schedule(){
+    if(!active||document.hidden||!document.hasFocus()||dragging)return
+    const interval=library.open?200:active===lamp?125:90
+    timer=setTimeout(()=>{
+      if(performance.now()<quietUntil)return schedule()
+      if(window.requestIdleCallback)idleJob=requestIdleCallback(paint)
+      else paint()
+    },Math.max(interval,quietUntil-performance.now()))
+  }
+  function paint(deadline){
+    idleJob=0
+    if(performance.now()>=quietUntil&&(!deadline||deadline.timeRemaining()>2)){
+      if(active===lamp)flow()
+      else frame()
+    }
+    schedule()
+  }
+  function postpone(){
+    if(active)quietUntil=performance.now()+450
+  }
+  function resume(){
+    stop()
+    dragging=false
+    postpone()
+    schedule()
+  }
+  const passive={passive:true,capture:true}
+  window.addEventListener('wheel',postpone,passive)
+  window.addEventListener('keydown',postpone,passive)
+  window.addEventListener('pointerdown',()=>{
+    dragging=true
+    stop()
+  },passive)
+  for(const event of ['pointerup','pointercancel','dragend','drop'])
+    window.addEventListener(event,resume,passive)
+  window.addEventListener('blur',stop)
+  window.addEventListener('focus',resume)
+
   function sync(){
     const theme=root.dataset.theme
     const enabled=motion.checked&&!root.classList.contains('motion-off')&&!document.hidden&&
@@ -171,7 +230,7 @@
     const layer=!enabled?null:theme==='glass'&&light?lamp:theme==='space'?sky:null
     const host=library.open?document.body:board
     if(active&&active===layer&&active.parentNode===host)return
-    clearInterval(timer)
+    stop()
     observer.disconnect()
     lampObserver.disconnect()
     active?.remove()
@@ -185,7 +244,7 @@
       sizeLamp()
       lampObserver.observe(lamp)
       flow()
-      timer=setInterval(flow,66)
+      schedule()
       return
     }
     resize()
@@ -196,7 +255,7 @@
     }
     last=performance.now()
     frame()
-    timer=setInterval(frame,66)
+    schedule()
   }
   const changes=new MutationObserver(sync)
   for(const el of [root,board,library])changes.observe(el,{attributes:true,attributeFilter:['class','open','data-theme']})

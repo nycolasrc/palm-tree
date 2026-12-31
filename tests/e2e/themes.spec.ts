@@ -199,3 +199,33 @@ test('Fundo do Glass se move e a preferência vale também para Espaço',async({
   await page.uncheck('#background-motion')
   await expect(page.locator('#pixel-sky')).toHaveCount(0)
 })
+
+for(const [theme,id] of [['space','pixel-sky'],['glass','glass-lamp']]){
+  test('Pausa o fundo ao arrastar e ampliar e retoma em repouso · '+theme,async({page})=>{
+    await page.route('https://**',r=>r.abort())
+    await page.goto('/?launcher=1&theme='+theme)
+    await page.click('#lib-close')
+    const bg=page.locator('#canvas-wrap > #'+id)
+    await expect(bg).toBeVisible()
+    const frame=()=>bg.evaluate((c:HTMLCanvasElement)=>c.toDataURL())
+    await page.mouse.move(250,240)
+    await page.mouse.down({button:'middle'})
+    const still=await frame()
+    await page.mouse.move(300,280,{steps:5})
+    await page.waitForTimeout(550)
+    expect(await frame()===still).toBe(true)
+    await page.mouse.up({button:'middle'})
+    await expect.poll(async()=>await frame()!==still).toBe(true)
+    const paused=await bg.evaluate(async(c:HTMLCanvasElement)=>{
+      const start=c.toDataURL()
+      for(let i=0;i<6;i++){
+        c.parentElement!.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,clientX:270,clientY:250,deltaY:-10}))
+        await new Promise(resolve=>setTimeout(resolve,110))
+      }
+      return c.toDataURL()===start
+    })
+    expect(paused).toBe(true)
+    const after=await frame()
+    await expect.poll(async()=>await frame()!==after).toBe(true)
+  })
+}

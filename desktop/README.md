@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.25
+# Palm Tree Desktop · 1.0.0-beta.26
+
+## Desktop 1.0.0-beta.26 · Desempenho dos fundos
+
+Glass e Espaço mantêm a última imagem durante o arraste, a rolagem, o zoom com a roda e a digitação. A animação volta quando a janela está em foco e há tempo livre, após pelo menos 450 ms sem interação. A biblioteca atualiza o fundo até cinco vezes por segundo. A opção **Animações de fundo** continua em Configurações → Geral.
+
+Em `sky.js`, o Glass reaproveita distâncias por linha e coluna e calcula a luz em até 112 pixels no lado maior. O Espaço limita a superfície animada a 960 pixels no lado maior. A grade não requer mais mesclagem a cada quadro. Os limites afetam apenas os efeitos decorativos. Testes em `tests/e2e/themes.spec.ts`.
+
+Próximos passos sujeitos a aprovação — medir sessões longas em Windows com Trees grandes e avaliar a retomada de várias janelas.
 
 ## Desktop 1.0.0-beta.25 · Glass escuro
 

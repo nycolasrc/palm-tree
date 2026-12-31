@@ -42,7 +42,7 @@ html:is([data-theme=glass],[data-theme=space]) {
   --text3:#bbd9cc;
 }
 html:is([data-theme=glass],[data-theme=space]) #canvas-wrap {background:var(--horizon)}
-html:is([data-theme=glass],[data-theme=space]) #grid-canvas {mix-blend-mode:screen;opacity:.64}
+html:is([data-theme=glass],[data-theme=space]) #grid-canvas {opacity:.64}
 html:is([data-theme=glass],[data-theme=space]) #library::backdrop {background:var(--horizon);backdrop-filter:none}
 html:is([data-theme=glass],[data-theme=space]) #library {
   background:linear-gradient(135deg,#e4fff821,transparent 43%,#c5ffe60d),#051e194d;
@@ -178,6 +178,7 @@ html[data-theme] #canvas-wrap.has-wallpaper #grid-canvas {mix-blend-mode:normal;
 body > #pixel-sky {position:fixed;z-index:2147483646;background:var(--horizon)}
 html[data-theme=space] body:has(> #pixel-sky) #library::backdrop {background:transparent}
 
+#glass-lamp,#pixel-sky {contain:strict;transform:translateZ(0)}
 #glass-lamp {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 body > #glass-lamp {position:fixed;z-index:2147483646;background:var(--horizon)}
 html[data-theme=glass] body:has(> #glass-lamp) #library::backdrop {background:transparent}
