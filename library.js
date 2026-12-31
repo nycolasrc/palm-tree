@@ -195,7 +195,64 @@ function protectTree(reason) {
   recoveryQueue.length = Math.min(historyLimit,recoveryQueue.length);
   scheduleDraft();
 }
+// Only automatic writes use the worker. A manual flush waits for the same
+// queue, then captures the latest editor state before switching Trees or exiting.
+const draftWriter=(()=>{
+  let thread,disabled=false,idleTimer,last;
+  function stop(){
+    clearTimeout(idleTimer);
+    thread?.terminate();
+    thread=last=null;
+  }
+  function commit(db,record,expected,assets){
+    const direct=()=>PalmCore.commitProject(db,record,expected,false,false,assets);
+    if(disabled||typeof Worker==='undefined')return direct();
+    clearTimeout(idleTimer);
+    return new Promise((resolve,reject)=>{
+      const {saveId}=record;
+      const timeout=setTimeout(fallback,15000);
+      function clear(){
+        clearTimeout(timeout);
+        if(thread){
+          thread.onmessage=thread.onerror=null;
+          thread.removeEventListener('messageerror',fallback);
+        }
+      }
+      function fallback(event){
+        event?.preventDefault();
+        clear();
+        stop();
+        disabled=true;
+        // The worker might have committed before losing its acknowledgement.
+        // Only this exact save may be acknowledged without another transaction.
+        PalmCore.transact(db,'readonly',(store,done)=>{
+          const req=store.get(projectKey(record.id));
+          req.onsuccess=()=>done(req.result?.saveId===saveId);
+        }).then(saved=>saved||direct()).then(resolve,reject);
+      }
+      try{
+        thread??=new Worker('draft-worker.js?v=beta35');
+        thread.onerror=fallback;
+        thread.addEventListener('messageerror',fallback);
+        thread.onmessage=({data})=>{
+          if(data.saveId!==saveId)return;
+          if(data.fallback)return fallback();
+          clear();
+          idleTimer=setTimeout(stop,30000);
+          if(data.error)return reject(new Error(data.error));
+          last={id:record.id,saveId,history:record.history};
+          resolve();
+        };
+        const historyFrom=last?.id===record.id&&last.history===record.history?last.saveId:null;
+        thread.postMessage({name:db.name,version:db.version,expected,assets,historyFrom,
+          record:historyFrom?{...record,history:undefined}:record});
+      }catch{fallback()}
+    });
+  }
+  return {commit};
+})();
 function writeDraft(flush=false,automatic=false) {
+  cancelIdleDraft();
   clearTimeout(draftTimer);
   clearTimeout(draftDeadline);
   draftDeadline = null;
@@ -225,8 +282,8 @@ function writeDraft(flush=false,automatic=false) {
   // With unchanged content the stored JSON, history and asset indices remain valid.
   const packed=!changed && !pending.length && previous?.record
     ? {record:{...previous.record,view,grid,name:treeName,updated:next.updated,revision:next.revision,saveId:next.saveId},
-       assets:previous.assets,reuse:true}
-    : PalmCore.packDraft(next,old,fields);
+       assets:previous.assets,liveCount:previous.liveCount,reuse:true}
+    : PalmCore.packDraft(next,old,fields,capture,previous);
   inFlightId=next.saveId;
   writing = true;
   draftStatus('Salvando…');
@@ -234,7 +291,10 @@ function writeDraft(flush=false,automatic=false) {
   // revision check in the transaction, including on the second attempt.
   const commit=expected=>PalmCore.commitProject(draftDB,packed.record,expected,false,false,
     packed.reuse ? undefined : packed.assets);
-  pendingSave = commit(old.revision).catch(async error=>{
+  const transaction=automatic
+    ? draftWriter.commit(draftDB,packed.record,old.revision,packed.reuse?undefined:packed.assets)
+    : commit(old.revision);
+  pendingSave = transaction.catch(async error=>{
     if(!/Outra aba|pasta foi removida/.test(error.message))throw error;
     const latest=await readKey(projectKey(old.id));
     if(!latest||latest.trash||latest.revision<=old.revision||
@@ -264,7 +324,7 @@ function writeDraft(flush=false,automatic=false) {
         displayName();
       }
       baseline(next);
-      confirmed={project:next,revision,capture,record:packed.record,assets:packed.assets};
+      confirmed={project:next,revision,capture,record:packed.record,assets:packed.assets,liveCount:packed.liveCount};
       if (revision!==contentRevision || view.some((v,i)=>v!==currentView()[i])) {
         draftStatus('Alterações pendentes…');
         if (!library.open && !draftDeadline) scheduleViewDraft();

@@ -302,7 +302,7 @@ var PalmCore = (function(exports) {
     versions.set(version, { data: version.data, tree });
     return tree;
   }
-  function packDraft(project2, previous, live) {
+  function packDraft(project2, previous, live, capture, baseline) {
     const assets = [];
     const ids = /* @__PURE__ */ new Map();
     function index(src) {
@@ -314,29 +314,38 @@ var PalmCore = (function(exports) {
       }
       return id;
     }
-    function compact(state) {
-      return serialize(state, (img) => JSON.stringify({
+    function compactImage(img) {
+      return JSON.stringify({
         ...img,
         src: index(img.src),
         originalSrc: typeof img.originalSrc === "string" ? index(img.originalSrc) : img.originalSrc
-      }));
+      });
     }
     const prior = banks.get(previous);
     if (!live.bgImages?.length && !project2.history.some((v) => v.data.includes('"src":'))) {
-      return { record: project2, assets: [], reuse: false };
+      return { record: project2, assets: [], reuse: false, liveCount: 0 };
     }
-    const data = compact(live);
+    const data = capture && live.bgImages?.length && capture.chunks[1]?.endsWith('"bgImages":[') ? capture.chunks[0] + capture.chunks[1] + live.bgImages.map(compactImage).join(",") + "]}" : capture && !live.bgImages?.length ? capture.data : serialize(live, compactImage);
+    const liveCount = assets.length;
+    if (prior && baseline?.record && baseline.liveCount === liveCount && project2.history === previous.history && assets.every((src, i) => prior[i] === src)) {
+      return {
+        record: { ...project2, data, history: baseline.record.history, assetCount: prior.length },
+        assets: prior,
+        reuse: true,
+        liveCount
+      };
+    }
     const history = project2.history.map((v) => {
       if (!v.data.includes('"src":')) return v;
       try {
-        return { ...v, data: compact(snapshotTree(v)) };
+        return { ...v, data: serialize(snapshotTree(v), compactImage) };
       } catch {
         return v;
       }
     });
     const reuse = prior?.length === assets.length && assets.every((s, i) => s === prior[i]);
     const record = { ...project2, data, history, assetCount: assets.length };
-    return { record, assets, reuse };
+    return { record, assets, reuse, liveCount };
   }
   function retainBank(project2, assets) {
     if (assets.length) banks.set(project2, assets);

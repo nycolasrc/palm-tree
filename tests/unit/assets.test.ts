@@ -57,3 +57,37 @@ test('captura reutiliza conteúdo igual e preserva versões após mutação',()=
   expect(JSON.parse(captureDraft(tree,moved).data)).toEqual(tree)
   expect(JSON.parse(first.data)).toEqual(original)
 })
+
+test('reaproveita histórico compactado apenas se os índices das imagens continuam válidos',()=>{
+  const live={nodes:{n1:{text:'A'}},pencilDrawings:[{points:[[1,2],[3,4]]}],
+    bgImages:[{src:'foto',originalSrc:'original'},{src:'segunda'}]}
+  const old=example(serializeTree(live))
+  const historical=example(serializeTree({bgImages:[{src:'apagada'},{src:'foto'}]}))
+  old.history=[historical]
+  const initial=packDraft(old,example(''),live,captureDraft(live))
+  retainBank(old,initial.assets)
+  live.nodes.n1.text='B'
+  const changed={...old,data:serializeTree(live)}
+  const warm=packDraft(changed,old,live,captureDraft(live),initial)
+  expect(warm.record.history).toBe(initial.record.history)
+  expect(warm.reuse).toBe(true)
+  expect(unpackProject(warm.record,warm.assets)).toEqual(changed)
+  live.bgImages.reverse()
+  const reordered={...old,data:serializeTree(live)}
+  const packed=packDraft(reordered,old,live,captureDraft(live),initial)
+  expect(packed.reuse).toBe(false)
+  expect(unpackProject(packed.record,packed.assets)).toEqual(reordered)
+  live.bgImages.reverse()
+  const trimmed={...changed,history:[]}
+  expect(packDraft(trimmed,old,live,captureDraft(live),initial).assets).not.toContain('apagada')
+})
+
+test('compactação com imagens serializa os nós uma única vez',()=>{
+  let count=0
+  const live={nodes:{toJSON(){count++;return {n1:{text:'A'}}}},bgImages:[{src:'a'}]}
+  const capture=captureDraft(live)
+  const p=example(capture.data)
+  const packed=packDraft(p,example(''),live,capture)
+  expect(count).toBe(1)
+  expect(unpackProject(packed.record,packed.assets).data).toBe(p.data)
+})

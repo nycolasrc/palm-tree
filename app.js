@@ -4937,11 +4937,20 @@ function scheduleDraft(event) {
   Sheets.refreshLinks();
   scheduleViewDraft();
 }
+let idleDraft=null;
+function cancelIdleDraft(){
+  if(idleDraft!==null)cancelIdleCallback(idleDraft);
+  idleDraft=null;
+}
 function scheduleViewDraft() {
   if (!draftDB || library.open) return;
   if (draftIndicator.dataset.state !== "error") draftStatus("Verificando alterações…");
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(autoDraft, 450);
+  cancelIdleDraft();
+  draftTimer = setTimeout(()=>{
+    if(!window.requestIdleCallback)return autoDraft();
+    idleDraft=requestIdleCallback(()=>{idleDraft=null;autoDraft()},{timeout:200});
+  },450);
   draftDeadline ??= setTimeout(autoDraft, 3000);
 }
 function autoDraft(){return writeDraft(false,true)}

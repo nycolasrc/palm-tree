@@ -1,5 +1,17 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.35 · Salvamento em segundo plano
+
+O salvamento automático usa uma pausa na edição para capturar o quadro e envia a gravação do IndexedDB a um Worker local. O editor reutiliza a parte já serializada de nós e desenhos e só reaproveita o histórico compactado se as versões e os índices das imagens permanecerem válidos. O Worker é encerrado após 30 segundos de inatividade. A captura inicial ainda ocupa a janela do editor e a gravação nativa em disco continua em uma etapa separada.
+
+Trocar de Tree ou fechar o launcher aguarda a fila e confere a última edição. Se o Worker ficar indisponível, o editor verifica se a revisão já foi gravada antes de tentar diretamente. A validação de conflitos entre janelas continua ativa. Falhas de armazenamento mantêm o aviso de erro e a opção de baixar o JSON.
+
+Na comparação com a Beta 34 no Electron Linux, usamos uma Tree simulada com 1.200 nós, 600 traços, seis imagens e cinco versões. Em duas rodadas por versão, alternadas na ordem 34, 35, 35, 34, as medianas do bloqueio inicial passaram de 13,1–13,7 ms para 2,8–3,5 ms. As medianas até a conclusão em disco passaram de 101–128,3 ms para 60,9–67,7 ms. Esses tempos variam conforme o equipamento e o conteúdo.
+
+Para repetir, execute `node desktop/save-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright instalado. Cada série descarta duas gravações de aquecimento e mede dez edições de texto. Os quatro tempos em milissegundos medem a etapa síncrona, a próxima chamada de animação, a conclusão no IndexedDB e a conclusão com a cópia em disco, todos a partir do início do salvamento. Os testes em `tests/e2e/autosave.spec.ts` e `desktop/safety-smoke.cjs` cobrem fila, conflito, recuperação e fechamento durante gravação lenta.
+
+Próximos passos — Repetir as medições com Trees reais no Windows. Aguardar aprovação para a Beta 36, focada em tabelas e gráficos. Em seguida, estão previstas a Beta 37 para memória em sessões longas e a Beta 38 para temas.
+
 ## Desktop 1.0.0-beta.34 · Busca na biblioteca
 
 A biblioteca prepara o índice de conteúdo da pasta ou visualização aberta após 350 ms. A pesquisa pode começar antes. Nomes e caminhos das pastas são verificados de imediato. Durante a leitura de conteúdo, o título mostra **Buscando…** e os primeiros resultados podem aparecer antes da contagem final. Trocar a consulta ou o filtro substitui a busca anterior. A lista de pastas permanece intacta durante a digitação.

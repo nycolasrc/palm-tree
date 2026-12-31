@@ -77,7 +77,11 @@ function snapshotTree(version:Snapshot):Tree {
   versions.set(version,{data:version.data,tree})
   return tree
 }
-export function packDraft(project:Project, previous:Project, live:Tree) {
+interface PackedBaseline {
+  record?:StoredProject
+  liveCount?:number
+}
+export function packDraft(project:Project, previous:Project, live:Tree, capture?:Capture, baseline?:PackedBaseline) {
   const assets:string[]=[]
   const ids=new Map<string,number>()
   function index(src:string) {
@@ -89,25 +93,37 @@ export function packDraft(project:Project, previous:Project, live:Tree) {
     }
     return id
   }
-  function compact(state:Tree) {
-    return serialize(state,img=>JSON.stringify({
+  function compactImage(img:ImageRecord) {
+    return JSON.stringify({
       ...img,src:index(img.src),
       originalSrc:typeof img.originalSrc==='string' ? index(img.originalSrc) : img.originalSrc
-    }))
+    })
   }
   const prior=banks.get(previous)
   if (!live.bgImages?.length && !project.history.some(v=>v.data.includes('"src":'))) {
-    return {record:project,assets:[] as string[],reuse:false}
+    return {record:project,assets:[] as string[],reuse:false,liveCount:0}
   }
-  const data=compact(live)
+  // parts() keeps the entire non-image prefix in the first chunk. Avoid
+  // serializing thousands of nodes and strokes again for the compact record.
+  const data=capture && live.bgImages?.length && capture.chunks[1]?.endsWith('"bgImages":[')
+    ? capture.chunks[0]+capture.chunks[1]+live.bgImages.map(compactImage).join(',')+']}'
+    : capture && !live.bgImages?.length ? capture.data : serialize(live,compactImage)
+  const liveCount=assets.length
+  // History references are valid only with the exact same ordered live bank.
+  // Historical assets may extend that bank, including cropped originals.
+  if(prior && baseline?.record && baseline.liveCount===liveCount &&
+      project.history===previous.history && assets.every((src,i)=>prior[i]===src)){
+    return {record:{...project,data,history:baseline.record.history,assetCount:prior.length},
+      assets:prior,reuse:true,liveCount}
+  }
   const history=project.history.map(v=>{
     if (!v.data.includes('"src":')) return v
     // Preserve unreadable history verbatim for manual recovery.
-    try { return {...v,data:compact(snapshotTree(v))} } catch { return v }
+    try { return {...v,data:serialize(snapshotTree(v),compactImage)} } catch { return v }
   })
   const reuse=prior?.length===assets.length && assets.every((s,i)=>s===prior[i])
   const record:StoredProject={...project,data,history,assetCount:assets.length}
-  return {record,assets,reuse}
+  return {record,assets,reuse,liveCount}
 }
 export function retainBank(project:Project,assets:string[]) {
   if (assets.length) banks.set(project,assets)

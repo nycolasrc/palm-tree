@@ -49,10 +49,24 @@ async function run(){
   const win=await app.browserWindow(p)
   await win.evaluate(w=>{w.close()})
   await p.waitForFunction(()=>window.failed&&!document.documentElement.inert)
+  // Close with an earlier automatic write still in flight. The final flush
+  // must wait for it, then persist the edit made after its snapshot.
+  await p.fill('#n1 .node-text','Primeira captura')
+  await p.evaluate(()=>{
+    const send=Worker.prototype.postMessage
+    Worker.prototype.postMessage=function(message){
+      Worker.prototype.postMessage=send
+      window.releaseWrite=()=>send.call(this,message)
+    }
+    autoDraft()
+  })
+  await p.waitForFunction(()=>!!window.releaseWrite)
   await p.fill('#n1 .node-text','Confirmado')
   await p.evaluate('nativeFlush=async()=>{window.flushing=true;await new Promise(r=>setTimeout(r,1200));return window.originalFlush()}')
   const exit=app.waitForEvent('close',{timeout:15000})
   await win.evaluate(w=>{w.close()})
+  await p.waitForFunction(()=>document.documentElement.inert)
+  await p.evaluate(()=>window.releaseWrite())
   await p.waitForFunction(()=>window.flushing)
   assert(await p.evaluate('document.documentElement.inert'))
   await p.keyboard.type('Tardio')
