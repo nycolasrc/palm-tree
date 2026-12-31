@@ -1,5 +1,21 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.33 · Betas 31 a 33
+
+**31 · Desenho.** O quadro guarda os contornos dos traços concluídos em coordenadas do documento e transforma o contexto do canvas durante o zoom. Mudanças de pontos, espessura, pincel ou semente renovam o contorno. O traço em andamento e a exportação mantêm a renderização própria.
+
+**32 · Histórico.** Quando até 32 nós simples mudam e o restante do documento é idêntico, desfazer e refazer atualizam esses nós e as conexões afetadas. A ordem e os IDs precisam coincidir. Operações estruturais, grupos, tabelas, imagens e demais alterações complexas continuam com restauração completa. O formato dos arquivos e das cópias do histórico foi preservado.
+
+**33 · Fotos no quadro.** Imagens JPEG e PNG estáticas com lado maior a partir de 1.024 px podem usar prévias de 256 ou 512 px, conforme o tamanho na tela e a densidade de pixels. A geração ocorre em fila durante períodos ociosos. A imagem completa precisa ser carregada uma primeira vez. As prévias ficam fora dos arquivos e o recorte e a exportação usam os originais. Fotos dentro de cartas e imagens animadas seguem o fluxo anterior.
+
+Para repetir a medição com um perfil temporário, execute `node desktop/large-tree-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com as dependências do repositório instaladas. Cada linha de cenário traz os intervalos de animação em ms, o número de intervalos acima de 50 ms e cinco amostras de histórico na ordem captura, desfazer e refazer. As regressões ficam em `tests/e2e/large-tree.spec.ts`.
+
+No Electron Linux em tela virtual de 1260 × 840, o cenário misto da Beta 30 foi repetido com 600 nós, 580 conexões, 120 imagens pequenas e 600 traços. O percentil 95 do intervalo entre quadros no zoom passou de 77,9 para 61,6 ms. Em 60 passos, 14 ultrapassavam 50 ms e agora 5 ultrapassaram. Para alterar um caractere no mesmo cenário, a mediana de cinco chamadas de desfazer passou de 104,2 para 11,9 ms e a de refazer de 102,9 para 12,4 ms. Em um teste separado com 12 JPEGs de 2.400 × 1.600, a exportação recuperou os 12 originais após a redução das prévias.
+
+Com 600 traços e as mesmas conexões, sem imagens, o percentil 95 do zoom passou de 64,9 para 44,3 ms. Com apenas as imagens pequenas e as conexões, a primeira rodada variou de 49,6 para 72,3 ms. Repetindo esse último zoom seis vezes por versão, alternando o código do editor no mesmo Electron, a mediana dos percentis 95 foi de 65,3 ms nas duas versões. Abaixo de 1.024 px, o ganho com prévias não compensou o custo de gerá-las.
+
+As medições são locais e variam conforme hardware e conteúdo. O zoom ainda pode engasgar e a restauração incremental continua comparando os dados do documento. Próximas etapas sujeitas a aprovação individual — 34 para a primeira busca da biblioteca, 35 para salvamento em segundo plano, 36 para tabelas e gráficos, 37 para memória em sessões longas e 38 para temas. Repetir os ensaios com fotos reais e aceleração gráfica no Windows.
+
 ## Desktop 1.0.0-beta.30 · Biblioteca e navegação
 
 A biblioteca cria até 48 cartões por quadro, cancela lotes ao mudar de busca e libera as superfícies das miniaturas a mais de 360 px da área visível. Datas e ordenação por nome reutilizam os formatadores. A grade pontilhada reutiliza uma linha ao deslocar a câmera com zoom fracionário.

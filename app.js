@@ -158,6 +158,7 @@ function applyTransform() {
   // Keep the glass tint and outline, but defer expensive per-shape blur until zoom settles.
   if (paintedScale !== viewScale) {
     paintedScale = viewScale;
+    if(bgImages.length)boardPreviews.refresh();
     if (document.documentElement.dataset.theme === "glass") {
       transformRoot.classList.add("zooming");
       clearTimeout(glassRestTimer);
@@ -2471,7 +2472,48 @@ function saveUndo() { editorHistory.record(_snapshotNow()); }
 function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
 function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
 function discardPendingUndo() { editorHistory.cancel(); }
-function restoreHistory(snapshot){
+// The serializer writes nodes first. Only read this section when everything
+// after it matches byte for byte, including images, ink and connections.
+function restoreNodeEdits(snapshot,current){
+  if(drawingCard||cropImageId||isDragging||isResizing||bgImgDragging||bgImgResizing||
+     pencilIsDrawing||cameraFrame||exportReaders||!current)return false;
+  const prefix='{"nodes":';
+  const start=prefix+JSON.stringify(nodes);
+  if(!current.startsWith(start)||!snapshot.startsWith(prefix))return false;
+  const tail=current.slice(start.length);
+  if(!tail.startsWith(',"layers":')||!snapshot.endsWith(tail))return false;
+  const previous=JSON.parse(snapshot.slice(prefix.length,-tail.length));
+  const ids=Object.keys(nodes),order=Object.keys(previous);
+  if(ids.length!==order.length)return false;
+  const changed=[];
+  for(let i=0;i<ids.length;i++){
+    const id=ids[i];
+    if(order[i]!==id)return false;
+    const n=nodes[id],old=previous[id];
+    if(JSON.stringify(n)===JSON.stringify(old))continue;
+    if(changed.length>=32||[n,old].some(item=>item.id!==id||item.type!=='node'||
+       item.figure||item.sheet||item.tasks||item.chart||item.portal||item.cellLink||
+       item.group||item.frame||item.angle||item.factor)||n.layer!==old.layer)return false;
+    changed.push(id);
+  }
+  if(!changed.length)return false;
+  stopPan();
+  clearSelection();
+  invalidateGuideTargets();
+  for(const id of changed){
+    nodes[id]=previous[id];
+    renderNode(id);
+    styleLayer(nodes[id],nodeViewport.element(id));
+  }
+  refreshWireGeometry(changed);
+  nodeViewport.sync();
+  updateStatus();
+  updatePencilHistoryBtns();
+  scheduleDraft();
+  return true;
+}
+function restoreHistory(snapshot,current){
+  if(restoreNodeEdits(snapshot,current))return;
   const card=drawingCard,tool=pencilSubTool;
   const state=JSON.parse(snapshot);
   // Saved components outlive undo branches. Never recycle their source IDs.
@@ -2486,10 +2528,14 @@ function restoreHistory(snapshot){
   scheduleDraft();
 }
 function undo() {
-  if (editorHistory.canUndo) {restoreHistory(editorHistory.undo(_snapshotNow()))}
+  if(!editorHistory.canUndo)return;
+  const current=_snapshotNow();
+  restoreHistory(editorHistory.undo(current),current);
 }
 function redo() {
-  if (editorHistory.canRedo) {restoreHistory(editorHistory.redo(_snapshotNow()))}
+  if(!editorHistory.canRedo)return;
+  const current=_snapshotNow();
+  restoreHistory(editorHistory.redo(current),current);
 }
 function loadState(state) {
   stopCardInk();
@@ -2607,11 +2653,7 @@ async function inPairs(items,task){
 }
 let exportReaders=0;
 function updateImageSource(el,visible){
-  const img=el.querySelector('img');
-  if(!img||!el.picture)return;
-  if(!visible&&!exportReaders&&el.id!==cropImageId){
-    if(img.hasAttribute('src'))img.removeAttribute('src');
-  }else if(img.getAttribute('src')!==el.picture.src)img.src=el.picture.src;
+  boardPreviews.update(el,visible);
 }
 async function prepareExportAssets(){
   exportReaders++;
@@ -2627,7 +2669,7 @@ async function prepareExportAssets(){
 function releaseExportAssets(){
   if(--exportReaders===0){
     for(const img of document.querySelectorAll('.offscreen .face-photo'))img.removeAttribute('src');
-    for(const el of bgImagesLayer.querySelectorAll('.bg-image-el.offscreen'))updateImageSource(el,false);
+    for(const el of bgImagesLayer.querySelectorAll('.bg-image-el'))updateImageSource(el,!el.classList.contains('offscreen'));
   }
 }
 
@@ -3318,6 +3360,9 @@ function renderBgImage(id,img=bgImages.find(i => i.id === id)) {
     `;
     el.insertAdjacentHTML('beforeend',portsHTML(id));
     el.querySelectorAll('.port').forEach(port=>port.addEventListener('mousedown',onPortMouseDown));
+    el.querySelector('img').addEventListener('load',()=>{
+      if(el.isConnected)updateImageSource(el,!el.classList.contains('offscreen'));
+    });
     bgImagesLayer.appendChild(el);
     bindBgImageEvents(el, id);
     // Lock badge click — toggles lock directly on the image
@@ -3848,6 +3893,7 @@ function enterCropMode(id) {
   }
 
   cropImageId = id;
+  updateImageSource(el,true);
 
   // Dimensões do elemento expandido = originalW × originalH
   const fullW = imgObj.w/(imgObj.cropRegion?.rw || 1);
@@ -4000,6 +4046,7 @@ function exitCropMode() {
       });
     }
   }
+  boardPreviews.refresh();
   cropImageId = null; cropDragH = null; cropDragStart = null;
   _cropFullW = 0; _cropFullH = 0; _cropOffX = 0; _cropOffY = 0;
 }

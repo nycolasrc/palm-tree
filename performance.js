@@ -33,13 +33,13 @@ for (const id of ['transform-root','bg-images-layer']) {
 }
 
 // Finished point arrays are replaced when transformed. Cache at most one
-// outline per array at the current scale. Active ink and exports bypass it.
+// world-space outline per array. Active ink and exports bypass it.
 const strokeCache=new WeakMap();
 function visibleInk(stroke,w,h) {
   const {points,size,style}=stroke;
   let entry=strokeCache.get(points);
-  if(!entry || entry.size!==size || entry.style!==style || entry.length!==points.length) {
-    entry={bounds:PalmCore.strokeBBox(stroke),length:points.length,size,style};
+  if(!entry || entry.size!==size || entry.style!==style || entry.seed!==stroke.seed || entry.length!==points.length) {
+    entry={bounds:PalmCore.strokeBBox(stroke),length:points.length,size,style,seed:stroke.seed};
     strokeCache.set(points,entry);
   }
   const b=entry.bounds;
@@ -49,15 +49,15 @@ function visibleInk(stroke,w,h) {
   return entry;
 }
 function paintInk(ctx,stroke,entry) {
-  if(entry.zoom!==viewScale) {
-    entry.path=strokePath(stroke,(x,y)=>({x:x*viewScale,y:y*viewScale}),viewScale);
-    entry.zoom=viewScale;
+  if(!Object.hasOwn(entry,'path')){
+    entry.path=strokePath(stroke,(x,y)=>({x,y}),1);
   }
   if(!entry.path) return;
   ctx.save();
   window.pageEditor?.clipCanvas(ctx,stroke,viewX,viewY,viewScale);
   ctx.translate(viewX,viewY);
-  creativeInk(ctx,stroke,entry.path,viewScale);
+  ctx.scale(viewScale,viewScale);
+  creativeInk(ctx,stroke,entry.path,1);
   ctx.restore();
 }
 
@@ -376,4 +376,113 @@ const nodeViewport = (() => {
     finally{temporary.forEach(hide)}
   }
   return {dense,sync,track,reset,forget,update,resized,refresh,mount,element,cached,exportTile,schedule};
+})();
+
+// Encoded previews live only in the renderer. Never put them in Tree records.
+// Limit work to one canvas at a time and discard stale jobs on zoom or removal.
+const boardPreviews=(()=>{
+  const cache=new WeakMap(),jobs=new Set(),retained=new Set();
+  let bytes=0,busy=false,timer;
+  function eligible(src){
+    if(/^data:image\/jpe?g;base64,/i.test(src))return true;
+    if(!src.startsWith('data:image/png;base64,'))return false;
+    // An animated PNG declares acTL before the first IDAT chunk.
+    try{
+      const header=atob(src.slice(22,22+16384));
+      return header.includes('IDAT')&&!header.includes('acTL');
+    }catch{return false}
+  }
+  function level(el){
+    const n=el.picture;
+    const pixels=Math.max(n.w,n.h)*(n.factor||1)*viewScale*devicePixelRatio;
+    return pixels<=200?256:pixels<=400?512:0;
+  }
+  function store(entry,url,size){
+    const item={url,size};
+    entry.thumb=item;
+    retained.add(item);
+    bytes+=url.length;
+    while(bytes>16*1024*1024){
+      const first=retained.values().next().value;
+      retained.delete(first);
+      bytes-=first.url.length;
+      first.url=null;
+    }
+  }
+  function schedule(){
+    if(busy||timer||!jobs.size)return;
+    busy=true;
+    const run=()=>{
+      if(timer){busy=false;return}
+      const el=jobs.values().next().value;
+      jobs.delete(el);
+      generate(el).catch(()=>{}).finally(()=>{busy=false;schedule()});
+    };
+    if(window.requestIdleCallback)requestIdleCallback(run,{timeout:300});
+    else setTimeout(run,16);
+  }
+  async function generate(el){
+    if(!el?.isConnected)return;
+    const entry=cache.get(el),img=el.querySelector('img'),size=level(el);
+    const valid=()=>!timer&&el.isConnected&&cache.get(el)===entry&&size===level(el)&&
+      !exportReaders&&el.id!==cropImageId&&!el.classList.contains('offscreen');
+    if(!entry||!size||!valid()||!img.complete||!img.naturalWidth||
+       img.getAttribute('src')!==entry.src)return;
+    const ratio=size/Math.max(img.naturalWidth,img.naturalHeight);
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.naturalWidth*ratio));
+    c.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+    const ctx=c.getContext('2d');
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,0,0,c.width,c.height);
+    const blob=await new Promise(resolve=>c.toBlob(resolve));
+    if(!blob||!valid())return;
+    const url=await new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onloadend=()=>resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+    if(url&&valid()){
+      store(entry,url,size);
+      img.src=url;
+    }
+  }
+  function update(el,visible){
+    const img=el.querySelector('img');
+    if(!img||!el.picture)return;
+    jobs.delete(el);
+    const force=exportReaders||el.id===cropImageId;
+    if(!visible&&!force){
+      img.removeAttribute('src');
+      return;
+    }
+    const src=el.picture.src;
+    let entry=cache.get(el);
+    if(entry?.src!==src){
+      entry={src,enabled:eligible(src)};
+      cache.set(el,entry);
+    }
+    const size=!force&&entry.enabled?level(el):0;
+    const thumb=entry.thumb;
+    const next=(size&&thumb?.size===size&&thumb.url)||src;
+    if(img.getAttribute('src')!==next)img.src=next;
+    if(size&&next===src&&img.complete&&img.naturalWidth){
+      // Re-encoding a small source costs more than displaying it directly.
+      if(Math.max(img.naturalWidth,img.naturalHeight)<1024){
+        entry.enabled=false;
+        return;
+      }
+      jobs.add(el);
+      schedule();
+    }
+  }
+  function refresh(){
+    clearTimeout(timer);
+    jobs.clear();
+    timer=setTimeout(()=>{
+      timer=0;
+      for(const el of bgImagesLayer.querySelectorAll('.bg-image-el:not(.offscreen)'))update(el,true);
+    },140);
+  }
+  return {update,refresh};
 })();
