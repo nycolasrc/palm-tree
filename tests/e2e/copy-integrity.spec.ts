@@ -78,3 +78,29 @@ test('substituir por CSV descarta inserções provisórias e permite desfazer',a
   await p.keyboard.press('Control+z')
   expect(await read()).toBe('15')
 })
+
+test('Ctrl+V em sequência desloca cada cópia e reaproveita a posição desfeita',async({page:p})=>{
+  await p.evaluate('selectMembers([nodes.n1])')
+  await p.keyboard.press('Control+c')
+  const positions=()=>p.evaluate('Object.values(nodes).map(n=>[n.x-nodes.n1.x,n.y-nodes.n1.y])')
+  for(let i=0;i<3;i++)await p.keyboard.press('Control+v')
+  const expected=[[0,0],[30,30],[60,60],[90,90]]
+  expect(await positions()).toEqual(expected)
+  await p.keyboard.press('Control+z')
+  expect(await positions()).toEqual(expected.slice(0,3))
+  await p.keyboard.press('Control+v')
+  expect(await positions()).toEqual(expected)
+})
+
+test('colagens repetidas mantêm a distância entre membros do grupo',async({page:p})=>{
+  expect(await p.evaluate(`(()=>{
+    const a=nodes.n1,b=nodes[createNode(a.x+300,a.y,'B')]
+    a.group=b.group='grupo'
+    selectMembers([a,b]);copySelected()
+    return [1,2,3].map(()=>{
+      pasteClipboard()
+      const [x,y]=[...selectedNodeIds].map(id=>nodes[id]).sort((a,b)=>a.x-b.x)
+      return [x.x-a.x,x.y-a.y,y.x-x.x,y.y-x.y,x.group===y.group]
+    })
+  })()`)).toEqual([[30,30,300,0,true],[60,60,300,0,true],[90,90,300,0,true]])
+})

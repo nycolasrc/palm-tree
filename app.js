@@ -861,6 +861,22 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
     offsetX = point.x - (Math.min(...images.map(i=>i.x))+Math.max(...images.map(i=>i.x+i.w)))/2;
     offsetY = point.y - (Math.min(...images.map(i=>i.y))+Math.max(...images.map(i=>i.y+i.h)))/2;
   }
+  // Find the first free step on the paste diagonal in this Tree. Using the
+  // live board also frees a position immediately after undo, removal or a move.
+  if (!placement && !duplicate && distance > 0 && clipboard.nodes.length) {
+    const anchor = clipboard.nodes[0];
+    const x = anchor.x + offsetX, y = anchor.y + offsetY;
+    const occupied = new Set();
+    for (const node of Object.values(nodes)) {
+      const step = Math.round((node.x - x) / distance);
+      if (step >= 0 && Math.abs(node.x - x - step * distance) < 0.01 &&
+          Math.abs(node.y - y - step * distance) < 0.01) occupied.add(step);
+    }
+    let step = 0;
+    while (occupied.has(step)) step++;
+    offsetX += step * distance;
+    offsetY += step * distance;
+  }
   const newIds = [];
   const idMap  = {}; // old id → new id
 

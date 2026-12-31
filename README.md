@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.38 · Colagens sucessivas
+
+Ctrl+V desloca cada nova cópia de um nó em 30 unidades para a direita e para baixo, pulando posições já ocupadas na diagonal. O primeiro nó serve de referência para o conjunto. O grupo mantém o espaçamento e as conexões. Desfazer, excluir ou mover libera a posição. O deslocamento é pequeno e as bordas das cópias ainda podem se sobrepor. A duplicação por arraste e a colocação explícita de componentes e Folhas mantêm o comportamento anterior.
+
+O teste em `tests/e2e/copy-integrity.spec.ts` cobre três colagens pela área de transferência, desfazer e colar novamente, além de colagens de grupos. Esta correção ocupa a Beta 38. A otimização de temas e efeitos visuais fica proposta para a Beta 39 e aguarda aprovação.
+
 ## Desktop 1.0.0-beta.37 · Memória em sessões longas
 
 Cada aba mantém até 50 etapas de desfazer. O histórico mantém o estado mais recente de cada pilha completo e guarda as diferenças de versões consecutivas quando a alteração é pequena. Desfazer ou refazer reconstrói o estado anterior sem perder texto, inclusive caracteres Unicode. Os arquivos, backups e versões de recuperação continuam no formato anterior.
