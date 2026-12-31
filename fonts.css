@@ -1,0 +1,22 @@
+@font-face { font-family: 'Caveat'; src: url('fonts/caveat.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Cinzel'; src: url('fonts/cinzel.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('fonts/dm-sans.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('fonts/jetbrains-mono.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Kalam'; src: url('fonts/kalam.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Lexend'; src: url('fonts/lexend.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Lora'; src: url('fonts/lora.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('fonts/manrope.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('fonts/nunito.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Patrick Hand'; src: url('fonts/patrick-hand.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Pixelify Sans'; src: url('fonts/pixelify-sans.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Quicksand'; src: url('fonts/quicksand.woff2') format('woff2'); font-display: swap; }
+
+#font-picker-dropdown {
+  max-height: min(360px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#font-picker-dropdown .fp-option { font-size: 15px; }
+#font-picker-dropdown .fp-option:hover { background: var(--bg3); }
+#font-picker-dropdown .fp-selected { color: var(--accent); }

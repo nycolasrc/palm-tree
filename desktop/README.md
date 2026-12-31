@@ -1,4 +1,16 @@
-# Palm Tree Desktop · 1.0.0-beta.28
+# Palm Tree Desktop · 1.0.0-beta.29
+
+## Desktop 1.0.0-beta.29 · Fontes locais
+
+Selecione um texto ou nó e abra a lista de fontes na barra contextual. Passe o ponteiro sobre uma opção para pré-visualizar e clique para aplicar. A interface continua em Poppins.
+
+- Manuscritas — Kalam, Caveat e Patrick Hand.
+- Leitura e títulos — Nunito, Manrope, DM Sans, Quicksand, Lora, Cinzel e Lexend.
+- Código e pixel art — JetBrains Mono e Pixelify Sans.
+
+Arquivos WOFF2 do Fontsource em `fonts/`, com as respectivas licenças. As novas famílias incluem o conjunto latino regular 400. O navegador pode sintetizar negrito e itálico. O teste `tests/e2e/fonts.spec.ts` verifica carregamento local e persistência após reabrir. Validação adicional no Electron Linux.
+
+A Beta 29 passou a cobrir as fontes. A otimização de memória e abertura da biblioteca continua pendente de aprovação, seguida da revisão de janelas e sessões e dos testes de estresse.
 
 ## Desktop 1.0.0-beta.28 · Betas 27 e 28
 
