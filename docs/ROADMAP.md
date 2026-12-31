@@ -1,5 +1,15 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.28 · Betas 27 e 28
+
+**27 · Salvamento e janelas.** O editor tenta salvar novamente uma vez quando outra janela mudou apenas metadados compatíveis, como favorito, pasta, nome ou etiqueta. A transação ainda confere a revisão. Se houver conflito de conteúdo, use **↓ JSON** no aviso de erro antes de recarregar. A reserva da Tree precede a alteração do projeto atual e impede que outra janela a envie à lixeira ou substitua seu histórico enquanto estiver aberta.
+
+O desktop bloqueia entradas durante a confirmação final, verifica o estado antes de fechar e libera a edição se o usuário voltar. Para reproduzir a regressão com perfil temporário, execute `node desktop/safety-smoke.cjs CAMINHO_DO_EXECUTAVEL` com Playwright disponível. O teste simula falha e atraso de escrita, recusa de abertura, favorito concorrente e reinício.
+
+**28 · Glass.** O zoom suspende o desfoque de fundo das formas e o reativa 220 ms após a última mudança de escala. O preenchimento, os reflexos e a exportação são mantidos. No ensaio de 2 segundos com 96 retângulos no Electron Linux, o intervalo p95 entre callbacks de animação caiu de 81–83 ms para 37–39 ms na repetição isolada. São medições em tela virtual, sem garantia de desempenho equivalente em Windows.
+
+Próximas etapas propostas, sujeitas a aprovação individual — Beta 29 para memória e abertura da biblioteca, Beta 30 para janelas, sessões e fila de múltiplos arquivos, Beta 31 para testes de estresse. Validar também a migração e o zoom em hardware Windows com imagens e tabelas.
+
 ## Desktop 1.0.0-beta.26 · Desempenho dos fundos
 
 Glass e Espaço mantêm a última imagem durante o arraste, a rolagem, o zoom com a roda e a digitação. A animação volta quando a janela está em foco e há tempo livre, após pelo menos 450 ms sem interação. A biblioteca atualiza o fundo até cinco vezes por segundo. A opção **Animações de fundo** continua em Configurações → Geral.

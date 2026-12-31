@@ -223,8 +223,27 @@ function writeDraft(flush=false,automatic=false) {
   inFlightId=next.saveId;
   writing = true;
   draftStatus('Salvando…');
-  pendingSave = PalmCore.commitProject(draftDB,packed.record,old.revision,false,false,
-    packed.reuse ? undefined : packed.assets).then(() => {
+  // Retry only when another window changed library metadata. Keep the
+  // revision check in the transaction, including on the second attempt.
+  const commit=expected=>PalmCore.commitProject(draftDB,packed.record,expected,false,false,
+    packed.reuse ? undefined : packed.assets);
+  pendingSave = commit(old.revision).catch(async error=>{
+    if(!/Outra aba|pasta foi removida/.test(error.message))throw error;
+    const latest=await readKey(projectKey(old.id));
+    if(!latest||latest.trash||latest.revision<=old.revision||
+       latest.saveId!==old.saveId||latest.data!==old.data||
+       JSON.stringify(latest.history)!==JSON.stringify(old.history)||
+       JSON.stringify(latest.view)!==JSON.stringify(old.view)||
+       JSON.stringify(latest.grid)!==JSON.stringify(old.grid)||
+       (latest.name!==old.name&&next.name!==old.name&&latest.name!==next.name))throw error;
+    const metadata={folder:latest.folder,tag:latest.tag,star:latest.star,
+      name:next.name===old.name?latest.name:next.name,revision:latest.revision+1};
+    Object.assign(next,metadata);
+    Object.assign(packed.record,metadata);
+    // A metadata write may have expanded the previous asset bank.
+    packed.reuse=false;
+    return commit(latest.revision);
+  }).then(() => {
     if(window.palmDesktop?.vault)nativeSave(packed);
     PalmCore.retainBank(next,packed.assets);
     editorStats.save=performance.now()-started;
@@ -233,6 +252,10 @@ function writeDraft(flush=false,automatic=false) {
       if (index>=0) recoveryQueue.splice(index,1);
     }
     if (activeProject===old) {
+      if(treeName===old.name&&next.name!==old.name){
+        treeName=next.name;
+        displayName();
+      }
       baseline(next);
       confirmed={project:next,revision,capture,record:packed.record,assets:packed.assets};
       if (revision!==contentRevision || view.some((v,i)=>v!==currentView()[i])) {
@@ -255,15 +278,21 @@ async function openProject(project,reuse=false) {
   let state;
   try { if(!resume)state=validateTree(JSON.parse(project.data)); }
   catch { throw new Error('Tree inválida. Exporte o JSON original ou restaure uma versão pelo menu da Tree.'); }
-  await transact('readwrite',(store,done,fail)=>{
-    const req=store.get(projectKey(project.id));
-    req.onsuccess=()=>{
-      if (!req.result || req.result.trash || req.result.revision!==project.revision) return fail(new Error('Tree alterada em outra aba. Atualize a biblioteca.'));
-      store.put(project.id,'current');
-    };
-  });
-  if(window.palmDesktop?.workspace&&!await palmDesktop.workspace('claim',project.id))
+  const workspace=window.palmDesktop?.workspace;
+  if(workspace&&!await workspace('reserve',project.id))
     throw Error('Esta Tree já está aberta em outra janela.');
+  try{
+    await transact('readwrite',(store,done,fail)=>{
+      const req=store.get(projectKey(project.id));
+      req.onsuccess=()=>{
+        if (!req.result || req.result.trash || req.result.revision!==project.revision) return fail(new Error('Tree alterada em outra aba. Atualize a biblioteca.'));
+        store.put(project.id,'current');
+      };
+    });
+    if(workspace&&!await workspace('claim',project.id))throw Error('Não foi possível abrir a Tree.');
+  }finally{
+    if(workspace)await workspace('release',project.id);
+  }
   if(!resume)activateTree(project,state);
   library.close();
 }
@@ -545,7 +574,12 @@ async function patchProject(p,changes) {
   p=await resolveProject(p);
   if (p.unavailable) throw new Error('Dados incompletos. Restaure um backup da biblioteca.');
   const next={...p,...changes,revision:p.revision+1};
-  await commitProject(next,p.revision);
+  const workspace=window.palmDesktop?.workspace;
+  const exclusive=workspace&&(changes.trash||'history' in changes||'data' in changes);
+  if(exclusive&&!await workspace('reserve',p.id))
+    throw Error('Feche a Tree na outra janela antes de alterar o histórico ou enviá-la à lixeira.');
+  try{await commitProject(next,p.revision)}
+  finally{if(exclusive)await workspace('release',p.id)}
   if (p.id===activeProject?.id) {
     if (next.trash) {activeProject=null;window.palmDesktop?.workspace?.('claim',null)}
     else {

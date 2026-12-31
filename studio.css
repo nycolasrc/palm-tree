@@ -78,7 +78,9 @@ html[data-theme=glass] :is(#toolbar,#statusbar,#tree-tabs) {
     html[data-theme=glass] .node > svg.glass-shape {
       fill-opacity:calc(var(--studio-opacity,.66) * .8);
     }
-    html[data-theme=glass] :is(.dense-view,.panning) .node:has(> .glass-shape)::before,
+    html[data-theme=glass] :is(.dense-view,.panning,.zooming) .node:has(> .glass-shape)::before,
     html[data-theme=glass] .node.offscreen:has(> .glass-shape)::before {backdrop-filter:none}
   }
 }
+#draft-status[data-state=error] {cursor:pointer;width:auto;gap:4px;padding:0 5px}
+#draft-status[data-state=error]::after {content:"↓ JSON";color:#ffaeae;font:500 11px Poppins,sans-serif}

@@ -90,3 +90,24 @@ test('edição local redesenha só o gráfico da tabela afetada',async({page})=>
   expect(result.counts).toEqual([0,1,8])
   expect(result.equal).toBe(true)
 })
+
+test('Metadados de outra janela sobrevivem ao salvamento sem sobrescrever conteúdo concorrente',async({page})=>{
+  expect(await page.evaluate(`(async()=>{
+    const old=activeProject
+    await commitProject({...old,star:true,name:'Renomeada',tag:'#79aefb',revision:old.revision+1},old.revision)
+    nodes.n1.text='Edição local';scheduleDraft()
+    const ok=await writeDraft(true)
+    const saved=await readKey(projectKey(old.id))
+    const other=JSON.parse(saved.data)
+    other.nodes.n1.text='Edição externa'
+    await commitProject({...saved,data:JSON.stringify(other),revision:saved.revision+1},saved.revision)
+    nodes.n1.text='Conflito';scheduleDraft()
+    const conflict=await writeDraft(true)
+    const latest=await readKey(projectKey(old.id))
+    return [ok,saved.star,saved.name,treeName,saved.tag,JSON.parse(saved.data).nodes.n1.text,conflict,
+      JSON.parse(latest.data).nodes.n1.text,nodes.n1.text]
+  })()`)).toEqual([true,true,'Renomeada','Renomeada','#79aefb','Edição local',false,'Edição externa','Conflito'])
+  const download=page.waitForEvent('download')
+  await page.locator('#draft-status').click()
+  expect((await download).suggestedFilename()).toBe('Renomeada.json')
+})

@@ -229,3 +229,18 @@ for(const [theme,id] of [['space','pixel-sky'],['glass','glass-lamp']]){
     await expect.poll(async()=>await frame()!==after).toBe(true)
   })
 }
+
+test('Glass suspende o desfoque das formas durante zoom e restaura ao parar',async({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/?launcher=1&theme=glass')
+  await page.click('#lib-close')
+  await page.click('#figure-button')
+  await page.click('#figure-menu [data-figure=rect]')
+  await page.mouse.click(240,230)
+  const shape=page.locator('.node[data-figure=rect]')
+  const blur=()=>shape.evaluate(el=>getComputedStyle(el,'::before').backdropFilter)
+  await expect.poll(blur).toContain('blur')
+  await page.mouse.wheel(0,-80)
+  await expect.poll(blur).toBe('none')
+  await expect.poll(blur).toContain('blur')
+})

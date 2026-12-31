@@ -70,6 +70,7 @@ async function install(ok,file){
   installFile=null
   await fs.rm(path.dirname(file),{recursive:true,force:true}).catch(()=>{})
   if(!win.isDestroyed()){
+    unlock(win)
     win.webContents.send('update-failed')
     dialog.showErrorBox('Atualização interrompida',error)
   }
@@ -90,6 +91,9 @@ async function deliver(){
     win.webContents.send('tree',path.basename(file),await fs.readFile(file,'utf8'))
   }catch{dialog.showErrorBox('Palm Tree','Não foi possível ler o arquivo. Verifique o acesso e o limite de 128 MB.')}
 }
+function unlock(target){
+  if(!target.isDestroyed())target.webContents.send('resume-editing')
+}
 async function finish(ok,tree){
   if(!pending)return
   clearTimeout(pending.timer)
@@ -106,13 +110,14 @@ async function finish(ok,tree){
     }catch{
       closing=installing=restart=applyOnClose=staged=false
       win.setEnabled(true)
+      unlock(win)
       win.webContents.send('update-failed')
       dialog.showErrorBox('Atualização interrompida','Não foi possível confirmar o salvamento ou o instalador. Verifique a Tree e tente novamente.')
       return
     }
   }
   if(installFile)return install(ok,installFile)
-  if(!ok&&dialog.showMessageBoxSync(win,{type:'warning',message:'Não foi possível confirmar o salvamento.',detail:'Volte ao editor para exportar uma cópia. Se sair agora, alterações podem ser perdidas.',buttons:['Voltar','Sair sem salvar'],defaultId:0,cancelId:0})!==1)return
+  if(!ok&&dialog.showMessageBoxSync(win,{type:'warning',message:'Não foi possível confirmar o salvamento.',detail:'Volte ao editor para exportar uma cópia. Se sair agora, alterações podem ser perdidas.',buttons:['Voltar','Sair sem salvar'],defaultId:0,cancelId:0})!==1)return unlock(win)
   closing=true
   win.destroy()
 }
@@ -170,21 +175,27 @@ function closeEditor(state,ok,tree){
     pending={id:randomUUID()}
     return finish(ok,tree)
   }
-  if(!ok&&dialog.showMessageBoxSync(state.target,{type:'warning',message:'Não foi possível salvar esta janela.',buttons:['Voltar','Sair sem salvar'],cancelId:0})!==1)return
+  if(!ok&&dialog.showMessageBoxSync(state.target,{type:'warning',message:'Não foi possível salvar esta janela.',buttons:['Voltar','Sair sem salvar'],cancelId:0})!==1)return unlock(state.target)
   state.target.destroy()
 }
 ipcMain.handle('workspace',async(e,action,id)=>{
   const state=trusted(e)
-  if(!state||pending||installing||closing||installFile)return false
+  if(!state)return false
   if(id!=null&&(typeof id!=='string'||id.length>256))return false
-  if(action==='claim'){
-    const owner=id&&[...editors.values()].find(other=>other!==state&&other.tree===id)
+  if(action==='release'){
+    if(state.reserved===id)state.reserved=null
+    return true
+  }
+  if(pending||installing||closing||installFile)return false
+  if(action==='claim'||action==='reserve'){
+    const owner=id&&[...editors.values()].find(other=>other!==state&&(other.tree===id||other.reserved===id))
     if(owner){
       if(owner.target.isMinimized())owner.target.restore()
       owner.target.focus()
       return false
     }
-    state.tree=id
+    if(action==='reserve')state.reserved=id
+    else state.tree=id
     return true
   }
   if(action==='new'||action==='detach'){

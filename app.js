@@ -137,10 +137,20 @@ function paintGrid(ctx, W, H, step, ox, oy) {
 // Keep the exact camera state for every input, including successive wheels at
 // different anchors. Only the paint can be shared across events in one frame.
 let cameraFrame = 0;
+let glassRestTimer, paintedScale = viewScale;
 function queueCameraPaint() {
   if (!cameraFrame) cameraFrame = requestAnimationFrame(applyTransform);
 }
 function applyTransform() {
+  // Keep the glass tint and outline, but defer expensive per-shape blur until zoom settles.
+  if (paintedScale !== viewScale) {
+    paintedScale = viewScale;
+    if (document.documentElement.dataset.theme === "glass") {
+      transformRoot.classList.add("zooming");
+      clearTimeout(glassRestTimer);
+      glassRestTimer = setTimeout(() => transformRoot.classList.remove("zooming"), 220);
+    }
+  }
   if (cameraFrame) cancelAnimationFrame(cameraFrame);
   cameraFrame = 0;
   drawCustomGuides();
@@ -4838,9 +4848,21 @@ let draftDB, draftState, draftView, draftName, draftTimer, draftDeadline;
 let writing = false;
 function draftStatus(message, state = 'pending') {
   draftIndicator.textContent = message;
-  draftIndicator.title = message;
+  draftIndicator.title = state==='error' ? message+' · Baixar cópia local em JSON' : message;
+  draftIndicator.setAttribute('aria-label',draftIndicator.title);
+  draftIndicator.setAttribute('role',state==='error'?'button':'status');
   draftIndicator.dataset.state = state;
 }
+draftIndicator.onclick=()=>{
+  if(draftIndicator.dataset.state==='error')saveJSON(false);
+};
+draftIndicator.onkeydown=e=>{
+  if(draftIndicator.dataset.state==='error'&&['Enter',' '].includes(e.key)){
+    e.preventDefault();
+    e.stopPropagation();
+    draftIndicator.click();
+  }
+};
 function currentView() {
   return [viewX, viewY, viewScale];
 }
