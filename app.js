@@ -85,6 +85,7 @@ const drawCtx = drawCanvas.getContext('2d');
 //  GRID
 // ═══════════════════════════════════════════════
 let dotTile;
+let dotRow;
 function drawGrid() {
   const W = canvasWrap.clientWidth;
   const H = canvasWrap.clientHeight;
@@ -113,6 +114,18 @@ function drawGrid() {
     ctx.fillStyle=dotTile.pattern;
     ctx.fillRect(0,0,W-ox+1,H-oy+1);
     ctx.restore();
+  }else if(pattern.value==='dots' && W && gs>0 && gs<64){
+    // A transparent pixel above and below lets filtering preserve subpixel pans.
+    let step=gs;
+    while(step<6)step*=2;
+    dotRow ??= document.createElement('canvas');
+    if(dotRow.width!==W)dotRow.width=W;
+    if(dotRow.height!==4)dotRow.height=4;
+    const row=dotRow.getContext('2d');
+    row.clearRect(0,0,W,4);
+    row.fillStyle='#484957';
+    for(let x=ox;x<W;x+=step)row.fillRect(x-1,1,2,2);
+    for(let y=oy;y<H;y+=step)ctx.drawImage(dotRow,0,y-2);
   }else paintGrid(ctx, W, H, gs, ox, oy);
 }
 

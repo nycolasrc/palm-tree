@@ -14,7 +14,9 @@ const newID = () => crypto.randomUUID?.() ??
   Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2,'0')).join('');
 const gridPrefs = () => ({mode:pattern.value,gridSize,snapEnabled});
 const cleanName = name => String(name || '').trim().slice(0,100).replace(/[<>:"/\\|?*]/g,'-') || 'Sem título';
-const dateText = time => new Date(time).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const libraryDates=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const libraryNames=new Intl.Collator('pt-BR',{numeric:true});
+const dateText=time=>Number.isFinite(+time)?libraryDates.format(+time):'—';
 const tags = ['','#6bd5a2','#79aefb','#da96fc','#f2c069','#ff898c'];
 const categories = {recent:'Minhas Trees',star:'Favoritos',trash:'Lixeira'};
 const message = text => libraryStatus.textContent = text;
@@ -947,7 +949,7 @@ function drawLibrary() {
     if(filter==='root'&&p.folder||filter==='week'&&p.updated<Date.now()-604800000||filter==='tag'&&!p.tag||filter==='untag'&&p.tag||filter==='pages'&&!projectIndex(p).pages)return false;
     return !query||projectIndex(p).words.includes(query);
   }).sort((a,b)=>{
-    const name=()=>a.name.localeCompare(b.name,'pt-BR',{numeric:true});
+    const name=()=>libraryNames.compare(a.name,b.name);
     switch(sort){
       case 'name':return name();
       case 'reverse':return -name();
@@ -960,35 +962,46 @@ function drawLibrary() {
   libEl('lib-title').textContent=(inFolder?path.split('/').at(-1):categories[scope])+' · '+rows.length;
   if (!rows.length) element(items,'p',query||filter?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
   if(!rows.length&&(query||filter))button(items,'Limpar filtros','Limpar filtros',()=>changeScope(scope));
-  for(const [i,p] of rows.entries()) {
-    const card=element(items,'article');
-    card.draggable=!trash;
-    card.ondragstart=e=>e.dataTransfer.setData('application/x-palm-tree',p.id);
-    const open=()=>trash?actions(p):openProject(p,launcherMode);
-    const preview=button(card,'','Abrir '+p.name,open);
-    preview.className='lib-preview';
-    const canvas=element(preview,'canvas');
-    canvas.dataset.id=p.id;
-    previewObserver.observe(canvas);
-    const info=element(card,'div',null,'lib-info');
-    const eye=button(info,'','Prévia de '+p.name,()=>quickLook(rows,i));
-    eye.className='lib-eye';
-    eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-    const title=button(info,p.name,p.name,open);
-    title.className='lib-name';
-    for(const trigger of [title,preview])trigger.onkeydown=e=>{
-      if(e.key===' '){e.preventDefault();runLibrary(()=>quickLook(rows,i))}
-    };
-    if(p.tag) title.style.borderLeft='4px solid '+p.tag;
-    element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
-    if (!trash) {
-      const fav=button(info,'',p.star?'Remover dos favoritos':'Favoritar',()=>patchProject(p,{star:!p.star}));
-      fav.className='lib-star';fav.innerHTML=PalmUI.icon('star');
-      fav.classList.toggle('on',p.star);
+  let cursor=0;
+  function appendCards(){
+    cardFrame=0;
+    const batch=document.createDocumentFragment();
+    const end=Math.min(cursor+48,rows.length);
+    while(cursor<end){
+      const i=cursor++,p=rows[i];
+      const card=element(batch,'article');
+      card.draggable=!trash;
+      card.ondragstart=e=>e.dataTransfer.setData('application/x-palm-tree',p.id);
+      const open=()=>trash?actions(p):openProject(p,launcherMode);
+      const preview=button(card,'','Abrir '+p.name,open);
+      preview.className='lib-preview';
+      const canvas=element(preview,'canvas');
+      canvas.dataset.id=p.id;
+      previewProjects.set(canvas,p);
+      previewObserver.observe(canvas);
+      const info=element(card,'div',null,'lib-info');
+      const eye=button(info,'','Prévia de '+p.name,()=>quickLook(rows,i));
+      eye.className='lib-eye';
+      eye.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const title=button(info,p.name,p.name,open);
+      title.className='lib-name';
+      for(const trigger of [title,preview])trigger.onkeydown=e=>{
+        if(e.key===' '){e.preventDefault();runLibrary(()=>quickLook(rows,i))}
+      };
+      if(p.tag) title.style.borderLeft='4px solid '+p.tag;
+      element(info,'small',(p.folder?p.folder+' · ':'')+dateText(p.updated));
+      if (!trash) {
+        const fav=button(info,'',p.star?'Remover dos favoritos':'Favoritar',()=>patchProject(p,{star:!p.star}));
+        fav.className='lib-star';fav.innerHTML=PalmUI.icon('star');
+        fav.classList.toggle('on',p.star);
+      }
+      const more=button(info,'','Opções de '+p.name,()=>actions(p));more.className='lib-more';more.innerHTML=PalmUI.icon('more');
+      if(p.id===(activeProject||pendingTree)?.id){card.classList.add('palm-current');element(preview,'span','Atual')}
     }
-    const more=button(info,'','Opções de '+p.name,()=>actions(p));more.className='lib-more';more.innerHTML=PalmUI.icon('more');
-    if(p.id===(activeProject||pendingTree)?.id){card.classList.add('palm-current');element(preview,'span','Atual')}
+    items.append(batch);
+    if(cursor<rows.length&&library.open)cardFrame=requestAnimationFrame(appendCards);
   }
+  if(library.open)appendCards();
 }
 libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibrary;
 library.addEventListener('keydown',e=>{
@@ -1099,6 +1112,9 @@ divider.onkeydown=e=>{
 applyLayout();
 // Limit concurrent image decoding and yield between cards during scrolling.
 const previewQueue=new Set();
+const previewProjects=new WeakMap();
+const previewTokens=new WeakMap();
+let cardFrame=0;
 let previewFrame=0,previewJobs=0;
 function schedulePreviews(){
   if(!previewFrame&&previewJobs<2&&previewQueue.size&&library.open)
@@ -1109,14 +1125,17 @@ function paintNextPreview(){
   if(!library.open)return;
   for(const canvas of previewQueue){
     previewQueue.delete(canvas);
-    previewObserver.unobserve(canvas);
+
     if(!canvas.isConnected)continue;
-    const project=projects.find(row=>row.id===canvas.dataset.id);
+    const project=previewProjects.get(canvas);
     if(!project?.data)continue;
+    const token={};
+    previewTokens.set(canvas,token);
+    const keep=()=>library.open&&canvas.isConnected&&previewTokens.get(canvas)===token;
     previewJobs++;
-    resolveProject(project).then(row=>library.open&&canvas.isConnected&&drawMiniature(canvas,JSON.parse(row.data),
-      preferences.view==='gallery'?2:1,()=>library.open&&canvas.isConnected))
-      .catch(()=>{canvas.title='Prévia indisponível'})
+    resolveProject(project).then(row=>keep()&&drawMiniature(canvas,JSON.parse(row.data),
+      preferences.view==='gallery'?2:1,keep))
+      .catch(()=>{if(keep())canvas.title='Prévia indisponível'})
       .finally(()=>{previewJobs--;schedulePreviews()});
     break;
   }
@@ -1125,17 +1144,22 @@ function paintNextPreview(){
 const previewObserver=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
     if(isIntersecting&&target.isConnected&&library.open)previewQueue.add(target);
-    else previewQueue.delete(target);
+    else {
+      previewQueue.delete(target);
+      if(previewTokens.delete(target))target.width=0;
+    }
   }
   schedulePreviews();
-});
+},{root:libEl('lib-items'),rootMargin:'360px 0px'});
 function resetPreviews(){
+  cancelAnimationFrame(cardFrame);
+  cardFrame=0;
   previewObserver.disconnect();
   cancelAnimationFrame(previewFrame);
   previewFrame=0;
   previewQueue.clear();
 }
-library.addEventListener('close',()=>{if(!library.open)resetPreviews()});
+library.addEventListener('close',()=>{if(!library.open){resetPreviews();libEl('lib-items').replaceChildren()}});
 async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
   canvas.width=500*scale;canvas.height=270*scale;
   const ctx=canvas.getContext('2d');

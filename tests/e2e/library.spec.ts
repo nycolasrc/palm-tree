@@ -63,3 +63,21 @@ test('visualizações, prévia, busca e filtros em tela estreita',async({page:p}
   await p.click('[data-view=grid]')
   expect(await p.locator('#library').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
 })
+
+test('biblioteca cancela lotes antigos e recicla miniaturas distantes',async({page:p})=>{
+  const cards=p.locator('#lib-items article')
+  await p.evaluate(`projects=Array.from({length:240},(_,i)=>({...projects[0],id:'bench'+i,name:'Teste '+i}))
+    drawLibrary()
+    libEl('lib-search').value='Teste 239'
+    drawLibrary()`)
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('Teste 239')
+  await p.fill('#lib-search','')
+  await expect(cards).toHaveCount(240)
+  const first=cards.first().locator('canvas')
+  await expect(first).toHaveAttribute('width','500')
+  await cards.last().scrollIntoViewIfNeeded()
+  await expect(first).toHaveAttribute('width','0')
+  await cards.first().scrollIntoViewIfNeeded()
+  await expect(first).toHaveAttribute('width','500')
+})

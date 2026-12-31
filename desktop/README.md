@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.29
+# Palm Tree Desktop · 1.0.0-beta.30
+
+## Desktop 1.0.0-beta.30 · Biblioteca e navegação
+
+A biblioteca cria até 48 cartões por quadro, cancela lotes ao mudar de busca e libera as superfícies das miniaturas a mais de 360 px da área visível. Datas e ordenação por nome reutilizam os formatadores. A grade pontilhada reutiliza uma linha ao deslocar a câmera com zoom fracionário.
+
+No Chromium Linux com 1.000 Trees simuladas, a mediana de cinco chamadas síncronas de drawLibrary caiu de 172 para 9 ms até devolver o controle à interface. Os cartões restantes chegam depois. Após 20 deslocamentos de 500 px, as miniaturas de 500 px mantidas passaram de 100 para 8. Com zoom de 33,3%, a mediana do tempo de execução de drawGrid em cinco blocos de 20 deslocamentos passou de 4,2 para 0,21 ms. As medidas excluem a composição final da tela e variam por máquina.
+
+Próximos passos sujeitos a aprovação — medir Trees com muitas imagens no Windows, avaliar o custo da indexação da busca e revisar janelas, sessões e fila de arquivos. Todos os cartões ainda entram no DOM ao terminar os lotes.
 
 ## Desktop 1.0.0-beta.29 · Fontes locais
 

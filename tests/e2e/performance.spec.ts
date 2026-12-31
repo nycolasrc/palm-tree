@@ -138,3 +138,19 @@ test('libera imagens distantes, recarrega na câmera e no exportador',async({pag
   await page.evaluate('viewX=0;applyTransform()')
   await expect(img).not.toHaveAttribute('src',/data:/)
 })
+
+test('grade fracionária mantém os pontos alinhados durante o deslocamento',async({page})=>{
+  const samples=await page.evaluate(`(()=>{
+    pattern.value='dots'
+    gridSize=20
+    viewScale=.333
+    viewX=-14.25
+    viewY=9.25
+    drawGrid()
+    const alpha=(x,y)=>gridCtx.getImageData(x,y,1,1).data[3]
+    return [alpha(5,2),alpha(72,69),alpha(75,72)]
+  })()`) as number[]
+  expect(samples[0]).toBeGreaterThan(100)
+  expect(samples[1]).toBeGreaterThan(100)
+  expect(samples[2]).toBe(0)
+})
