@@ -284,17 +284,35 @@ const GridMath=(()=>{
         return result===true||typeof result==='number'&&result!==0;
       }catch{return false}
     };
-    return rows.map((row,i)=>row.map((v,j)=>{
-      if(!raw&&!v.calc&&!v.numberFormat)return v.text;
+    // One evaluation supplies both chart numbers and formatted cell labels.
+    // Preserve the text-only path for unformatted literals, including oversized numbers.
+    const numbers=raw==='both'?rows.map(()=>[]):null;
+    const results=rows.map((row,i)=>row.map((v,j)=>{
+      const plain=!v.calc&&!v.numberFormat;
+      if(!raw&&plain)return v.text;
       try{
         const value=read(i,j);
-        return raw?value:display(v,value);
+        if(!numbers)return raw?value:display(v,value);
+        numbers[i][j]=value;
+        return plain?v.text:display(v,value);
       }catch(e){
         const code=e.message.startsWith('#')?e.message:'#LIMITE!';
+        if(numbers){
+          if(!(j in numbers[i]))numbers[i][j]=code;
+          if(plain)return v.text;
+        }
         errors?.set(v,code);
         return code;
       }
     }));
+    if(!numbers)return results;
+    // Plain literals normally cost no reads in text mode. At the safety limit
+    // reproduce that budget independently instead of changing displayed errors.
+    if(budget<0){
+      errors?.clear();
+      return {raw:numbers,results:calculate(rows,errors,false,resolve)};
+    }
+    return {raw:numbers,results};
   }
   // Only normalize new input. Existing Trees may use a decimal point.
   function brazilian(value){

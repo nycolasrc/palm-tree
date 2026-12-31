@@ -240,7 +240,7 @@ const TreeCharts=(()=>{
       ctx.font=(style.italic?'italic ':'')+(style.bold?'700 ':'500 ')+px+'px '+(style.fontFamily||'Poppins,sans-serif');
       ctx.letterSpacing=(Number(style.letterSpacing)||0)+'px';
       ctx.textAlign=align;
-      const len=Math.min(width,ctx.measureText(text).width);
+      const len=style.highlight||style.underline||style.strike?Math.min(width,ctx.measureText(text).width):0;
       const left=x-(align==='right'?len:align==='center'?len/2:0);
       y+=style.script==='super'?-3:style.script?3:0;
       if(style.highlight){ctx.fillStyle=style.highlight;ctx.fillRect(left,y-px,len,px*1.25)}
@@ -392,8 +392,11 @@ const TreeCharts=(()=>{
     }
     finish();
   }
-  function render(canvas,config,cache,style){
+  function render(canvas,config,cache,style,dataOnly=false){
     const model=data(config,cache);
+    // Re-evaluate dependencies first. An edit outside a chart's range may still
+    // change its formulas, labels or filter. Skip painting only an identical model.
+    if(dataOnly&&canvas.chartModel&&JSON.stringify(canvas.chartModel)===JSON.stringify(model))return canvas.chartModel;
     canvas.chartModel=model;
     if(style?.id&&selectedNodeIds.size===1&&selectedNodeIds.has(style.id)&&canvas.classList.contains('tree-chart'))syncButtons(style);
     draw(canvas.getContext('2d'),config,model,0,0,canvas.width,canvas.height,style);
@@ -632,11 +635,11 @@ const TreeCharts=(()=>{
       else title.focus();
     };
   }
-  function mount(el,n){
+  function mount(el,n,cache){
     const canvas=document.createElement('canvas');
     canvas.className='tree-chart';canvas.width=880;canvas.height=540;canvas.setAttribute('role','img');
     bindPlot(canvas,n);
-    el.append(canvas);render(canvas,n.chart,undefined,n);
+    el.append(canvas);render(canvas,n.chart,cache,n);
   }
   function shift(config,changes){
     if(config.colors)for(const [row,at,remove] of changes){

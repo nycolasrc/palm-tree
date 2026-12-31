@@ -21,12 +21,21 @@ const Sheets=(()=>{
       return index.get(name.toUpperCase());
     },checker);
   }
-  function linkedValue(item,cache=new Map()){
+  // A batch lasts for one synchronous render. Keep source values keyed by
+  // rows and the filtered chart projection keyed by the table itself.
+  function sheetValues(t,cache){
+    const hit=cache?.get(t.rows);
+    if(hit)return hit;
+    const errors=new Map();
+    const values={...calculate(t.rows,errors,'both'),errors};
+    cache?.set(t.rows,values);
+    return values;
+  }
+  function linkedValue(item,cache){
     const link=item.cellLink,source=nodes[link.source]?.sheet;
     if(link.needsReconnect)return {text:'Reconecte em Dados → Vincular',ratio:0};
     if(!source||link.row<0||link.col<0)return {text:'#REF!',ratio:0};
-    if(!cache.has(source))cache.set(source,[calculate(source.rows),calculate(source.rows,null,true)]);
-    const [text,raw]=cache.get(source),x=raw[link.row]?.[link.col];
+    const {results:text,raw}=sheetValues(source,cache),x=raw[link.row]?.[link.col];
     const ratio=typeof x==='number'?Math.max(0,Math.min(1,x/link.max)):0;
     return {text:(link.label?link.label+' · ':'')+(text[link.row]?.[link.col]??'#REF!'),ratio};
   }
@@ -100,23 +109,24 @@ const Sheets=(()=>{
         for(const child of dependents.get(name)||[])dirty.add(child);
       }
     }
-    const cache=new Map(),charts=new Map();
+    const cache=new Map();
     function update(el,config,draw,style=config){
       if(!el)return;
       const key=JSON.stringify(style);
-      if(full||dirty.has(config.source)||rendered.get(el)!==key){
-        draw(el);
+      const dataOnly=!full&&rendered.get(el)===key;
+      if(!dataOnly||dirty.has(config.source)){
+        draw(el,dataOnly);
         rendered.set(el,key);
       }
     }
     for(const n of items){
       if(!n.chart&&!n.cellLink&&!n.sheet)continue;
       const el=document.getElementById(n.id);
-      if(n.chart)update(el?.querySelector('.tree-chart'),n.chart,plot=>TreeCharts.render(plot,n.chart,charts,n),n);
+      if(n.chart)update(el?.querySelector('.tree-chart'),n.chart,(plot,dataOnly)=>TreeCharts.render(plot,n.chart,cache,n,dataOnly),n);
       if(n.cellLink)update(el,n.cellLink,item=>displayLink(item,n,cache));
       if(dirty.has(n.id)&&tables.get(n.id)?.refs.size){
         const canvas=el?.querySelector('.sheet-preview');
-        if(canvas)redraw(canvas,n);
+        if(canvas)redraw(canvas,n,sheetValues(n.sheet,cache));
       }
     }
     previousTables=tables;
@@ -417,8 +427,8 @@ const Sheets=(()=>{
   function sortColumns(t,orders){
     if(!orders.length)return t;
     const copy=structuredClone(t);
-    const {indices,raw,masked}=project(t,calculate(t.rows));
-    const values=raw||calculate(t.rows,null,true);
+    const {results,raw:values}=sheetValues(t);
+    const {indices,masked}=project(t,results,null,values);
     const previous=copy.view?.order;
     const active=new Map(columnOrders(copy).map(o=>[o.col,o]));
     if(previous&&!previous.rank&&(orders.some(o=>previous.col===o.col)||t.rows.some(row=>row[previous.col].calc))){
@@ -456,9 +466,9 @@ const Sheets=(()=>{
   }
   const filterName=col=>col===-1?'Todas as colunas':letter(col);
   // Project already calculated values. Never move cells or rewrite formula coordinates.
-  function project(t,text,pinned){
+  function project(t,text,pinned,numbers){
     const active=hasView(t);
-    const raw=active||t.columnOrders||t.columnOrder||t.rows.some(row=>row.some(v=>v.rule))?calculate(t.rows,null,true):null;
+    const raw=active||t.columnOrders||t.columnOrder||t.rows.some(row=>row.some(v=>v.rule))?(numbers??calculate(t.rows,null,true)):null;
     const masked=new Set();
     const visibleCols=t.w.map((_,j)=>j).filter(j=>!active||!t.view.cols?.includes(j));
     const hit=(i,j,f)=>matches(raw[i][j],f,text[i][j],t.rows[i][j]);
@@ -508,7 +518,7 @@ const Sheets=(()=>{
     const original=n?n.sheet:s;
     const draft=structuredClone(original);
     let [a,b,d,f]=box;
-    let values=calculate(original.rows);
+    const values=calculate(original.rows);
     const view=draft.view=validView(original)?structuredClone(original.view):{filters:[]};
     const rule=draft.rows[a][b].rule;
     let mode='view',ruleChanged=false;
@@ -703,7 +713,6 @@ const Sheets=(()=>{
         changeAxis(draft,true,i,true);
         changes.push([true,i,true]);
       }
-      values=calculate(draft.rows);
       visibility();refresh();
       dataEl('dup-info').textContent=remove.length+' linha(s) a remover. Cancele para descartar.';
       if(remove.length){dataEl('rule-tab').disabled=true;dataEl('link-tab').disabled=true}
@@ -855,7 +864,8 @@ const Sheets=(()=>{
       if(!dataEl('view-info').textContent&&columnOrders(draft).length)
         dataEl('view-info').textContent=columnOrders(draft).map(o=>letter(o.col)+(o.dir==='asc'?' ↑':' ↓')).join(', ');
       const shown=result();
-      const projection=project(shown,pending.size?calculate(shown.rows):values);
+      const preview=sheetValues(shown);
+      const projection=project(shown,preview.results,null,preview.raw);
       const count=projection.indices.length;
       dataEl('data-count').textContent=(count-Number(draft.header===true&&!view.rows?.includes(0)))+' de '+(draft.h.length-Number(draft.header===true))+' linhas';
       if(mode!=='view')dataEl('data-note').textContent=badCuts?'Use limites crescentes. Percentuais e percentis vão de 0 a 100.':mode==='link'?'O vínculo acompanha o valor da célula. Cada destino aceita um vínculo.':mode==='organize'?'A grade de edição mantém os dados ocultos.':incomplete?(op==='formula'?'Comece por = e use a primeira célula como base.':op==='between'?'Informe os dois limites em ordem crescente.':'Informe um valor.'):mode==='rule'?'A primeira regra válida tem prioridade. Use + para adicionar outra.':'';
@@ -871,7 +881,7 @@ const Sheets=(()=>{
           !op?'Escolha uma condição para filtrar.':
           op==='display'?'Compara o texto exatamente como aparece.':
           !local?'As células em verde atendem à condição selecionada.':'';
-        const raw=projection.raw||calculate(shown.rows,null,true);
+        const raw=preview.raw;
         const pinned=Number.isInteger(view.total);
         totalButton.setAttribute('aria-pressed',String(pinned));
         totalButton.textContent=visibleSum(shown,raw,projection.indices,projection.visibleCols,projection.masked,pinned?view.total:col)+(pinned?' · Desafixar':' · Fixar no quadro');
@@ -881,7 +891,7 @@ const Sheets=(()=>{
       previewData.height=Math.ceil(sum(draft.h)*scale*2);
       previewData.style.width=previewData.width/2+'px';
       const highlight=mode==='view'?view.filters.find(f=>f.col===col&&!f.solo):null;
-      paint(previewData.getContext('2d'),shown,0,0,previewData.width,previewData.height,2,{projection,highlight});
+      paint(previewData.getContext('2d'),shown,0,0,previewData.width,previewData.height,2,{...preview,projection,highlight});
     }
     function tab(next){
       mode=next;
@@ -973,19 +983,20 @@ const Sheets=(()=>{
     if(initial==='link'&&style)dataEl('link-style').value=style;
     sortColumn.value=String(scope==='badge'&&view.order?view.order.col:(keyColumn??b));
     if(scope==='badge'){
-      single=false;
+      single=!view.order&&view.filters[0]?.col>=0&&!!view.filters[0].solo;
       if(!view.order&&view.filters[0]?.col>=0)sortColumn.value=String(view.filters[0].col);
     }
     loadColumn();loadOrder();tab(initial||(draft.spans.length?'rule':'view'));dataDialog.showModal();
   }
-  function paint(ctx,t,x,y,w,h,scale=1,cached){
+  function paint(ctx,t,x,y,w,h,scale=1,cached,previous){
+    if(!cached&&(hasView(t)||t.columnOrders||t.columnOrder||t.rows.some(row=>row.some(v=>v.rule))))cached=sheetValues(t);
     const errors=cached?.errors||new Map(),results=cached?.results||calculate(t.rows,errors);
     // Defer filtering and resorting until the current edit is committed.
     const pinned=live?.canvas===ctx.canvas?ctx.canvas.layout?.rows:null;
     const fullHeight=sum(t.h);
     const highlight=cached?.highlight;
     const accent=highlight&&getComputedStyle(ctx.canvas).getPropertyValue('--accent').trim();
-    const {indices,grid,raw,masked,hit}=cached?.projection??project(t,results,pinned);
+    const {indices,grid,raw,masked,hit}=cached?.projection??project(t,results,pinned,cached?.raw);
     if(ctx.canvas.classList.contains('sheet-preview')){
       ctx.canvas.totalLabel=hasView(t)&&Number.isInteger(t.view.total)
         ?visibleSum(t,raw,indices,t.w.map((_,j)=>j).filter(j=>!t.view.cols?.includes(j)),masked,t.view.total):'';
@@ -1000,6 +1011,28 @@ const Sheets=(()=>{
     }
     const rules=ruleContext(t,raw);
     t=grid;
+    const sx=w/scale/sum(t.w),sy=h/scale/fullHeight;
+    if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
+    // Quantize shared edges once, including zero-width filtered columns.
+    const edges=(sizes,ratio)=>{
+      let total=0;
+      return [0,...sizes.map(size=>Math.floor((total+=size)*ratio*scale+1e-7)/scale)];
+    };
+    const xs=edges(t.w,sx),ys=edges(t.h,sy);
+    const right=xs.at(-1),bottom=ys.at(-1);
+    // On consecutive keystrokes compare every displayed value, including
+    // dependent formulas. Clear whole device pixels before clipping corners.
+    let changed;
+    if(previous){
+      changed=new Set();
+      each(t,(v,i,j,k,l)=>{
+        if(results[i][j]===previous.results[i][j]&&errors.get(v)===previous.errors.get(v))return;
+        changed.add(i*limit+j);
+        ctx.clearRect(Math.round(xs[j]*scale),Math.round(ys[i]*scale),
+          Math.round((xs[l]-xs[j])*scale),Math.round((ys[k]-ys[i])*scale));
+      });
+      if(!changed.size)return;
+    }
     ctx.save();
     ctx.beginPath();ctx.roundRect(x,y,w,h,8*scale);ctx.clip();
     if(!indices.length){
@@ -1008,17 +1041,9 @@ const Sheets=(()=>{
       ctx.fillText('Sem resultados',x+w/2,y+h/2,w);ctx.restore();return;
     }
     ctx.translate(x,y);ctx.scale(scale,scale);
-    const sx=w/scale/sum(t.w),sy=h/scale/fullHeight;
-    if(ctx.canvas.classList.contains('sheet-preview'))ctx.canvas.sheetErrors=errors;
     ctx.textBaseline='middle';
-    // Quantize shared edges once, including zero-width filtered columns.
-    const edges=(sizes,ratio)=>{
-      let total=0;
-      return [0,...sizes.map(size=>Math.floor((total+=size)*ratio*scale+1e-7)/scale)];
-    };
-    const xs=edges(t.w,sx),ys=edges(t.h,sy);
-    const right=xs.at(-1),bottom=ys.at(-1);
     each(t,(v,i,j,k,l)=>{
+      if(changed&&!changed.has(i*limit+j))return;
       const x=xs[j],y=ys[i];
       let w=xs[l]-x,h=ys[k]-y;
       if(!w)return;
@@ -1079,7 +1104,7 @@ const Sheets=(()=>{
       const lines=textLines(ctx,result,v.wrap?w-18:null);
       const leading=size*p.lineHeight;
       lines.forEach((line,index)=>{
-      const length=ctx.measureText(line).width;
+      const length=v.align!=='left'||p.highlight||p.underline||p.strike?ctx.measureText(line).width:0;
       const left=x+(v.align==='left'?7:v.align==='right'?w-7-length:(w-length)/2);
       const pad=Math.min(h/2,size*.6+3);
       const offset=p.verticalAlign==='top'?index:p.verticalAlign==='bottom'?index-lines.length+1:index-(lines.length-1)/2;
@@ -1098,24 +1123,35 @@ const Sheets=(()=>{
     }
     ctx.restore();
   }
-  function redraw(canvas,n,cached){
+  function redraw(canvas,n,cached,typing=false){
     if(!canvas)return;
     const w=canvas.clientWidth||n.w,h=canvas.clientHeight||n.h;
-    const ratio=Math.min(2,4096/w,4096/h);
-    canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
-    paint(canvas.getContext('2d'),n.sheet,0,0,w*ratio,h*ratio,ratio,cached);
+    const t=n.sheet,ratio=Math.min(2,4096/w,4096/h);
+    // Only input events within the same edit can reuse pixels. Rules, filters
+    // and very small cells can change the appearance of otherwise equal values.
+    const partial=typing&&live?.canvas===canvas&&!canvas.layout&&!t.spans.length&&
+      !t.rows.some(row=>row.some(v=>v.rule))&&
+      Math.min(...t.w)*w/sum(t.w)>=12&&Math.min(...t.h)*h/sum(t.h)>=12;
+    const previous=partial&&canvas.paintedWidth===w&&canvas.paintedHeight===h&&live.lastPaint;
+    if(live?.canvas===canvas)live.lastPaint=partial?cached:null;
+    canvas.paintedWidth=w;canvas.paintedHeight=h;
+    if(!previous){
+      canvas.width=Math.ceil(w*ratio);canvas.height=Math.ceil(h*ratio);
+    }
+    paint(canvas.getContext('2d'),t,0,0,w*ratio,h*ratio,ratio,cached,previous);
     if(!canvas.parentElement?.classList.contains("axis-dragging"))visibleAxes(canvas,n);
-    if(live?.canvas===canvas&&live.v.rule)decorate(live.field,current());
-    if(live?.canvas===canvas&&live.box)summarize(false);
+    const activeValues=live?.n.sheet===n.sheet?cached:undefined;
+    if(live?.canvas===canvas&&live.v.rule)decorate(live.field,current(activeValues));
+    if(live?.canvas===canvas&&live.box)summarize(false,activeValues);
     if(live?.canvas===canvas)markError(live.field,canvas.sheetErrors.get(n.sheet.rows[live.a][live.b]));
   }
-  function current(){
+  function current(cached){
     if(live){
       const {n,v,a,b}=live;
       const p=appearance(n.sheet,v,a);
       if(!v.rule)return p;
-      const raw=calculate(n.sheet.rows,null,true);
-      return conditional(p,v,raw[a][b],calculate(n.sheet.rows)[a][b],ruleContext(n.sheet,raw));
+      const {raw,results}=cached||sheetValues(n.sheet);
+      return conditional(p,v,raw[a][b],results[a][b],ruleContext(n.sheet,raw));
     }
     const n=selectedNodeIds.size===1&&nodes[[...selectedNodeIds][0]];
     return n?.sheet&&document.getElementById(n.id)?.querySelector(".sheet-preview")?appearance(n.sheet,n.sheet.rows[0][0],0):null;
@@ -1812,7 +1848,9 @@ const Sheets=(()=>{
     }
     typeValue(v,e.target.value);
     (e.target===field?formula:field).value=v.text;
-    showReferences(false);redraw(canvas,n);summarize(false);
+    const values=sheetValues(n.sheet);
+    showReferences(false);redraw(canvas,n,values,true);
+    if(!live.box)summarize(false,values);
     scheduleDraft();
   }
   function moveCell(di,dj){
@@ -2587,10 +2625,7 @@ const Sheets=(()=>{
           return;
         }
         // Keep the saved sheet unchanged until release. Formulas are independent of geometry.
-        if(!cached){
-          const errors=new Map();
-          cached={errors,results:calculate(t.rows,errors)};
-        }
+        cached??=sheetValues(t);
         host.style[prop]=n[key]*total(preview[key])/total(axis)+'px';
         grow(preview[key]);
         if(layout&&row)label.parentElement.style.height=100*sum(visible.map(i=>preview.h[i]))/sum(preview.h)+'%';
@@ -2834,21 +2869,21 @@ const Sheets=(()=>{
   summary.className='selection-stats';
   summary.setAttribute('role','status');
   document.body.append(summary);
-  function summarize(full){
+  function summarize(full,cached){
     const output=full?msg:summary;
     const box=full?range():live?.box;
     if(!box||box[0]===box[2]&&box[1]===box[3]){
       const t=full?s:live.n.sheet,i=full?r:live.a,j=full?c:live.b;
       const v=full?t.rows[i][j]:live.v;
       if(v.calc){
-        const errors=new Map(),value=calculate(t.rows,errors)[i][j];
+        const errors=cached?.errors||new Map(),value=(cached?.results||calculate(t.rows,errors))[i][j];
         output.textContent=errorText[errors.get(v)]||'Resultado · '+value;
       }else if(v.numberFormat==='text'&&typeof criterion(v.text)==='number')output.textContent='Número armazenado como texto · use o formato Número para calcular';
       else if(!full||output.textContent.startsWith('Resultado')||output.textContent.startsWith('Número armazenado')||Object.values(errorText).includes(output.textContent))output.textContent='';
       return;
     }
     const t=full?s:live.n.sheet;
-    const values=calculate(t.rows,null,true),numbers=[];
+    const values=cached?.raw||calculate(t.rows,null,true),numbers=[];
     let count=0;
     each(t,(v,i,j)=>{
       if(!inSelection(box,i,j)||!v.text)return;
@@ -3148,7 +3183,7 @@ const Sheets=(()=>{
     if(first===undefined)return;
     edit(el,n,canvas,rows.includes(i)?i:first,cols.includes(j)?j:cols[0]);
   }
-  function mount(el,n){
+  function mount(el,n,cache){
     for(const item of el.querySelectorAll('.node-body,.node-header,.node-green-bar'))item.style.display='none';
     const canvas=document.createElement('canvas');
     canvas.className='sheet-preview';canvas.title=(n.sheet.name?n.sheet.name+' · ':'')+'Clique para digitar · Arraste para selecionar · Duplo clique para editar';
@@ -3197,9 +3232,11 @@ const Sheets=(()=>{
       canvas.title=errorText[canvas.sheetErrors?.get(t.rows[i][j])]||help;
     };
     el.prepend(canvas);
-    redraw(canvas,n);
+    redraw(canvas,n,cache?sheetValues(n.sheet,cache):undefined);
     el.sheetObserver?.disconnect();
-    el.sheetObserver=new ResizeObserver(()=>redraw(canvas,n));
+    el.sheetObserver=new ResizeObserver(()=>{
+      if(canvas.clientWidth!==canvas.paintedWidth||canvas.clientHeight!==canvas.paintedHeight)redraw(canvas,n);
+    });
     el.sheetObserver.observe(canvas);
     // Formatting can rebuild the node while its cell is still active.
     if(live?.n===n){
@@ -3568,11 +3605,11 @@ const Sheets=(()=>{
     }
   }
   function refreshResults(){
-    summarize(true);
+    const cached=sheetValues(s);
+    summarize(true,cached);
     showReferences(true);
-    const errors=new Map(),values=calculate(s.rows,errors);
-    const raw=s.rows.some(row=>row.some(v=>v.rule))?calculate(s.rows,null,true):null;
-    const rules=ruleContext(s,raw);
+    const {errors,results:values,raw}=cached;
+    const rules=s.rows.some(row=>row.some(v=>v.rule))?ruleContext(s,raw):null;
     for(const field of area.querySelectorAll('textarea')){
       const i=+field.dataset.i,j=+field.dataset.j;
       const cell=s.rows[i][j];
@@ -4048,17 +4085,19 @@ const Sheets=(()=>{
   function chartGrid(t,cache=new Map()){
     if(cache.has(t))return cache.get(t);
     if(!valid(t))return;
-    if(!cache.has(t)){
-      const text=calculate(t.rows),view=project(t,text);
-      const raw=view.raw||calculate(t.rows,null,true);
+    let {results:text,raw}=sheetValues(t,cache);
+    const view=project(t,text,null,raw);
+    // Mask chart data without changing the values of linked cells or formulas.
+    if(view.masked.size){
+      text=text.map(row=>row.slice());raw=raw.map(row=>row.slice());
       for(const key of view.masked){
         const i=Math.floor(key/limit),j=key%limit;
         text[i][j]='';raw[i][j]=null;
       }
-      cache.set(t,{text,raw,rows:view.indices,
-        cols:t.w.map((_,i)=>i).filter(i=>view.grid.w[i])});
     }
-    return cache.get(t);
+    const grid={text,raw,rows:view.indices,cols:view.visibleCols};
+    cache.set(t,grid);
+    return grid;
   }
   function markLinked(id,i,j){
     const el=document.getElementById(id),canvas=el?.querySelector('.sheet-preview'),t=nodes[id]?.sheet;

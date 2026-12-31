@@ -1,5 +1,17 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.36 · Tabelas e gráficos
+
+Na abertura da Tree e em cada atualização de vínculos, os gráficos, indicadores e tabelas compartilham os resultados numéricos e formatados de cada origem. A projeção do gráfico respeita os filtros sem apagar o valor da célula usada por uma fórmula ou indicador. O editor descarta esses resultados ao terminar a atualização. Ao alterar a origem, confere séries, rótulos, coordenadas e valores antes de redesenhar cada gráfico. Uma mudança de estilo ou uma atualização completa ainda força o desenho.
+
+Durante a digitação na mesma célula, o editor compara os resultados e redesenha apenas as células que mudaram, inclusive fórmulas dependentes e erros. A primeira edição, filtros ativos, mesclagens, regras condicionais, células muito pequenas e mudanças de tamanho mantêm o redesenho completo. O painel de dados reaberto pelo indicador de filtro isolado volta à ordenação da coluna quando não há ordenação global.
+
+No Electron Linux, uma Tree simulada com 2.500 células (2.450 fórmulas), oito gráficos e oito indicadores foi medida na ordem 35, 36, 36, 35. As medianas da montagem passaram de 163,8–185,7 ms para 74,8–81,2 ms. As da atualização de vínculos passaram de 31,3–33,3 ms para 23,7–25,9 ms e as do segundo evento de digitação de 20,3–23,2 ms para 7,3–7,8 ms. As chamadas ao cálculo da grade passaram de 33 para uma na montagem e de quatro para uma na atualização.
+
+Para repetir, use `node desktop/table-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright instalado. O teste descarta duas rodadas e usa a mediana de sete. Mede o trabalho síncrono de montagem da Tree, atualização dos vínculos após mudar A1 e segundo evento de digitação em A1. Confere o primeiro valor de cada gráfico e o texto de cada indicador. Os tempos não incluem a composição final da tela ou a gravação em disco.
+
+Os testes em `tests/e2e/table-performance.spec.ts` comparam o resultado visual do redesenho parcial com o completo, verificam gráficos e vínculos com filtros isolados e conferem números, datas, erros, ciclos e limite de cálculo. O editor ainda avalia a grade inteira a cada edição e o custo cresce conforme a complexidade das fórmulas. Repetir a medição com Trees reais no Windows. A próxima etapa proposta é a Beta 37 para memória em sessões longas, seguida da Beta 38 para temas. Aguardar aprovação antes de iniciar cada etapa.
+
 ## Desktop 1.0.0-beta.35 · Salvamento em segundo plano
 
 O salvamento automático usa uma pausa na edição para capturar o quadro e envia a gravação do IndexedDB a um Worker local. O editor reutiliza a parte já serializada de nós e desenhos e só reaproveita o histórico compactado se as versões e os índices das imagens permanecerem válidos. O Worker é encerrado após 30 segundos de inatividade. A captura inicial ainda ocupa a janela do editor e a gravação nativa em disco continua em uma etapa separada.

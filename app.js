@@ -618,7 +618,7 @@ function loadPlainCard(n,templates){
   nodeViewport.track(n,el);
   return true;
 }
-function renderNode(id) {
+function renderNode(id,tableBatch) {
   const n = nodes[id];
   let el = nodeViewport.mount(id,true);
   if (!el) {
@@ -667,8 +667,8 @@ function renderNode(id) {
 
   el.classList.toggle('selected', selectedNodeIds.has(id));
 
-  if(n.chart)TreeCharts.mount(el,n);
-  if (Sheets.valid(n.sheet)) Sheets.mount(el,n);
+  if(n.chart)TreeCharts.mount(el,n,tableBatch);
+  if (Sheets.valid(n.sheet)) Sheets.mount(el,n,tableBatch);
   if (n.portal) mountPortal(el,n);
   // Bind title/text edit
   const titleEl = el.querySelector('.node-title');
@@ -677,7 +677,7 @@ function renderNode(id) {
   if (n.figure==='text' && n.autoWidth) fitFreeText(el,n);
   if (canAlign(n)) alignNodeBody(el,n);
   if (n.figure) decorateFigure(el, n, textEl);
-  if(n.cellLink)Sheets.displayLink(el,n);
+  if(n.cellLink)Sheets.displayLink(el,n,tableBatch);
   for (const field of [titleEl, textEl].filter(Boolean)) {
     let editing = false;
     field.addEventListener('focus', () => {
@@ -2553,16 +2553,17 @@ function loadState(state) {
   nodeViewport.reset();
   transformRoot.replaceChildren(bgImagesLayer);
   const ids=Object.keys(nodes);
-  const templates=new Map();
+  const templates=new Map(),tableBatch=new Map();
   for(const id of ids){
     if(nodes[id].type==='junction')renderJunctionNode(id);
-    else if(ids.length<256||!loadPlainCard(nodes[id],templates))renderNode(id);
+    else if(ids.length<256||!loadPlainCard(nodes[id],templates))renderNode(id,tableBatch);
     // Avoid hundreds of independent entrance animations on load and remount.
     if(ids.length>=128){
       const el=document.getElementById(id);
       if(el)el.style.animation='none';
     }
   }
+  tableBatch.clear();
   Object.keys(nodes).forEach(id => {
     if (nodes[id].type === 'junction') updateJunctionArrow(id);
   });
