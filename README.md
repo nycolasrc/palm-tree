@@ -1,5 +1,13 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.25 · Glass escuro
+
+O Glass usa um fundo escuro com degradês discretos e luzes que se movem e se misturam como em um abajur de lava. Em **Mais opções → Avançado → Animações de fundo** ou **Configurações → Geral**, desligue o movimento de Glass e Espaço sem alterar as transições da interface. A preferência é local e compartilhada entre janelas. A opção geral de animações continua tendo prioridade.
+
+A camada em `sky.js` usa uma superfície de até 176 pixels no lado maior para calcular a iluminação. Pausa com a página oculta e deixa a foto pessoal livre no quadro. O efeito não faz parte dos dados ou exportações da Tree. Testes em `tests/e2e/themes.spec.ts`.
+
+Próximos passos sujeitos a aprovação — medir consumo em sessões longas e avaliar a retomada de várias janelas.
+
 ## Desktop 1.0.0-beta.24 · Espaço preto
 
 O tema Espaço usa fundo preto na biblioteca, no quadro e na miniatura. Permanecem as estrelas cintilantes e os três planetas em pixel art. A nebulosa e os meteoros foram removidos. A configuração de grade da Tree e a foto pessoal continuam independentes do tema.

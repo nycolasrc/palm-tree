@@ -97,25 +97,99 @@
     }
   }
   const observer=new ResizeObserver(resize)
+  // A small field of merging light pools, interpolated by the compositor.
+  // The work per frame stays bounded even on a 4K canvas.
+  const lamp=document.createElement('canvas')
+  lamp.id='glass-lamp'
+  lamp.setAttribute('aria-hidden','true')
+  const light=lamp.getContext('2d')
+  const pools=[
+    [.08,.50,.49,.22,.16,0],[.24,.45,.45,.12,.23,1.3],
+    [.16,.53,.55,.08,.32,3],[.49,.64,.53,.18,.13,4.7],
+    [.83,.56,.46,.24,.15,3.9],[.94,.46,.51,.13,.21,2.8],
+    [.74,.48,.50,.09,.26,5.5]
+  ]
+  let pixels,aspect,lampTime=0
+  function sizeLamp(){
+    const w=lamp.clientWidth,h=lamp.clientHeight
+    if(!w||!h)return
+    const scale=176/Math.max(w,h)
+    lamp.width=Math.max(1,Math.round(w*scale))
+    lamp.height=Math.max(1,Math.round(h*scale))
+    aspect=lamp.width/lamp.height
+    pixels=light.createImageData(lamp.width,lamp.height)
+  }
+  function flow(){
+    const now=performance.now()
+    lampTime+=Math.min(125,now-last)*.001
+    last=now
+    if(!pixels)return
+    const {width:w,height:h,data}=pixels
+    for(const pool of pools){
+      const [x,y,travel,r,speed,phase]=pool
+      const t=lampTime*speed+phase
+      pool[6]=x+.069*Math.sin(t*1.31+phase)
+      pool[7]=y+travel*Math.sin(t)
+      pool[8]=(r*(1+.12*Math.cos(2*t)))**2
+      pool[9]=1+.25*Math.sin(t*2)
+    }
+    for(let j=0,i=0;j<h;j++){
+      for(let x=0;x<w;x++){
+        let f=0
+        for(const pool of pools){
+          const dx=(x/w-pool[6])*aspect,dy=(j/h-pool[7])*pool[9]
+          f+=pool[8]/(.014+dx*dx+dy*dy)
+        }
+        const v=Math.min(1,Math.max(0,(f-.42)/1.05))
+        const glow=v*v*(3-2*v)*.72+.28*f/(1+f)
+        data[i++]=31
+        data[i++]=151+30*glow
+        data[i++]=151-16*glow
+        data[i++]=glow*64
+      }
+    }
+    light.putImageData(pixels,0,0)
+  }
+  const lampObserver=new ResizeObserver(sizeLamp)
+  const motion=document.getElementById('background-motion')
+  const key='palm-background-motion'
+  try{motion.checked=localStorage.getItem(key)!=='off'}catch{}
+  motion.onchange=()=>{
+    try{localStorage.setItem(key,motion.checked?'on':'off')}catch{}
+    sync()
+  }
+  window.addEventListener('storage',event=>{
+    if(event.key!==key)return
+    motion.checked=event.newValue!=='off'
+    sync()
+  })
+  let active=null
   function sync(){
-    const visible=root.dataset.theme==='space'&&!root.classList.contains('motion-off')&&
+    const theme=root.dataset.theme
+    const enabled=motion.checked&&!root.classList.contains('motion-off')&&!document.hidden&&
       (library.open||!board.classList.contains('has-wallpaper'))
-    if(!visible||document.hidden){
-      clearInterval(timer)
-      timer=null
-      observer.disconnect()
-      sky.remove()
-      if(!visible)planet=null
+    const layer=!enabled?null:theme==='glass'&&light?lamp:theme==='space'?sky:null
+    const host=library.open?document.body:board
+    if(active&&active===layer&&active.parentNode===host)return
+    clearInterval(timer)
+    observer.disconnect()
+    lampObserver.disconnect()
+    active?.remove()
+    active=layer
+    if(theme!=='space')planet=null
+    if(!layer)return
+    if(library.open)host.append(layer)
+    else host.insertBefore(layer,document.getElementById('grid-canvas'))
+    last=performance.now()
+    if(layer===lamp){
+      sizeLamp()
+      lampObserver.observe(lamp)
+      flow()
+      timer=setInterval(flow,66)
       return
     }
-    const host=library.open?document.body:board
-    if(sky.parentNode!==host){
-      if(library.open)host.append(sky)
-      else host.insertBefore(sky,document.getElementById('grid-canvas'))
-      resize()
-      observer.observe(sky)
-    }
-    if(timer)return
+    resize()
+    observer.observe(sky)
     if(!planet){
       elapsed=0
       planet={kind:0,start:-5,duration:38,y:.19}

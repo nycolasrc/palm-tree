@@ -20,7 +20,7 @@
 .theme-options span {display:block;position:relative;height:84px;border-radius:6px;margin-bottom:9px;background:radial-gradient(#414452 1px,transparent 1px) 0 0/10px 10px,#191a22}
 .theme-options span::before,.theme-options span::after {content:'';position:absolute;inset:22% 35% 22% 14%;background:#282832;border:1px solid #515166;border-radius:6px;border-top:4px solid #4caf7d}
 .theme-options span::after {inset:37% 12% 12% 43%;background:#343442}
-[data-choice=glass] span {background:radial-gradient(circle at 5% 8%,#5ca87c,transparent 58%),radial-gradient(circle at 85% 115%,#288760,transparent 64%),#071d18}
+[data-choice=glass] span {background:radial-gradient(circle at 5% 8%,#174737,transparent 58%),radial-gradient(circle at 85% 115%,#145042,transparent 64%),#060e10}
 [data-choice=glass] span::before,[data-choice=glass] span::after {background:linear-gradient(130deg,#ffffff38,#ffffff0e);border:1px solid #effff97a;backdrop-filter:blur(7px);border-radius:10px}
 @media(prefers-reduced-motion:no-preference){
   html:not(.motion-off) #theme-picker[open]{animation:panel-enter .2s var(--panel-ease)}
@@ -31,10 +31,9 @@ html:is([data-theme=glass],[data-theme=space]) {
   --ui-muted:#b7d4c8;--ui-ink:#b7e5ba;
   --jade:#b7e5ba;
   --glass:linear-gradient(125deg,#eefff719,transparent 48%,#59edac0d),#0a221ee8;
-  --horizon:radial-gradient(ellipse 64% 90% at 12% -12%,#5ca87c,transparent 76%),
-    radial-gradient(ellipse 52% 70% at 105% 100%,#288760,transparent 82%),
-    radial-gradient(ellipse 46% 55% at 70% 35%,#15433599,transparent 85%),
-    linear-gradient(136deg,#113526,#0b1817 56%,#122e27);
+  --horizon:radial-gradient(ellipse 60% 85% at 4% 8%,#103329,transparent 78%),
+    radial-gradient(ellipse 58% 78% at 97% 96%,#0d302a,transparent 82%),
+    linear-gradient(138deg,#091716,#060c10 55%,#091a19);
   --edge:inset 0 1px #ffffff27,inset 1px 0 #ffffff0e,inset 0 -1px #05211c33;
   --frost:blur(18px) saturate(132%);
   --rim:#d6fff138;
@@ -44,10 +43,7 @@ html:is([data-theme=glass],[data-theme=space]) {
 }
 html:is([data-theme=glass],[data-theme=space]) #canvas-wrap {background:var(--horizon)}
 html:is([data-theme=glass],[data-theme=space]) #grid-canvas {mix-blend-mode:screen;opacity:.64}
-html:is([data-theme=glass],[data-theme=space]) #library::backdrop {background:
-    radial-gradient(ellipse 30% 50% at 81% 86%,#59dc9c91,transparent 72%),
-    radial-gradient(ellipse 22% 45% at 44% 0%,#36b97787,transparent 70%),
-    var(--horizon);backdrop-filter:none}
+html:is([data-theme=glass],[data-theme=space]) #library::backdrop {background:var(--horizon);backdrop-filter:none}
 html:is([data-theme=glass],[data-theme=space]) #library {
   background:linear-gradient(135deg,#e4fff821,transparent 43%,#c5ffe60d),#051e194d;
   backdrop-filter:var(--frost);
@@ -181,3 +177,7 @@ html[data-theme] #canvas-wrap.has-wallpaper #grid-canvas {mix-blend-mode:normal;
 #pixel-sky {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
 body > #pixel-sky {position:fixed;z-index:2147483646;background:var(--horizon)}
 html[data-theme=space] body:has(> #pixel-sky) #library::backdrop {background:transparent}
+
+#glass-lamp {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body > #glass-lamp {position:fixed;z-index:2147483646;background:var(--horizon)}
+html[data-theme=glass] body:has(> #glass-lamp) #library::backdrop {background:transparent}

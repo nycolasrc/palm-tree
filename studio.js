@@ -263,6 +263,7 @@
     }catch{sync()}
   })
   mirror('motion-mode','Animações')
+  mirror('background-motion','Animações de fundo',true)
   mirror('context-align','Barra flutuante')
   toggle(general,'Barra inferior',()=>!document.body.classList.contains('dock-hidden'),()=>by('dock-toggle').click())
   mirror('perf-toggle','Monitor de desempenho',true)
