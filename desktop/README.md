@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.23
+# Palm Tree Desktop · 1.0.0-beta.24
+
+## Desktop 1.0.0-beta.24 · Espaço preto
+
+O tema Espaço usa fundo preto na biblioteca, no quadro e na miniatura. Permanecem as estrelas cintilantes e os três planetas em pixel art. A nebulosa e os meteoros foram removidos. A configuração de grade da Tree e a foto pessoal continuam independentes do tema.
+
+Testes em `tests/e2e/themes.spec.ts`. Próximos passos sujeitos a aprovação — medir consumo em sessões longas e avaliar a retomada de várias janelas.
 
 ## Desktop 1.0.0-beta.23 · Glass
 

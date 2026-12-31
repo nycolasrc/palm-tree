@@ -54,7 +54,7 @@ test('Glass cobre painéis e respeita transparência reduzida',async({page})=>{
   expect(await frost('#camera-tools')).toBe('none')
 })
 
-test('Espaço usa a nebulosa local na biblioteca e no quadro',async({page})=>{
+test('Espaço tem céu preto sem nebulosa na biblioteca e no quadro',async({page})=>{
   await page.setViewportSize({width:360,height:680})
   await page.route('https://**',r=>r.abort())
   await page.goto('/?launcher=1')
@@ -63,10 +63,15 @@ test('Espaço usa a nebulosa local na biblioteca e no quadro',async({page})=>{
   await page.click('[data-choice=space]')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme','space')
-  await expect(page.locator('body > #pixel-sky')).toHaveCSS('background-image',/space\.webp/)
-  await page.evaluate(async()=>{const img=new Image();img.src='space.webp';await img.decode()})
+  const blackSky=async(selector:string)=>{
+    const sky=page.locator(selector)
+    await expect(sky).toHaveCSS('background-color','rgb(0, 0, 0)')
+    await expect(sky).not.toHaveCSS('background-image',/url\(/)
+  }
+  await blackSky('body > #pixel-sky')
+  await blackSky('[data-choice=space] span')
   await page.click('#lib-close')
-  await expect(page.locator('#canvas-wrap')).toHaveCSS('background-image',/space\.webp/)
+  await blackSky('#canvas-wrap')
 })
 
 test('Foto local persiste, aceita troca, pausa e remoção sem editar a Tree',async({page})=>{

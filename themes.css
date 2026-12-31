@@ -132,11 +132,10 @@ html:is([data-theme=glass],[data-theme=space]) #library #lib-items article {
 
 /* Local artwork stays behind the viewport, independent of camera and export. */
 html[data-theme=space] {
-  --horizon:radial-gradient(circle at 19px 53px,#f4ffea 0.6px,#89ffcd33 1.4px,transparent 3px) 0 0/331px 257px,
-    radial-gradient(circle at 84px 67px,#c9faffab 0.7px,transparent 1.4px) 0 0/197px 159px,
-    radial-gradient(circle at 108px 93px,#e4ffea99 0.4px,transparent 1px) 0 0/143px 117px,
-    radial-gradient(circle at 197px 106px,#effffd 1px,#85e9ff44 1.8px,transparent 4px) 0 0/569px 383px,
-    linear-gradient(#00070c08,#00080c26),url("./space.webp") 38% center/cover no-repeat #030a0c;
+  --horizon:radial-gradient(circle at 19px 53px,#fff 0.6px,transparent 1.6px) 0 0/331px 257px,
+    radial-gradient(circle at 84px 67px,#eef4ff99 0.7px,transparent 1.4px) 0 0/197px 159px,
+    radial-gradient(circle at 108px 93px,#fff8 0.4px,transparent 1px) 0 0/143px 117px,
+    radial-gradient(circle at 37px 23px,#ffffff61 0.4px,transparent 1px) 0 0/83px 97px,#000;
   --glass:linear-gradient(125deg,#afdfed10,transparent 65%),#08151be6;
   --bg:#040b10;--bg2:#09181e;--bg3:#152933;--panel:#101f28;--panel2:#1b333c;
   --border:#263f45;--border2:#40606a;--rim:#c1eee932;--jade:#9cebc9;
@@ -151,7 +150,8 @@ html[data-theme=space] #library aside {background:#0612198f}
 html[data-theme=space] #library #lib-items article {background:#0c2029cb}
 html[data-theme=space] :is(#toolbar,#statusbar) {background:linear-gradient(110deg,#11272b,#071117 65%,#102528)}
 html[data-theme=space] #grid-canvas {opacity:.34}
-[data-choice=space] span {background:url('./space.webp') 38% center/cover #030a0c}
+[data-choice=space] span {background:radial-gradient(circle at 11px 13px,#fff 1px,transparent 1.6px) 0 0/43px 37px,
+  radial-gradient(circle at 7px 5px,#fff9 .6px,transparent 1px) 0 0/19px 23px,#000}
 [data-choice=space] span::before,[data-choice=space] span::after {display:none}
 @media(max-width:430px){
   #theme-picker {padding:12px}

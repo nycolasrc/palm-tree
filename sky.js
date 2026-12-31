@@ -52,13 +52,13 @@
     return sprite
   }
 
-  let timer,stars=[],planet,meteor,width,height,elapsed=0,last=0
+  let timer,stars=[],planet,width,height,elapsed=0,last=0
   const random=Math.random
   const sprites=[]
   function resize(){
     width=sky.width=Math.ceil(sky.clientWidth/2)
     height=sky.height=Math.ceil(sky.clientHeight/2)
-    stars=Array.from({length:Math.min(160,Math.ceil(width*height/3300))},()=>({
+    stars=Array.from({length:Math.min(260,Math.ceil(width*height/1700))},()=>({
       x:Math.floor(random()*width),y:Math.floor(random()*height),
       phase:random()*6.28,speed:1+random()*1.8,big:random()<.25
     }))
@@ -68,7 +68,7 @@
     ctx.fillStyle='#efffff'
     ctx.fillRect(x,y,1,1)
     if(!big)return
-    ctx.fillStyle='#a1ffe1'
+    ctx.fillStyle='#d7e8ff'
     for(let i=1;i<=3;i++){
       ctx.globalAlpha=power**3*(1-i/4)
       ctx.fillRect(x,y-i,1,1)
@@ -95,22 +95,6 @@
       ctx.globalAlpha=.83
       ctx.drawImage(sprite,Math.round(width-(width+size)*t),Math.round(height*(planet.y+.105*t)-size*.35),size,Math.round(size*.692))
     }
-    const age=elapsed-meteor.start
-    if(age>1.2){
-      meteor={start:elapsed+6+random()*10,x:.47+random()*.49,y:random()*.52}
-    }else if(age>=0){
-      const x=Math.round(width*meteor.x-age*Math.min(200,width*.45))
-      const y=Math.round(height*meteor.y+age*Math.min(height*.33,99))
-      const power=Math.min(1,age*6,(1.2-age)*3)
-      for(let i=1;i<=52;i++){
-        ctx.globalAlpha=power*(1-i/53)**2
-        ctx.fillStyle=i<9?'#d9fff6':i<26?'#77eeba':'#65b7ed'
-        const dy=Math.round(i*Math.min(height*.33,99)/Math.min(200,width*.45))
-        ctx.fillRect(x+i,y-dy,1,i<12?2:1)
-        if(i%7===0)ctx.fillRect(x+i,y-dy+3,1,1)
-      }
-      star(x,y,power,true)
-    }
   }
   const observer=new ResizeObserver(resize)
   function sync(){
@@ -135,7 +119,6 @@
     if(!planet){
       elapsed=0
       planet={kind:0,start:-5,duration:38,y:.19}
-      meteor={start:2,x:.66,y:.13}
     }
     last=performance.now()
     frame()
