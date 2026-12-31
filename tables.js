@@ -79,6 +79,12 @@ const Sheets=(()=>{
     }
     return names;
   }
+  function resetLinks(){
+    clearTimeout(refreshTimer);
+    previousNodes=undefined;
+    previousTables.clear();
+    forceRefresh=false;
+  }
   function refreshLinks(full=false){
     forceRefresh ||= full===true;
     clearTimeout(refreshTimer);
@@ -4105,5 +4111,5 @@ const Sheets=(()=>{
     const marker=document.createElement('i');marker.className='linked-cell';
     if(placeVisible(marker,visibleGrid(canvas,t),i,j))el.append(marker);
   }
-  return {bindings,remapCopies,markLinked,chartGrid,displayLink,paintLink,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
+  return {bindings,remapCopies,markLinked,chartGrid,displayLink,paintLink,resetLinks,refreshLinks,flushLinks,valid,paint,mount,finish,deleteSelection,syncWrap,current,format,preview};
 })();

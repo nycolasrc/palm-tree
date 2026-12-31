@@ -88,3 +88,40 @@ test('restaura ciclos e versões sem apontar para os projetos originais',()=>{
   copies[0].trash=true
   expect(incomingTrees(copies,'d')).toEqual([])
 })
+
+test('histórico compacto preserva cinquenta versões e os dois sentidos após descarte',()=>{
+  const history=new EditorHistory()
+  const rows=Array.from({length:81},(_,i)=>
+    'ç'.repeat(4095)+'🌴'+'x'.repeat(8192)+('a'.repeat(i)+i)+'fim'.repeat(8000))
+  for(const value of rows.slice(0,80))history.record(value)
+  let current=rows[80]
+  for(let i=79;i>=30;i--){
+    current=history.undo(current)!
+    expect(current).toBe(rows[i])
+  }
+  expect(history.canUndo).toBe(false)
+  for(let i=31;i<=80;i++){
+    current=history.redo(current)!
+    expect(current).toBe(rows[i])
+  }
+  expect(history.canRedo).toBe(false)
+})
+
+test('cancelar, ramificar e limpar com trechos inseridos, apagados e versões integrais',()=>{
+  const h=new EditorHistory(3)
+  const a='a'.repeat(8192),b=a+'x',c='b'.repeat(100000),d=c.slice(1)
+  h.record(a);h.record(b);h.record(c)
+  expect(h.undo(d)).toBe(c)
+  const cancel=h.recordCancelable(c)
+  cancel()
+  expect(h.redo(c)).toBe(d)
+  h.recordCancelable(d)()
+  expect(h.undo(d)).toBe(c)
+  h.begin(c);h.commit('novo')
+  expect(h.canRedo).toBe(false)
+  expect(h.undo('novo')).toBe(c)
+  expect(h.undo(c)).toBe(b)
+  expect(h.undo(b)).toBe(a)
+  h.reset()
+  expect(h.canRedo||h.canUndo).toBe(false)
+})

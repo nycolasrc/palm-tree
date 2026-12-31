@@ -1021,7 +1021,7 @@ function removeSelection(frames) {
   // Delete all selected images
   imagesToDelete.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.remove();
+    if (el) {boardPreviews.discard(el);el.remove()}
   });
   const removedImages = new Set(imagesToDelete);
   wires = wires.filter(w=>!removedImages.has(w.from) && !removedImages.has(w.to));
@@ -1906,12 +1906,14 @@ document.getElementById('ctx-clear').onclick = async () => {
     protectTree('Limpeza do quadro');
     saveUndo();
     clearSelection(); layers = defaultLayers(); activeLayer = layers[0].id;
+    Sheets.resetLinks();
     nodes = {}; wires = []; pageBook={pages:[],shows:[]}; window.pageEditor?.reset(); treeGuides=[];drawCustomGuides();
     nodeViewport.reset();
     transformRoot.replaceChildren(bgImagesLayer); renderWires(); updateStatus();
     pencilDrawings = []; pencilRedoStack = [];
     redrawAllStrokes(); updatePencilHistoryBtns();
     bgImages = []; bgImageCounter = 1;
+    boardPreviews.reset();
     bgImagesLayer.innerHTML = '';
     deselectBgImages();
   }
@@ -2548,6 +2550,7 @@ function loadState(state) {
   clearSelection();
   layers = state.layers || defaultLayers();
   activeLayer = state.activeLayer || layers[0].id;
+  Sheets.resetLinks();
   nodes = state.nodes; wires = state.wires;
   nodeIdCounter = state.nodeIdCounter; wireIdCounter = state.wireIdCounter;
   nodeViewport.reset();
@@ -2572,6 +2575,7 @@ function loadState(state) {
   if (state.bgImages !== undefined) {
     bgImages = state.bgImages.map(img => ({ ...img, locked: img.locked ?? false }));
     bgImageCounter = state.bgImageCounter || (bgImages.length + 1);
+    boardPreviews.reset();
     bgImagesLayer.innerHTML = '';
     bgImages.forEach(img => renderBgImage(img.id,img));
     deselectBgImages();

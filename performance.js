@@ -397,16 +397,31 @@ const boardPreviews=(()=>{
     const pixels=Math.max(n.w,n.h)*(n.factor||1)*viewScale*devicePixelRatio;
     return pixels<=200?256:pixels<=400?512:0;
   }
+  function release(item){
+    if(!retained.delete(item))return;
+    bytes-=item.url.length;
+    item.url=null;
+  }
+  function discard(el){
+    jobs.delete(el);
+    release(cache.get(el)?.thumb);
+    cache.delete(el);
+  }
+  function reset(){
+    clearTimeout(timer);
+    timer=0;
+    jobs.clear();
+    for(const item of retained)release(item);
+  }
   function store(entry,url,size){
+    release(entry.thumb);
     const item={url,size};
     entry.thumb=item;
     retained.add(item);
     bytes+=url.length;
     while(bytes>16*1024*1024){
       const first=retained.values().next().value;
-      retained.delete(first);
-      bytes-=first.url.length;
-      first.url=null;
+      release(first);
     }
   }
   function schedule(){
@@ -459,6 +474,7 @@ const boardPreviews=(()=>{
     const src=el.picture.src;
     let entry=cache.get(el);
     if(entry?.src!==src){
+      discard(el);
       entry={src,enabled:eligible(src)};
       cache.set(el,entry);
     }
@@ -484,5 +500,5 @@ const boardPreviews=(()=>{
       for(const el of bgImagesLayer.querySelectorAll('.bg-image-el:not(.offscreen)'))update(el,true);
     },140);
   }
-  return {update,refresh};
+  return {update,refresh,discard,reset};
 })();

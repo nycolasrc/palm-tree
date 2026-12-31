@@ -1,4 +1,14 @@
-# Palm Tree Desktop · 1.0.0-beta.36
+# Palm Tree Desktop · 1.0.0-beta.37
+
+## Desktop 1.0.0-beta.37 · Memória em sessões longas
+
+Cada aba mantém até 50 etapas de desfazer. O histórico mantém o estado mais recente de cada pilha completo e guarda as diferenças de versões consecutivas quando a alteração é pequena. Desfazer ou refazer reconstrói o estado anterior sem perder texto, inclusive caracteres Unicode. Os arquivos, backups e versões de recuperação continuam no formato anterior.
+
+Ao trocar ou limpar a Tree, o editor libera as miniaturas e os dados usados para atualizar tabelas e gráficos. Remover ou substituir uma imagem também libera sua prévia. O original permanece disponível para desfazer, conforme o histórico.
+
+Para medir, use `node desktop/memory-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright instalado. O teste cria três históricos de Trees simuladas de 1.200 nós, registra 100 alterações de texto por histórico, força a coleta de lixo e confere as 50 etapas nos dois sentidos. No Electron Linux, o aumento de memória JavaScript retida passou de 55,3 MiB na Beta 36 para 1,9 MiB na Beta 37. Essa medição isola o histórico e não representa toda a memória do processo. O teste de abas em `tests/e2e/studio.spec.ts` verifica separadamente a troca entre duas Trees após 70 edições em cada uma.
+
+Limitações e próximos passos — Estados com mais de 4.194.304 caracteres, alterações extensas e documentos pequenos conservam cópias completas. Os ganhos dependem do conteúdo. Repetir com sessões reais no Windows e acompanhar o uso total de memória, inclusive das imagens. A próxima etapa proposta é a Beta 38 para temas e efeitos visuais. Aguardar aprovação antes de começar.
 
 ## Desktop 1.0.0-beta.36 · Tabelas e gráficos
 

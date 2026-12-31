@@ -231,7 +231,7 @@ const draftWriter=(()=>{
         }).then(saved=>saved||direct()).then(resolve,reject);
       }
       try{
-        thread??=new Worker('draft-worker.js?v=beta35');
+        thread??=new Worker('draft-worker.js?v=beta37');
         thread.onerror=fallback;
         thread.addEventListener('messageerror',fallback);
         thread.onmessage=({data})=>{

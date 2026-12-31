@@ -1,6 +1,6 @@
 // Local only. The editor owns the save queue and the immutable snapshot.
 // Use the same atomic revision, folder, summary and image checks as manual saves.
-importScripts('core.js?v=beta35');
+importScripts('core.js?v=beta37');
 
 let last;
 function openExisting(name,version){

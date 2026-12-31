@@ -9,6 +9,31 @@ var PalmCore = (function(exports) {
   function snapToGrid(value, size, enabled) {
     return enabled ? Math.round(value / size) * size : value;
   }
+  function compact(older, newer) {
+    const block = 4096;
+    const length = Math.min(older.length, newer.length);
+    if (length < block * 2 || Math.max(older.length, newer.length) > 4 * 1024 * 1024) return older;
+    let prefix = 0, suffix = 0;
+    while (prefix + block <= length && older.slice(prefix, prefix + block) === newer.slice(prefix, prefix + block)) prefix += block;
+    while (prefix + suffix + block <= length && older.slice(older.length - suffix - block, older.length - suffix) === newer.slice(newer.length - suffix - block, newer.length - suffix)) suffix += block;
+    const size = older.length - prefix - suffix;
+    if (size > 65536 || size > older.length / 2) return older;
+    const middle = JSON.parse(JSON.stringify(older.slice(prefix, older.length - suffix)));
+    return { prefix, suffix, middle };
+  }
+  function push(stack, value) {
+    const top = stack.at(-1);
+    if (typeof top === "string") stack[stack.length - 1] = compact(top, value);
+    stack.push(value);
+  }
+  function pop(stack) {
+    const value = stack.pop();
+    const next = stack.at(-1);
+    if (value !== void 0 && next && typeof next !== "string") {
+      stack[stack.length - 1] = value.slice(0, next.prefix) + next.middle + value.slice(value.length - next.suffix);
+    }
+    return value;
+  }
   class EditorHistory {
     constructor(limit = 50) {
       this.limit = limit;
@@ -26,7 +51,7 @@ var PalmCore = (function(exports) {
     record(before) {
       this.future.length = 0;
       if (this.past.at(-1) === before) return;
-      this.past.push(before);
+      push(this.past, before);
       if (this.past.length > this.limit) this.past.shift();
     }
     // Keep redo and any evicted snapshot available until the cell edit ends.
@@ -51,14 +76,14 @@ var PalmCore = (function(exports) {
     }
     undo(current) {
       this.cancel();
-      const previous = this.past.pop();
-      if (previous !== void 0) this.future.push(current);
+      const previous = pop(this.past);
+      if (previous !== void 0) push(this.future, current);
       return previous;
     }
     redo(current) {
       this.cancel();
-      const next = this.future.pop();
-      if (next !== void 0) this.past.push(current);
+      const next = pop(this.future);
+      if (next !== void 0) push(this.past, current);
       return next;
     }
     reset() {
