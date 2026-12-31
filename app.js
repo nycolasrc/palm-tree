@@ -353,6 +353,7 @@ function decorateFigure(el, n, field) {
     svg.style.fill = n.color;
     svg.style.stroke = n.border;
     decorateCreative(el,n);
+    glassFigure(svg,n);
     if(n.edgeWidth)svg.style.strokeWidth=n.edgeWidth;
     if(n.edgeDash)svg.style.strokeDasharray=n.edgeDash;
   }

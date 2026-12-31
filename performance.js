@@ -231,6 +231,7 @@ const nodeViewport = (() => {
     cancelAnimationFrame(pending);
     pending=0;
     keepAll=false;compact=false;
+    transformRoot.classList.remove("dense-view");
     entries.clear();cells.clear();large.clear();mounted.clear();dirty.clear();
   }
   function measure(v){
@@ -259,6 +260,7 @@ const nodeViewport = (() => {
       return;
     }
     v.slot.replaceWith(v.el);
+    if(v.n.figure&&v.el.firstElementChild?.matches("svg.glass-shape"))glassFigure(v.el.firstElementChild,v.n);
     v.slot=null;
     mounted.add(v);
     if(rendering!==true&&v.el.pendingEditor)renderNode(v.n.id);
@@ -284,6 +286,7 @@ const nodeViewport = (() => {
     // At overview zoom, only hovered, focused and selected cards need handles.
     if(compact!==dense()){
       compact=dense();
+      transformRoot.classList.toggle("dense-view",compact);
       for(const v of mounted){
         const visible=!v.el.classList.contains('offscreen');
         syncNodeControls(v.el,visible&&(!compact||v.el.matches(':hover')));

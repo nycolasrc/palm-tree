@@ -87,7 +87,7 @@ html:is([data-theme=glass],[data-theme=space]) :is(dialog:not(#library),[popover
 html:is([data-theme=glass],[data-theme=space]) dialog:not(#library)::backdrop {
   background:#00140e61;backdrop-filter:blur(3px)
 }
-html:is([data-theme=glass],[data-theme=space]) :is(#toolbar,#statusbar) {
+html[data-theme=space] :is(#toolbar,#statusbar) {
   background:linear-gradient(105deg,#305b4c,#112e28 50%,#174435);
   box-shadow:var(--edge);backdrop-filter:none
 }

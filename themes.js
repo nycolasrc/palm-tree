@@ -116,3 +116,34 @@ document.addEventListener('DOMContentLoaded',()=>{
   remove.onclick=()=>update(()=>preference(null))
   update(()=>preference())
 })
+
+// Reuse the live SVG outline so rounding, resizing and polygon edits also
+// reshape the frosting. Never put theme attributes in a project or export.
+const glassFigure=(()=>{
+  const root=document.documentElement
+  let serial=0
+  function prepare(svg){
+    if(root.dataset.theme!=='glass'||svg.querySelector('clipPath'))return
+    const path=svg.firstElementChild
+    const key='frost-'+(++serial)
+    path.id=key
+    const clip=document.createElementNS(svg.namespaceURI,'clipPath')
+    const use=document.createElementNS(svg.namespaceURI,'use')
+    clip.id=key+'-clip'
+    clip.setAttribute('clipPathUnits','objectBoundingBox')
+    use.setAttribute('href','#'+key)
+    use.setAttribute('transform','scale(.01)')
+    clip.append(use)
+    svg.append(clip)
+    svg.parentElement.style.setProperty('--figure-mask','url(#'+clip.id+')')
+  }
+  new MutationObserver(()=>{
+    if(root.dataset.theme==='glass')
+      document.querySelectorAll('.node > svg.glass-shape').forEach(prepare)
+  }).observe(root,{attributes:true,attributeFilter:['data-theme']})
+  return (svg,n)=>{
+    if(n.figure==='card'||n.figure==='sticky'||iconKinds.has(n.figure)||n.color==='transparent'||!n.color)return
+    svg.classList.add('glass-shape')
+    prepare(svg)
+  }
+})()

@@ -34,7 +34,51 @@ html[data-theme] #canvas-wrap.has-wallpaper,#wall-preview,#studio-preview{
 :is(#toolbar,#dock,#camera-tools,#tree-tabs,#studio,#theme-picker){zoom:var(--studio-scale,1)}
 @media(prefers-reduced-motion:no-preference){html:not(.motion-off) #studio[open]{animation:panel-enter .18s var(--panel-ease)}}
 @media not (prefers-reduced-transparency:reduce){
-  html[data-theme=glass]{--frost:blur(var(--studio-blur,18px)) saturate(132%);--glass:linear-gradient(125deg,#eefff72c,transparent 52%,#69ffbd14),rgb(7 31 26 / var(--studio-opacity,.66))}
+  html[data-theme=glass]{--frost:blur(var(--studio-blur,18px)) saturate(132%)}
   html[data-theme=glass] #library {background-color:rgb(5 30 25 / calc(var(--studio-opacity,.66) * .5))}
 }
 @media(max-width:480px){#studio{padding:12px}#studio nav button{font-size:11px}#studio,#theme-picker{zoom:1}}
+
+/* Keep fixed bars on the same jade horizon as the canvas. */
+html[data-theme=glass] body {background:var(--horizon)}
+html[data-theme=glass] :is(#toolbar,#statusbar,#tree-tabs,#dock,#camera-tools,#context-bar,
+  #pencil-subtoolbar,#cell-bar,#img-panel,#ctx-menu,#cp-popup,#font-picker-dropdown,
+  #layers-panel,#precision-panel,#perf-panel,#sheet-format-panel,#chart-hover,
+  #lib-files div,.pt-pages,.fx-guide,.fx-list,.crop-tools,.selection-stats,.fill-tip,
+  dialog:not(#library),[popover]:not(#measure-label)) {
+  background:var(--glass);
+  border-color:#c1ffe74d;
+  border-top-color:#eafffa70;
+  box-shadow:var(--edge),0 7px 24px #001e173d;
+  backdrop-filter:var(--frost);
+}
+html[data-theme=glass] :is(#toolbar,#statusbar,#tree-tabs) {
+  box-shadow:var(--edge),inset 0 -1px #c2ffe538,0 2px 14px #001e1729;
+}
+@media not (prefers-reduced-transparency:reduce) {
+  @supports (backdrop-filter:blur(1px)) {
+    html[data-theme=glass] {
+      --glass:linear-gradient(118deg,#effff928,transparent 24%,#80ffc30b 76%,#c6ffeb1c),
+        linear-gradient(180deg,#ddfff615,transparent 55%),
+        rgb(3 26 22 / var(--studio-opacity,.66));
+      --edge:inset 0 1px #edfff95c,inset 1px 0 #ddfff61f,inset 0 -1px #83ffc32b;
+    }
+    html[data-theme=glass] body :is(#dock,#camera-tools,#toolbar,#tree-tabs,#statusbar):not([hidden]) {
+      background:linear-gradient(118deg,#effff92b,transparent 37%,#7fffc420),
+        rgb(4 34 27 / calc(var(--studio-opacity,.66) * .82));
+    }
+    html[data-theme=glass] select option:not(:hover,:checked) {background:transparent}
+    html[data-theme=glass] .node:has(> .glass-shape)::before {
+      content:"";position:absolute;inset:0;pointer-events:none;
+      clip-path:var(--figure-mask);
+      background:linear-gradient(135deg,#efffff91,transparent 46%,#74ffc723 83%,#b0ffe555),
+        linear-gradient(180deg,#ebfff833,transparent 24%);
+      backdrop-filter:blur(min(10px,var(--studio-blur,18px))) saturate(140%);
+    }
+    html[data-theme=glass] .node > svg.glass-shape {
+      fill-opacity:calc(var(--studio-opacity,.66) * .8);
+    }
+    html[data-theme=glass] :is(.dense-view,.panning) .node:has(> .glass-shape)::before,
+    html[data-theme=glass] .node.offscreen:has(> .glass-shape)::before {backdrop-filter:none}
+  }
+}

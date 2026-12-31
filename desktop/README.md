@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.22
+# Palm Tree Desktop · 1.0.0-beta.23
+
+## Desktop 1.0.0-beta.23 · Glass
+
+Em Temas → Glass, a barra superior, as barras inferiores, as abas, os menus e os painéis usam vidro com reflexos e bordas iluminadas. Em Configurações → Aparência, ajuste opacidade e desfoque. A preferência de transparência reduzida do sistema desativa o desfoque.
+
+As formas geométricas usam o próprio contorno SVG como máscara. A cor original, os textos, as bordas e as exportações são preservados. Cartas, notas, ícones e formas sem preenchimento mantêm o acabamento original. Durante o deslocamento e na visão geral de Trees densas, o efeito nas formas mantém o brilho e dispensa o desfoque.
+
+Regressões em `tests/e2e/themes.spec.ts`. Próximos passos sujeitos a aprovação — medir o custo do Glass em sessões longas com muitas formas e avaliar restauração de várias janelas.
 
 ## Desktop 1.0.0-beta.22 · Espaço em pixel art
 

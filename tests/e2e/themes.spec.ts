@@ -135,3 +135,33 @@ test('Céu animado fica atrás da Tree e respeita movimento, foto e tema',async(
   await expect(page.locator('#pixel-sky')).toHaveCount(0)
   expect(await page.evaluate('_snapshotNow()')).toEqual(snapshot)
 })
+
+test('Glass acompanha o contorno das formas e não muda a exportação',async({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.goto('/?launcher=1&theme=glass')
+  await page.click('#lib-close')
+  await page.click('#figure-button')
+  await page.click('#figure-menu [data-figure=hexagon]')
+  await page.mouse.click(280,270)
+  const shape=page.locator('.node[data-figure=hexagon]')
+  await expect(shape).toBeVisible()
+  const frost=()=>shape.evaluate(el=>getComputedStyle(el,'::before').backdropFilter)
+  const output=()=>shape.evaluate(el=>{
+    const canvas=document.createElement('canvas')
+    const ctx=canvas.getContext('2d')!
+    const app=window as any
+    app.exportFigure(ctx,app.eval('nodes')[el.id],el,0,0,120,100,1)
+    return canvas.toDataURL()
+  })
+  const before=await output()
+  const state=await page.evaluate('_snapshotNow()')
+  expect(await frost()).toContain('blur')
+  expect(await shape.evaluate(el=>getComputedStyle(el,'::before').clipPath)).toContain('frost-')
+  for(const id of ['toolbar','camera-tools','dock','figure-menu','context-bar','tree-tabs','ctx-menu']){
+    await expect(page.locator('#'+id)).toHaveCSS('backdrop-filter',/blur/)
+  }
+  await page.evaluate(()=>document.documentElement.dataset.theme='classic')
+  expect(await frost()).toBe('none')
+  expect(await output()).toBe(before)
+  expect(await page.evaluate('_snapshotNow()')).toBe(state)
+})
