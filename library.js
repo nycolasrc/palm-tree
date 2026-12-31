@@ -36,7 +36,11 @@ function readBank(store,row,done,fail) {
   if (!row?.assetCount) return done(row);
   const request=store.get(PalmCore.assetKey(row.id));
   request.onsuccess=()=>{
-    try { done(PalmCore.unpackProject(row,request.result)); }
+    try {
+      const project=PalmCore.unpackProject(row,request.result);
+      compactSearchData.set(project,row.data);
+      done(project);
+    }
     catch (error) { fail(error); }
   };
 }
@@ -101,6 +105,7 @@ async function readProjects(deferImages=false) {
       }));
     };
   });
+  reuseLibraryIndex(rows);
   projects = rows;
   window.treeTabs?.refresh(rows);
 }
@@ -834,17 +839,123 @@ function dropFolder(btn,path) {
     if(p && !p.trash) runLibrary(()=>patchProject(p,{folder:path}));
   };
 }
+// The index belongs to this window only. Keep the compact document separately
+// when the editor expands its image bank, so search never copies those pixels.
+const compactSearchData=new WeakMap();
 const searchIndex=new WeakMap();
-function projectIndex(p){
-  if(searchIndex.has(p))return searchIndex.get(p);
-  const index={words:normalizeSearch([p.name,p.folder].join(' ')),pages:0};
-  try{
-    const data=JSON.parse(p.data),pages=data.pageBook?.pages||[];
-    index.pages=pages.length;
-    index.words+=' '+normalizeSearch([...pages.map(x=>x.name),...Object.values(data.nodes).flatMap(n=>[n.title,n.text,n.frameName,n.sheet?.name]),...data.wires.map(w=>w.label)].join(' '));
-  }catch{}
-  searchIndex.set(p,index);return index;
+function reuseLibraryIndex(rows){
+  const old=new Map(projects.map(p=>[p.id,p]));
+  for(const p of rows){
+    const prev=old.get(p.id);
+    if(!prev||prev.revision!==p.revision||prev.saveId!==p.saveId)continue;
+    const entry=searchIndex.get(prev);
+    if(entry)searchIndex.set(p,entry);
+  }
 }
+
+// Pure function shared by the local worker and the time-sliced fallback.
+function indexTreeContent(json){
+  try{
+    const data=JSON.parse(json),pages=data.pageBook?.pages||[];
+    const text=pages.map(page=>page.name);
+    for(const n of Object.values(data.nodes))text.push(n.title,n.text,n.frameName,n.sheet?.name);
+    for(const wire of data.wires||[])text.push(wire.label);
+    return {words:normalizeSearch(text.join(' ')),pages:pages.length};
+  }catch{return {words:'',pages:0}}
+}
+
+const libraryIndexer=(()=>{
+  const batches=[];
+  let worker,disabled=false,timer,job;
+  function stop(){
+    clearTimeout(timer);
+    job=null;
+    batches.length=0;
+    worker?.terminate();
+    worker=null;
+  }
+  function fallback(){
+    disabled=true;
+    worker?.terminate();
+    worker=null;
+    if(job)job.cursor=0;
+    batches.length=0;
+    timer=setTimeout(pump,0);
+  }
+  function createWorker(){
+    // Only fixed application code goes in the blob. Documents are messages.
+    const source=[normalizeSearch.toString(),indexTreeContent.toString(),
+      'onmessage=e=>postMessage(e.data.map(indexTreeContent))'].join('\n');
+    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    try{
+      const thread=new Worker(url);
+      thread.onmessage=({data})=>{
+        if(worker!==thread)return;
+        const batch=batches.shift();
+        batch.forEach((p,i)=>searchIndex.set(p,data[i]));
+        pump();
+      };
+      thread.onerror=thread.onmessageerror=e=>{
+        if(worker!==thread)return;
+        e.preventDefault();
+        fallback();
+      };
+      return thread;
+    }finally{URL.revokeObjectURL(url)}
+  }
+  function pump(){
+    clearTimeout(timer);
+    if(!library.open)return stop();
+    if(!job)return;
+    const {rows,done,progress}=job;
+    // Two messages in flight keep the worker fed without copying the entire
+    // library or queuing unbounded work behind a superseded query.
+    const start=performance.now();
+    while(job.cursor<rows.length&&batches.length<2){
+      const next=[],documents=[];
+      let length=0;
+      while(job.cursor<rows.length){
+        const p=rows[job.cursor++];
+        if(searchIndex.has(p)||batches.some(batch=>batch.includes(p)))continue;
+        const json=compactSearchData.get(p)??p.data;
+        if(disabled){
+          searchIndex.set(p,indexTreeContent(json));
+          if(performance.now()-start>=4){
+            progress?.();
+            timer=setTimeout(pump,0);
+            return;
+          }
+        }else{
+          next.push(p);
+          documents.push(json);
+          length+=json?.length||0;
+          if(next.length>=32||length>=1024*1024)break;
+        }
+      }
+      if(next.length){
+        batches.push(next);
+        try{
+          worker??=createWorker();
+          worker.postMessage(documents);
+        }catch{return fallback()}
+      }
+    }
+    if(batches.length){
+      progress?.();
+      return;
+    }
+    job=null;
+    timer=setTimeout(stop,5000);
+    done?.();
+  }
+  function start(rows,done,progress){
+    clearTimeout(timer);
+    job={rows,done,progress,cursor:0};
+    // Retain useful work in flight, but only the newest query may render.
+    timer=setTimeout(pump,done?0:350);
+  }
+  return {start,stop};
+})();
 let subfolders=false;
 async function quickLook(rows,i){
   const p=await resolveProject(rows[i]);
@@ -868,9 +979,8 @@ async function quickLook(rows,i){
   view.tabIndex=-1;view.focus();
 }
 function drawLibrary() {
-  const nav=libEl('lib-nav'), dirs=libEl('lib-folders'), items=libEl('lib-items');
-  resetPreviews();
-  nav.replaceChildren();dirs.replaceChildren();items.replaceChildren();
+  const nav=libEl('lib-nav'), dirs=libEl('lib-folders');
+  nav.replaceChildren();dirs.replaceChildren();
   const inFolder=!!folderHere();
   const trash=scope==='trash' && !inFolder;
   libEl('lib-close').disabled=!activeProject&&!projects.some(p=>p.id===pendingTree?.id&&!p.trash);
@@ -926,9 +1036,7 @@ function drawLibrary() {
     b.classList.toggle('current',path===folderHere());
     dropFolder(b,path);
   }
-  const query=normalizeSearch(libEl('lib-search').value.trim());
-  const sort=libEl('lib-sort').value;
-  const path=folderHere(),trail=libEl('lib-path'),filter=libEl('lib-filter').value;
+  const path=folderHere(),trail=libEl('lib-path');
   trail.hidden=!path;trail.replaceChildren();
   libEl('lib-filter').querySelector('[value=root]').disabled=!!path;
   if(path){
@@ -944,10 +1052,16 @@ function drawLibrary() {
     const toggle=button(trail,'Subpastas','Incluir Trees das subpastas',()=>{subfolders=!subfolders;drawLibrary()});
     toggle.setAttribute('aria-pressed',String(subfolders));toggle.hidden=!parents.has(path);
   }
-  const rows=projects.filter(p=>{
+  drawLibraryResults();
+}
+function drawLibraryResults(){
+  const query=normalizeSearch(libEl('lib-search').value.trim());
+  const sort=libEl('lib-sort').value,filter=libEl('lib-filter').value;
+  const path=folderHere(),trash=scope==='trash'&&!path;
+  const candidates=projects.filter(p=>{
     if(!!p.trash!==trash||(scope==='star'&&!p.star)||(path&&p.folder!==path&&!(subfolders&&under(p.folder||'',path))))return false;
-    if(filter==='root'&&p.folder||filter==='week'&&p.updated<Date.now()-604800000||filter==='tag'&&!p.tag||filter==='untag'&&p.tag||filter==='pages'&&!projectIndex(p).pages)return false;
-    return !query||projectIndex(p).words.includes(query);
+    if(filter==='root'&&p.folder||filter==='week'&&p.updated<Date.now()-604800000||filter==='tag'&&!p.tag||filter==='untag'&&p.tag)return false;
+    return true;
   }).sort((a,b)=>{
     const name=()=>libraryNames.compare(a.name,b.name);
     switch(sort){
@@ -959,9 +1073,55 @@ function drawLibrary() {
       default:return b.updated-a.updated;
     }
   });
-  libEl('lib-title').textContent=(inFolder?path.split('/').at(-1):categories[scope])+' · '+rows.length;
-  if (!rows.length) element(items,'p',query||filter?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
-  if(!rows.length&&(query||filter))button(items,'Limpar filtros','Limpar filtros',()=>changeScope(scope));
+  const pagesOnly=filter==='pages';
+  const missing=[];
+  function matches(p){
+    const entry=searchIndex.get(p);
+    if(pagesOnly&&!entry?.pages)return false;
+    if(!query)return true;
+    const label=normalizeSearch([p.name,p.folder].join(' '));
+    return label.includes(query)||!!entry?.words.includes(query);
+  }
+  const rows=candidates.filter(p=>{
+    const match=matches(p);
+    if(!match&&!searchIndex.has(p))missing.push(p);
+    return match;
+  });
+  const title=path?path.split('/').at(-1):categories[scope];
+  showLibraryCards(rows,title,trash,query||filter,missing.length>0);
+  if(missing.length){
+    let shown=rows.length,checked=0;
+    libraryIndexer.start(missing,()=>{
+      const results=candidates.filter(matches);
+      // Keep existing cards focused when the final scan adds nothing.
+      if(shown&&shown===results.length)updateLibraryCount(title,shown,false);
+      else showLibraryCards(results,title,trash,true,false);
+    },()=>{
+      if(shown)return;
+      while(checked<missing.length&&searchIndex.has(missing[checked])){
+        if(matches(missing[checked++])){
+          const first=candidates.filter(matches);
+          shown=first.length;
+          showLibraryCards(first,title,trash,true,true);
+          break;
+        }
+      }
+    });
+  }else libraryIndexer.start(candidates);
+}
+function updateLibraryCount(title,count,pending){
+  libEl('lib-items').setAttribute('aria-busy',String(pending));
+  libEl('lib-title').textContent=title+' · '+(pending?'Buscando…':count);
+}
+function showLibraryCards(rows,title,trash,filtered,pending){
+  const items=libEl('lib-items');
+  resetPreviews();
+  items.replaceChildren();
+  updateLibraryCount(title,rows.length,pending);
+  if(!rows.length&&!pending){
+    element(items,'p',filtered?'Nenhuma Tree encontrada.':trash?'Lixeira vazia.':'Nenhuma Tree aqui ainda.');
+    if(filtered)button(items,'Limpar filtros','Limpar filtros',()=>changeScope(scope));
+  }
   let cursor=0;
   function appendCards(){
     cardFrame=0;
@@ -1003,7 +1163,7 @@ function drawLibrary() {
   }
   if(library.open)appendCards();
 }
-libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibrary;
+libEl('lib-search').oninput=libEl('lib-filter').onchange=drawLibraryResults;
 library.addEventListener('keydown',e=>{
   if(e.key==='F2'&&folderHere()&&!e.defaultPrevented&&!e.target.matches('input,select')){
     e.preventDefault();createFolder(parentOf(folderHere()),folderHere());return;
@@ -1159,7 +1319,13 @@ function resetPreviews(){
   previewFrame=0;
   previewQueue.clear();
 }
-library.addEventListener('close',()=>{if(!library.open){resetPreviews();libEl('lib-items').replaceChildren()}});
+library.addEventListener('close',()=>{
+  if(library.open)return;
+  libraryIndexer.stop();
+  resetPreviews();
+  libEl('lib-items').removeAttribute('aria-busy');
+  libEl('lib-items').replaceChildren();
+});
 async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
   canvas.width=500*scale;canvas.height=270*scale;
   const ctx=canvas.getContext('2d');

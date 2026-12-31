@@ -17,7 +17,7 @@ const launch=async(...files)=>{
  try{
  assert.equal(path.resolve(await p.desktopApp.evaluate(({app})=>app.getPath('userData'))),path.resolve(profile))
  await p.waitForSelector('#lib-close')
- console.log(JSON.stringify(await p.evaluate(()=>{
+ console.log(JSON.stringify(await p.evaluate(async()=>{
    const orig=projects,search=libEl('lib-search'),rows=[]
    const state=JSON.parse(initialTree),model=state.nodes.n1
    for(let i=1;i<=200;i++)state.nodes['n'+i]={...model,id:'n'+i,x:i*220,text:'Pesquisa de inspiração '+i}
@@ -26,18 +26,53 @@ const launch=async(...files)=>{
      const times=[]
      for(let trial=0;trial<3;trial++){
        projects=Array.from({length:count},(_,i)=>({...orig[0],id:'bench'+i,name:'Tree '+i,data}))
-       const query=()=>{
+       const query=async()=>{
+         const items=libEl('lib-items')
          search.value='nenhuma correspondência'
          const t=performance.now()
          drawLibrary()
-         return +(performance.now()-t).toFixed(1)
+         const sync=performance.now()-t
+         // The first paint can now precede completion of the content scan.
+         if(items.getAttribute('aria-busy')==='true')await new Promise(resolve=>{
+           const observer=new MutationObserver(()=>{
+             if(items.getAttribute('aria-busy')==='true')return
+             observer.disconnect()
+             resolve()
+           })
+           observer.observe(items,{attributes:true,attributeFilter:['aria-busy']})
+         })
+         if(!items.textContent.includes('Nenhuma Tree encontrada'))throw Error('Busca incompleta')
+         return {sync:+sync.toFixed(1),total:+(performance.now()-t).toFixed(1)}
        }
-       times.push([query(),query()])
+       times.push([await query(),await query()])
      }
      rows.push({count,chars:data.length,times})
    }
+   // Account for the cost of clearing an already rendered list. Both
+   // versions get the same one-second pause after the last card appears.
+   const compact=[],view=preferences.view
+   const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+   preferences.view='compact';applyLayout()
+   const items=libEl('lib-items')
+   for(let trial=0;trial<3;trial++){
+     projects=Array.from({length:1000},(_,i)=>({...orig[0],id:'bench'+i,name:'Tree '+i,data}))
+     search.value=''
+     drawLibrary()
+     for(let i=0;i<240&&items.childElementCount!==1000;i++)await frame()
+     if(items.childElementCount!==1000)throw Error('Lista incompleta')
+     await new Promise(resolve=>setTimeout(resolve,1000))
+     const indexed=projects.filter(row=>searchIndex.has(row)).length
+     const t=performance.now()
+     search.value='nenhuma correspondência'
+     search.dispatchEvent(new Event('input'))
+     const sync=performance.now()-t
+     while(items.getAttribute('aria-busy')==='true')await frame()
+     if(!items.textContent.includes('Nenhuma Tree encontrada'))throw Error('Busca incompleta')
+     compact.push({indexed,sync:+sync.toFixed(1),total:+(performance.now()-t).toFixed(1)})
+   }
+   preferences.view=view;applyLayout()
    projects=orig;search.value='';drawLibrary()
-   return {search:rows}
+   return {search:rows,compact}
  })))
  await p.click('#lib-close')
  await p.waitForSelector('#library',{state:'hidden'})

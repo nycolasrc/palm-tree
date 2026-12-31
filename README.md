@@ -1,5 +1,17 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.34 · Busca na biblioteca
+
+A biblioteca prepara o índice de conteúdo da pasta ou visualização aberta após 350 ms. A pesquisa pode começar antes. Nomes e caminhos das pastas são verificados de imediato. Durante a leitura de conteúdo, o título mostra **Buscando…** e os primeiros resultados podem aparecer antes da contagem final. Trocar a consulta ou o filtro substitui a busca anterior. A lista de pastas permanece intacta durante a digitação.
+
+O índice fica na memória da janela, sem novos dados gravados em disco. Um Worker local lê até dois lotes em andamento e devolve o texto normalizado e a quantidade de Folhas. O filtro **Com Folhas** usa esse mesmo índice. A biblioteca reaproveita revisões inalteradas ao atualizar a lista e usa a representação compacta quando as imagens estão em bancos separados. Fechar a biblioteca encerra o processamento. Se o Worker estiver indisponível, a leitura avança em pequenas etapas na interface.
+
+Os testes em `tests/e2e/library-search.spec.ts` cobrem digitação rápida, resultados parciais, acentos, Folhas, edição, renomeação, lixeira, restauração e o modo alternativo. Para repetir as medições, use `node desktop/large-tree-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright instalado. O campo `sync` mede o tempo síncrono inicial e `total` inclui a espera pelo índice. A série `compact` inclui a remoção dos cartões já exibidos.
+
+No Electron Linux, com 1.000 Trees simuladas de 200 nós cada e uma consulta sem correspondências, a mediana de três ensaios na lista compacta já exibida passou de 220 para 21,4 ms. Ambas as versões tiveram um segundo entre a exibição do último cartão e a busca. Em um ensaio separado, com índice vazio, a etapa síncrona inicial passou de 219,1 para 0,4 ms, mas o tempo total até confirmar a ausência de resultados aumentou de 219,1 para 235,1 ms. A leitura continua em segundo plano enquanto a interface aceita novas consultas.
+
+Limitações e próximos passos — O índice precisa ser refeito ao reiniciar o aplicativo. Uma Tree individual muito grande pode ultrapassar o tempo de um lote, especialmente sem Worker. Repetir os ensaios no Windows com arquivos reais. A próxima etapa proposta é a Beta 35, salvamento em segundo plano, seguida das Betas 36 para tabelas e gráficos, 37 para sessões longas e 38 para temas. Aguardar aprovação antes de iniciar cada etapa.
+
 ## Desktop 1.0.0-beta.33 · Betas 31 a 33
 
 **31 · Desenho.** O quadro guarda os contornos dos traços concluídos em coordenadas do documento e transforma o contexto do canvas durante o zoom. Mudanças de pontos, espessura, pincel ou semente renovam o contorno. O traço em andamento e a exportação mantêm a renderização própria.

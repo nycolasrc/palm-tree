@@ -66,3 +66,11 @@ test('conflito de revisão impede abrir uma versão antiga e mantém o índice c
   await p.reload()
   await expect(p.locator('.palm-current .lib-name')).toContainText('Revisada')
 })
+
+test('pesquisar no índice compacto não carrega os bancos de imagens',async({page:p})=>{
+  await p.fill('#lib-search','consulta sem resultados')
+  await expect(p.locator('#lib-items')).toHaveAttribute('aria-busy','false')
+  await expect(p.locator('#lib-items')).toContainText('Nenhuma Tree encontrada.')
+  expect(await p.evaluate('imagesRead.length')).toBe(0)
+  expect(await p.evaluate('projects.every(p=>searchIndex.has(p))')).toBe(true)
+})
