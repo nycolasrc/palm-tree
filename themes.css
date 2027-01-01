@@ -182,3 +182,8 @@ html[data-theme=space] body:has(> #pixel-sky) #library::backdrop {background:tra
 #glass-lamp {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 body > #glass-lamp {position:fixed;z-index:2147483646;background:var(--horizon)}
 html[data-theme=glass] body:has(> #glass-lamp) #library::backdrop {background:transparent}
+
+/* The lamp already fills the library backdrop with a soft gradient. */
+html[data-theme=glass] body:has(> #glass-lamp) #library {backdrop-filter:none}
+html:is([data-theme=glass],[data-theme=space]) body:has(#canvas-wrap.panning,#transform-root.zooming)
+:is(#toolbar,#tree-tabs,#dock,#statusbar,#camera-tools,#context-bar) {backdrop-filter:none}

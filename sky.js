@@ -66,35 +66,54 @@
       phase:random()*6.28,speed:1+random()*1.8,big:random()<.25
     }))
   }
-  function star(x,y,power,big){
-    ctx.globalAlpha=power
-    ctx.fillStyle='#efffff'
-    ctx.fillRect(x,y,1,1)
-    if(!big)return
-    ctx.fillStyle='#d7e8ff'
-    for(let i=1;i<=3;i++){
-      ctx.globalAlpha=power**3*(1-i/4)
-      ctx.fillRect(x,y-i,1,1)
-      ctx.fillRect(x,y+i,1,1)
-      if(i<3){
-        ctx.fillRect(x-i,y,1,1)
-        ctx.fillRect(x+i,y,1,1)
+  // Cache the cross at 64 brightness levels, including the nonlinear halo.
+  let atlas
+  function starAtlas(){
+    const sheet=document.createElement('canvas')
+    sheet.width=64*5
+    sheet.height=7
+    const brush=sheet.getContext('2d')
+    for(let level=0;level<64;level++){
+      const x=level*5+2,power=level/63
+      brush.globalAlpha=power
+      brush.fillStyle='#efffff'
+      brush.fillRect(x,3,1,1)
+      brush.fillStyle='#d7e8ff'
+      for(let i=1;i<=3;i++){
+        brush.globalAlpha=power**3*(1-i/4)
+        brush.fillRect(x,3-i,1,1)
+        brush.fillRect(x,3+i,1,1)
+        if(i<3){
+          brush.fillRect(x-i,3,1,1)
+          brush.fillRect(x+i,3,1,1)
+        }
       }
     }
+    return sheet
   }
   function frame(){
     const now=performance.now()
     elapsed+=Math.min(230,now-last)/1000
     last=now
     ctx.clearRect(0,0,width,height)
-    for(const s of stars)star(s.x,s.y,.1+.9*(.5+.5*Math.sin(s.phase+elapsed*s.speed))**2,s.big)
+    ctx.fillStyle='#efffff'
+    ctx.imageSmoothingEnabled=false
+    for(const s of stars){
+      const power=.1+.9*(.5+.5*Math.sin(s.phase+elapsed*s.speed))**2
+      if(s.big){
+        ctx.globalAlpha=1
+        ctx.drawImage(atlas??=starAtlas(),Math.round(power*63)*5,0,5,7,s.x-2,s.y-3,5,7)
+      }else{
+        ctx.globalAlpha=power
+        ctx.fillRect(s.x,s.y,1,1)
+      }
+    }
     const t=(elapsed-planet.start)/planet.duration
     if(t>=1){
       planet={kind:(planet.kind+1)%3,start:elapsed+45+random()*50,duration:30+random()*12,y:random()<.5?.21:.76}
     }else if(t>=0){
       const sprite=sprites[planet.kind]??=globe(planet.kind)
       const size=width<300?68:104
-      ctx.imageSmoothingEnabled=false
       ctx.globalAlpha=.83
       ctx.drawImage(sprite,Math.round(width-(width+size)*t),Math.round(height*(planet.y+.105*t)-size*.35),size,Math.round(size*.692))
     }
@@ -112,16 +131,17 @@
     [.83,.56,.46,.24,.15,3.9],[.94,.46,.51,.13,.21,2.8],
     [.74,.48,.50,.09,.26,5.5]
   ]
-  let pixels,aspect,lampTime=0
+  let pixels,field,aspect,lampTime=0
   function sizeLamp(){
     const w=lamp.clientWidth,h=lamp.clientHeight
     if(!w||!h)return
-    const scale=112/Math.max(w,h)
+    const scale=80/Math.max(w,h)
     const cols=Math.max(1,Math.round(w*scale)),rows=Math.max(1,Math.round(h*scale))
     if(pixels&&pixels.width===cols&&pixels.height===rows)return
     lamp.width=cols
     lamp.height=rows
     for(const pool of pools)pool[10]=new Float32Array(cols)
+    field=new Float32Array(cols)
     aspect=lamp.width/lamp.height
     pixels=light.createImageData(lamp.width,lamp.height)
   }
@@ -145,15 +165,14 @@
       }
     }
     for(let j=0,i=0;j<h;j++){
+      field.fill(0)
       for(const pool of pools){
         const dy=(j/h-pool[7])*pool[9]
-        pool[11]=.014+dy*dy
+        const base=.014+dy*dy,radius=pool[8],horizontal=pool[10]
+        for(let x=0;x<w;x++)field[x]+=radius/(horizontal[x]+base)
       }
       for(let x=0;x<w;x++){
-        let f=0
-        for(const pool of pools){
-          f+=pool[8]/(pool[10][x]+pool[11])
-        }
+        const f=field[x]
         const v=Math.min(1,Math.max(0,(f-.42)/1.05))
         const glow=v*v*(3-2*v)*.72+.28*f/(1+f)
         data[i++]=31
@@ -185,8 +204,11 @@
     if(idleJob)cancelIdleCallback(idleJob)
     idleJob=0
   }
+  function canPaint(){
+    return active&&!document.hidden&&document.hasFocus()&&!dragging
+  }
   function schedule(){
-    if(!active||document.hidden||!document.hasFocus()||dragging)return
+    if(!canPaint())return
     const interval=library.open?200:active===lamp?125:90
     timer=setTimeout(()=>{
       if(performance.now()<quietUntil)return schedule()
@@ -196,6 +218,7 @@
   }
   function paint(deadline){
     idleJob=0
+    if(!canPaint())return
     if(performance.now()>=quietUntil&&(!deadline||deadline.timeRemaining()>2)){
       if(active===lamp)flow()
       else frame()
@@ -223,10 +246,12 @@
   window.addEventListener('blur',stop)
   window.addEventListener('focus',resume)
 
+  const opaque=matchMedia('(prefers-reduced-transparency: reduce)')
+  opaque.addEventListener('change',sync)
   function sync(){
     const theme=root.dataset.theme
     const enabled=motion.checked&&!root.classList.contains('motion-off')&&!document.hidden&&
-      (library.open||!board.classList.contains('has-wallpaper'))
+      (library.open?!opaque.matches:!board.classList.contains('has-wallpaper'))
     const layer=!enabled?null:theme==='glass'&&light?lamp:theme==='space'?sky:null
     const host=library.open?document.body:board
     if(active&&active===layer&&active.parentNode===host)return
@@ -236,6 +261,14 @@
     active?.remove()
     active=layer
     if(theme!=='space')planet=null
+    if(layer!==sky&&width&&!document.hidden){
+      sky.width=width=height=0
+      stars=[]
+    }
+    if(layer!==lamp&&pixels){
+      lamp.width=0
+      pixels=field=null
+    }
     if(!layer)return
     if(library.open)host.append(layer)
     else host.insertBefore(layer,document.getElementById('grid-canvas'))

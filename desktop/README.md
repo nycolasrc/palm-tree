@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.40
+# Palm Tree Desktop · 1.0.0-beta.41
+
+## Desktop 1.0.0-beta.41 · Temas e efeitos visuais
+
+Espaço reutiliza 64 intensidades de brilho para as estrelas maiores. Glass calcula a luz em uma grade de até 80 pixels no lado maior e reutiliza a memória de cada linha. A resolução da Tree e das exportações permanece igual. A biblioteca evita desfocar novamente o gradiente animado. Com transparência reduzida, ela desliga o fundo que ficaria escondido. As barras suspendem o desfoque durante o arraste da câmera e o zoom no Glass. A troca de tema libera o canvas anterior.
+
+Para comparar as versões, use `node desktop/theme-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright em um perfil temporário. Em 3,2 segundos por tema no Electron Linux com tela virtual, o Espaço passou de 600 para 150 chamadas de desenho por quadro (36 quadros em cada versão). No Glass, a grade passou de 112 × 71 para 80 × 51 (26 quadros em cada versão). Esses números medem trabalho de desenho, sem estimar consumo total de CPU ou GPU.
+
+Próximo passo após aprovação — medir a fluidez no Windows com Trees grandes e comparar o uso de GPU durante a navegação e em repouso. Os testes de regressão ficam em `tests/e2e/themes.spec.ts`.
 
 ## Desktop 1.0.0-beta.40 · Colagem e duplicação
 
