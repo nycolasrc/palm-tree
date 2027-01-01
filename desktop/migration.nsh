@@ -1,6 +1,6 @@
 ; Wait for Electron to release both the legacy and current binaries. Never force-kill a Tree.
 !macro customCheckAppRunning
-  StrCpy $R9 40
+  StrCpy $R9 120
   palmWait:
     !insertmacro palmProbe "PalmTree.exe"
     !insertmacro palmProbe "Palm Tree.exe"
@@ -11,7 +11,7 @@
     StrCmp $R9 0 0 palmWait
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Salve e feche o Palm Tree antes de continuar." /SD IDCANCEL IDRETRY +2
     Abort
-    StrCpy $R9 40
+    StrCpy $R9 120
     Goto palmWait
   palmReady:
 !macroend

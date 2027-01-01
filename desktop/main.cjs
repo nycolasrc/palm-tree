@@ -9,7 +9,7 @@ app.setAppUserModelId('org.palmtree.desktop')
 let worker
 let win,pending,closing=false,loaded=false
 const updates=require('./updates.cjs')
-let windows=null,staged=false,applyOnClose=false,restart=false,boot=null
+let windows=null,staged=null,applyOnClose=false,restart=false,boot=null
 let checking=false,available=null,installFile=null,installing=false
 async function runUpdate(event,action){
   if(editors.size>1)return {status:"windows"}
@@ -25,7 +25,7 @@ async function runUpdate(event,action){
         return {status:'saving'}
       }
       if(action==='later')applyOnClose=true
-      return {status:applyOnClose?'later':'staged'}
+      return {...staged,status:applyOnClose?'later':'staged'}
     }
     if(action==='check'){
       available=null
@@ -36,7 +36,7 @@ async function runUpdate(event,action){
     const release=available
     if(windows){
       const info=await windows.stage(release)
-      staged=true
+      staged=info
       return info
     }
     dir=await fs.mkdtemp(path.join(app.getPath('temp'),'palm-update-'))
@@ -98,24 +98,29 @@ async function finish(ok,tree){
   if(!pending)return
   clearTimeout(pending.timer)
   pending=null
-  if(ok&&worker)await worker.terminate()
   if(windows&&staged&&(restart||applyOnClose)){
     installing=true
     try{
       if(!ok)throw Error('save')
-      win.setEnabled(false)
-      closing=true
+      // The renderer has flushed the vault and locked editing. Allow only
+      // the updater's confirmed quit to bypass the ordinary unload prompt.
       await windows.commit(restart,tree)
+      closing=true
+      if(!win.isDestroyed())win.destroy()
       return
-    }catch{
-      closing=installing=restart=applyOnClose=staged=false
-      win.setEnabled(true)
+    }catch(error){
+      closing=installing=restart=applyOnClose=false
+      if(error.message==='integrity'||error.code==='ENOENT')staged=null
       unlock(win)
-      win.webContents.send('update-failed')
-      dialog.showErrorBox('Atualização interrompida','Não foi possível confirmar o salvamento ou o instalador. Verifique a Tree e tente novamente.')
+      win.webContents.send('update-failed',staged)
+      dialog.showErrorBox('Atualização interrompida',!ok
+        ?'Não foi possível confirmar o salvamento. Confira a Tree e tente reiniciar novamente.'
+        :staged?'Não foi possível iniciar a instalação. O download foi mantido. Tente reiniciar novamente.'
+        :'Instalador ausente ou inválido. Verifique as atualizações novamente.')
       return
     }
   }
+  if(ok&&worker)await worker.terminate()
   if(installFile)return install(ok,installFile)
   if(!ok&&dialog.showMessageBoxSync(win,{type:'warning',message:'Não foi possível confirmar o salvamento.',detail:'Volte ao editor para exportar uma cópia. Se sair agora, alterações podem ser perdidas.',buttons:['Voltar','Sair sem salvar'],defaultId:0,cancelId:0})!==1)return unlock(win)
   closing=true
@@ -216,7 +221,7 @@ ipcMain.handle('workspace',async(e,action,id)=>{
 async function launch(){
   if(process.platform==='win32'){
     windows=require('./windows-update.cjs').windowsUpdate({
-      updater:require('electron-updater').autoUpdater,profile:app.getPath('userData'),
+      events:require('electron').autoUpdater,updater:require('electron-updater').autoUpdater,profile:app.getPath('userData'),
       local:process.env.LOCALAPPDATA,version:app.getVersion(),
       progress:n=>{if(win&&!win.isDestroyed())win.webContents.send('update-percent',n)}
     })

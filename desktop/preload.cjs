@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('palmDesktop',{
   libraryReady:()=>ipcRenderer.invoke('library-ready'),
   update:action=>ipcRenderer.invoke('desktop-update',action),
   onProgress:handler=>{ipcRenderer.on('update-percent',(_,n)=>handler(n))},
-  onFailed:handler=>{ipcRenderer.on('update-failed',()=>handler())},
+  onFailed:handler=>{ipcRenderer.on('update-failed',(_,info)=>handler(info))},
   onFile:handler=>ipcRenderer.on('tree',(_,name,text)=>handler(name,text)),
   onSave:(handler,currentTree)=>ipcRenderer.on('flush',async(_,id)=>{
     for(const type of inputEvents)window.addEventListener(type,blockInput,{capture:true,passive:false})

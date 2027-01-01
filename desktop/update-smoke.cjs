@@ -27,6 +27,9 @@ async function run(){
   })
   await button.click()
   await p.getByText('Atualização cancelada.',{exact:true}).waitFor()
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.send('update-percent',100))
+  await p.waitForTimeout(100)
+  assert.equal(await button.textContent(),'Verificar atualizações')
   await app.evaluate(({dialog,shell})=>{
     dialog.showMessageBox=async()=>({response:1})
     dialog.showErrorBox=()=>{}

@@ -6,14 +6,14 @@
   const checkButton=document.createElement('button');
   checkButton.id='launch-update';
   checkButton.textContent='Verificar atualizações';
-  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 43':'Prévia web');
+  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 44':'Prévia web');
   by('lib-new').before(checkButton);
   const status=document.createElement('div');
   status.id='launch-notice';
   status.setAttribute('role','status');
   by('lib-status').before(status);
   const update=by('launch-update'),notice=by('launch-notice');
-  let action='check';
+  let action='check',downloading=false;
   const later=document.createElement('button');
   later.id='launch-later';
   later.textContent='Atualizar ao fechar';
@@ -32,7 +32,7 @@
     network:'Não foi possível acessar o GitHub. Confira a conexão e tente novamente.',
     integrity:'A verificação do instalador falhou. A instalação foi bloqueada.',
     busy:'Aguarde a operação atual.',
-    saving:'Salvando antes de instalar…',
+    saving:'Salvando a Tree e conferindo o instalador…',
     retry:'Tente verificar novamente.'
   };
   function result({status,tag,bytes,rollback}){
@@ -57,10 +57,11 @@
   }
   if(desktop){
     window.palmDesktop.onProgress(n=>{
+      if(!downloading)return;
       update.textContent=n===100?'Verificando…':'Baixando · '+n+'%';
       notice.textContent=n===100?'Conferindo o instalador…':'Você pode continuar editando durante o download.';
     });
-    window.palmDesktop.onFailed(()=>result({status:'retry'}));
+    window.palmDesktop.onFailed(info=>result(info||{status:'retry'}));
   }
   let lookup;
   function check(){
@@ -93,9 +94,11 @@
       }
       update.textContent='Baixando…';
       notice.textContent='Preparando atualização em segundo plano…';
+      downloading=true;
       result(await window.palmDesktop.update('install'));
     }
     catch{result({status:'network'})}
+    finally{downloading=false}
   };
   library.addEventListener('close',()=>{
     if(!library.open)by('lib-items').replaceChildren();

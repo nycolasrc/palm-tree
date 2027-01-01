@@ -1,5 +1,13 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.44 · Download e reinício
+
+No Windows, a consulta ao feed do instalador e a transferência repetem uma vez após determinados erros temporários de rede. O launcher ignora progresso atrasado e evita repetir o mesmo percentual. O instalador passa por nova verificação SHA-256 antes da instalação. O salvamento e a sincronização da biblioteca continuam obrigatórios.
+
+Após salvar, o launcher espera até 10 segundos pelo sinal de encerramento do electron-updater. Se ele falhar ou não chegar, o editor é liberado e permite repetir com o arquivo já preparado na mesma sessão. Um arquivo ausente ou adulterado exige nova verificação. Depois do sinal, a janela é destruída para que o bloqueio de saída do editor não retenha o executável. O NSIS aguarda até 30 segundos pela liberação do arquivo. O sinal confirma a entrega ao atualizador e não garante que o instalador terminou.
+
+Validação com testes de transferência, integridade, interrupção e retorno em desktop/windows-update-test.cjs, além de desktop/update-smoke.cjs. Próximo passo — validar no Windows a passagem desta versão para a seguinte, com Tree grande, antivírus ativo e atualização ao fechar. A primeira instalação da Beta 44 ainda parte do fluxo anterior. A padronização global das barras continua pendente de aprovação.
+
 ## Desktop 1.0.0-beta.43 · Seletor de fontes
 
 A lista de fontes usa a mesma barra fina dos formatos de formas, com trilho transparente e cor do tema. Testes em `tests/e2e/fonts.spec.ts` cobrem Padrão, Glass e Espaço. O sistema operacional pode controlar quando a barra aparece.

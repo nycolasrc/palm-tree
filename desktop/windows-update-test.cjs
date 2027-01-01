@@ -18,14 +18,14 @@ async function setup(t){
   const asset={name:'PalmTree-Setup-x64.exe',size:3,digest:digest('new')}
   const version='1.0.0-beta.10'
   const release={tag:'v'+version,asset,previous:digest('previous')}
-  const installs=[]
+  const installs=[],events=new EventEmitter()
   const updater=Object.assign(new EventEmitter(),{
     setFeedURL:options=>assert.equal(options.url,'https://github.com/nycolasrc/palm-tree/releases/download/'+release.tag+'/'),
     checkForUpdates:async()=>({isUpdateAvailable:true,updateInfo:{version,files:[{url:asset.name,size:3,sha512:'test'}]}}),
     downloadUpdate:async()=>[file],
-    quitAndInstall:(silent,restart)=>installs.push({silent,restart})
+    quitAndInstall:(silent,restart)=>{installs.push({silent,restart});events.emit('before-quit-for-update')}
   })
-  const make=v=>windowsUpdate({updater,profile:dir,local:dir,version:v,progress:()=>{}})
+  const make=v=>windowsUpdate({updater,events,profile:dir,local:dir,version:v,progress:()=>{}})
   return {app:make('1.0.0-beta.9'),make,release,version,file,installs,updater}
 }
 for(const restart of [true,false])test('prepara em segundo plano e instala '+(restart?'agora':'ao fechar'),async t=>{
@@ -84,4 +84,35 @@ test('reconstrói arquivo com apenas um intervalo alterado',async t=>{
   await downloader.download(map('B'),map('b'))
   assert.deepEqual(ranges,['bytes=3-5'])
   assert.equal(await fs.readFile(file+'.new','utf8'),'aaabbbccc')
+})
+
+test('falha ao iniciar permite repetir sem baixar de novo nem indicar instalação interrompida',async t=>{
+  const {app,release,updater,installs}=await setup(t)
+  await app.stage(release)
+  const launch=updater.quitAndInstall
+  updater.quitAndInstall=()=>updater.emit('error',Error('refused'))
+  await assert.rejects(app.commit(true,'tree'),/launch/)
+  assert.equal(await app.startup(),null)
+  updater.downloadUpdate=()=>assert.fail('download repetido')
+  updater.quitAndInstall=launch
+  await app.commit(true,'tree')
+  assert.equal(installs.length,1)
+})
+test('sem confirmação o reinício expira e remove observadores',async()=>{
+  const {handoff}=require('./windows-update.cjs')
+  const updater=Object.assign(new EventEmitter(),{quitAndInstall(){}})
+  const events=new EventEmitter()
+  await assert.rejects(handoff(updater,events,true,15),/launch/)
+  assert.equal(events.listenerCount('before-quit-for-update'),0)
+  assert.equal(updater.listenerCount('error'),0)
+})
+test('repete uma transferência interrompida e verifica o resultado',async t=>{
+  const {app,release,updater,file}=await setup(t)
+  let calls=0
+  updater.downloadUpdate=async()=>{
+    if(++calls===1)throw Error('net::ERR_CONNECTION_RESET')
+    return [file]
+  }
+  assert.equal((await app.stage(release)).status,'staged')
+  assert.equal(calls,2)
 })
