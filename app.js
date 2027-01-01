@@ -1115,11 +1115,12 @@ function markNode(id) {
   const el = nodeViewport.mount(id);
   if (el) {
     el.classList.add('selected');
-    syncNodeControls(el,true);
+    if(!isSelecting||!transformRoot.classList.contains("dense-view"))syncNodeControls(el,true);
   }
 }
 
 function clearSelection() {
+  finishLasso(false);
   Sheets.finish();
   textRange = null;
   isolated = null;
@@ -1555,6 +1556,118 @@ window.addEventListener('mouseup', e => {
   scheduleViewDraft();
 }, true);
 
+// Geometry stays fixed while the rubber band moves. Keep it only for this gesture.
+let lasso=null, lassoFrame=0;
+function lassoGeometry(){
+  const entries=[];
+  function add(item,type,id,box){
+    entries.push({type,id,box,group:item.group});
+  }
+  for(const n of Object.values(nodes)){
+    if(visibleNode(n)&&!n.locked)add(n,'nodes',n.id,itemRect(n));
+  }
+  for(const img of bgImages){
+    if(!img.locked&&visibleNode(img))add(img,'images',img.id,itemRect(img));
+  }
+  pencilDrawings.forEach((stroke,i)=>{
+    if(!stroke.locked&&visibleNode(stroke)&&stroke.points?.length)
+      add(stroke,'ink',i,itemRect(stroke));
+  });
+  for(const wire of wires){
+    if(!visibleWire(wire)||wire.locked)continue;
+    const path=wirePath(wire.id);
+    let mid=path?.getPointAtLength(path.getTotalLength()/2);
+    if(!mid){
+      const [a,b]=wire.free||[getPortPos(wire.from,wire.fromSide),getPortPos(wire.to,wire.toSide)];
+      mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    }
+    add(wire,'wires',wire.id,{x:mid.x,y:mid.y,w:0,h:0});
+  }
+  return entries;
+}
+
+function patchSelection(current,next,paint){
+  let changed=false;
+  for(const id of current)if(!next.has(id)){
+    current.delete(id);
+    paint(id,false);
+    changed=true;
+  }
+  for(const id of next)if(!current.has(id)){
+    current.add(id);
+    paint(id,true);
+    changed=true;
+  }
+  return changed;
+}
+
+function paintLasso(){
+  lassoFrame=0;
+  const {cx,cy}=lasso;
+  const entries=lasso.entries??=lassoGeometry();
+  const x=Math.min(cx,selStartX),y=Math.min(cy,selStartY);
+  const w=Math.abs(cx-selStartX),h=Math.abs(cy-selStartY);
+  const left=(x-viewX)/viewScale,top=(y-viewY)/viewScale;
+  const right=left+w/viewScale,bottom=top+h/viewScale;
+  selRect.style.transform='translate3d('+x+'px,'+y+'px,0)';
+  selRect.style.width=w+'px';
+  selRect.style.height=h+'px';
+  document.getElementById('st-pos').textContent=Math.round((cx-viewX)/viewScale)+', '+Math.round((cy-viewY)/viewScale);
+
+  const next={nodes:new Set(),images:new Set(),ink:new Set(),wires:new Set()};
+  const groups=new Set();
+  for(const {box:b,type,id,group} of entries){
+    const hit=type==='ink'||type==='wires'
+      ? b.x+b.w>=left&&b.x<=right&&b.y+b.h>=top&&b.y<=bottom
+      : b.x+b.w>left&&b.x<right&&b.y+b.h>top&&b.y<bottom;
+    if(!hit)continue;
+    next[type].add(id);
+    if(group)groups.add(group);
+  }
+  if(groups.size)for(const {type,id,group} of entries){
+    if(groups.has(group))next[type].add(id);
+  }
+  const cards=patchSelection(selectedNodeIds,next.nodes,(id,on)=>{
+    if(on)markNode(id);
+    else document.getElementById(id)?.classList.remove('selected');
+  });
+  const links=patchSelection(selectedWireIds,next.wires,(id,on)=>{
+    if(on)wireViewport.show(wireViews.get(id));
+    wirePath(id)?.classList.toggle('selected',on);
+  });
+  const images=patchSelection(selectedBgImageIds,next.images,(id,on)=>{
+    document.getElementById(id)?.classList.toggle('img-selected',on);
+  });
+  const ink=patchSelection(selectedStrokeIds,next.ink,()=>{});
+  if(!cards&&!links&&!images&&!ink)return;
+  if(cards)nodeViewport.schedule();
+  if(links)wireViewport.sync();
+  if(ink)redrawAllStrokes();
+  if(images||cards||ink){
+    selectedBgImageId=null;
+    if(next.images.size>1||next.images.size===1&&!next.nodes.size&&!next.ink.size){
+      selectedBgImageId=next.images.values().next().value;
+      if(next.images.size>1)showImgPanelMulti();
+      else showImgPanel(selectedBgImageId);
+    }else imgPanel.classList.remove('visible');
+  }
+  updateStatus();
+  updateNodeColorPickers();
+}
+
+function finishLasso(flush){
+  if(!lasso)return;
+  if(lassoFrame){
+    cancelAnimationFrame(lassoFrame);
+    if(flush)paintLasso();
+  }
+  lassoFrame=0;
+  lasso=null;
+  isSelecting=false;
+  selRect.style.display='none';
+}
+window.addEventListener('blur',()=>finishLasso(true));
+
 canvasWrap.addEventListener('mousedown', e => {
   if (currentTool === 'pencil') return;
   if (e.button === 0 && (currentTool === 'pan' || e.altKey)) return startPan(e);
@@ -1568,13 +1681,20 @@ canvasWrap.addEventListener('mousedown', e => {
       isSelecting = true;
       selStartX = e.clientX - r.left; selStartY = e.clientY - r.top;
       selRect.style.display = 'block';
-      selRect.style.left = selStartX + 'px'; selRect.style.top = selStartY + 'px';
+      lasso={left:r.left,top:r.top};
+      selRect.style.transform='translate3d('+selStartX+'px,'+selStartY+'px,0)';
       selRect.style.width = '0'; selRect.style.height = '0';
     }
   }
 });
 
 document.addEventListener('mousemove', e => {
+  if(isSelecting){
+    lasso.cx=e.clientX-lasso.left;
+    lasso.cy=e.clientY-lasso.top;
+    if(!lassoFrame)lassoFrame=requestAnimationFrame(paintLasso);
+    return;
+  }
   // Update status pos
   if (canvasWrap) {
     const r = canvasWrap.getBoundingClientRect();
@@ -1656,27 +1776,26 @@ document.addEventListener('mousemove', e => {
   }
 
   if (isDragging) {
+    const shiftChanged=!_nodeDragMoved||_dragWithShift!==e.shiftKey;
     _dragWithShift = e.shiftKey;
-    Object.keys(dragNodes).forEach(nid => {
-      const el = document.getElementById(nid);
-      if (el) el.classList.toggle('shift-drag', _dragWithShift);
-    });
+    const ids=Object.keys(dragNodes);
     const dx = (e.clientX - dragStartX) / viewScale;
     const dy = (e.clientY - dragStartY) / viewScale;
     _nodeDragMoved = true;
     // 1. Move all dragged nodes silently
-    const anchor = Object.values(dragNodes)[0];
-    const [moveX,moveY]=smartMove(Object.keys(dragNodes).map(id=>nodes[id]),dx,dy,e,
+    const anchor = dragNodes[ids[0]];
+    const [moveX,moveY]=smartMove(ids.map(id=>nodes[id]),dx,dy,e,
       snap(anchor.ox+dx)-anchor.ox,snap(anchor.oy+dy)-anchor.oy);
-    Object.keys(dragNodes).forEach(nid => {
+    ids.forEach(nid => {
       const ox = dragNodes[nid].ox + moveX;
       const oy = dragNodes[nid].oy + moveY;
       nodes[nid].x = ox; nodes[nid].y = oy;
       const el = document.getElementById(nid);
+      if(el&&shiftChanged)el.classList.toggle("shift-drag",_dragWithShift);
       if (el) { el.style.left = ox + 'px'; el.style.top = oy + 'px'; }
     });
     // 2. Update wire ports
-    const dragged = new Set(Object.keys(dragNodes));
+    const dragged = new Set(ids);
     for (const key of movingWireIds(dragged)) {
       const {w} = wireViews.get(key);
       if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) continue;
@@ -1706,81 +1825,7 @@ document.addEventListener('mousemove', e => {
     return;
   }
 
-  if (isSelecting) {
-    const r = canvasWrap.getBoundingClientRect();
-    const cx = e.clientX - r.left; const cy = e.clientY - r.top;
-    const x = Math.min(cx, selStartX); const y = Math.min(cy, selStartY);
-    const w = Math.abs(cx - selStartX); const h = Math.abs(cy - selStartY);
-    selRect.style.left = x + 'px'; selRect.style.top = y + 'px';
-    selRect.style.width = w + 'px'; selRect.style.height = h + 'px';
 
-    // Select nodes and wires in rect
-    const wx1 = (x - viewX) / viewScale; const wy1 = (y - viewY) / viewScale;
-    const wx2 = wx1 + w / viewScale; const wy2 = wy1 + h / viewScale;
-    clearSelection();
-    Object.values(nodes).forEach(n => {
-      if (!visibleNode(n)) return;
-      const el = document.getElementById(n.id);
-      const r=itemRect(n);
-      if (r.x+r.w> wx1 && r.x<wx2 && r.y+r.h>wy1 && r.y<wy2) {
-        selectNode(n.id);
-      }
-    });
-    // Select wires whose midpoint falls inside the selection rect
-    wires.forEach(wire => {
-      if (!visibleWire(wire)) return;
-      const p1 = getPortPos(wire.from, wire.fromSide);
-      const p2 = getPortPos(wire.to,   wire.toSide);
-      if (!p1 || !p2) return;
-      const path=wirePath(wire.id);
-      const mid=path ? path.getPointAtLength(path.getTotalLength()/2) : null;
-      const mx = mid?.x ?? (p1.x + p2.x) / 2;
-      const my = mid?.y ?? (p1.y + p2.y) / 2;
-      if (mx >= wx1 && mx <= wx2 && my >= wy1 && my <= wy2) {
-        selectedWireIds.add(wire.id);
-        wireViewport.show(wireViews.get(wire.id));
-        const wEl = wirePath(wire.id);
-        if (wEl) wEl.classList.add('selected');
-      }
-    });
-    // Select unlocked bg images that overlap the rect
-    selectedBgImageIds.clear();
-    selectedBgImageId = null;
-    bgImages.forEach(img => {
-      if (img.locked || !visibleNode(img)) return;
-      const el = document.getElementById(img.id);
-      const r=itemRect(img);
-      if (r.x+r.w>wx1 && r.x<wx2 && r.y+r.h>wy1 && r.y<wy2) {
-        selectedBgImageIds.add(img.id);
-        if (el) el.classList.add('img-selected');
-      } else {
-        if (el) el.classList.remove('img-selected');
-      }
-    });
-    // Select strokes whose bbox overlaps the lasso
-    selectedStrokeIds.clear();
-    pencilDrawings.forEach((stroke, idx) => {
-      if (!visibleNode(stroke)) return;
-      const bb = strokeBBox(stroke);
-      if (!bb) return;
-      if (bb.maxX >= wx1 && bb.minX <= wx2 && bb.maxY >= wy1 && bb.minY <= wy2) selectedStrokeIds.add(idx);
-    });
-    for (const group of new Set(selection().map(n => n.group).filter(Boolean))) markPeers(group);
-    redrawAllStrokes();
-    // If exactly one image selected via lasso, set active and show panel
-    if (selectedBgImageIds.size === 1 && !selectedNodeIds.size && !selectedStrokeIds.size) {
-      selectedBgImageId = [...selectedBgImageIds][0];
-      const img = bgImages.find(i => i.id === selectedBgImageId);
-      if (img && !img.locked) showImgPanel(selectedBgImageId);
-    } else if (selectedBgImageIds.size > 1) {
-      selectedBgImageId = [...selectedBgImageIds][0];
-      showImgPanelMulti();
-    } else {
-      imgPanel.classList.remove('visible');
-    }
-    updateStatus();
-    updateNodeColorPickers();
-  }
 });
 
 document.addEventListener('mouseup', e => {
@@ -1858,10 +1903,7 @@ document.addEventListener('mouseup', e => {
     canvasWrap.classList.remove('connecting');
   }
 
-  if (isSelecting) {
-    isSelecting = false;
-    selRect.style.display = 'none';
-  }
+  finishLasso(true);
 });
 
 canvasWrap.addEventListener('dblclick', e => {

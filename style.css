@@ -205,7 +205,10 @@
   }
 
   /* Selection rect */
+  #transform-root.dense-view .node.selected { transition:none; box-shadow:0 0 0 2px var(--accent3); }
   #sel-rect {
+    top: 0; left: 0; contain: strict;
+    will-change: transform;
     position: absolute;
     border: 1px solid var(--accent3);
     background: var(--selection);

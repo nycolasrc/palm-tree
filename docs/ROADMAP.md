@@ -1,5 +1,15 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.42 · Seleção por arraste
+
+O retângulo usa o movimento mais recente de cada quadro e processa a última posição pendente ao soltar o mouse. A geometria dos itens e o ponto médio dos fios são calculados uma vez por gesto. O editor aplica as diferenças entre seleções, atualiza a barra quando o conjunto muda e redesenha a camada de lápis quando a seleção de traços muda. Na visão densa, o destaque é mais simples e os controles dos nós aparecem ao passar o ponteiro. Mover vários nós reutiliza a lista de IDs e evita reaplicar o estado de Shift a cada movimento.
+
+Em Electron Linux com tela virtual e tema Espaço, 32 movimentos mantendo 10 nós selecionados passaram de 384 chamadas de atualização da interface e 32 redesenhos da camada de lápis para zero de ambos. O intervalo mediano até o próximo quadro passou de 37,1 para 16,6 ms. Na mesma execução da Beta 42, com 100, 500 e 1.000 nós, os intervalos foram 16,3, 17,2 e 36,1 ms. Com testes de navegador em paralelo, o intervalo para 1.000 nós chegou a 66,9 ms. As medições incluem a espera pela atualização da tela e variam com a carga da máquina. A entrada de novos itens na seleção tem custo adicional.
+
+Para reproduzir, use `node desktop/selection-benchmark.cjs CAMINHO_DO_EXECUTAVEL` com Playwright e uma janela de pelo menos 1200 × 750. O teste também amplia a seleção por etapas. Veja `tests/e2e/selection42.spec.ts` para grupos mistos, alteração do conjunto, conexões, soltura rápida e movimento de múltiplos nós.
+
+Próximo passo após aprovação — medir no Windows com Trees reais de 1.000 itens ou mais, separando o custo de pintar o quadro do custo de incluir muitos elementos de uma vez.
+
 ## Desktop 1.0.0-beta.41 · Temas e efeitos visuais
 
 Espaço reutiliza 64 intensidades de brilho para as estrelas maiores. Glass calcula a luz em uma grade de até 80 pixels no lado maior e reutiliza a memória de cada linha. A resolução da Tree e das exportações permanece igual. A biblioteca evita desfocar novamente o gradiente animado. Com transparência reduzida, ela desliga o fundo que ficaria escondido. As barras suspendem o desfoque durante o arraste da câmera e o zoom no Glass. A troca de tema libera o canvas anterior.
