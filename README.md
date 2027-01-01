@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.47 · Paleta de degradê
+
+Na barra flutuante das formas, **Degradê** fica entre **Fundo** e **Borda**. Selecione um ponto e clique na amostra de cor para abrir a paleta do Palm Tree. Use as cores predefinidas, recentes ou um código hexadecimal. Esc fecha a paleta e cancela a escolha em andamento. **Aplicar** confirma o degradê em uma única etapa do histórico.
+
+A [Beta 47](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.47) usa o mesmo editor na web e no launcher. O conta-gotas depende do suporte do navegador. A atualização de uma instalação existente da Beta 46 ainda precisa de validação em Windows real.
+
 ## Desktop 1.0.0-beta.46 · Estilos e foto de fundo
 
 O launcher reúne os ajustes de foto de fundo, a sombra de texto, as prévias ao passar o mouse, o vidro opcional nas formas e os degradês com até cinco pontos. Em **Temas**, escolha uma foto e abra **Ajustar foto**. No Windows, use **Verificar atualizações** na biblioteca para consultar a nova versão.

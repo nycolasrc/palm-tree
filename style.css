@@ -2163,7 +2163,12 @@ body.zen #camera-tools {display:none}
 #gradient-menu input {min-width:0;accent-color:var(--accent);cursor:pointer}
 #gradient-menu output {width:32px;text-align:right}
 #gradient-menu #gradient-position {width:50px;border:1px solid var(--border2);border-radius:6px;background:var(--bg3);padding:5px;color:inherit;cursor:text}
-#gradient-color {width:32px;height:30px;padding:0;background:none;border:0}
+#gradient-group:not([hidden]) {display:flex;flex-direction:column;align-items:center;gap:2px}
+#gradient-group span {font-size:8px;color:var(--text2)}
+#gradient-group #gradient-open {width:24px;height:20px;padding:0;border-radius:4px;border:1.5px solid var(--border2);background-image:linear-gradient(90deg,var(--bg3),var(--accent))}
+#gradient-group #gradient-open:hover {border-color:var(--accent)}
+#gradient-menu #gradient-color {width:32px;height:30px;min-height:0;padding:0;border:1px solid var(--border2)}
+#cp-popup[popover] {inset:auto;margin:0;color:var(--text)}
 #gradient-menu #gradient-apply {background:var(--accent);color:#101d18}
 #gradient-ramp {height:32px;position:relative;margin:2px 10px 10px;cursor:crosshair;border-radius:6px}
 #gradient-menu #gradient-ramp button {position:absolute;bottom:-9px;transform:translateX(-50%);border-radius:50%;width:19px;height:19px;min-height:0;padding:0;border:2px solid white;box-shadow:0 1px 4px #000a;cursor:grab;touch-action:none}

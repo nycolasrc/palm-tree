@@ -4815,6 +4815,13 @@ savedState = _snapshotNow();
     el.onmouseleave=()=>previewTextColor(pendingColor);
   }
   function choosePreset(ev,color,recent) {
+    // Keep a nested palette open through pointerup so the browser doesn't
+    // interpret the release as an outside click on the gradient editor.
+    if(ev.type==='mousedown'&&currentTarget?.commitDraft){
+      ev.preventDefault();
+      return;
+    }
+    if(ev.type==='click'&&!currentTarget?.commitDraft)return;
     ev.stopPropagation();
     ev.preventDefault();
     setHex(color);
@@ -4830,7 +4837,7 @@ savedState = _snapshotNow();
     d.style.background = c;
     d.title = c;
     bindColorPreview(d,c);
-    d.onmousedown=ev=>choosePreset(ev,c,false);
+    d.onmousedown=d.onclick=ev=>choosePreset(ev,c,false);
     presetsEl.appendChild(d);
   });
 
@@ -4844,7 +4851,7 @@ savedState = _snapshotNow();
       d.style.background = c;
       d.title = c;
       bindColorPreview(d,c);
-      d.onmousedown=ev=>choosePreset(ev,c,true);
+      d.onmousedown=d.onclick=ev=>choosePreset(ev,c,true);
       recentsEl.appendChild(d);
     });
   }
@@ -4941,6 +4948,8 @@ savedState = _snapshotNow();
   }
   function commitColor(color) {
     showColor(color);
+    // A draft owns its undo boundary when the containing editor is applied.
+    if(currentTarget?.commitDraft)return currentTarget.commitDraft(color);
     if (currentTarget) {
       if (currentTarget.id==='font-color' && selectedNodeIds.size) {
         changeRich({fontColor:color});
@@ -4971,6 +4980,10 @@ savedState = _snapshotNow();
     if (!cancel && currentTarget && currentTarget.dataset.value !== 'transparent')
       addRecent(currentTarget.dataset.value);
     popup.classList.remove('cp-visible');
+    if(popup.hasAttribute('popover')){
+      if(popup.matches(':popover-open'))popup.hidePopover();
+      popup.removeAttribute('popover');
+    }
     if (currentTarget?.id==='font-color') resumeText();
     currentTarget = null;
   }
@@ -5056,6 +5069,10 @@ savedState = _snapshotNow();
     else setHex(color);
     renderRecents();
     popup.classList.add('cp-visible');
+    if(swatchEl.closest(':popover-open')){
+      popup.popover='auto';
+      popup.showPopover({source:swatchEl});
+    }
     positionPopup(swatchEl);
   }
 
@@ -5068,6 +5085,12 @@ savedState = _snapshotNow();
     let x = r.left, y = r.bottom + 6;
     if (x + pw > window.innerWidth  - 8) x = window.innerWidth  - pw - 8;
     if (y + ph > window.innerHeight - 8) y = r.top - ph - 6;
+    const parent=el.closest(':popover-open')?.getBoundingClientRect();
+    if(parent){
+      if(parent.left>=pw+14){x=parent.left-pw-6;y=parent.top}
+      else if(parent.right+pw+14<=innerWidth){x=parent.right+6;y=parent.top}
+      y=Math.min(y,innerHeight-ph-8);
+    }
     if (x < 8) x = 8;
     if (y < 8) y = 8;
     popup.style.left = x/ratio + 'px';
@@ -5110,6 +5133,13 @@ savedState = _snapshotNow();
     closePicker(e.key==='Escape');
   },true);
 
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&popup.matches(':popover-open')){
+      e.preventDefault();e.stopPropagation();
+      const swatch=currentTarget;
+      closePicker(true);swatch?.focus({preventScroll:true});
+    }
+  },true);
   // Also close on Escape globally
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && popup.classList.contains('cp-visible')) closePicker(true);

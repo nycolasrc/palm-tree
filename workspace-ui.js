@@ -24,6 +24,12 @@
       box.style.left=Math.max(5,Math.min(innerWidth-box.offsetWidth-5,r.left))+'px';
       box.style.top=Math.max(5,Math.min(innerHeight-box.offsetHeight-5,above?r.top-box.offsetHeight-6:r.bottom+6))+'px';
     }
+    box.addEventListener('beforetoggle',e=>{
+      if(e.newState!=='open')return;
+      // Discard stale desktop coordinates before the first frame on a smaller screen.
+      box.style.left=box.style.top='5px';
+      requestAnimationFrame(()=>{if(box.matches(':popover-open'))position()});
+    });
     box.addEventListener('toggle',()=>{if(box.matches(':popover-open'))position()});
     window.addEventListener('resize',()=>{if(box.matches(':popover-open'))position()});
     box.addEventListener('click',e=>{if(e.target.closest('button:not([data-pin])'))box.hidePopover()},true);
@@ -160,13 +166,18 @@
     for(const n of list)by(n.id)?.classList.toggle('text-shadow',on);
   },()=>{for(const n of texts())by(n.id)?.classList.toggle('text-shadow',!!n.textShadow)});
   const paintable=()=>shapes().filter(n=>!['card','sticky'].includes(n.figure));
-  const gradient=button(properties,'gradient-open','Degradê',null,'◩');
+  const gradientGroup=make(by('node-bg-color').parentElement.parentElement,'div','gradient-group');
+  by('node-bg-color').parentElement.after(gradientGroup);
+  make(gradientGroup,'span',null,'Degradê');
+  const gradient=button(gradientGroup,'gradient-open','Degradê',null,'◩');
+  gradient.textContent='';
+  const rampColor=g=>'linear-gradient(90deg,'+g.stops.map(s=>s.color+' '+s.at+'%').join(',')+')';
   const panel=menu(gradient,'gradient-menu');
   panel.innerHTML=`
     <header><b>Degradê</b><button data-pin id="gradient-clear">Cor sólida</button></header>
     <div id="gradient-ramp" title="Clique na faixa para adicionar uma cor"></div>
     <div class="gradient-row">
-      <input type="color" id="gradient-color" aria-label="Cor do ponto">
+      <button type="button" data-pin data-opaque="true" class="cp-swatch" id="gradient-color" aria-label="Cor do ponto" title="Cor do ponto"></button>
       <label>Posição <input type="number" min="0" max="100" id="gradient-position">%</label>
       <button data-pin id="gradient-minus" aria-label="Remover ponto">−</button>
       <button data-pin id="gradient-plus" aria-label="Adicionar ponto">+</button>
@@ -183,14 +194,15 @@
   }
   function drawRamp(){
     draft.stops.sort((a,b)=>a.at-b.at);
-    ramp.style.background='linear-gradient(90deg,'+draft.stops.map(s=>s.color+' '+s.at+'%').join(',')+')';
+    ramp.style.background=rampColor(draft);
     for(const marker of ramp.children){
       marker.style.left=marker.stop.at+'%';
       marker.style.background=marker.stop.color;
       marker.setAttribute('aria-pressed',String(marker.stop===point));
       marker.setAttribute('aria-label','Ponto '+marker.stop.at+'%');
     }
-    color.value=point.color;pos.value=point.at;angle.value=draft.angle;
+    cpSetSwatch('gradient-color',point.color);
+    pos.value=point.at;angle.value=draft.angle;
     panel.querySelector('output').value=draft.angle+'°';
     by('gradient-minus').disabled=draft.stops.length<=2;
     by('gradient-plus').disabled=draft.stops.length>=5;
@@ -238,13 +250,23 @@
   by('gradient-minus').onclick=()=>{
     draft.stops.splice(draft.stops.indexOf(point),1);point=draft.stops[0];markers();
   };
-  color.oninput=()=>{point.color=color.value;drawRamp()};
+  cpBindSwatch(color);
+  color.previewColor=value=>{
+    const saved=point.color;
+    if(value)point.color=value;
+    drawRamp();
+    point.color=saved;
+    color.dataset.value=saved;
+  };
+  color.commitDraft=value=>{point.color=value.toLowerCase();drawRamp()};
+
   pos.oninput=()=>{if(pos.value!=='')movePoint(+pos.value)};
   pos.onblur=()=>pos.value=point.at;
   angle.oninput=()=>{draft.angle=+angle.value;drawRamp()};
   panel.onkeydown=e=>e.stopPropagation();
   panel.onbeforetoggle=e=>{
     if(e.newState==='closed'){
+      cpCancelWithin(panel);
       for(const n of targets)if(nodes[n.id]===n)previewPaint(n,n.gradient);
       targets=[];return;
     }
@@ -322,7 +344,8 @@
     const labels=texts(),fills=paintable();
     shadow.hidden=!labels.length;
     shadow.setAttribute('aria-pressed',String(labels.length>0&&labels.every(n=>n.textShadow)));
-    gradient.hidden=!fills.length;
+    gradientGroup.hidden=!fills.length;
+    gradient.style.backgroundImage=fills[0]?.gradient?rampColor(fills[0].gradient):'';
     gradient.setAttribute('aria-pressed',String(fills.length>0&&fills.every(n=>n.gradient)));
     if(targets.length&&targets.some(n=>!fills.includes(n)))panel.hidePopover();
     context.classList.toggle('shape-mode',!!geometric.length&&geometric.length===cards.length);
@@ -351,7 +374,6 @@
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
     'quick-split':'M8 3H3V8M16 3H21V8M3 16V21H8M16 21H21V16M7 7H13V13H7ZM11 13V17H17V11H13',
     'text-shadow':'M4 5H16M10 5V17M7 17H13M19 8H21V11M16 11V21H10',
-    'gradient-open':'M3 4H21V20H3ZM6 5V19M9 5V19M13 5V19M18 5V19',
     'figure-text':'M5 8V5H19V8M12 5V19M9 19H15'
   };
   for(const [id,d] of Object.entries(icons))

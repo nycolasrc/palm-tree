@@ -113,7 +113,8 @@ test('cores ficam entre as propriedades e as ações finais',async({page:p})=>{
     await p.mouse.click(160,260)
     const ids=await p.locator('#context-bar :is(button,input,.cp-swatch):visible').evaluateAll(els=>
       els.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(el=>el.id))
-    expect(ids.slice(-4)).toEqual(['node-bg-color','node-border-color','btn-duplicate','btn-delete'])
+    const colors=['node-bg-color',...(['rect','polygon'].includes(kind)?['gradient-open']:[]),'node-border-color']
+    expect(ids.slice(-colors.length-2)).toEqual([...colors,'btn-duplicate','btn-delete'])
   }
 })
 
