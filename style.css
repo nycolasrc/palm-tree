@@ -2182,3 +2182,7 @@ body.zen #camera-tools {display:none}
 #grid-reset { color:var(--text); background:var(--bg3); padding:7px; border:0; border-radius:6px; font:inherit; cursor:pointer }
 #grid-reset:hover { color:var(--accent) }
 #ctx-size[hidden] { display:none }
+
+.wire.splice-target{stroke:var(--accent)!important;stroke-width:4px!important;filter:drop-shadow(0 0 4px var(--accent))}
+.node.branch-folded::after{content:'⊕';position:absolute;right:3px;top:2px;font:15px/1 var(--ui-font);background:var(--panel);color:var(--accent);border-radius:50%;pointer-events:none}
+#ctx-fold{background:none;border:none;font:inherit;color:inherit;width:100%}

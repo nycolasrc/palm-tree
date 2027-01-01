@@ -1,3 +1,40 @@
+// Branches follow creation order (from -> to), independent of arrow styling.
+let foldedItems=new Set();
+function syncBranches(){
+  const all=[...Object.values(nodes),...bgImages];
+  const roots=all.filter(n=>n.foldBranch);
+  if(!roots.length&&!foldedItems.size){
+    transformRoot.querySelectorAll('.branch-folded').forEach(el=>el.classList.remove('branch-folded'));
+    return;
+  }
+  const children=new Map(),hidden=new Set(),protectedIds=new Set();
+  for(const w of wires)if(!w.free){
+    if(!children.has(w.from))children.set(w.from,[]);
+    children.get(w.from).push(w.to);
+  }
+  const parents=new Set(roots.map(n=>n.id));
+  for(const id of parents)for(const child of children.get(id)||[])hidden.add(child);
+  for(const id of hidden)for(const child of children.get(id)||[])hidden.add(child);
+  // Keep shared subtrees reachable through an open parent.
+  for(const w of wires)if(!w.free&&!parents.has(w.from)&&!hidden.has(w.from)&&hidden.has(w.to))protectedIds.add(w.to);
+  for(const id of protectedIds)if(!parents.has(id))for(const child of children.get(id)||[])protectedIds.add(child);
+  for(const id of protectedIds)hidden.delete(id);
+  // A folded cycle must always have a visible way back.
+  for(const n of roots){
+    if(!hidden.has(n.id))continue;
+    const seen=new Set(children.get(n.id));
+    for(const id of seen)for(const child of children.get(id)||[])seen.add(child);
+    if(seen.has(n.id))hidden.delete(n.id);
+  }
+  const previous=foldedItems;
+  foldedItems=new Set(all.filter(n=>hidden.has(n.id)));
+  for(const n of all){
+    const el=n.src?document.getElementById(n.id):nodeViewport.element(n.id);
+    if(!el)continue;
+    if(previous.has(n)||foldedItems.has(n))el.style.visibility=visibleNode(n)?'':'hidden';
+    el.classList.toggle('branch-folded',!!n.foldBranch);
+  }
+}
 // Layers use stable IDs so changing the stacking order preserves membership.
 function defaultLayers() {
   return [{id:'base', name:'Camada 1', hidden:false}];
@@ -34,7 +71,7 @@ const depth = n => 10 + layerIndex(n)*10000;
 let isolated = null;
 
 const layerIndex = n => layers.findIndex(l => l.id === n.layer);
-const visibleNode = n => !!n && !layers[layerIndex(n)]?.hidden;
+const visibleNode = n => !!n && !foldedItems.has(n) && !layers[layerIndex(n)]?.hidden;
 const wireEndpoint = id => nodes[id] || bgImages.find(img=>img.id===id);
 const visibleWire = w => w.free ? visibleNode(w) : visibleNode(wireEndpoint(w.from)) && visibleNode(wireEndpoint(w.to));
 const sizeWatcher = new ResizeObserver(entries => {
@@ -418,7 +455,7 @@ function drawGroups() {
 }
 
 // One immutable origin per gesture avoids drift and preserves pressure samples.
-function transformMembers(event,members,box=null,corner='',duplicateMove=null,origin=null) {
+function transformMembers(event,members,box=null,corner='',duplicateMove=null,origin=null,shiftClick=null) {
   const original = members.filter(n => !n.locked).map(n => [n,{...n}]);
   const sx = corner.includes('e') ? 1 : -1;
   const sy = corner.includes('s') ? 1 : -1;
@@ -429,6 +466,7 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
   function move(e) {
     let dx = (e.clientX-event.clientX)/viewScale, dy = (e.clientY-event.clientY)/viewScale;
     if (!moved && Math.hypot(dx,dy)*viewScale < 2) return;
+    if(!moved&&shiftClick)selectMembers(members);
     if (!moved && !duplicateMove) capturePendingUndo();
     if (!box) [dx,dy]=smartMove(members,dx,dy,e,dx,dy,origin);
     moved = true;
@@ -468,9 +506,11 @@ function transformMembers(event,members,box=null,corner='',duplicateMove=null,or
     if (original.some(([n])=>n.points)) redrawAllStrokes();
     if(original.some(([n])=>n.free))renderWires();
     else refreshWireGeometry(original.map(([n])=>n.id));
+    if(shiftClick)previewSplice(members[0],e);
     if(box) resizeHint(e,extent(members),members);
   }
-  function finish() {
+  function finish(e) {
+    if(shiftClick){if(moved)finishSplice(e);else if(e.type==='mouseup')shiftClick()}
     window.removeEventListener('mousemove',move);
     window.removeEventListener('mouseup',finish);
     window.removeEventListener('blur',finish);
@@ -518,12 +558,18 @@ board.addEventListener('mousedown',e => {
     return;
   }
   if (!n.group && e.target.closest('.resize-handle,.img-resize-handle')) return;
+  if(e.shiftKey&&e.target.closest('.sheet-preview,.sheet-axis,.cell-editor,input,textarea,button:not(.sheet-grip),[contenteditable=true]:focus'))return;
   e.stopImmediatePropagation();
   e.preventDefault();
   const peers = n.group && n !== isolated ? groupItems().filter(item => item.group === n.group && visibleNode(item)) : [n];
   let next = peers;
   if (additive) next = chosen.includes(n) ? chosen.filter(item => !peers.includes(item)) : [...new Set([...chosen,...peers])];
   else if (chosen.includes(n)) next = chosen;
+  if(e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!n.points&&!n.free){
+    const moving=[n,...peers.filter(item=>item!==n&&!item.locked)];
+    transformMembers(e,moving,null,'',null,null,()=>selectMembers(next));
+    return;
+  }
   selectMembers(next, n === isolated && !additive);
   if (!additive) transformMembers(e,next);
 },true);

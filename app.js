@@ -1296,6 +1296,7 @@ function refreshWireGeometry(ids) {
 }
 
 function renderWires() {
+  syncBranches();
   nodeViewport.refresh();
   syncFrames();
   wireWatcher.disconnect();
@@ -1441,93 +1442,92 @@ function addWire(from, fromSide, to, toSide) {
   renderWires();
 }
 
-// ─── Check if a node's bounding box intersects a wire path ───
-function pointNearSegment(px, py, x1, y1, x2, y2, thresh) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const lenSq = dx*dx + dy*dy;
-  if (lenSq === 0) return Math.hypot(px-x1, py-y1) < thresh;
-  let t = ((px-x1)*dx + (py-y1)*dy) / lenSq;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - (x1+t*dx), py - (y1+t*dy)) < thresh;
+// Only the highlighted path may be split. Use the actual SVG path, including
+// routed corners, and keep the tolerance constant in screen pixels.
+let spliceTarget=null;
+function clearSplice(){
+  spliceTarget?.path.classList.remove('splice-target');
+  spliceTarget=null;
 }
-
-function nodeIntersectsWire(nodeId, wire) {
-  const n = nodes[nodeId];
-  const el = document.getElementById(nodeId);
-  if (wire.free || wire.via?.length || wire.handles || !n || !el || !visibleWire(wire)) return false;
-  const {w:nw,h:nh} = itemRect(n);
-  const ncx = itemRect(n).x + nw/2, ncy = itemRect(n).y + nh/2;
-
-  const p1 = getPortPos(wire.from, wire.fromSide);
-  const p2 = getPortPos(wire.to,   wire.toSide);
-  if (!p1 || !p2) return false;
-
-  // Sample points along the bezier and check proximity to node center
-  const thresh = Math.max(nw, nh) * 0.6;
-  if (['smart','orthogonal'].includes(wire.route)) {
-    const points=orthogonalPoints(wire,p1,p2);
-    return points.some((p,i)=>i>0 && pointNearSegment(ncx,ncy,points[i-1].x,points[i-1].y,p.x,p.y,thresh));
+function previewSplice(n,e){
+  clearSplice();
+  if(!e.shiftKey||!n||n.locked||n.foldBranch||!visibleNode(n))return;
+  const rect=canvasWrap.getBoundingClientRect();
+  const pointer=screenToWorld(e.clientX-rect.left,e.clientY-rect.top);
+  const b=itemRect(n), center={x:b.x+b.w/2,y:b.y+b.h/2};
+  const adjacent=new Set();
+  for(const key of incidentWires.get(n.id)||[]){
+    const link=wireViews.get(key)?.w;
+    if(link)adjacent.add(link.from===n.id?link.to:link.from);
   }
-  for (let t = 0; t <= 1; t += 0.05) {
-    const bx = p1.x + (p2.x - p1.x) * t;
-    const by = p1.y + (p2.y - p1.y) * t;
-    if (Math.hypot(ncx - bx, ncy - by) < thresh) return true;
-  }
-  return false;
-}
-
-// ─── Auto-insert node into wire on drop ───
-function tryExtractNodeFromWire(nodeId) {
-  // Find all wires coming INTO this node and going OUT of this node
-  const incoming = wires.filter(w => w.to === nodeId);
-  const outgoing = wires.filter(w => w.from === nodeId);
-  // For each incoming+outgoing pair, reconnect them directly (bridging around this node)
-  incoming.forEach(inW => {
-    outgoing.forEach(outW => {
-      const alreadyExists = wires.some(w => w.from === inW.from && w.to === outW.to);
-      if (!alreadyExists && inW.from !== outW.to) {
-        addWire(inW.from, inW.fromSide, outW.to, outW.toSide);
+  const tolerance=14/viewScale;
+  const candidates=wireViewport.active?wireViewport.query({
+    left:Math.min(center.x,pointer.x)-tolerance,right:Math.max(center.x,pointer.x)+tolerance,
+    top:Math.min(center.y,pointer.y)-tolerance,bottom:Math.max(center.y,pointer.y)+tolerance
+  }):wireViews.values();
+  let best=Infinity;
+  for(const view of candidates){
+    const {w,path}=view;
+    if(w.free||w.locked||w.handles||w.via?.length||w.from===n.id||w.to===n.id||
+       adjacent.has(w.from)||adjacent.has(w.to)||
+       (n.group&&[w.from,w.to].some(id=>wireEndpoint(id)?.group===n.group))||!path.isConnected||!visibleWire(w))continue;
+    const box=wireBox(w.id);
+    for(const point of [pointer,center]){
+      const bias=point===pointer?0:tolerance;
+      if(best<=bias||point.x<box.x-tolerance||point.x>box.x+box.width+tolerance||
+         point.y<box.y-tolerance||point.y>box.y+box.height+tolerance)continue;
+      const d=path.getAttribute('d');
+      if(view.samples?.d!==d||view.samples.scale!==viewScale){
+        const length=path.getTotalLength();
+        const steps=Math.min(512,Math.max(1,Math.ceil(length/(tolerance*.65))));
+        const points=Array.from({length:steps+1},(_,i)=>path.getPointAtLength(length*i/steps));
+        view.samples={d,scale:viewScale,points};
       }
-    });
-  });
-  // Remove all wires connected to this node
-  const toRemove = new Set([...incoming, ...outgoing].map(w => w.id));
-  wires = wires.filter(w => !toRemove.has(w.id));
-  toRemove.forEach(wid => {
-    const el = document.getElementById(wid);
-    if (el) el.remove();
-  });
+      const {points}=view.samples;
+      let prev=points[0];
+      for(let i=1;i<points.length;i++){
+        const end=points[i];
+        const dx=end.x-prev.x,dy=end.y-prev.y;
+        const x=point.x-prev.x,y=point.y-prev.y;
+        const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+        const d=Math.hypot(x-t*dx,y-t*dy);
+        if(d<=tolerance&&d+bias<best){
+          best=d+bias;
+          spliceTarget={path,w,id:n.id};
+        }
+        prev=end;
+      }
+    }
+  }
+  spliceTarget?.path.classList.add('splice-target');
 }
-
-function tryInsertNodeIntoWire(nodeId) {
-  const n = nodes[nodeId];
-  if (!n) return;
-
-  // Find a wire this node was dropped onto (exclude wires already connected to it)
-  const hit = wires.find(w =>
-    w.from !== nodeId && w.to !== nodeId && nodeIntersectsWire(nodeId, w)
-  );
-  if (!hit) return;
-
-  saveUndo();
-  const fromId   = hit.from, fromSide = hit.fromSide;
-  const toId     = hit.to,   toSide   = hit.toSide;
-
-  // Remove old wire
-  wires = wires.filter(w => w.id !== hit.id);
-
-  // Insert: from → node → to, using best sides
-  const s1 = bestSide(fromId, nodeId);
-  const s2 = bestSide(nodeId, toId);
-  wires.push({ ...hit, id: wireIdCounter++, from: fromId, fromSide: s1.fromSide, to: nodeId,   toSide: s1.toSide });
-  wires.push({ ...hit, label: "", id: wireIdCounter++, from: nodeId, fromSide: s2.fromSide, to: toId,     toSide: s2.toSide });
-
+function finishSplice(e){
+  const target=spliceTarget;
+  clearSplice();
+  if(!target||!e.shiftKey||e.type!=='mouseup')return;
+  const {id,w}=target;
+  if(!wires.includes(w)||!visibleWire(w)||!visibleNode(wireEndpoint(id)))return;
+  const incoming=wires.filter(x=>x.to===id), outgoing=wires.filter(x=>x.from===id);
+  // Bridge only a simple chain. Never create a Cartesian product at a fork.
+  if(!wireEndpoint(id).group&&incoming.length===1&&outgoing.length===1){
+    const a=incoming[0],b=outgoing[0];
+    if(a.from!==b.to&&!(a.label&&b.label)&&[a,b].every(x=>visibleWire(x)&&!x.handles&&!x.via?.length&&!x.locked)&&
+       !wires.some(x=>x.from===a.from&&x.to===b.to)){
+      wires=wires.filter(x=>x!==b);
+      Object.assign(a,{to:b.to,toSide:b.toSide,label:a.label||b.label||''});
+    }
+  }
+  const to=w.to;
+  const tail={...w,id:wireIdCounter++,from:id,label:'',...bestSide(id,to)};
+  Object.assign(w,{to:id,...bestSide(w.from,id)});
+  wires.push(tail);
+  invalidateGuideTargets();
   renderWires();
+  updateStatus();
 }
+window.addEventListener('keyup',e=>{if(e.key==='Shift')clearSplice()});
+window.addEventListener('blur',clearSplice);
 
-// ═══════════════════════════════════════════════
-//  PORT CONNECTING
-// ═══════════════════════════════════════════════
 function onPortMouseDown(e) {
   if (e.button !== 0 || cropImageId) return;
   e.stopPropagation();
@@ -1853,6 +1853,7 @@ document.addEventListener('mousemove', e => {
       }
     }
     refreshWireGeometry(dragged);
+    if(ids.length===1)previewSplice(nodes[ids[0]],e);
     return;
   }
 
@@ -1886,15 +1887,12 @@ document.addEventListener('mouseup', e => {
       const el = document.getElementById(nid);
       if (el) el.classList.remove('shift-drag');
     });
-    if (_nodeDragMoved) commitPendingUndo(); else discardPendingUndo();
+    if (_nodeDragMoved) {
+      finishSplice(e);
+      commitPendingUndo();
+      scheduleDraft();
+    } else discardPendingUndo();
     _nodeDragMoved = false;
-    if (_dragWithShift) {
-      Object.keys(dragNodes).forEach(nid => {
-        tryExtractNodeFromWire(nid);
-        const hit = wires.find(w => w.from !== nid && w.to !== nid && nodeIntersectsWire(nid, w));
-        if (hit) tryInsertNodeIntoWire(nid);
-      });
-    }
     _dragWithShift = false;
   }
 
@@ -2637,7 +2635,7 @@ function restoreNodeEdits(snapshot,current){
     if(order[i]!==id)return false;
     const n=nodes[id],old=previous[id];
     if(JSON.stringify(n)===JSON.stringify(old))continue;
-    if(changed.length>=32||[n,old].some(item=>item.id!==id||item.type!=='node'||
+    if(n.foldBranch!==old.foldBranch||changed.length>=32||[n,old].some(item=>item.id!==id||item.type!=='node'||
        item.figure||item.sheet||item.tasks||item.chart||item.portal||item.cellLink||
        item.group||item.frame||item.angle||item.factor)||n.layer!==old.layer)return false;
     changed.push(id);
@@ -5441,6 +5439,21 @@ function positionMenu(x,y,card) {
   action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';
   action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';
   action.textContent = item?.portal ? '↗ Editar Link' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar Link';
+  const fold=document.getElementById('ctx-fold');
+  fold.style.display=item&&(item.foldBranch||wires.some(w=>w.from===item.id))?'flex':'none';
+  fold.textContent=item?.foldBranch?'⊕ Expandir ramo':'⊖ Recolher ramo';
+  fold.onclick=()=>{
+    hideCtxMenu();
+    saveUndo();
+    clearSelection();
+    if(item.foldBranch)delete item.foldBranch;
+    else item.foldBranch=true;
+    invalidateGuideTargets();
+    renderWires();
+    markNode(item.id);
+    updateStatus();
+    scheduleDraft();
+  };
   const child = document.getElementById('ctx-child');
   if (!item && ctxMenuWireId === null) {
     document.getElementById('ctx-add-junction').after(action, child);
@@ -5470,6 +5483,7 @@ function addBranch() {
       y = snap(box.y+box.h+32+gridSize/2);
   }
   saveUndo();
+  delete parent.foldBranch;
   const id = createNode(x,y,null,'',undefined,undefined,undefined,false,true);
   wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end'});
   clearSelection();

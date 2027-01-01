@@ -1,4 +1,11 @@
-# Palm Tree Desktop · 1.0.0-beta.50
+# Palm Tree Desktop · 1.0.0-beta.51
+
+## Desktop 1.0.0-beta.51 · Conexões e ramos
+
+- Segure Shift e arraste um elemento conectável até destacar uma linha. Solte o mouse para inserir ou solte Shift primeiro para só mover. Shift + clique mantém a seleção múltipla. Use a alça nas tabelas. Em grupos, o item agarrado recebe a conexão.
+- A mira prioriza o ponteiro e depois o centro do elemento. Ignora fios livres, bloqueados, com pontos manuais ou ligados a vizinhos imediatos. Uma cadeia simples pode ser religada na origem. Bifurcações preservam seus vínculos.
+- Clique direito no nó e use **Recolher ramo** ou **Expandir ramo**. A hierarquia segue a origem e o destino dos fios, independentemente da seta. Caminhos com outro pai aberto continuam disponíveis. O estado acompanha a Tree e o histórico.
+- Próximo passo após aprovação do usuário é validar mapas reais densos no Windows e avaliar um atalho direto no indicador de ramo.
 
 ## Desktop 1.0.0-beta.50 · Terminal
 
