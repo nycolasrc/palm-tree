@@ -1,6 +1,6 @@
 (()=>{
   const root=document.documentElement, key='palm-theme-v1';
-  const valid=value=>['classic','glass','space','tropical'].includes(value);
+  const valid=value=>['classic','glass','space','tropical','terminal'].includes(value);
   let saved;
   try{saved=localStorage.getItem(key)}catch{}
   const preview=new URLSearchParams(location.search).get('theme');
@@ -22,7 +22,7 @@
     for(const button of options)button.onclick=()=>{
       root.dataset.theme=button.dataset.choice;
       sync();
-      picker.close();
+      if(root.dataset.theme!=='terminal')picker.close();
       try{localStorage.setItem(key,root.dataset.theme)}
       catch{PalmUI.notice('Tema aplicado apenas nesta sessão.')}
       if(valid(preview)&&location.protocol!=='palm:'){
@@ -147,3 +147,34 @@ const glassFigure=(()=>{
     prepare(svg)
   }
 })()
+
+// Cosmetic preferences only. Never pass terminal text to a shell.
+document.addEventListener('DOMContentLoaded',()=>{
+  const root=document.documentElement, key='palm-terminal-v1';
+  const controls=document.querySelectorAll('#terminal-options [data-crt]');
+  const tone=document.getElementById('terminal-tone');
+  const prompt=document.createElement('div');
+  prompt.id='terminal-prompt';
+  prompt.setAttribute('aria-hidden','true');
+  prompt.innerHTML='<span>C:&#92;Trees&gt; Palm Tree</span><i></i>';
+  document.getElementById('canvas-wrap').prepend(prompt);
+  function apply(){
+    root.dataset.phosphor=tone.value;
+    for(const c of controls)root.classList.toggle('crt-'+c.dataset.crt,c.checked);
+  }
+  function load(raw){
+    let prefs;
+    try{prefs=JSON.parse(raw)}catch{}
+    tone.value=['green','amber','white'].includes(prefs?.tone)?prefs.tone:'green';
+    for(const c of controls)c.checked=prefs?.[c.dataset.crt]??c.defaultChecked;
+    apply();
+  }
+  try{load(localStorage.getItem(key))}catch{apply()}
+  document.getElementById('terminal-options').onchange=()=>{
+    apply();
+    const prefs={tone:tone.value};
+    for(const c of controls)prefs[c.dataset.crt]=c.checked;
+    try{localStorage.setItem(key,JSON.stringify(prefs))}catch{PalmUI.notice('Ajustes válidos só nesta sessão.')}
+  };
+  window.addEventListener('storage',e=>{if(e.key===key)load(e.newValue)});
+});

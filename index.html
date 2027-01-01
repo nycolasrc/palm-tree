@@ -13,12 +13,12 @@
 <link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta21">
+<link rel="stylesheet" href="design.css?v=beta50">
 <script src="design.js?v=beta21"></script>
 <link rel="stylesheet" href="launcher.css?v=9">
-<link rel="stylesheet" href="themes.css?v=coast49">
+<link rel="stylesheet" href="themes.css?v=beta50">
 <link rel="stylesheet" href="studio.css?v=photo2">
-<script src="themes.js?v=paint1"></script>
+<script src="themes.js?v=beta50"></script>
 </head>
 <body>
 
@@ -29,8 +29,17 @@
     <button data-choice="glass"><span aria-hidden="true"></span>Glass</button>
     <button data-choice="space"><span aria-hidden="true"></span>Espaço</button>
     <button data-choice="tropical"><span aria-hidden="true"></span>Tropical</button>
+    <button data-choice="terminal"><span aria-hidden="true"></span>Terminal</button>
   </div>
   <label id="glass-shapes-row">Vidro nas formas<input type="checkbox" id="glass-shapes" class="palm-switch"></label>
+  <section id="terminal-options" aria-label="Terminal">
+    <label>Fósforo <select id="terminal-tone"><option value="green">Verde</option><option value="amber">Âmbar</option><option value="white">Branco</option></select></label>
+    <label>Linhas CRT <input class="palm-switch" data-crt="lines" type="checkbox" checked></label>
+    <label>Brilho <input class="palm-switch" data-crt="glow" type="checkbox" checked></label>
+    <label>Cursor <input class="palm-switch" data-crt="cursor" type="checkbox" checked></label>
+    <label>Digitação <input class="palm-switch" data-crt="typing" type="checkbox" checked></label>
+    <label>Glitch <input class="palm-switch" data-crt="glitch" type="checkbox"></label>
+  </section>
   <section id="wallpaper">
     <div class="wall-row">
       <strong>Fundo do quadro</strong>
@@ -908,6 +917,6 @@
 <script src="germinate.js?v=2"></script>
 <script src="studio.js?v=photo2"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta49"></script>
+<script src="launcher.js?v=beta50"></script>
 </body>
 </html>

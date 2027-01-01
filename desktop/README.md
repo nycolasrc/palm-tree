@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.49
+# Palm Tree Desktop · 1.0.0-beta.50
+
+## Desktop 1.0.0-beta.50 · Terminal
+
+Em Temas, selecione Terminal e escolha verde, âmbar ou branco. Linhas CRT, brilho, cursor, digitação e glitch são independentes. O glitch vem desligado. O prompt é decorativo e não executa comandos. As animações respeitam a redução de movimento e o controle de animações de fundo. A interface usa JetBrains Mono local e preserva a fonte dos documentos. O tema e seus ajustes ficam no dispositivo.
+
+Teste com `?launcher=1&theme=terminal` e tests/e2e/themes.spec.ts. Próximos passos após aprovação — medir o brilho com muitas conexões no Windows e validar a atualização da Beta 49 para a [Beta 50](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.50) em instalação real.
 
 ## Desktop 1.0.0-beta.49 · Costa tropical
 
