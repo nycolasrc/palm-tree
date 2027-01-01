@@ -278,3 +278,21 @@ for(const [theme,id] of [['space','pixel-sky'],['glass','glass-lamp']]){
     await expect.poll(async()=>await frame()!==start).toBe(true)
   })
 }
+
+test('Tropical funciona offline na biblioteca e no quadro sem modificar a Tree',async({page})=>{
+  await page.route('https://**',r=>r.abort())
+  await page.setViewportSize({width:360,height:680})
+  await page.goto('/?launcher=1')
+  await page.click('#lib-themes')
+  await expect(page.locator('[data-choice=tropical]')).toBeInViewport()
+  await page.click('[data-choice=tropical]')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','tropical')
+  expect(await page.locator('#library').evaluate(el=>getComputedStyle(el,'::backdrop').backgroundImage)).toContain('tropical.svg')
+  await page.click('#lib-close')
+  await expect(page.locator('#canvas-wrap')).toHaveCSS('background-image',/tropical.svg/)
+  await expect(page.locator('#glass-lamp,#pixel-sky')).toHaveCount(0)
+  const state=await page.evaluate('_snapshotNow()')
+  await page.evaluate(()=>document.documentElement.dataset.theme='classic')
+  expect(await page.evaluate('_snapshotNow()')).toBe(state)
+})

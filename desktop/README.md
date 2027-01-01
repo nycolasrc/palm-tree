@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.44
+# Palm Tree Desktop · 1.0.0-beta.45
+
+## Desktop 1.0.0-beta.45 · Tropical
+
+Em Temas, escolha Tropical para aplicar o fundo de praia ilustrado, os painéis verde-petróleo e os destaques em turquesa e laranja. A ilustração vetorial tropical.svg é local e estática. A escolha fica no dispositivo e a foto personalizada tem prioridade no quadro. O tema não altera as Trees. A prévia web aceita `?launcher=1&theme=tropical`.
+
+Teste em tests/e2e/themes.spec.ts. Próximos passos após aprovação — revisar o enquadramento em monitores ultralargos e a padronização das barras de rolagem. A instalação da Beta 44 para a 45 ainda precisa de validação em Windows real.
 
 ## Desktop 1.0.0-beta.44 · Download e reinício
 

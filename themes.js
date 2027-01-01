@@ -1,6 +1,6 @@
 (()=>{
   const root=document.documentElement, key='palm-theme-v1';
-  const valid=value=>['classic','glass','space'].includes(value);
+  const valid=value=>['classic','glass','space','tropical'].includes(value);
   let saved;
   try{saved=localStorage.getItem(key)}catch{}
   const preview=new URLSearchParams(location.search).get('theme');

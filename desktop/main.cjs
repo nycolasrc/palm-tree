@@ -241,7 +241,7 @@ async function launch(){
   const root=path.join(__dirname,'web')
   protocol.handle('palm',request=>{
     const url=new URL(request.url)
-    if(url.host!=='app'||!/^\/(?:[\w.-]+\.(?:js|html|css|webp)|fonts\/[\w.-]+\.woff2)$/.test(url.pathname))
+    if(url.host!=='app'||!/^\/(?:[\w.-]+\.(?:js|html|css|webp)|tropical\.svg|fonts\/[\w.-]+\.woff2)$/.test(url.pathname))
       return new Response(null,{status:404})
     return net.fetch(pathToFileURL(path.join(root,url.pathname)).href)
   })

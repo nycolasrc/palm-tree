@@ -12,7 +12,7 @@
 #theme-picker form {display:flex;align-items:center;justify-content:space-between;font-size:16px;margin-bottom:14px}
 #theme-picker button {cursor:pointer;background:transparent;color:inherit;border:1px solid transparent;border-radius:10px}
 #theme-picker form button {font-size:20px;width:30px;line-height:28px}
-.theme-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.theme-options {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #theme-picker [data-choice] {padding:5px 5px 9px;text-align:left;text-indent:6px;border-color:var(--border2);font-weight:500}
 #theme-picker button:is(:hover,:focus-visible) {background:#ffffff0d;outline:1px solid var(--accent)}
 #theme-picker [aria-pressed=true] {border-color:var(--accent);background:#63d69c16}
@@ -25,7 +25,7 @@
 @media(prefers-reduced-motion:no-preference){
   html:not(.motion-off) #theme-picker[open]{animation:panel-enter .2s var(--panel-ease)}
 }
-html:is([data-theme=glass],[data-theme=space]) {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) {
   --bg:#0b1d19;--bg2:#112c25;--bg3:#203e35;--panel:#16332b;--panel2:#23483c;
   --border:#305347;--border2:#45695c;--text:#effbf4;--text2:#b2cec1;
   --ui-muted:#b7d4c8;--ui-ink:#b7e5ba;
@@ -41,36 +41,36 @@ html:is([data-theme=glass],[data-theme=space]) {
   --ui-selected:#236248;
   --text3:#bbd9cc;
 }
-html:is([data-theme=glass],[data-theme=space]) #canvas-wrap {background:var(--horizon)}
-html:is([data-theme=glass],[data-theme=space]) #grid-canvas {opacity:.64}
-html:is([data-theme=glass],[data-theme=space]) #library::backdrop {background:var(--horizon);backdrop-filter:none}
-html:is([data-theme=glass],[data-theme=space]) #library {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #canvas-wrap {background:var(--horizon)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #grid-canvas {opacity:.64}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library::backdrop {background:var(--horizon);backdrop-filter:none}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library {
   background:linear-gradient(135deg,#e4fff821,transparent 43%,#c5ffe60d),#051e194d;
   backdrop-filter:var(--frost);
   border:1px solid #d0ffed69;border-radius:22px;color:var(--text);
   box-shadow:var(--edge),0 20px 65px #00130f50
 }
-html:is([data-theme=glass],[data-theme=space]) #library aside {background:#061f185e;border-color:var(--rim)}
-html:is([data-theme=glass],[data-theme=space]) #library :is(footer,nav,#lib-files summary,#lib-views) {border-color:var(--rim)}
-html:is([data-theme=glass],[data-theme=space]) #library :is(.lib-section,small,#lib-density,#launch-update,#lib-folders button) {color:var(--text2)}
-html:is([data-theme=glass],[data-theme=space]) #library :is(#lib-themes svg,#launch-update::before,.lib-brand svg,#lib-folder,#lib-side-toggle) {color:var(--jade)}
-html:is([data-theme=glass],[data-theme=space]) #library #launch-update.available {color:#092318;background:var(--jade)}
-html:is([data-theme=glass],[data-theme=space]) #library #launch-update.available::before {color:inherit}
-html:is([data-theme=glass],[data-theme=space]) #library :is(input:not([type=range]),select,#lib-files summary,#lib-views) {background:#041e193d;border-color:var(--rim);color:var(--text)}
-html:is([data-theme=glass],[data-theme=space]) #lib-search::placeholder {color:#c4e0d2b8}
-html:is([data-theme=glass],[data-theme=space]) #library :is(nav,#lib-folders) button.current,
-html:is([data-theme=glass],[data-theme=space]) #lib-views button[aria-pressed=true] {background:#b7e5ba24;color:#d1ffda}
-html:is([data-theme=glass],[data-theme=space]) #library #lib-items article {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library aside {background:#061f185e;border-color:var(--rim)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library :is(footer,nav,#lib-files summary,#lib-views) {border-color:var(--rim)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library :is(.lib-section,small,#lib-density,#launch-update,#lib-folders button) {color:var(--text2)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library :is(#lib-themes svg,#launch-update::before,.lib-brand svg,#lib-folder,#lib-side-toggle) {color:var(--jade)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #launch-update.available {color:#092318;background:var(--jade)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #launch-update.available::before {color:inherit}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library :is(input:not([type=range]),select,#lib-files summary,#lib-views) {background:#041e193d;border-color:var(--rim);color:var(--text)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #lib-search::placeholder {color:#c4e0d2b8}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library :is(nav,#lib-folders) button.current,
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #lib-views button[aria-pressed=true] {background:#b7e5ba24;color:#d1ffda}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #lib-items article {
   background:linear-gradient(135deg,#eefffa17,#cbfff007);border-color:var(--rim);
   box-shadow:inset 0 1px #ffffff0d,0 6px 18px #04161023
 }
-html:is([data-theme=glass],[data-theme=space]) #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
-html:is([data-theme=glass],[data-theme=space]) #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
-html:is([data-theme=glass],[data-theme=space]) #lib-items .lib-info {background:#07261d42}
-html:is([data-theme=glass],[data-theme=space]) #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #lib-items .lib-info {background:#07261d42}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
 
 /* Blur the outer surface only. Avoid compositing every row, cell or Tree. */
-html:is([data-theme=glass],[data-theme=space]) :is(dialog:not(#library),[popover]:not(#measure-label),
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) :is(dialog:not(#library),[popover]:not(#measure-label),
   #lib-files div,#toolbar,#statusbar,#dock,#camera-tools,#context-bar,#pencil-subtoolbar,
   #cell-bar,#img-panel,#ctx-menu,#cp-popup,#precision-panel,#layers-panel,#perf-panel,
   #font-picker-dropdown,#sheet-format-panel,#chart-hover,.pt-pages,.workspace-menu,
@@ -80,7 +80,7 @@ html:is([data-theme=glass],[data-theme=space]) :is(dialog:not(#library),[popover
   box-shadow:var(--edge),0 10px 32px #00150f38;
   backdrop-filter:var(--frost);
 }
-html:is([data-theme=glass],[data-theme=space]) dialog:not(#library)::backdrop {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) dialog:not(#library)::backdrop {
   background:#00140e61;backdrop-filter:blur(3px)
 }
 html[data-theme=space] :is(#toolbar,#statusbar) {
@@ -89,41 +89,41 @@ html[data-theme=space] :is(#toolbar,#statusbar) {
 }
 @supports (backdrop-filter:blur(1px)) {
   @media not (prefers-reduced-transparency:reduce) {
-    html:is([data-theme=glass],[data-theme=space]) {
+    html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) {
       --glass:linear-gradient(125deg,#eefff72c,transparent 52%,#69ffbd14),#071f1aa8;
     }
   }
 }
-html:is([data-theme=glass],[data-theme=space]) :is(dialog,[popover],#cell-bar,#layers-panel,#precision-panel,#context-bar,#pencil-subtoolbar,#img-panel,#cp-popup)
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) :is(dialog,[popover],#cell-bar,#layers-panel,#precision-panel,#context-bar,#pencil-subtoolbar,#img-panel,#cp-popup)
 :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea):not(:disabled) {
   background-color:var(--well);border-color:var(--rim);color:var(--text);
 }
-html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data,#csv-review,#sheet,#chart-editor,#parts,#cell-bar,#photo-editor,#lib-detail)
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) :is(#sheet-data,#csv-review,#sheet,#chart-editor,#parts,#cell-bar,#photo-editor,#lib-detail)
 button:not(:disabled,:hover,[aria-pressed=true],[type=submit],[data-op=apply],.lib-primary,.folder-danger,.cp-swatch,[style],#data-save,#csv-confirm,#csv-open) {
   background-color:#edfff70d;border-color:var(--rim);color:var(--text)
 }
-html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data footer,#chart-editor footer,#filter-scope,
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) :is(#sheet-data footer,#chart-editor footer,#filter-scope,
  #sheet-data .sort-scope,#sheet-data #organize-settings>div,#sheet nav div,#csv-sample,
  #sheet section,#quick-gallery .quick-filter-scope,.layer-row:not(.active)) {
   background:var(--well);border-color:var(--rim)
 }
-html:is([data-theme=glass],[data-theme=space]) :is(#sheet-data,#chart-editor,#sheet,#photo-editor,#parts,#quick-gallery)
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) :is(#sheet-data,#chart-editor,#sheet,#photo-editor,#parts,#quick-gallery)
 button[aria-pressed=true] {background:var(--ui-selected);border-color:#8ce9b494;color:#ebfff1}
-html:is([data-theme=glass],[data-theme=space]) select::picker(select) {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) select::picker(select) {
   background:var(--glass);backdrop-filter:var(--frost);border-color:var(--rim);box-shadow:var(--edge),0 10px 28px #00140e55
 }
-html:is([data-theme=glass],[data-theme=space]) select option {color:var(--text);background:var(--panel)}
-html:is([data-theme=glass],[data-theme=space]) select option:is(:hover,:checked) {background:var(--ui-selected)}
-html:is([data-theme=glass],[data-theme=space]) #library #lib-items article {
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) select option {color:var(--text);background:var(--panel)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) select option:is(:hover,:checked) {background:var(--ui-selected)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library #lib-items article {
   background:linear-gradient(142deg,#e9fff723,#abffcb08),#07241c36;
   box-shadow:var(--edge),0 8px 24px #031b1426
 }
 @media(prefers-reduced-transparency:reduce) {
-  html:is([data-theme=glass],[data-theme=space]) {--glass:#12342b;--frost:none}
-  html:is([data-theme=glass],[data-theme=space]) #library {background:#102c25}
-  html:is([data-theme=glass],[data-theme=space]) dialog:not(#library)::backdrop {backdrop-filter:none}
-  html:is([data-theme=glass],[data-theme=space]) [data-choice=glass] span::before,
-  html:is([data-theme=glass],[data-theme=space]) [data-choice=glass] span::after {backdrop-filter:none;background:#245844}
+  html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) {--glass:#12342b;--frost:none}
+  html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) #library {background:#102c25}
+  html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) dialog:not(#library)::backdrop {backdrop-filter:none}
+  html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) [data-choice=glass] span::before,
+  html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) [data-choice=glass] span::after {backdrop-filter:none;background:#245844}
 }
 
 /* Local artwork stays behind the viewport, independent of camera and export. */
@@ -185,5 +185,29 @@ html[data-theme=glass] body:has(> #glass-lamp) #library::backdrop {background:tr
 
 /* The lamp already fills the library backdrop with a soft gradient. */
 html[data-theme=glass] body:has(> #glass-lamp) #library {backdrop-filter:none}
-html:is([data-theme=glass],[data-theme=space]) body:has(#canvas-wrap.panning,#transform-root.zooming)
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) body:has(#canvas-wrap.panning,#transform-root.zooming)
 :is(#toolbar,#tree-tabs,#dock,#statusbar,#camera-tools,#context-bar) {backdrop-filter:none}
+
+[data-choice=tropical] span {background:#073941 url(tropical.svg) center/100% 100% no-repeat}
+[data-choice=tropical] span::before,[data-choice=tropical] span::after {display:none}
+@media(max-width:480px){
+  .theme-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .theme-options span {height:60px}
+}
+html[data-theme=tropical] {
+  --horizon:#083240 url(tropical.svg) center/100% 100% no-repeat;
+  --bg:#08232a;--bg2:#0c3036;--bg3:#163f43;--panel:#103539;--panel2:#1a4749;
+  --border:#2c5557;--border2:#507676;--rim:#83cabc55;
+  --glass:linear-gradient(116deg,#103c40,#092a32);--frost:none;
+  --accent:#65e2c2;--jade:#ffbd73;--ui-ink:#aaf3df;--ui-muted:#badad3;
+  --ui-selected:#21615c;--well:#03222a80;--text:#fff7df;--text2:#cee8dd;--text3:#a0c6bf;
+}
+html[data-theme=tropical] #grid-canvas {opacity:.42}
+html[data-theme=tropical] #library {background:linear-gradient(125deg,#0b3338f7,#08272ff2)}
+html[data-theme=tropical] #library aside {background:#07252d}
+html[data-theme=tropical] :is(#toolbar,#tree-tabs,#statusbar) {background:linear-gradient(105deg,#0d3d40,#082832 65%,#143939)}
+html[data-theme=tropical] :is(#lib-themes,#library-open) svg {color:var(--jade)}
+html[data-theme=tropical] #library #lib-items article {background:#123d41}
+@media(prefers-reduced-transparency:reduce){
+  html[data-theme=tropical] #library {background:var(--panel)}
+}
