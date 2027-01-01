@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.45
+# Palm Tree Desktop · 1.0.0-beta.46
+
+## Desktop 1.0.0-beta.46 · Estilos e foto de fundo
+
+O launcher reúne os ajustes de foto de fundo, a sombra de texto, as prévias ao passar o mouse, o vidro opcional nas formas e os degradês com até cinco pontos. Em **Temas**, escolha uma foto e abra **Ajustar foto**. No Windows, use **Verificar atualizações** na biblioteca para consultar a nova versão.
+
+A entrega da web e do desktop passa a usar o mesmo commit. Os instaladores e o arquivo de integridade ficam na [release da Beta 46](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.46). A atualização de uma instalação existente da Beta 45 ainda precisa de validação em Windows real.
 
 ## Desktop 1.0.0-beta.45 · Tropical
 

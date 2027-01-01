@@ -1,12 +1,18 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.46 · Estilos e foto de fundo
+
+O launcher reúne os ajustes de foto de fundo, a sombra de texto, as prévias ao passar o mouse, o vidro opcional nas formas e os degradês com até cinco pontos. Em **Temas**, escolha uma foto e abra **Ajustar foto**. No Windows, use **Verificar atualizações** na biblioteca para consultar a nova versão.
+
+A entrega da web e do desktop passa a usar o mesmo commit. Os instaladores e o arquivo de integridade ficam na [release da Beta 46](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.46). A atualização de uma instalação existente da Beta 45 ainda precisa de validação em Windows real.
+
 ## Ajustes de foto de fundo
 
-Temas e Aparência compartilham os oito controles de foto, com prévia, persistência no dispositivo e restauração independente. O brilho passou a permitir valores acima de 100%. Os efeitos ficam isolados na camada de fundo do quadro. A preferência continua comum a todas as Trees. A validação do próximo pacote desktop permanece pendente.
+Temas e Aparência compartilham os oito controles de foto, com prévia, persistência no dispositivo e restauração independente. O brilho passou a permitir valores acima de 100%. Os efeitos ficam isolados na camada de fundo do quadro. A preferência continua comum a todas as Trees.
 
 ## Preenchimento das formas e prévias de estilo
 
-O editor compartilha a sombra de texto, o degradê linear com dois a cinco pontos e a prévia de linhas, setas, bordas e cores entre web e desktop. O efeito de vidro passou a ser opcional no tema Glass. Formas geométricas guardam o degradê na Tree e o reproduzem nas miniaturas e exportações. Cartas, notas e ícones mantêm seus preenchimentos próprios. A sombra vale para o objeto inteiro. Validar a interface no próximo pacote desktop continua pendente.
+O editor compartilha a sombra de texto, o degradê linear com dois a cinco pontos e a prévia de linhas, setas, bordas e cores entre web e desktop. O efeito de vidro passou a ser opcional no tema Glass. Formas geométricas guardam o degradê na Tree e o reproduzem nas miniaturas e exportações. Cartas, notas e ícones mantêm seus preenchimentos próprios. A sombra vale para o objeto inteiro.
 
 ## Desktop 1.0.0-beta.45 · Tropical
 
