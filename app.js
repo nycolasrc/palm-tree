@@ -1192,7 +1192,7 @@ const { cubicPath } = PalmCore;
 function orthogonalPoints(w, start, end) {
   if(!w.free) w={...w,fromSide:orientedSide(wireEndpoint(w.from),w.fromSide),toSide:orientedSide(wireEndpoint(w.to),w.toSide)};
   const boxes = w.free?[]:[w.from,w.to].map(id=>itemRect(wireEndpoint(id)));
-  if(w.route==='smart'){
+  if(isSmartRoute(w)){
     for(const n of [...Object.values(nodes),...bgImages]){
       if(!visibleNode(n)||n.id===w.from||n.id===w.to)continue;
       const r=itemRect(n);
@@ -1201,6 +1201,7 @@ function orthogonalPoints(w, start, end) {
       boxes.push({x:r.x-10,y:r.y-10,w:r.w+20,h:r.h+20});
     }
   }
+  if(w.route==='smartCurve'&&boxes.length===(w.free?0:2))return null;
   if(!boxes.length)boxes.push({x:start.x,y:start.y,w:0,h:0});
   const margin = 32;
   const horizontal = side=>side==='left' || side==='right';
@@ -1221,7 +1222,7 @@ function orthogonalPoints(w, start, end) {
   for (const y of [(a.y+b.y)/2,Math.min(...boxes.map(r=>r.y))-margin,Math.max(...boxes.map(r=>r.y+r.h))+margin])
     routes.push([{x:a.x,y},{x:b.x,y}]);
 
-  if(w.route==='smart')for(const r of boxes.slice(0,48)){
+  if(isSmartRoute(w))for(const r of boxes.slice(0,48)){
     for(const x of [r.x-4,r.x+r.w+4])routes.push([{x,y:a.y},{x,y:b.y}]);
     for(const y of [r.y-4,r.y+r.h+4])routes.push([{x:a.x,y},{x:b.x,y}]);
   }
@@ -1386,7 +1387,7 @@ function renderWires() {
       if (!incidentWires.has(id)) incidentWires.set(id,new Set());
       incidentWires.get(id).add(w.id);
     }
-    if (w.route === 'smart') obstacleRoutes.add(w.id);
+    if (isSmartRoute(w)) obstacleRoutes.add(w.id);
     pending.push({w,path,group});
   });
   wiresGroup.replaceChildren(fragment);
@@ -1417,7 +1418,7 @@ function bestSide(fromId, toId) {
 function recalcWiresForNode(id) {
   let changed = false;
   wires.forEach(w => {
-    if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) return;
+    if (w.free || w.via?.length || ['smart','smartCurve','orthogonal'].includes(w.route)) return;
     if (w.from === id || w.to === id) {
       const otherId = w.from === id ? w.to : w.from;
       // Only recalc if the other end is NOT also being dragged
@@ -1838,7 +1839,7 @@ document.addEventListener('mousemove', e => {
     const dragged = new Set(ids);
     for (const key of movingWireIds(dragged)) {
       const {w} = wireViews.get(key);
-      if (w.free || w.via?.length || ['smart','orthogonal'].includes(w.route)) continue;
+      if (w.free || w.via?.length || ['smart','smartCurve','orthogonal'].includes(w.route)) continue;
       const fromDragged = dragged.has(w.from);
       const toDragged   = dragged.has(w.to);
       if (fromDragged && toDragged) {
@@ -5224,6 +5225,7 @@ const linkOptions = [
   ['route', 'line', 'Linha reta', 'M4 20L20 4'],
   ['route', 'orthogonal', 'Linha ortogonal (90°)', 'M3 19V12H21V5'],
   ['route','smart','Desviar de obstáculos','M3 17H7V5H17V17H21M10 13H14V17H10Z'],
+  ['route','smartCurve','Desviar de obstáculos em curva','M2 17C8 17 5 5 12 5S16 17 22 17M10 13H14V17H10Z'],
   ['dashed', true, 'Alternar linha tracejada', 'M2 12h4m4 0h4m4 0h4']
 ];
 function previewLink() {

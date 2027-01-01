@@ -57,7 +57,7 @@ function mapLine(n,source,map,reshape=false){
   const pts=anchors(source);
   let handles=source.handles;
   // Freeze automatic tangents before rotation or non-uniform scaling.
-  if(reshape&&!['orthogonal','smart','line'].includes(source.route)){
+  if(reshape&&!['orthogonal','smart','smartCurve','line'].includes(source.route)){
     handles=pts.map((p,i)=>{
       const pair={};
       if(i)pair.in=vecDiff(tangent(source,pts,i,'in'),p);

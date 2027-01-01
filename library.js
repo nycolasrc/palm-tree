@@ -1438,7 +1438,7 @@ async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
     ctx.save();ctx.strokeStyle=w.color||'#c8c8d8';ctx.lineWidth=Math.max(w.width||1.5,1/zoom);
     if(w.dashed)ctx.setLineDash([7,5]);
     // The miniature must never consult obstacles from another open Tree.
-    ctx.stroke(new Path2D(vectorPath(w.route==='smart'?{...w,route:'orthogonal'}:w)));
+    ctx.stroke(new Path2D(vectorPath(isSmartRoute(w)?{...w,route:'orthogonal'}:w)));
     ctx.restore();
   }
   for(const w of state.wires) {

@@ -43,9 +43,30 @@ function tangent(w,points,i,key){
   const k=key==='out'?1/6:-1/6;
   return {x:p.x+(points[i+1].x-points[i-1].x)*k,y:p.y+(points[i+1].y-points[i-1].y)*k};
 }
+function isSmartRoute(w){
+  return w.route==='smart'||w.route==='smartCurve';
+}
+// Each fillet stays within the routing clearance. Adjacent bends share
+// at most half of their common segment, even on very short connections.
+function curvedDetour(points){
+  let d='M'+vecXY(points[0]);
+  for(let i=1;i<points.length-1;i++){
+    const a=points[i-1],p=points[i],b=points[i+1];
+    const left=Math.hypot(a.x-p.x,a.y-p.y),right=Math.hypot(b.x-p.x,b.y-p.y);
+    const radius=Math.min(32,left/2,right/2);
+    if(!radius)continue;
+    const toward=(q,len,k)=>vecXY({x:p.x+(q.x-p.x)*radius*k/len,y:p.y+(q.y-p.y)*radius*k/len});
+    d+=' L'+toward(a,left,1)+' C'+toward(a,left,.448)+' '+toward(b,right,.448)+' '+toward(b,right,1);
+  }
+  return d+' L'+vecXY(points.at(-1));
+}
 function vectorPath(w){
   const pts=anchors(w),[a,b]=pts;
   if(w.route==='line')return 'M'+pts.map(vecXY).join(' L');
+  if(w.route==='smartCurve'){
+    const route=vectorCorners(w,pts);
+    return route?curvedDetour(route):vectorPath({...w,route:'',handles:null});
+  }
   if(['orthogonal','smart'].includes(w.route))return 'M'+vectorCorners(w,pts).map(vecXY).join(' L');
   if(!w.free && !w.handles && pts.length===2)
     return cubicPath(a.x,a.y,b.x,b.y,orientedSide(wireEndpoint(w.from),w.fromSide),orientedSide(wireEndpoint(w.to),w.toSide));
@@ -95,8 +116,8 @@ function drawVectorControls(){
   const w=vectorDrag?.draft||selectedConnections()[0];
   if(!w||w.free&&w.group&&w!==isolated)return;
   const pts=anchors(w),last=pts.length-1;
-  if(['orthogonal','smart'].includes(w.route)){
-    const corners=vectorCorners(w,pts);
+  if(['orthogonal','smart','smartCurve'].includes(w.route)){
+    const corners=vectorCorners(w,pts)||[];
     for(let i=1;i<corners.length;i++){
       const a=corners[i-1],b=corners[i];
       if(Math.hypot(a.x-b.x,a.y-b.y)*viewScale>28)

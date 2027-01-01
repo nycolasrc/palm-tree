@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.52 · Desvio em curva
+
+Selecione uma conexão e escolha **Desviar de obstáculos em curva** na barra contextual ou no editor da linha. A rota acompanha os elementos visíveis e volta à curva normal quando a região fica livre. O desvio ortogonal continua disponível.
+
+O cálculo usa as rotas candidatas do desvio ortogonal com curvas suaves nas mudanças de direção. Pontos intermediários manuais têm prioridade. Em espaços muito apertados, pode haver sobreposição. Próximo passo sugerido, sujeito a aprovação, é ampliar os testes em mapas densos no Windows.
+
 ## Desktop 1.0.0-beta.51 · Conexões e ramos
 
 - Segure Shift e arraste um elemento conectável até destacar uma linha. Solte o mouse para inserir ou solte Shift primeiro para só mover. Shift + clique mantém a seleção múltipla. Use a alça nas tabelas. Em grupos, o item agarrado recebe a conexão.
