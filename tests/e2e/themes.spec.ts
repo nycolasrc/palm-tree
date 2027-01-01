@@ -144,6 +144,10 @@ test('Céu animado fica atrás da Tree e respeita movimento, foto e tema',async(
 test('Glass acompanha o contorno das formas e não muda a exportação',async({page})=>{
   await page.route('https://**',r=>r.abort())
   await page.goto('/?launcher=1&theme=glass')
+  await page.click('#lib-themes')
+  await expect(page.locator('#glass-shapes')).not.toBeChecked()
+  await page.click('#glass-shapes')
+  await page.click('[aria-label="Fechar temas"]')
   await page.click('#lib-close')
   await page.click('#figure-button')
   await page.click('#figure-menu [data-figure=hexagon]')
@@ -235,6 +239,10 @@ for(const [theme,id] of [['space','pixel-sky'],['glass','glass-lamp']]){
 test('Glass suspende o desfoque das formas durante zoom e restaura ao parar',async({page})=>{
   await page.route('https://**',r=>r.abort())
   await page.goto('/?launcher=1&theme=glass')
+  await page.click('#lib-themes')
+  await expect(page.locator('#glass-shapes')).not.toBeChecked()
+  await page.click('#glass-shapes')
+  await page.click('[aria-label="Fechar temas"]')
   await page.click('#lib-close')
   await page.click('#figure-button')
   await page.click('#figure-menu [data-figure=rect]')

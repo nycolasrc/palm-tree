@@ -234,12 +234,12 @@ function getStyle(source){
   const src={...defaultText,...typeDefaults,...n,...Sheets.current(),...(s?marks(n,s.key)[s.start]:{})};
   const text=Object.fromEntries(typeKeys.map(k=>[k,src[k]]));
   delete text.url;
-  const box={textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
+  const box={textShadow:!!n.textShadow,textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
   if(n.figure!=='text')Object.assign(box,{color:n.color,border:n.border,bar:n.bar,headerColor:n.headerColor});
   if(Sheets.current())Object.assign(box,{border:src.border,color:src.color,textAlign:src.textAlign,verticalAlign:src.verticalAlign});
   const style={text,box};
   if(n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure))
-    style.outline={edgeWidth:n.edgeWidth,edgeDash:n.edgeDash,cornerRound:n.cornerRound};
+    style.outline={gradient:n.gradient,edgeWidth:n.edgeWidth,edgeDash:n.edgeDash,cornerRound:n.cornerRound};
   return style;
 }
 function putStyle(style=copiedStyle){
@@ -259,6 +259,8 @@ function putStyle(style=copiedStyle){
       if(!n||n.type==='junction')continue;
       Object.assign(n,style.text,style.box);
       if(style.outline&&n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure)){
+        if(style.outline.gradient&&!['sticky','card'].includes(n.figure))n.gradient=structuredClone(style.outline.gradient);
+        else delete n.gradient;
         n.edgeWidth=style.outline.edgeWidth;
         n.edgeDash=style.outline.edgeDash;
         if(n.figure!=='sticky'&&/^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]))

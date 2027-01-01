@@ -100,6 +100,11 @@ export function validateTree(state:unknown, figures:object) {
     if (n.portal != null) check(typeof n.portal === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(n.portal) && !n.figure && n.type !== 'junction')
     if (n.figure != null) {
       check(typeof n.figure === 'string' && Object.hasOwn(figures, n.figure) && typeof n.text === 'string');
+      if(n.gradient!=null){
+        const g=n.gradient
+        check(object(g)&&finite(g.angle)&&g.angle>=0&&g.angle<=360&&Array.isArray(g.stops)&&g.stops.length>=2&&g.stops.length<=5)
+        for(const stop of g.stops)check(object(stop)&&finite(stop.at)&&stop.at>=0&&stop.at<=100&&typeof stop.color==='string'&&/^#[a-f0-9]{6}$/i.test(stop.color))
+      }
       if(n.edgeWidth!=null) check(finite(n.edgeWidth) && [1,2,3,4,6,8].includes(n.edgeWidth))
       if(n.edgeDash!=null) check(n.edgeDash==='8 5' || n.edgeDash==='2 4')
       if(n.cornerRound!=null) check(finite(n.cornerRound) && n.cornerRound>=0 && n.cornerRound<=100)

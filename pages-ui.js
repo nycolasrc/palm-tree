@@ -1140,7 +1140,12 @@
     }
     let flush=true;
     let clipId=0;
-    const vector={path(ctx,d,region,attrs={},decorated=true){
+    const vector={gradient(g){
+      const id='gradient'+(++clipId),[x1,y1,x2,y2]=gradientAxis(g).map(v=>100*v);
+      const fill=tag(body,'linearGradient',{id,gradientUnits:'userSpaceOnUse',x1,y1,x2,y2});
+      for(const stop of g.stops)tag(fill,'stop',{offset:stop.at+'%','stop-color':stop.color});
+      return 'url(#'+id+')';
+    },path(ctx,d,region,attrs={},decorated=true){
       if(flush||attrs.fill){
         layer();
         ctx.putImageData(ctx.createImageData(canvas.width,canvas.height),0,0);

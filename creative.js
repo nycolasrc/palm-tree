@@ -156,7 +156,7 @@ function markerStroke(pts){
 }
 
 // Only face content moves during a flip. Geometry, ports and identity stay fixed.
-const faceKeys=['text','textRuns','photo','photoView','ink','color','border',...typeKeys];
+const faceKeys=['text','textRuns','textShadow','photo','photoView','ink','color','border',...typeKeys];
 function flipCard(n){
   const other=n.reverse||{...defaultText,...creativeDefaults('card'),text:''};
   const front={};

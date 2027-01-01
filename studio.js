@@ -164,7 +164,7 @@
   by('lib-themes').after(gear)
   const key='palm-studio-v1'
   const tools={'new-node':'Novo nó','figure-button':'Formas','text-button':'Texto livre','tool-pencil':'Lápis','btn-insert-image':'Imagem','open-icons':'Ícones','elements-open':'Elementos','vector-button':'Linhas'}
-  const defaults={accent:'#68dba5',scale:100,blur:18,opacity:66,light:75,x:50,y:50,zoom:100,hidden:[]}
+  const defaults={accent:'#68dba5',scale:100,glassShapes:false,blur:18,opacity:66,light:75,x:50,y:50,zoom:100,hidden:[]}
   function read(){
     try{return {...defaults,...JSON.parse(localStorage.getItem(key))}}catch{return {...defaults}}
   }
@@ -204,6 +204,8 @@
     const set=(k,v)=>root.setProperty('--studio-'+k,v)
     set('accent',prefs.accent)
     set('scale',prefs.scale/100)
+    document.documentElement.toggleAttribute('data-glass-shapes',prefs.glassShapes===true)
+    by('glass-shapes').checked=prefs.glassShapes===true
     set('blur',prefs.blur+'px')
     set('opacity',prefs.opacity/100)
     set('shade',1-prefs.light/100)
@@ -278,6 +280,9 @@
   const themes=action(look,'Temas e foto de fundo',()=>{dialog.close();by('lib-themes').click()})
   const glass=element(look,'div')
   element(glass,'small','Glass')
+  function setGlassShapes(on){prefs.glassShapes=on;savePrefs()}
+  by('glass-shapes').onchange=e=>setGlassShapes(e.target.checked)
+  toggle(glass,'Vidro nas formas',()=>prefs.glassShapes,setGlassShapes)
   range(glass,'blur','Desfoque',0,36,' px')
   range(glass,'opacity','Opacidade',40,95)
   fields.push(()=>glass.hidden=document.documentElement.dataset.theme!=='glass')

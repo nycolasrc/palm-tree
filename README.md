@@ -1,5 +1,12 @@
 # Palm Tree
 
+## Estilo na barra flutuante
+
+- **Sombra no texto** fica ao lado do itálico e começa desligada. Aplica-se ao texto inteiro dos objetos selecionados. Nas cartas, cada face tem seu próprio ajuste.
+- Passe o mouse sobre os trajetos, setas e tracejado das linhas, sobre os estilos e espessuras de borda ou sobre a sombra. A prévia termina ao sair do controle. Clique para confirmar. A paleta também mostra a cor de fundo e de borda das formas antes do clique.
+- **Degradê** permite pintar formas geométricas com dois a cinco pontos. Clique na faixa ou use **+** para inserir um ponto. Selecione uma cor, arraste o ponto ou informe a posição em porcentagem. As setas movem o ponto em 1% e Shift amplia o passo para 10%. Ajuste o ângulo e use **Aplicar**. Esc cancela. **Cor sólida** recupera a cor de base. Escolher outra cor de fundo também substitui o degradê.
+- **Vidro nas formas** começa desligado. Com Glass ativo, abra **Temas** ou **Configurações → Aparência** para habilitá-lo. A escolha fica neste dispositivo e não modifica a exportação.
+
 ## Desktop 1.0.0-beta.45 · Tropical
 
 Em Temas, escolha Tropical para aplicar o fundo de praia ilustrado, os painéis verde-petróleo e os destaques em turquesa e laranja. A ilustração vetorial tropical.svg é local e estática. A escolha fica no dispositivo e a foto personalizada tem prioridade no quadro. O tema não altera as Trees. A prévia web aceita `?launcher=1&theme=tropical`.

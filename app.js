@@ -367,6 +367,36 @@ function editFigure(el) {
   getSelection().removeAllRanges();
   getSelection().addRange(range);
 }
+// The same normalized axis is used on the board, in thumbnails and in exports.
+function gradientAxis({angle}){
+  const rad=angle*Math.PI/180,x=Math.cos(rad),y=Math.sin(rad),span=(Math.abs(x)+Math.abs(y))/2;
+  return [.5-x*span,.5-y*span,.5+x*span,.5+y*span];
+}
+function canvasFill(ctx,n,x,y,w,h){
+  if(!n.gradient)return n.color||'#30343d';
+  const [a,b,c,d]=gradientAxis(n.gradient);
+  const fill=ctx.createLinearGradient(x+a*w,y+b*h,x+c*w,y+d*h);
+  for(const stop of n.gradient.stops)fill.addColorStop(stop.at/100,stop.color);
+  return fill;
+}
+let gradientSerial=0;
+function paintGradient(svg,gradient){
+  svg.querySelector('linearGradient')?.remove();
+  if(!gradient)return;
+  const fill=document.createElementNS(svg.namespaceURI,'linearGradient');
+  fill.id='paint-'+(++gradientSerial);
+  fill.setAttribute('gradientUnits','userSpaceOnUse');
+  gradientAxis(gradient).forEach((v,i)=>fill.setAttribute(['x1','y1','x2','y2'][i],100*v));
+  for(const {at,color} of gradient.stops){
+    const stop=document.createElementNS(svg.namespaceURI,'stop');
+    stop.setAttribute('offset',at+'%');stop.setAttribute('stop-color',color);fill.append(stop);
+  }
+  svg.append(fill);
+  svg.style.fill='url(#'+fill.id+')';
+}
+function shadowText(ctx,n,scale){
+  if(n.textShadow){ctx.shadowColor='#000b';ctx.shadowBlur=3*scale;ctx.shadowOffsetY=2*scale}
+}
 function decorateFigure(el, n, field) {
   el.dataset.figure = n.figure;
   field.contentEditable = 'false';
@@ -378,6 +408,7 @@ function decorateFigure(el, n, field) {
     svg.style.stroke = n.border;
     decorateCreative(el,n);
     glassFigure(svg,n);
+    if(n.gradient)paintGradient(svg,n.gradient);
     if(n.edgeWidth)svg.style.strokeWidth=n.edgeWidth;
     if(n.edgeDash)svg.style.strokeDasharray=n.edgeDash;
   }
@@ -525,7 +556,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     const path = new Path2D();
     const icon=iconKinds.has(n.figure), units=icon?24:100;
     path.addPath(new Path2D(creativePath(n)), new DOMMatrix().scale(width/units, height/units));
-    ctx.fillStyle = n.color;
+    ctx.fillStyle = canvasFill(ctx,n,0,0,width,height);
     ctx.strokeStyle = n.border;
     ctx.lineWidth = (n.edgeWidth||2) * scale;
     if(n.edgeDash)ctx.setLineDash(n.edgeDash.split(' ').map(v=>+v*scale));
@@ -536,7 +567,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     if(vector&&n.figure!=='sticky'){
       ctx.save();
       ctx.scale(width/units,height/units);
-      vector.path(ctx,creativePath(n),region,{fill:icon?'none':ctx.fillStyle,
+      vector.path(ctx,creativePath(n),region,{fill:icon?'none':n.gradient?vector.gradient(n.gradient):ctx.fillStyle,
         'stroke-width':ctx.lineWidth,'vector-effect':'non-scaling-stroke',
         'stroke-linecap':ctx.lineCap,'stroke-linejoin':ctx.lineJoin});
       ctx.restore();
@@ -556,6 +587,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   const style = getComputedStyle(field);
   const size = parseFloat(style.fontSize);
   ctx.scale(scale, scale);
+  shadowText(ctx,n,scale);
   if (exportRich(ctx,el,n,'text',0,0,1)) { ctx.restore(); return; }
   ctx.font = style.fontStyle+' '+style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;
@@ -671,6 +703,7 @@ function renderNode(id,tableBatch) {
   if (Sheets.valid(n.sheet)) Sheets.mount(el,n,tableBatch);
   if (n.portal) mountPortal(el,n);
   // Bind title/text edit
+  el.classList.toggle('text-shadow',!!n.textShadow);
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
   bindRich(textEl,n,'text');
@@ -1127,7 +1160,10 @@ function clearSelection() {
   if (selectedStrokeIds.size) { selectedStrokeIds.clear(); redrawAllStrokes(); }
   selectedNodeIds.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.classList.remove('selected');
+    if (el) {
+      el.classList.remove('selected');
+      el.classList.toggle('text-shadow',!!nodes[id]?.textShadow);
+    }
     if (el?.virtualControls && el.classList.contains('offscreen'))
       queueMicrotask(()=>syncNodeControls(el,!el.classList.contains('offscreen')));
   });
@@ -1219,7 +1255,7 @@ function orthogonalPoints(w, start, end) {
   }
   return best;
 }
-let linkPreview = null;
+let linkPreview = null, wireHover=null;
 // Rebuild the index with the SVG. During a geometry-only gesture the paths
 // keep their listeners, selection, observation and stacking order.
 const wireViews = new Map();
@@ -1283,6 +1319,7 @@ function renderWires() {
   wires.forEach(w => {
     if (!visibleWire(w)) return;
     if (linkPreview?.id === w.id) w = linkPreview;
+    if(wireHover?.ids.has(w.id))w={...w,[wireHover.key]:wireHover.value};
     if(vectorDrag?.draft?.id===w.id)w=vectorDrag.draft;
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     if(widthPreview && selectedWireIds.has(w.id))w={...w,width:widthPreview};
@@ -2407,7 +2444,7 @@ function updateNodeColorPickers() {
     if((pid==='node-bg-color'||pid==='node-border-color')&&Sheets.format({[pid==='node-bg-color'?'color':'border']:color},false))return;
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
-      if (pid === 'node-bg-color') nodes[id].color = color;
+      if (pid === 'node-bg-color') {nodes[id].color=color;delete nodes[id].gradient}
       if (pid === 'node-border-color') nodes[id].border = color;
       if(pid==='node-bar-color'&&nodes[id].chart)return TreeCharts.setColor(nodes[id],0,color);
       if (pid === 'node-bar-color') nodes[id].bar = color;
@@ -2926,6 +2963,7 @@ function drawExportTile(canvas,minX,minY,scale,options) {
       }
       ctx.restore();
 
+      shadowText(ctx,n,scale);
       // Title text
       const fc = n.fontColor || defaultText.fontColor;
       const ff = (n.fontFamily || defaultText.fontFamily).replace(/'/g, '').split(',')[0].trim();
@@ -4501,6 +4539,7 @@ function updateStatus() {
       document.getElementById(key).parentElement.hidden = !plain;
   }
   drawVectorControls();
+  if(!showWires&&wireHover&&!linkPreview){wireHover=null;renderWires()}
   if (showWires) syncWireTools();
   if (alignable) syncAlignment();
   Sheets.syncWrap();
@@ -4748,6 +4787,19 @@ savedState = _snapshotNow();
   function previewTextColor(color) {
     if(currentTarget?.previewColor)return currentTarget.previewColor(color);
     const key=({'font-color':'fontColor','node-bg-color':'color','node-border-color':'border','node-bar-color':'bar','node-header-color':'headerColor'})[currentTarget?.id];
+    if(key==='color'||key==='border'){
+      for(const id of selectedNodeIds){
+        const n=nodes[id],svg=document.getElementById(id)?.querySelector(':scope > svg');
+        if(!svg||!n?.figure||n.figure==='text')continue;
+        if(iconKinds.has(n.figure)){
+          if(key==='color')svg.style.stroke=color??n.color;
+        }else if(key==='border')svg.style.stroke=color??n.border;
+        else{
+          const fill=svg.querySelector('linearGradient');
+          svg.style.fill=color??(fill?'url(#'+fill.id+')':n.color);
+        }
+      }
+    }
     if(key&&key!=='bar')TreeCharts.preview(key,color);
     else TreeCharts.previewColor(currentTarget,color);
     if(sheetColorKey()&&Sheets.preview(sheetColorKey(),color))return;
@@ -4896,7 +4948,8 @@ savedState = _snapshotNow();
         return;
       }
       // A mixed range can already have this color in its first cell.
-      if (currentTarget.dataset.value === color && !currentTarget.dataset.mixed && !(sheetColorKey()&&Sheets.current())) return;
+      const replacingGradient=currentTarget.id==='node-bg-color'&&[...selectedNodeIds].some(id=>nodes[id]?.gradient);
+      if (!replacingGradient && currentTarget.dataset.value === color && !currentTarget.dataset.mixed && !(sheetColorKey()&&Sheets.current())) return;
       if (!['pencil-color','laser-color','marker-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();
         recorded = true;
@@ -5154,6 +5207,22 @@ function previewLink() {
   });
   renderWires();
 }
+function previewWireOption(button,key,value,targets){
+  function start(){
+    const list=targets();
+    if(!list.length)return;
+    wireHover={button,key,ids:new Set(list.map(w=>w.id)),value:key==='dashed'?!list.every(w=>w.dashed):value};
+    renderWires();
+  }
+  function stop(){
+    if(wireHover?.button!==button)return;
+    wireHover=null;renderWires();
+  }
+  button.onmouseenter=start;
+  button.onmouseleave=button.onblur=stop;
+  button.onfocus=()=>{if(button.matches(':focus-visible'))start()};
+  button.addEventListener('click',stop,true);
+}
 linkOptions.forEach(([key,value,title,d], i) => {
   if (i && key !== linkOptions[i-1][0]) linkTools.append(document.createElement('span'));
   const button = document.createElement('button');
@@ -5164,6 +5233,7 @@ linkOptions.forEach(([key,value,title,d], i) => {
     linkPreview[key] = key === 'dashed' ? !linkPreview[key] : value;
     previewLink();
   };
+  previewWireOption(button,key,value,()=>linkPreview?[linkPreview]:[]);
   linkTools.append(button);
 
   // Apply only the chosen property, preserving individual captions and other styles.
@@ -5184,6 +5254,7 @@ linkOptions.forEach(([key,value,title,d], i) => {
     syncWireTools();
     scheduleDraft();
   };
+  previewWireOption(quick,key,value,selectedConnections);
   wireTools.append(quick);
 });
 function wireInViewport(w,view) {
@@ -5237,6 +5308,7 @@ document.getElementById('link-cancel').onclick = cancelLink;
 document.getElementById('link-apply').onclick = () => linkDialog.hidePopover();
 linkDialog.addEventListener('beforetoggle', e => {
   if (e.newState !== 'closed') return;
+  wireHover=null;
   const wire = wires.find(w => w.id === linkPreview?.id);
   if (wire && ['label','direction','route','dashed'].some(k => (wire[k] || '') !== (linkPreview[k] || ''))) {
     saveUndo();

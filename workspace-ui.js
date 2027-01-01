@@ -136,6 +136,139 @@
     context.classList.toggle('show-type');syncText();
   },'T');
   const shapes=()=>selection().filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
+  function previewOnHover(control,show,reset){
+    control.onmouseenter=show;
+    control.onfocus=()=>{if(control.matches(':focus-visible'))show()};
+    control.onmouseleave=control.onblur=reset;
+    control.addEventListener('click',reset,true);
+  }
+  const texts=()=>[...selectedNodeIds].map(id=>nodes[id]).filter(n=>n&&n.type!=='junction'&&!n.sheet&&!n.chart&&!iconKinds.has(n.figure));
+  const shadow=button(properties,'text-shadow','Sombra no texto',()=>{
+    const list=texts();
+    if(!list.length)return;
+    const on=!list.every(n=>n.textShadow);
+    saveUndo();
+    for(const n of list){
+      if(on)n.textShadow=true;else delete n.textShadow;
+      by(n.id)?.classList.toggle('text-shadow',on);
+    }
+    updateStatus();scheduleDraft();resumeText();
+  },'S');
+  by('btn-italic').after(shadow);
+  previewOnHover(shadow,()=>{
+    const list=texts(),on=!list.every(n=>n.textShadow);
+    for(const n of list)by(n.id)?.classList.toggle('text-shadow',on);
+  },()=>{for(const n of texts())by(n.id)?.classList.toggle('text-shadow',!!n.textShadow)});
+  const paintable=()=>shapes().filter(n=>!['card','sticky'].includes(n.figure));
+  const gradient=button(properties,'gradient-open','Degradê',null,'◩');
+  const panel=menu(gradient,'gradient-menu');
+  panel.innerHTML=`
+    <header><b>Degradê</b><button data-pin id="gradient-clear">Cor sólida</button></header>
+    <div id="gradient-ramp" title="Clique na faixa para adicionar uma cor"></div>
+    <div class="gradient-row">
+      <input type="color" id="gradient-color" aria-label="Cor do ponto">
+      <label>Posição <input type="number" min="0" max="100" id="gradient-position">%</label>
+      <button data-pin id="gradient-minus" aria-label="Remover ponto">−</button>
+      <button data-pin id="gradient-plus" aria-label="Adicionar ponto">+</button>
+    </div>
+    <label>Ângulo <input id="gradient-angle" type="range" min="0" max="360"><output></output></label>
+    <footer><button data-pin id="gradient-cancel">Cancelar</button><button data-pin id="gradient-apply">Aplicar</button></footer>`;
+  const ramp=by('gradient-ramp'),color=by('gradient-color'),pos=by('gradient-position'),angle=by('gradient-angle');
+  let draft,point,targets=[];
+  function previewPaint(n,g){
+    const svg=by(n.id)?.querySelector(':scope > svg');
+    if(!svg)return;
+    svg.style.fill=n.color;
+    paintGradient(svg,g);
+  }
+  function drawRamp(){
+    draft.stops.sort((a,b)=>a.at-b.at);
+    ramp.style.background='linear-gradient(90deg,'+draft.stops.map(s=>s.color+' '+s.at+'%').join(',')+')';
+    for(const marker of ramp.children){
+      marker.style.left=marker.stop.at+'%';
+      marker.style.background=marker.stop.color;
+      marker.setAttribute('aria-pressed',String(marker.stop===point));
+      marker.setAttribute('aria-label','Ponto '+marker.stop.at+'%');
+    }
+    color.value=point.color;pos.value=point.at;angle.value=draft.angle;
+    panel.querySelector('output').value=draft.angle+'°';
+    by('gradient-minus').disabled=draft.stops.length<=2;
+    by('gradient-plus').disabled=draft.stops.length>=5;
+    for(const n of targets)previewPaint(n,draft);
+  }
+  function movePoint(at){
+    point.at=Math.round(Math.min(100,Math.max(0,at)));drawRamp();
+  }
+  const percent=e=>100*(e.clientX-ramp.getBoundingClientRect().left)/ramp.getBoundingClientRect().width;
+  function markers(){
+    ramp.replaceChildren();
+    for(const stop of draft.stops){
+      const m=make(ramp,'button');
+      m.dataset.pin='';m.stop=stop;
+      m.onpointerdown=e=>{e.stopPropagation();point=stop;m.setPointerCapture(e.pointerId);drawRamp()};
+      m.onpointermove=e=>{if(m.hasPointerCapture(e.pointerId))movePoint(percent(e))};
+      m.onclick=()=>{point=stop;drawRamp()};
+      m.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        e.preventDefault();point=stop;movePoint(stop.at+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1));
+      };
+    }
+    drawRamp();
+  }
+  function addPoint(at){
+    if(draft.stops.length>=5)return;
+    at=Math.round(Math.min(100,Math.max(0,at)));
+    const a=draft.stops.findLast(s=>s.at<=at)||draft.stops[0];
+    const b=draft.stops.find(s=>s.at>=at)||draft.stops.at(-1);
+    const t=(at-a.at)/(b.at-a.at||1);
+    const channel=(s,i)=>parseInt(s.color.slice(i,i+2),16);
+    const hex=[1,3,5].map(i=>Math.round(channel(a,i)*(1-t)+channel(b,i)*t).toString(16).padStart(2,'0'));
+    point={at,color:'#'+hex.join('')};
+    draft.stops.push(point);markers();
+  }
+  ramp.onclick=e=>{if(e.target===ramp)addPoint(percent(e))};
+  by('gradient-plus').onclick=()=>{
+    const xs=[0,...draft.stops.map(s=>s.at),100];
+    let mid=50,gap=0;
+    for(let i=1;i<xs.length;i++)if(xs[i]-xs[i-1]>gap){
+      gap=xs[i]-xs[i-1];mid=xs[i-1]+gap/2;
+    }
+    addPoint(mid);
+  };
+  by('gradient-minus').onclick=()=>{
+    draft.stops.splice(draft.stops.indexOf(point),1);point=draft.stops[0];markers();
+  };
+  color.oninput=()=>{point.color=color.value;drawRamp()};
+  pos.oninput=()=>{if(pos.value!=='')movePoint(+pos.value)};
+  pos.onblur=()=>pos.value=point.at;
+  angle.oninput=()=>{draft.angle=+angle.value;drawRamp()};
+  panel.onkeydown=e=>e.stopPropagation();
+  panel.onbeforetoggle=e=>{
+    if(e.newState==='closed'){
+      for(const n of targets)if(nodes[n.id]===n)previewPaint(n,n.gradient);
+      targets=[];return;
+    }
+    targets=paintable();
+    const first=targets[0];
+    if(!first)return e.preventDefault();
+    const base=/^#[\da-f]{6}$/i.test(first.color)?first.color:'#315045';
+    draft=structuredClone(first.gradient||{angle:0,stops:[{at:0,color:base},{at:100,color:'#78e5b5'}]});
+    point=draft.stops[0];markers();
+  };
+  function commitPaint(g){
+    const list=targets.filter(n=>nodes[n.id]===n&&JSON.stringify(n.gradient)!==JSON.stringify(g));
+    if(list.length){
+      saveUndo();
+      for(const n of list){
+        if(g)n.gradient=structuredClone(g);else delete n.gradient;
+      }
+      scheduleDraft();
+    }
+    panel.hidePopover();updateStatus();
+  }
+  by('gradient-clear').onclick=()=>commitPaint();
+  by('gradient-cancel').onclick=()=>panel.hidePopover();
+  by('gradient-apply').onclick=()=>commitPaint(draft);
   for(const [key,values] of [['edgeWidth',[1,2,3,4,6,8]],['edgeDash',['','8 5','2 4']]]){
     const edges=key==='edgeWidth'?widths:styles;
     make(edges,'strong',null,key==='edgeWidth'?'Espessura':'Estilo');
@@ -149,11 +282,19 @@
         }
         renderWires();scheduleDraft();
       });
+      const preview=active=>{
+        for(const n of shapes()){
+          const svg=by(n.id)?.querySelector(':scope > svg');
+          if(svg)svg.style[key==='edgeWidth'?'strokeWidth':'strokeDasharray']=(active?value:n[key])||'';
+        }
+      };
+      previewOnHover(b,()=>preview(true),()=>preview(false));
+      edges.addEventListener('beforetoggle',e=>{if(e.newState==='closed')preview(false)});
       edges.addEventListener('beforetoggle',()=>b.setAttribute('aria-pressed',shapes().every(n=>(n[key]??(key==='edgeWidth'?2:''))===value)));
     }
   }
   let last='';
-  const emphasis=[by('btn-bold'),by('btn-italic')];
+  const emphasis=[by('btn-bold'),by('btn-italic'),shadow];
   const anchor=document.createComment('emphasis');
   emphasis[0].before(anchor);
   function syncText(){
@@ -178,6 +319,12 @@
     }
     const geometric=cards.filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
     properties.hidden=!geometric.length;
+    const labels=texts(),fills=paintable();
+    shadow.hidden=!labels.length;
+    shadow.setAttribute('aria-pressed',String(labels.length>0&&labels.every(n=>n.textShadow)));
+    gradient.hidden=!fills.length;
+    gradient.setAttribute('aria-pressed',String(fills.length>0&&fills.every(n=>n.gradient)));
+    if(targets.length&&targets.some(n=>!fills.includes(n)))panel.hidePopover();
     context.classList.toggle('shape-mode',!!geometric.length&&geometric.length===cards.length);
     syncText();
     const imageOnly=items.length===1&&items[0].src&&!selectedWireIds.size;
@@ -203,6 +350,8 @@
     'arrange-open':'M4 3V21M8 6H21V10H8ZM8 14H16V18H8Z',
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
     'quick-split':'M8 3H3V8M16 3H21V8M3 16V21H8M16 21H21V16M7 7H13V13H7ZM11 13V17H17V11H13',
+    'text-shadow':'M4 5H16M10 5V17M7 17H13M19 8H21V11M16 11V21H10',
+    'gradient-open':'M3 4H21V20H3ZM6 5V19M9 5V19M13 5V19M18 5V19',
     'figure-text':'M5 8V5H19V8M12 5V19M9 19H15'
   };
   for(const [id,d] of Object.entries(icons))

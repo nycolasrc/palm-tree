@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Preenchimento das formas e prévias de estilo
+
+O editor compartilha a sombra de texto, o degradê linear com dois a cinco pontos e a prévia de linhas, setas, bordas e cores entre web e desktop. O efeito de vidro passou a ser opcional no tema Glass. Formas geométricas guardam o degradê na Tree e o reproduzem nas miniaturas e exportações. Cartas, notas e ícones mantêm seus preenchimentos próprios. A sombra vale para o objeto inteiro. Validar a interface no próximo pacote desktop continua pendente.
+
 ## Desktop 1.0.0-beta.45 · Tropical
 
 Em Temas, escolha Tropical para aplicar o fundo de praia ilustrado, os painéis verde-petróleo e os destaques em turquesa e laranja. A ilustração vetorial tropical.svg é local e estática. A escolha fica no dispositivo e a foto personalizada tem prioridade no quadro. O tema não altera as Trees. A prévia web aceita `?launcher=1&theme=tropical`.
