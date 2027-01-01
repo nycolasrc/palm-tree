@@ -57,6 +57,7 @@ let clipboard = null; // { nodes: [...], wires: [...], strokes: [...] }
 // ─── RESIZE STATE ───
 let isResizing = false;
 let resizeNodeId = null;
+let resizeAutoHeight=false;
 let _nodeResizeMoved = false;
 let resizeCorner = null; // 'nw' | 'ne' | 'sw' | 'se'
 let resizeStartX = 0, resizeStartY = 0;
@@ -84,64 +85,53 @@ const drawCtx = drawCanvas.getContext('2d');
 // ═══════════════════════════════════════════════
 //  GRID
 // ═══════════════════════════════════════════════
-let dotTile;
 let dotRow;
+let adaptiveGrid=true, gridOpacity=40, snapDefault=true;
 function drawGrid() {
-  const W = canvasWrap.clientWidth;
-  const H = canvasWrap.clientHeight;
-  if (gridCanvas.width !== W) gridCanvas.width = W;
-  if (gridCanvas.height !== H) gridCanvas.height = H;
-  const ctx = gridCtx;
-  ctx.clearRect(0, 0, W, H);
-
-  const gs = gridSize * viewScale;
-  const ox = ((viewX % gs) + gs) % gs;
-  const oy = ((viewY % gs) + gs) % gs;
-
-  // A repeating tile replaces thousands of fillRect calls during pans.
-  // Fractional spacing still uses the exact grid coordinates.
-  if(pattern.value==='dots'&&Number.isInteger(gs)&&gs>=6&&gs<=128&&
-      Number.isInteger(ox)&&Number.isInteger(oy)){
-    if(dotTile?.step!==gs){
-      const tile=document.createElement('canvas');
-      tile.width=tile.height=gs;
-      const brush=tile.getContext('2d');
-      brush.fillStyle='#484957';brush.fillRect(0,0,2,2);
-      dotTile={step:gs,pattern:ctx.createPattern(tile,'repeat')};
-    }
-    ctx.save();
-    ctx.translate(ox-1,oy-1);
-    ctx.fillStyle=dotTile.pattern;
-    ctx.fillRect(0,0,W-ox+1,H-oy+1);
-    ctx.restore();
-  }else if(pattern.value==='dots' && W && gs>0 && gs<64){
-    // A transparent pixel above and below lets filtering preserve subpixel pans.
-    let step=gs;
-    while(step<6)step*=2;
-    dotRow ??= document.createElement('canvas');
-    if(dotRow.width!==W)dotRow.width=W;
-    if(dotRow.height!==4)dotRow.height=4;
-    const row=dotRow.getContext('2d');
-    row.clearRect(0,0,W,4);
-    row.fillStyle='#484957';
-    for(let x=ox;x<W;x+=step)row.fillRect(x-1,1,2,2);
-    for(let y=oy;y<H;y+=step)ctx.drawImage(dotRow,0,y-2);
-  }else paintGrid(ctx, W, H, gs, ox, oy);
+  const W=canvasWrap.clientWidth,H=canvasWrap.clientHeight;
+  if(gridCanvas.width!==W)gridCanvas.width=W;
+  if(gridCanvas.height!==H)gridCanvas.height=H;
+  gridCtx.clearRect(0,0,W,H);
+  paintGrid(gridCtx,W,H,gridSize*viewScale,viewX,viewY);
 }
 
-function paintGrid(ctx, W, H, step, ox, oy) {
-  if (pattern.value === 'none' || step <= 0) return;
-  while (step < 6) step *= 2;
-  ctx.fillStyle = '#343440';
-  if (pattern.value === 'dots') {
-    ctx.fillStyle = '#484957';
-    for (let x = ox; x < W; x += step)
-      for (let y = oy; y < H; y += step) ctx.fillRect(x - 1, y - 1, 2, 2);
-    return;
+// Both levels share the world origin, including when panning across zero.
+function paintGrid(ctx,W,H,step,x,y){
+  if(pattern.value==='none'||!(step>0)||!Number.isFinite(step)||!W||!H||!gridOpacity)return;
+  if(adaptiveGrid){
+    while(step<16)step*=2;
+    while(step>=32)step/=2;
+  }else while(step<6)step*=2;
+  const fade=adaptiveGrid?Math.min(1,Math.max(0,(step-16)/4)):1;
+  ctx.save();
+  const alpha=ctx.globalAlpha*gridOpacity/100;
+  for(const [spacing,weight] of [[step,fade],[step*2,1-fade]]){
+    if(!weight)continue;
+    const ox=((x%spacing)+spacing)%spacing,oy=((y%spacing)+spacing)%spacing;
+    ctx.globalAlpha=alpha*weight;
+    if(pattern.value==='dots'){
+      dotRow??=document.createElement('canvas');
+      if(dotRow.width!==W)dotRow.width=W;
+      if(dotRow.height!==4)dotRow.height=4;
+      const row=dotRow.getContext('2d');
+      row.clearRect(0,0,W,4);
+      row.fillStyle='#9093ac';
+      for(let i=ox-spacing;i<W+1;i+=spacing)row.fillRect(i-.8,1.2,1.6,1.6);
+      for(let j=oy-spacing;j<H+1;j+=spacing)ctx.drawImage(dotRow,0,j-2);
+    }else{
+      ctx.fillStyle='#62657d';
+      for(const vertical of pattern.value==='squares'?[false,true]:[false]){
+        const origin=vertical?x:y,limit=vertical?W:H;
+        for(let k=Math.ceil(-origin/spacing);k*spacing+origin<limit;k++){
+          ctx.globalAlpha=alpha*weight*(k%4?.57:1);
+          const pos=Math.floor(k*spacing+origin);
+          if(vertical)ctx.fillRect(pos,0,1,H);
+          else ctx.fillRect(0,pos,W,1);
+        }
+      }
+    }
   }
-  for (let y = oy; y < H; y += step) ctx.fillRect(0, Math.floor(y), W, 1);
-  if (pattern.value === 'squares')
-    for (let x = ox; x < W; x += step) ctx.fillRect(Math.floor(x), 0, 1, H);
+  ctx.restore();
 }
 
 // ═══════════════════════════════════════════════
@@ -772,6 +762,7 @@ function bindNodeControls(el,n) {
 
   // Bind resize handles
   el.querySelectorAll('.resize-handle').forEach(handle => {
+    if(standardSize(n))handle.title='Dois cliques para restaurar o tamanho padrão';
     if (n.figure === 'text') handle.title = 'Shift + arrastar para redimensionar a fonte';
     handle.addEventListener('mousedown', e => onResizeMouseDown(e, id, handle.dataset.resize));
   });
@@ -839,6 +830,7 @@ function onResizeMouseDown(e, id, corner) {
   resizeStartY = e.clientY;
   const n = nodes[id];
   const el = document.getElementById(id);
+  resizeAutoHeight=isBoardNode(n)&&n.h==null;
   resizeOrigFontSize = n.fontSize;
   resizeOrigX = n.x;
   resizeOrigY = n.y;
@@ -1785,29 +1777,40 @@ document.addEventListener('mousemove', e => {
       }
     }
     const factor = n.factor || 1;
-    const guideCard=n.figure==='card'&&!n.angle;
-    if(guideCard){
-      const x=resizeOrigX+(west?-dw:width)*factor;
-      const y=resizeOrigY+(north?-dh:resizeOrigH+dh)*factor;
-      const gridX=x+(west?-1:1)*(newW-width)*factor;
-      const corner=guideCorner({x,y},resizeTargets??=guideTargets([n]),e,{x:gridX,y});
-      newW=Math.max(minSize,width+(west?-1:1)*(corner.x-x)/factor);
-      newH=Math.max(minSize,resizeOrigH+dh+(north?-1:1)*(corner.y-y)/factor);
+    const magnetic=!!standardSize(n);
+    let auto=resizeAutoHeight&&Math.abs(dh)*unit<3;
+    let standard=false;
+    if(magnetic){
+      const result=magneticSize(n,e,width,resizeOrigH+dh,west,north,auto,
+        {x:resizeOrigX,y:resizeOrigY,w:resizeOrigW,h:resizeOrigH});
+      newW=Math.max(n.figure?minSize:100,result.w);
+      newH=Math.max(minSize,result.h);
+      standard=result.standard;
+      // A fixed node can regain responsive height by dragging back to its content.
+      if(el&&isBoardNode(n)&&(auto||(snapDefault&&!e.ctrlKey&&!e.metaKey&&newW===140&&Math.abs(dh)*unit>=3))){
+        el.style.width=newW+'px';
+        el.style.height='';
+        const natural=el.offsetHeight;
+        if(!auto&&Math.abs(resizeOrigH+dh-natural)*unit<=5&&
+           (!result.guidedHeight||Math.abs(newH-natural)<.5))auto=standard=true;
+        if(auto)newH=natural;
+      }
     }
     const newX = resizeOrigX + (west ? (resizeOrigW - newW) * factor : 0);
     const newY = resizeOrigY + (north ? (resizeOrigH - newH) * factor : 0);
     n.x = newX; n.y = newY; n.w = newW; n.h = newH;
     anchorResize(n,resizeOrigX,resizeOrigY,resizeOrigW,resizeOrigH,resizeCorner);
+    if(auto)n.h=null;
     if (el) {
       el.style.left   = n.x + 'px';
       el.style.top    = n.y + 'px';
       el.style.width  = newW + 'px';
       if(n.figure==='card')el.style.setProperty('--face-h',newH+'px');
       if (n.figure) el.style.minHeight = newH + 'px';
-      else el.style.height = newH + 'px';
+      else el.style.height = auto?'':newH + 'px';
       if(n.chart)TreeCharts.resize(el,n);
     }
-    resizeHint(e,localRect(n),[n],undefined,guideCard);
+    resizeHint(e,localRect(n),[n],undefined,magnetic,standard);
     refreshWireGeometry([resizeNodeId]);
     return;
   }
@@ -2162,13 +2165,15 @@ document.getElementById('btn-fit').onclick = fitView;
 document.getElementById('btn-grid-toggle').onclick = function() {
   snapEnabled = !snapEnabled;
   this.classList.toggle('active', snapEnabled);
+  precEl('grid-snap').checked=snapEnabled;
   storeGrid();
 };
 
 
 
 document.getElementById('grid-size-input').oninput = function() {
-  gridSize = Math.max(10, Math.min(80, +this.value));
+  if(!this.value)return;
+  gridSize = Math.max(10, Math.min(80, Math.round(+this.value)));
   drawGrid();
 };
 
@@ -2843,7 +2848,7 @@ function drawExportTile(canvas,minX,minY,scale,options) {
   const ox = (pad - minX) * scale;
   const oy = (pad - minY) * scale;
   const step = gridSize * scale;
-  if(options.grid!==false) paintGrid(ctx, canvas.width, canvas.height, step, (ox % step + step) % step, (oy % step + step) % step);
+  if(options.grid!==false) paintGrid(ctx, canvas.width, canvas.height, step, ox, oy);
 
   const shownLayers = layers.filter(l => !l.hidden);
   for (const layer of shownLayers) {
@@ -3840,61 +3845,24 @@ document.addEventListener('mousemove', e => {
     const MIN = 40;
     const ar = bgImgAspectRatio; // w/h original
 
-    if (bgImgResizeCorner === 'se') {
-      if (proportional) {
-        // Drive by whichever axis moved more
-        const d = Math.abs(dx) >= Math.abs(dy) ? dx : dy * ar;
-        img.w = Math.max(MIN, bgImgResizeOrigW + d);
-        img.h = img.w / ar;
-      } else {
-        img.w = Math.max(MIN, bgImgResizeOrigW + dx);
-        img.h = Math.max(MIN, bgImgResizeOrigH + dy);
-      }
-    } else if (bgImgResizeCorner === 'sw') {
-      if (proportional) {
-        const d = Math.abs(dx) >= Math.abs(dy) ? -dx : dy * ar;
-        const nw = Math.max(MIN, bgImgResizeOrigW + d);
-        img.x = bgImgResizeOrigX + bgImgResizeOrigW - nw;
-        img.w = nw;
-        img.h = nw / ar;
-      } else {
-        const nw = Math.max(MIN, bgImgResizeOrigW - dx);
-        img.x = bgImgResizeOrigX + bgImgResizeOrigW - nw;
-        img.w = nw;
-        img.h = Math.max(MIN, bgImgResizeOrigH + dy);
-      }
-    } else if (bgImgResizeCorner === 'ne') {
-      if (proportional) {
-        const d = Math.abs(dx) >= Math.abs(dy) ? dx : -dy * ar;
-        const nw = Math.max(MIN, bgImgResizeOrigW + d);
-        img.w = nw;
-        const nh = nw / ar;
-        img.y = bgImgResizeOrigY + bgImgResizeOrigH - nh;
-        img.h = nh;
-      } else {
-        img.w = Math.max(MIN, bgImgResizeOrigW + dx);
-        const nh = Math.max(MIN, bgImgResizeOrigH - dy);
-        img.y = bgImgResizeOrigY + bgImgResizeOrigH - nh;
-        img.h = nh;
-      }
-    } else if (bgImgResizeCorner === 'nw') {
-      if (proportional) {
-        const d = Math.abs(dx) >= Math.abs(dy) ? -dx : -dy * ar;
-        const nw = Math.max(MIN, bgImgResizeOrigW + d);
-        const nh = nw / ar;
-        img.x = bgImgResizeOrigX + bgImgResizeOrigW - nw;
-        img.y = bgImgResizeOrigY + bgImgResizeOrigH - nh;
-        img.w = nw; img.h = nh;
-      } else {
-        const nw = Math.max(MIN, bgImgResizeOrigW - dx);
-        const nh = Math.max(MIN, bgImgResizeOrigH - dy);
-        img.x = bgImgResizeOrigX + bgImgResizeOrigW - nw;
-        img.y = bgImgResizeOrigY + bgImgResizeOrigH - nh;
-        img.w = nw; img.h = nh;
-      }
+    const west=bgImgResizeCorner.includes('w'),north=bgImgResizeCorner.includes('n');
+    const base={x:bgImgResizeOrigX,y:bgImgResizeOrigY,w:bgImgResizeOrigW,h:bgImgResizeOrigH};
+    const dw=west?-dx:dx,dh=north?-dy:dy;
+    let standard=false;
+    if(proportional){
+      img.w=Math.max(MIN,base.w+(Math.abs(dx)>=Math.abs(dy)?dw:dh*ar));
+      img.h=img.w/ar;
+    }else{
+      const size=standardSize(img);
+      const result=size?magneticSize(img,e,base.w+dw,base.h+dh,west,north,false,base):{w:base.w+dw,h:base.h+dh};
+      img.w=Math.max(MIN,result.w);
+      img.h=Math.max(MIN,result.h);
+      standard=result.standard&&img.w===result.w&&img.h===result.h;
     }
-    anchorResize(img,bgImgResizeOrigX,bgImgResizeOrigY,bgImgResizeOrigW,bgImgResizeOrigH,bgImgResizeCorner);
-    resizeHint(e,img,[img]);
+    img.x=base.x+(west?base.w-img.w:0);
+    img.y=base.y+(north?base.h-img.h:0);
+    anchorResize(img,base.x,base.y,base.w,base.h,bgImgResizeCorner);
+    resizeHint(e,img,[img],undefined,!proportional,standard);
     renderBgImage(selectedBgImageId);
   }
   if ((bgImgDragging || bgImgResizing) && wires.length) {
@@ -4579,7 +4547,7 @@ const gridField = document.getElementById('grid-size-input');
 const snapButton = document.getElementById('btn-grid-toggle');
 function storeGrid() {
   try {
-    localStorage.setItem('palm-grid', JSON.stringify({mode: pattern.value, gridSize, snapEnabled}));
+    localStorage.setItem('palm-grid', JSON.stringify({mode: pattern.value, gridSize, snapEnabled, adaptiveGrid, gridOpacity, snapDefault, guides:precEl('smart-guides').checked}));
   } catch { /* Continue editing when browser storage is disabled. */ }
 }
 try {
@@ -4589,12 +4557,43 @@ try {
     if (!['dots','squares','lines','none'].includes(pattern.value)) pattern.value = 'dots';
     if (prefs.gridSize >= 10 && prefs.gridSize <= 80) gridSize = Number(prefs.gridSize);
     snapEnabled = prefs.snapEnabled !== false;
+    adaptiveGrid=prefs.adaptiveGrid!==false;
+    snapDefault=prefs.snapDefault!==false;
+    precEl('smart-guides').checked=prefs.guides!==false;
+    if(Number.isFinite(prefs.gridOpacity))gridOpacity=Math.max(0,Math.min(100,prefs.gridOpacity));
   }
 } catch { /* Keep defaults. */ }
 gridField.value = gridSize;
 snapButton.classList.toggle('active', snapEnabled);
 const gridMenu = document.getElementById('grid-menu');
 const gridOptions = document.getElementById('grid-options');
+function syncGridSettings(){
+  gridField.value=gridSize;
+  snapButton.classList.toggle('active',snapEnabled);
+  precEl('grid-snap').checked=snapEnabled;
+  precEl('grid-guides').checked=precEl('smart-guides').checked;
+  precEl('grid-adaptive').checked=adaptiveGrid;
+  precEl('grid-default').checked=snapDefault;
+  precEl('grid-opacity').value=gridOpacity;
+  precEl('grid-percent').value=gridOpacity+'%';
+}
+syncGridSettings();
+gridOptions.addEventListener('keydown',e=>e.stopPropagation());
+precEl('smart-guides').addEventListener('change',()=>{syncGridSettings();storeGrid()});
+gridOptions.addEventListener('input',e=>{
+  if(e.target===gridField)return;
+  snapEnabled=precEl('grid-snap').checked;
+  adaptiveGrid=precEl('grid-adaptive').checked;
+  snapDefault=precEl('grid-default').checked;
+  gridOpacity=precEl('grid-opacity').valueAsNumber;
+  precEl('smart-guides').checked=precEl('grid-guides').checked;
+  syncGridSettings();drawGrid();storeGrid();
+});
+precEl('grid-reset').onclick=()=>{
+  gridSize=20;gridOpacity=40;pattern.value='dots';
+  adaptiveGrid=snapEnabled=snapDefault=precEl('smart-guides').checked=true;
+  syncGridSettings();syncGridMenu();drawGrid();storeGrid();
+};
 const contextAlign=document.getElementById('context-align');
 const contextRow=document.getElementById('context-row');
 try {
@@ -5436,6 +5435,7 @@ document.getElementById('ctx-visible-nodes').onclick = () => {
 
 function positionMenu(x,y,card) {
   const item = card && nodes[card.id];
+  precEl('ctx-size').hidden=ctxMenuWireId!=null||!movable().flat().some(standardSize);
   document.getElementById('ctx-visible-nodes').style.display = isBoardNode(item) ? 'flex' : 'none';
   const action = document.getElementById('ctx-portal');
   action.style.display = ctxMenuWireId !== null ? 'none' : 'flex';

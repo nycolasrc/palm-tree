@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=paint2">
+<link rel="stylesheet" href="style.css?v=grid48">
 <link rel="stylesheet" href="components.css?v=help1">
 <link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
@@ -522,6 +522,12 @@
     <button class="tb-btn" id="grid-none" title="Sem grade" aria-label="Sem grade" data-mode="none"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></button>
   </div>
   <label>Espaçamento <input type="number" id="grid-size-input" value="20" min="10" max="80"></label>
+  <label>Opacidade <input type="range" id="grid-opacity" min="0" max="100" value="40"><output id="grid-percent">40%</output></label>
+  <label>Grade adaptativa <input type="checkbox" id="grid-adaptive" checked></label>
+  <label>Encaixar na grade <input type="checkbox" id="grid-snap" checked></label>
+  <label>Guias inteligentes <input type="checkbox" id="grid-guides" checked></label>
+  <label>Encaixar no tamanho padrão <input type="checkbox" id="grid-default" checked></label>
+  <button id="grid-reset">Restaurar padrões</button>
 
 </div>
 <!-- STATUS BAR -->
@@ -577,6 +583,7 @@
       <button data-layout="grid">Grade</button>
     </div>
   </details>
+  <button id="prec-size">Restaurar tamanho padrão</button>
   <label><input id="smart-guides" type="checkbox" checked> Guias inteligentes</label>
   <div class="prec-tools">
     <button id="prec-ruler" aria-pressed="false" title="Arraste no quadro para medir">Medir</button>
@@ -653,6 +660,7 @@
   <div class="ctx-item" id="ctx-paste-clipboard"><svg viewBox="0 0 16 16" fill="none"><rect x="4" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M4 9H3a1 1 0 01-1-1V4a1 1 0 011-1h5a1 1 0 011 1v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Colar</div>
   <button class="ctx-item" id="ctx-copy-style" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="10" height="5" rx="1"/><path d="M12 4h2v5H7v6"/></svg>Copiar estilo</button>
   <button class="ctx-item" id="ctx-paste-style" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 3H2v11h11V3h-3M5 8h5M5 11h3"/><rect x="5" y="1" width="5" height="4" rx="1"/></svg>Colar estilo</button>
+  <button class="ctx-item" hidden id="ctx-size">Restaurar tamanho padrão</button>
   <div class="ctx-item" id="ctx-dup"><svg viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="9" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M2 11V3a1 1 0 011-1h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Duplicar Selecionado</div>
   <div class="ctx-item" id="ctx-toggle-title"><svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M5 8h6M7 11h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Mostrar/Ocultar Título</div>
   <div class="ctx-item danger" id="ctx-del"><svg viewBox="0 0 16 16" fill="none"><path d="M3 5h10M6 5V3h4v2M6 8v4M10 8v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="5" width="8" height="9" rx="1" stroke="currentColor" stroke-width="1.5"/></svg> Deletar Selecionado</div>
@@ -736,8 +744,8 @@
   <small>Última gravação e atualização da câmera</small>
 </aside>
 <script src="performance.js?v=beta37"></script>
-<script src="precision.js?v=audit7"></script>
-<script src="organize.js?v=audit7"></script>
+<script src="precision.js?v=grid48"></script>
+<script src="organize.js?v=grid48"></script>
 <script src="typography.js?v=paint1"></script>
 <script src="vectors.js?v=audit7"></script>
 <script src="creative.js?v=paint1"></script>
@@ -865,7 +873,7 @@
 <script src="conditionals.js?v=grid179"></script>
 <script src="tables.js?v=beta37"></script>
 <script src="tasks.js?v=audit7"></script>
-<script src="app.js?v=paint2"></script>
+<script src="app.js?v=grid48"></script>
 <script src="native-library.js?v=beta21"></script>
 <script src="library.js?v=paint1"></script>
 <script src="editor-tools.js?v=beta40"></script>
@@ -880,7 +888,7 @@
 <script src="components.js?v=audit10"></script>
 <script src="pages.js?v=0190r2"></script>
 <script src="pages-ui.js?v=paint1"></script>
-<script src="workspace-ui.js?v=paint2"></script>
+<script src="workspace-ui.js?v=grid48"></script>
 <dialog id="seed" aria-label="Germinar">
   <header><strong>Germinar</strong><small>Local · Alt+G</small></header>
   <section id="seed-write">
@@ -900,6 +908,6 @@
 <script src="germinate.js?v=2"></script>
 <script src="studio.js?v=photo2"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta47"></script>
+<script src="launcher.js?v=beta48"></script>
 </body>
 </html>

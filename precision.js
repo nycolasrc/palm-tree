@@ -142,6 +142,7 @@ function syncPrecision() {
   if(precisionPanel.hidden) return;
   const blocks=movable(),items=blocks.flat(),one=items.length===1;
   const r=one?localRect(items[0]):null;
+  precEl('prec-size').disabled=!items.some(standardSize);
   const layout=precEl('prec-layout');
   layout.hidden=items.length<2;
   if(!layout.hidden){
@@ -214,7 +215,9 @@ function precisionAction(action,value) {
     const r=localRect(items[0]);
     if(!items[0].free && !items[0].points && !items[0].src) {
       delete items[0].autoWidth;
-      items[0][action]=value/(items[0].factor||1);
+      const n=items[0];
+      const min=isBoardNode(n)?(action==='w'?100:40):1;
+      n[action]=Math.max(min,value/(n.factor||1));
     } else resizeItem(items[0],action==='w'?value:r.w,action==='h'?value:r.h);
   } else {
     if(action==='angle'&&commonAngle(items)===null){
@@ -298,7 +301,7 @@ function guideCorner(point,targets,e,fallback=point){
   }
   return result;
 }
-function resizeHint(e,r,ignore,targets,keepLines=false) {
+function resizeHint(e,r,ignore,targets,keepLines=false,standard=false) {
   const labels=['w','h'].map(k=>formatDim(r[k]));
   if(!keepLines)precisionOverlay.replaceChildren();
   if(precEl('smart-guides').checked&&!e.ctrlKey&&!e.metaKey) {
@@ -314,7 +317,7 @@ function resizeHint(e,r,ignore,targets,keepLines=false) {
       }
     }
   }
-  showMeasure(e,labels.join(' × ')+' px');
+  showMeasure(e,labels.join(' × ')+' px'+(standard?' · Padrão':''));
 }
 // The immutable drag origin must survive changes to other elements.
 function invalidateGuideTargets() {
@@ -332,14 +335,29 @@ function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   if (enabled) smartDrag.others??=guideTargets(items);
   const {box,others}=smartDrag;
   const r={...box,x:box.x+dx,y:box.y+dy};
-  return ['x','y'].map((axis,i)=>{
+  const delta=['x','y'].map((axis,i)=>{
     const custom=treeGuides.filter(g=>g.axis===axis).map(g=>g.position);
     const match=PalmCore.guideMatch(r,enabled?others:[],axis,custom,5/viewScale);
     if(!match) return i?gridY:gridX;
     guideLine(precisionOverlay,axis,match.line);
-    if(match.gap!=null) showMeasure(e,'↔ '+formatDim(match.gap)+' px');
+    if(match.gap!=null) showMeasure(e,(i?'↕ ':'↔ ')+formatDim(match.gap)+' px');
     return (i?dy:dx)+match.delta;
   });
+  if(enabled&&items.length&&measureLabel.hidden){
+    const x=box.x+delta[0],y=box.y+delta[1];
+    let horizontal=Infinity,vertical=Infinity;
+    for(const t of others){
+      const gx=Math.max(t.x-x-box.w,x-t.x-t.w);
+      const gy=Math.max(t.y-y-box.h,y-t.y-t.h);
+      if(gy<=0&&gx>0)horizontal=Math.min(horizontal,gx);
+      if(gx<=0&&gy>0)vertical=Math.min(vertical,gy);
+    }
+    const gaps=[];
+    if(horizontal*viewScale<=100)gaps.push('↔ '+formatDim(horizontal)+' px');
+    if(vertical*viewScale<=100)gaps.push('↕ '+formatDim(vertical)+' px');
+    if(gaps.length)showMeasure(e,gaps.join(' · '));
+  }
+  return delta;
 }
 
 function drawCustomGuides() {
@@ -560,3 +578,80 @@ function installRotationDrag(){
   reset.onpointerdown=field.onpointerdown=start;
 }
 installRotationDrag();
+
+// Return dimensions in local units. Null height keeps ordinary nodes responsive.
+function standardSize(n){
+  if(n.free||n.points||n.sheet||n.chart||n.tasks||n.portal)return null;
+  if(n.src){
+    const image=precEl(n.id)?.querySelector('img');
+    if(!image?.naturalWidth||!image.naturalHeight)return null;
+    const scale=Math.min(1,600/Math.max(image.naturalWidth,image.naturalHeight));
+    return [image.naturalWidth*scale,image.naturalHeight*scale];
+  }
+  if(n.type==='junction')return [140,140/3];
+  if(n.figure)return n.figure==='text'?null:creativeSize(n.figure);
+  return n.type==='node'?[140,null]:null;
+}
+function restoreSizes(items=movable().flat()){
+  const changes=items.filter(n=>!n.locked).map(n=>[n,standardSize(n)]).filter(([,size])=>size);
+  if(!changes.length)return;
+  capturePendingUndo();
+  for(const [n,[w,h]] of changes){
+    n.w=w;n.h=h;delete n.factor;
+    if(n.src)renderBgImage(n.id);
+    else if(n.type==='junction'){renderJunctionNode(n.id);poseElement(precEl(n.id),n)}
+    else renderNode(n.id);
+  }
+  renderWires();drawGroups();updateStatus();syncPrecision();
+  commitPendingUndo();scheduleDraft();
+}
+precEl('prec-size').onclick=()=>restoreSizes();
+precEl('ctx-size').onclick=()=>{hideCtxMenu();restoreSizes()};
+document.addEventListener('dblclick',e=>{
+  const handle=e.target.closest('.resize-handle,.img-resize-handle');
+  if(!handle)return;
+  const id=handle.closest('.node,.bg-image-el')?.id;
+  const item=nodes[id]||bgImages.find(n=>n.id===id);
+  if(!item||!standardSize(item))return;
+  e.preventDefault();e.stopPropagation();
+  restoreSizes([item]);
+},true);
+
+// Align the moving edge first, then compare lengths in screen pixels.
+function magneticSize(n,e,width,height,west,north,auto,base){
+  const factor=n.factor||1,defaults=standardSize(n);
+  const targets=resizeTargets??=guideTargets([n]);
+  const free=e.ctrlKey||e.metaKey;
+  const smart=!free&&precEl('smart-guides').checked;
+  const aligned=!n.angle&&!n.flipX&&!n.flipY;
+  const origin={x:base.x+(west?base.w*factor:0),y:base.y+(north?base.h*factor:0)};
+  const point={x:origin.x+(west?-width:width)*factor,y:origin.y+(north?-height:height)*factor};
+  const corner=aligned?guideCorner(point,targets,e,{}):{};
+  if(!aligned)precisionOverlay.replaceChildren();
+  let guidedHeight=corner.y!=null;
+  function length(axis,key,value,initial){
+    if(free||Math.abs(value-initial)*factor*viewScale<2)return free?value:initial;
+    const direction=(axis==='x'?west:north)?-1:1;
+    if(value<=0)return value;
+    if(corner[axis]!=null)return direction*(corner[axis]-origin[axis])/factor;
+    if(smart){
+      let best=5/viewScale,match;
+      for(const target of targets){
+        const diff=Math.abs(target[key]-value*factor);
+        if(diff<=best){best=diff;match=target[key]}
+      }
+      if(match!=null){
+        if(axis==='y')guidedHeight=true;
+        return match/factor;
+      }
+    }
+    const normal=defaults[key==='w'?0:1];
+    if(snapDefault&&normal!=null&&Math.abs(value-normal)*factor*viewScale<=5)return normal;
+    if(!snapEnabled)return value;
+    const align=n.figure||n.src?shapeSnap:snap;
+    return aligned?direction*(align(point[axis])-origin[axis])/factor:align(value*factor)/factor;
+  }
+  const w=length('x','w',width,base.w);
+  const h=auto?base.h:length('y','h',height,base.h);
+  return {w,h,guidedHeight,standard:!free&&snapDefault&&w===defaults[0]&&(auto||h===defaults[1])};
+}

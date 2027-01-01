@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.47
+# Palm Tree Desktop · 1.0.0-beta.48
+
+## Desktop 1.0.0-beta.48 · Tamanho e grade adaptativa
+
+Nós começam com 140 px de largura e altura automática. Arrastar só na horizontal mantém a altura automática. Dê dois cliques na alça ou escolha **Restaurar tamanho padrão** em Precisão ou no menu de contexto. A ação em lote respeita bloqueios e pode ser desfeita. Cartas, notas, formas e imagens recuperam as dimensões de inserção padrão. Imagens usam a proporção atual da foto carregada com até 600 px no maior lado. Ctrl ou Cmd suspende o encaixe durante o gesto.
+
+A grade reduz a densidade ao afastar a câmera. As subdivisões no zoom alto são visuais. O menu da grade guarda opacidade, espaçamento, adaptação e encaixes neste dispositivo. Restaurar tamanhos conserva as posições e pode causar sobreposição em grupos compactos. Use a distribuição em Precisão se necessário.
+
+A [Beta 48](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.48) compartilha o editor entre web e launcher. Próximo passo após aprovação do usuário é validar a atualização da Beta 47 em Windows real e avaliar a legibilidade em telas de alta densidade.
 
 ## Desktop 1.0.0-beta.47 · Paleta de degradê
 

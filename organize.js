@@ -399,6 +399,11 @@ function drawGroups() {
           const current = frameBoxes('group').find(b => b.id === box.id);
           transformMembers(e,current.members,current,corner);
         };
+        grip.ondblclick=e=>{
+          e.stopPropagation();
+          const current=frameBoxes('group').find(b=>b.id===box.id);
+          if(current)restoreSizes(current.members);
+        };
         el.append(grip);
       }
       transformRoot.append(el);
