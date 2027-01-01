@@ -187,6 +187,11 @@ ipcMain.handle('workspace',async(e,action,id)=>{
     return true
   }
   if(pending||installing||closing||installFile)return false
+  if(action==='paste'){
+    if(!e.sender.isFocused())return false
+    e.sender.paste()
+    return true
+  }
   if(action==='claim'||action==='reserve'){
     const owner=id&&[...editors.values()].find(other=>other!==state&&(other.tree===id||other.reserved===id))
     if(owner){

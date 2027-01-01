@@ -848,35 +848,73 @@ function copySelected() {
   clipboard = { treeId:activeProject?.id??null, bindings:Sheets.bindings(), nodes: copiedNodes, wires: copiedWires, strokes: copiedStrokes, images: copiedImages };
 }
 
-function pasteClipboard(duplicate = false, distance=30, placement=null, record=true, batch=null) {
-  if (!clipboard) return;
-  if(record) saveUndo();
-
-  let offsetX = distance, offsetY = distance;
-  if (placement) { offsetX=placement.x; offsetY=placement.y; }
-  else if (!duplicate && clipboard.images?.length && boardPointer) {
-    const r = canvasWrap.getBoundingClientRect();
-    const point = screenToWorld(boardPointer.x-r.left,boardPointer.y-r.top);
-    const images = clipboard.images;
-    offsetX = point.x - (Math.min(...images.map(i=>i.x))+Math.max(...images.map(i=>i.x+i.w)))/2;
-    offsetY = point.y - (Math.min(...images.map(i=>i.y))+Math.max(...images.map(i=>i.y+i.h)))/2;
-  }
-  // Find the first free step on the paste diagonal in this Tree. Using the
-  // live board also frees a position immediately after undo, removal or a move.
-  if (!placement && !duplicate && distance > 0 && clipboard.nodes.length) {
-    const anchor = clipboard.nodes[0];
-    const x = anchor.x + offsetX, y = anchor.y + offsetY;
-    const occupied = new Set();
-    for (const node of Object.values(nodes)) {
-      const step = Math.round((node.x - x) / distance);
-      if (step >= 0 && Math.abs(node.x - x - step * distance) < 0.01 &&
-          Math.abs(node.y - y - step * distance) < 0.01) occupied.add(step);
+// Compare anchors rather than full rectangles: a short diagonal offset should
+// still let the edges overlap. Use the same translation for every member.
+function pasteAnchor(item){
+  const p=item.free?.[0]??item.points?.[0]??item;
+  return Array.isArray(p)?{x:p[0],y:p[1]}:p;
+}
+function pasteBounds(items){
+  return PalmCore.unionRects(items.map(item=>item.free
+    ?PalmCore.unionRects(anchors(item).map(({x,y})=>({x,y,w:0,h:0})))
+    :itemRect(item)));
+}
+function pastePoint(client=boardPointer){
+  const r=canvasWrap.getBoundingClientRect();
+  return screenToWorld(client?client.x-r.left:r.width/2,client?client.y-r.top:r.height/2);
+}
+let lastDuplicate;
+function pasteOffset(items,duplicate,distance,mode,point){
+  const box=pasteBounds(items);
+  const start=screenToWorld(0,0),end=screenToWorld(canvasWrap.clientWidth,canvasWrap.clientHeight);
+  let dx=distance,dy=distance;
+  const first=pasteAnchor(items[0]);
+  if(mode==='origin')return {x:0,y:0};
+  if(mode==='right'){dx=box.w+30;dy=0}
+  else if(mode==='down'){dy=box.h+30;dx=0}
+  else if(duplicate && lastDuplicate){
+    const prev=lastDuplicate;
+    const members=selection();
+    if(members.length===prev.items.length&&prev.items.every((ref,i)=>ref.deref()===members[i])){
+      const movedX=first.x-prev.x,movedY=first.y-prev.y;
+      if(movedX||movedY){dx=movedX;dy=movedY}
     }
-    let step = 0;
-    while (occupied.has(step)) step++;
-    offsetX += step * distance;
-    offsetY += step * distance;
   }
+  const outside=box.x+box.w+dx<start.x||box.y+box.h+dy<start.y||box.x+dx>end.x||box.y+dy>end.y;
+  if(mode==='cursor'||(!duplicate&&(outside||clipboard.images?.length&&boardPointer))){
+    point??=pastePoint();
+    dx=point.x-box.x-box.w/2;dy=point.y-box.y-box.h/2;
+    if(mode==='cursor')return {x:dx,y:dy};
+  }
+  return freePasteOffset(items,dx,dy,duplicate?dx:distance,duplicate?dy:distance);
+}
+function freePasteOffset(items,dx,dy,stepX=30,stepY=30){
+  const key=(x,y)=>Math.round(x*100)+','+Math.round(y*100);
+  const taken=new Set(groupItems().map(item=>{
+    const {x,y}=pasteAnchor(item);
+    return key(x,y);
+  }));
+  const points=items.map(pasteAnchor);
+  for(let i=0;i<=taken.size&&points.some(p=>taken.has(key(p.x+dx,p.y+dy)));i++){
+    dx+=stepX;dy+=stepY;
+  }
+  return {x:dx,y:dy};
+}
+function flashPaste(items){
+  if(!items.length||document.documentElement.classList.contains('motion-off'))return;
+  const box=pasteBounds(items),el=document.createElement('div');
+  Object.assign(el.style,{position:'absolute',pointerEvents:'none',zIndex:2147483646,
+    left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px',
+    outline:'2px solid var(--accent)',outlineOffset:'4px',borderRadius:'8px'});
+  transformRoot.append(el);
+  el.animate([{opacity:.9},{opacity:0}],{duration:380}).finished.then(()=>el.remove(),()=>el.remove());
+}
+function pasteClipboard(duplicate = false, distance=30, placement=null, record=true, batch=null,mode='auto',point=null) {
+  if (!clipboard) return;
+  const items=[...clipboard.nodes,...(clipboard.images||[]),...clipboard.strokes,...clipboard.wires.filter(w=>w.free)];
+  if(!items.length)return;
+  const {x:offsetX,y:offsetY}=placement||(distance===0?{x:0,y:0}:pasteOffset(items,duplicate,distance,mode,point));
+  if(record)saveUndo();
   const newIds = [];
   const idMap  = {}; // old id → new id
 
@@ -894,7 +932,7 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
       nid = 'n' + nodeIdCounter++;
       nodes[nid] = { ...structuredClone(n), id:nid, layer:activeLayer,
         x:n.x + offsetX, y:n.y + offsetY,
-        title:duplicate && !n.figure ? n.title + ' (cópia)' : n.title };
+        title:duplicate && !n.figure && !n.title?.endsWith(' (cópia)') ? (n.title||'') + ' (cópia)' : n.title };
       if(foreign){
         for(const link of [nodes[nid].cellLink,nodes[nid].chart]){
           if(link&&!sources.has(link.source))Object.assign(link,{source:null,needsReconnect:true});
@@ -986,6 +1024,12 @@ function pasteClipboard(duplicate = false, distance=30, placement=null, record=t
   renderWires();
   redrawAllStrokes();
   updateStatus();
+  if(!placement){
+    const members=selection();
+    const {x,y}=pasteAnchor(items[0]);
+    lastDuplicate=duplicate?{x,y,items:members.map(item=>new WeakRef(item))}:null;
+    if(distance)flashPaste(members);
+  }
 }
 
 function releaseSingleMembers(){
@@ -1047,11 +1091,11 @@ function removeSelection(frames) {
   renderWires(); updateStatus();
 }
 
-function duplicateSelected() {
+function duplicateSelected(mode) {
   const previous = clipboard;
   try {
     copySelected();
-    if (clipboard !== previous) pasteClipboard(true);
+    if (clipboard !== previous) pasteClipboard(true,30,null,true,null,mode);
   } finally {
     clipboard = previous;
   }
@@ -3263,43 +3307,111 @@ document.getElementById('pencil-clear-all').addEventListener('click', function(e
 // ═══════════════════════════════════════════════
 //  CONTEXT MENU — PASTE FROM SYSTEM CLIPBOARD
 // ═══════════════════════════════════════════════
-document.getElementById('ctx-paste-clipboard').onclick = async () => {
-  hideCtxMenu();
-  try {
-    const items = await navigator.clipboard.read();
-    for (const item of items) {
-      // Image from clipboard
-      if (item.types.some(t => t.startsWith('image/'))) {
-        const type = item.types.find(t => t.startsWith('image/'));
-        const blob = await item.getType(type);
-        const r = canvasWrap.getBoundingClientRect();
-        const w = screenToWorld(ctxMenuPos.x - r.left, ctxMenuPos.y - r.top);
-        pasteImage(blob, w);
-        return;
-      }
-      // Text from clipboard
-      if (item.types.includes('text/plain')) {
-        const blob = await item.getType('text/plain');
-        const text = await blob.text();
-        // Check if it's a URL (image)
-        if (/\.(png|jpg|jpeg|gif|webp|svg|bmp)(\?.*)?$/i.test(text) || text.startsWith('data:image')) {
-          const r = canvasWrap.getBoundingClientRect();
-          const w = screenToWorld(ctxMenuPos.x - r.left, ctxMenuPos.y - r.top);
-          addBgImage(text.trim(), w.x, w.y);
-        } else {
-          // Paste as a new node
-          const r = canvasWrap.getBoundingClientRect();
-          const w = screenToWorld(ctxMenuPos.x - r.left, ctxMenuPos.y - r.top);
-          const id = createNode(w.x - 70, w.y - 20, 'Colado', text.substring(0, 200));
-          clearSelection(); selectNode(id);
-        }
-        return;
-      }
+// Only a random reference goes on the OS clipboard alongside the plain text.
+// A second window retrieves the selection in memory from the originating tab.
+const copyChannel=typeof BroadcastChannel==='function'?new BroadcastChannel('palm-selection-v1'):null;
+const pasteRequests=new Map();
+if(copyChannel)copyChannel.onmessage=({data})=>{
+  if(!data?.token)return;
+  if(data.request&&clipboard?.token===data.token){
+    copyChannel.postMessage({token:data.token,reply:data.request,selection:clipboard});
+  }else if(data.reply)pasteRequests.get(data.reply)?.(data);
+};
+function resolveCopy(token){
+  if(clipboard?.token===token)return Promise.resolve(clipboard);
+  if(!copyChannel)return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const request=crypto.randomUUID();
+    const done=value=>{clearTimeout(timer);pasteRequests.delete(request);resolve(value)};
+    const timer=setTimeout(()=>done(null),1500);
+    pasteRequests.set(request,data=>{
+      if(data.token===token&&data.selection?.token===token)done(data.selection);
+    });
+    copyChannel.postMessage({request,token});
+  });
+}
+function clipboardToken(html){
+  return html.match(/id=["']palm-copy-([a-f0-9-]{36})["']/i)?.[1];
+}
+function writeSelection(data){
+  const previous=clipboard;
+  copySelected();
+  if(previous===clipboard)return false;
+  const token=clipboard.token=crypto.randomUUID();
+  const span=document.createElement('span');
+  span.id='palm-copy-'+token;
+  span.textContent=clipboard.nodes.map(n=>n.text||n.title).join('\n')||'Palm Tree';
+  data.setData(treeClipboardType,token);
+  data.setData('text/plain',span.textContent);
+  data.setData('text/html',span.outerHTML);
+  return true;
+}
+function pasteTarget(mode,client){
+  return {mode,project:activeProject?.id,point:pastePoint(client),target:selection()[0]};
+}
+function deliverPaste(target,source,text,image){
+  if(library.open||target.project!==activeProject?.id)return;
+  const {mode,point,target:n}=target;
+  if(mode==='content'){
+    if(!n||nodes[n.id]!==n||selection().length!==1||selection()[0]!==n||n.sheet||n.chart||n.type==='junction'||n.tasks){
+      PalmUI.notice('Selecione um nó ou texto para receber o conteúdo.');return;
     }
-  } catch(err) {
-    // Fallback: paste internal clipboard
-    pasteClipboard();
+    if(source)text=source.nodes.map(item=>item.text||item.title||'').join('\n');
+    if(!text){PalmUI.notice('Copie um texto primeiro.');return}
+    saveUndo();
+    const first=n.textRuns?.find(run=>run.start===0);
+    n.text=text;
+    if(first)n.textRuns=[{...first,end:text.length}];
+    else delete n.textRuns;
+    newTexts.delete(n);
+    renderNode(n.id);renderWires();syncFrames();flashPaste([n]);scheduleDraft();return;
   }
+  if(source){
+    clipboard=source;
+    pasteClipboard(false,30,null,true,null,mode,point);
+    scheduleDraft();
+  }else if(image)pasteImage(image,mode==='auto'?undefined:point,mode);
+  else if(text){
+    if((/^https?:\/\/\S+\.(png|jpg|jpeg|gif|webp|svg|bmp)(\?\S*)?$/i.test(text)||text.startsWith('data:image'))&&mode==='menu'){
+      addBgImage(text.trim(),point.x,point.y);return;
+    }
+    const step=snapEnabled?Math.max(gridSize,snap(30)):30;
+    const pos=freePasteOffset([{x:0,y:0}],snap(point.x-70),snap(point.y-20),step,step);
+    const id=createNode(pos.x,pos.y,'Colado',text);
+    clearSelection();selectNode(id);flashPaste([nodes[id]]);scheduleDraft();
+  }
+}
+function routePaste(target,token,text,image){
+  if(!token)return deliverPaste(target,null,text,image);
+  if(clipboard?.token===token)return deliverPaste(target,clipboard,text);
+  return resolveCopy(token).then(source=>{
+    if(!source){PalmUI.notice('Cópia indisponível. Copie novamente na aba de origem.');return}
+    deliverPaste(target,source,text);
+  });
+}
+let nativePaste;
+async function requestPaste(mode='auto',client){
+  const target=pasteTarget(mode,client);
+  if(window.palmDesktop?.workspace){
+    nativePaste=target;
+    setTimeout(()=>{if(nativePaste===target)nativePaste=null},1000);
+    if(await palmDesktop.workspace('paste'))return;
+    nativePaste=null;
+  }
+  try{
+    const [item]=await navigator.clipboard.read();
+    if(!item)return;
+    const read=async type=>item.types.includes(type)?(await item.getType(type)).text():'';
+    const token=clipboardToken(await read('text/html'));
+    const image=item.types.find(type=>type.startsWith('image/'));
+    return routePaste(target,token,await read('text/plain'),image&&await item.getType(image));
+  }catch{
+    PalmUI.notice('Autorize a leitura da área de transferência ou use Ctrl+V.');
+  }
+}
+document.getElementById('ctx-paste-clipboard').onclick=()=>{
+  hideCtxMenu();
+  return requestPaste('menu',ctxMenuPos);
 };
 
 // ═══════════════════════════════════════════════
@@ -3322,7 +3434,7 @@ let bgImgShiftResize = false;
 const bgImagesLayer = document.getElementById('bg-images-layer');
 const imgPanel = document.getElementById('img-panel');
 
-function addBgImage(src, x, y, w, h) {
+function addBgImage(src, x, y, w, h,mode='auto') {
   const projectId = activeProject?.id;
   if (!w || !h) {
     // Async path: load image to get natural dimensions, then mutate state
@@ -3340,6 +3452,8 @@ function addBgImage(src, x, y, w, h) {
         x = center.x - iw / 2;
         y = center.y - ih / 2;
       }
+      if(mode==='cursor'){x-=iw/2;y-=ih/2}
+      else if(mode!=='origin')({x,y}=freePasteOffset([{x:0,y:0}],x,y));
       // saveUndo and all state mutations happen together, atomically
       saveUndo();
       const id = 'img' + (bgImageCounter++);
@@ -3348,6 +3462,7 @@ function addBgImage(src, x, y, w, h) {
       renderBgImage(id);
       clearSelection();
       selectBgImage(id);
+      flashPaste([bgImages.at(-1)]);
       scheduleDraft();
     };
     tmpImg.src = src;
@@ -3479,6 +3594,7 @@ function bindBgImageEvents(el, id) {
       bgImgAspectRatio = img.w / img.h;
       bgImgShiftResize = e.shiftKey;
       selectBgImage(id);
+      flashPaste([bgImages.at(-1)]);
       scheduleDraft();
       return;
     }
@@ -4279,21 +4395,15 @@ function clipboardInEditor(e) {
 
 document.addEventListener('copy', e => {
   if (!clipboardInEditor(e) || !e.clipboardData) return;
-  const previous = clipboard;
-  copySelected();
-  if (previous === clipboard) return;
-  e.preventDefault();
-  // Mark internal copies so an older system image cannot override a new selection.
-  e.clipboardData.setData(treeClipboardType, 'selection');
-  e.clipboardData.setData('text/plain', clipboard.nodes.map(n => n.text || n.title).join('\n') || 'Palm Tree');
+  if(writeSelection(e.clipboardData))e.preventDefault();
 });
 
-function pasteImage(blob, position) {
+function pasteImage(blob, position,mode) {
   const projectId = activeProject?.id;
   const reader = new FileReader();
   reader.onload = () => {
     if (library.open || activeProject?.id !== projectId) return;
-    addBgImage(reader.result, position?.x, position?.y);
+    addBgImage(reader.result, position?.x, position?.y,undefined,undefined,mode);
   };
   reader.readAsDataURL(blob);
 }
@@ -4303,13 +4413,13 @@ document.addEventListener('paste', e => {
       e.target.closest('input,textarea,select,dialog')) return;
   const data = e.clipboardData;
   const image = Array.from(data.files).find(file => file.type.startsWith('image/'));
-  if (image) {
-    e.preventDefault();
-    pasteImage(image);
-  } else if (clipboardInEditor(e) && clipboard && data.getData(treeClipboardType)) {
-    e.preventDefault();
-    pasteClipboard();
-  }
+  const target=nativePaste;
+  nativePaste=null;
+  if(!target&&!clipboardInEditor(e)&&!image)return;
+  const token=data.getData(treeClipboardType)||clipboardToken(data.getData('text/html'));
+  if(!target&&!image&&!token&&!data.getData('text/plain'))return;
+  e.preventDefault();
+  routePaste(target||pasteTarget('auto'),token,data.getData('text/plain'),image);
 });
 const wireTools=document.getElementById('wire-tools');
 function selectedConnections() {

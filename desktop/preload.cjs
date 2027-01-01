@@ -11,7 +11,10 @@ ipcRenderer.on('resume-editing',()=>{
   document.documentElement.inert=false
 })
 contextBridge.exposeInMainWorld('palmDesktop',{
-  workspace:(action,id)=>ipcRenderer.invoke("workspace",action,id),
+  workspace:(action,id)=>{
+    if(action==='paste'&&!navigator.userActivation.isActive)return Promise.resolve(false)
+    return ipcRenderer.invoke("workspace",action,id)
+  },
   vault:request=>ipcRenderer.invoke("vault",request),
   libraryReady:()=>ipcRenderer.invoke('library-ready'),
   update:action=>ipcRenderer.invoke('desktop-update',action),

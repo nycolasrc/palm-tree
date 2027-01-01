@@ -1,5 +1,23 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.40 · Colagem e duplicação
+
+As correções da Beta 39 e os recursos da Beta 40 estão juntos neste instalador. O menu **Colar** mantém texto completo, estilos e grupos copiados no Palm Tree. O quadro aceita textos externos e imagens. As colagens sucessivas verificam as posições de cada membro, incluindo desenhos, fotos e linhas livres. Se a origem ficar fora da área visível, a cópia vai para perto do ponteiro ou para o centro da tela. O contorno verde temporário respeita a preferência de animações.
+
+| Atalho padrão | Ação no quadro |
+| --- | --- |
+| Ctrl+V | Colar com deslocamento, evitando posições já ocupadas |
+| Ctrl+Alt+V | Centralizar a seleção copiada no cursor |
+| Ctrl+Alt+Shift+V | Colar na posição original, inclusive sobre a origem |
+| Alt+Shift+V | Substituir o conteúdo de um nó selecionado, preservando o estilo do destino |
+| Ctrl+Shift+V | Colar estilo |
+| Ctrl+D | Duplicar. Mova a cópia e repita o atalho para reproduzir o deslocamento |
+| Alt+Shift+→ ou Alt+Shift+↓ | Duplicar à direita ou abaixo com 30 unidades de intervalo |
+
+Os atalhos podem ser personalizados. A verificação usa as coordenadas de referência dos elementos. As bordas ainda podem se sobrepor. No navegador, o menu e os atalhos especiais podem exigir autorização de leitura. A transferência entre abas usa um identificador aleatório e BroadcastChannel. Mantenha a aba de origem aberta até colar, no mesmo navegador e site. Se a seleção identificada não estiver disponível, o editor pede outra cópia. O launcher usa a colagem nativa da janela ativa.
+
+Para validar, use `tests/e2e/paste40.spec.ts` e `node desktop/paste-smoke.cjs CAMINHO_DO_EXECUTAVEL` com Playwright. Verifique também os atalhos no teclado do usuário, pois o sistema operacional pode reservar combinações. Próxima proposta sujeita a aprovação — Beta 41 para otimizar temas e efeitos visuais.
+
 ## Desktop 1.0.0-beta.38 · Colagens sucessivas
 
 Ctrl+V desloca cada nova cópia de um nó em 30 unidades para a direita e para baixo, pulando posições já ocupadas na diagonal. O primeiro nó serve de referência para o conjunto. O grupo mantém o espaçamento e as conexões. Desfazer, excluir ou mover libera a posição. O deslocamento é pequeno e as bordas das cópias ainda podem se sobrepor. A duplicação por arraste e a colocação explícita de componentes e Folhas mantêm o comportamento anterior.

@@ -163,8 +163,13 @@ const commands = {
   eraser:['Borracha universal',['Shift+E'],()=>setTool('eraser'),'tool-eraser'],
   laser:['Laser',['L'],()=>setTool('laser'),'tool-laser'],
   all:['Selecionar tudo',['Ctrl+A'],()=>selectMembers([...allItems(),...wires.filter(w=>w.free)])],
-  copy:['Copiar',['Ctrl+C'],copySelected],
-  paste:['Colar',['Ctrl+V'],()=>pasteClipboard()],
+  copy:['Copiar',['Ctrl+C'],()=>document.execCommand('copy')],
+  paste:['Colar',['Ctrl+V'],()=>requestPaste()],
+  pasteCursor:['Colar no cursor',['Ctrl+Alt+V'],()=>requestPaste('cursor')],
+  pasteOrigin:['Colar na posição original',['Ctrl+Alt+Shift+V'],()=>requestPaste('origin')],
+  pasteContent:['Colar só o conteúdo',['Alt+Shift+V'],()=>requestPaste('content')],
+  duplicateRight:['Duplicar à direita',['Alt+Shift+ArrowRight'],()=>duplicateSelected('right')],
+  duplicateDown:['Duplicar abaixo',['Alt+Shift+ArrowDown'],()=>duplicateSelected('down')],
   duplicate:['Duplicar',['Ctrl+D'],duplicateSelected,'btn-duplicate'],
   ...typeCommands,
   italic:['Itálico',['Ctrl+I'],()=>libEl('btn-italic').click(),'btn-italic'],
@@ -184,6 +189,10 @@ try {
   const stored=JSON.parse(localStorage.getItem(keyPrefs));
   for(const id of Object.keys(commands)) if(Array.isArray(stored?.[id]) && stored[id].every(k=>typeof k==='string'))
     bindings[id]=stored[id];
+  // Existing custom assignments take precedence over new defaults.
+  for(const id of ['pasteCursor','pasteOrigin','pasteContent','duplicateRight','duplicateDown']){
+    if(!stored?.[id])bindings[id]=bindings[id].filter(key=>!Object.keys(bindings).some(other=>stored?.[other]&&bindings[other].includes(key)));
+  }
   if (!stored?.fullscreen && bindings.branch.includes('Alt+Enter')) {
     bindings.branch=bindings.branch.filter(k=>k!=='Alt+Enter');
     if(!bindings.branch.length && !Object.values(bindings).some(keys=>keys.includes('Alt+Shift+Enter')))

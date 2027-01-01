@@ -1,1 +1,1 @@
-{"name":"palm-tree","productName":"Palm Tree","version":"1.0.0-beta.38","main":"main.cjs","dependencies":{"electron-updater":"6.8.11"},"devDependencies":{"electron-builder":"26.18.0"},"description":"Palm Tree Desktop","author":"nycolasrc"}
+{"name":"palm-tree","productName":"Palm Tree","version":"1.0.0-beta.40","main":"main.cjs","dependencies":{"electron-updater":"6.8.11"},"devDependencies":{"electron-builder":"26.18.0"},"description":"Palm Tree Desktop","author":"nycolasrc"}
