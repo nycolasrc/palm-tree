@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.43 · Seletor de fontes
+
+A lista de fontes usa a mesma barra fina dos formatos de formas, com trilho transparente e cor do tema. Testes em `tests/e2e/fonts.spec.ts` cobrem Padrão, Glass e Espaço. O sistema operacional pode controlar quando a barra aparece.
+
+Continua pendente de aprovação a medição da seleção em Trees grandes no Windows descrita na Beta 42.
+
 ## Desktop 1.0.0-beta.42 · Seleção por arraste
 
 O retângulo usa o movimento mais recente de cada quadro e processa a última posição pendente ao soltar o mouse. A geometria dos itens e o ponto médio dos fios são calculados uma vez por gesto. O editor aplica as diferenças entre seleções, atualiza a barra quando o conjunto muda e redesenha a camada de lápis quando a seleção de traços muda. Na visão densa, o destaque é mais simples e os controles dos nós aparecem ao passar o ponteiro. Mover vários nós reutiliza a lista de IDs e evita reaplicar o estado de Shift a cada movimento.

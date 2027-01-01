@@ -18,3 +18,19 @@ test('fontes locais carregam offline e a escolha persiste na Tree',async({page})
   await page.click('#lib-close')
   await expect(page.locator('#n1 .node-text')).toHaveCSS('font-family',/Pixelify Sans/)
 })
+
+test('Lista de fontes usa a rolagem do tema até a última opção',async({page})=>{
+  await page.goto('/?launcher=1')
+  await page.click('#lib-close')
+  await page.click('#n1 .node-text')
+  await page.click('#font-picker-btn')
+  const list=page.locator('#font-picker-dropdown')
+  for(const theme of ['classic','glass','space']){
+    await page.evaluate(t=>document.documentElement.dataset.theme=t,theme)
+    await expect(list).toHaveCSS('scrollbar-width','thin')
+    await expect(list).toHaveCSS('color-scheme','dark')
+    await expect(list).toHaveCSS('scrollbar-color',/rgba\(0, 0, 0, 0\)/)
+    await list.evaluate(el=>el.scrollTop=el.scrollHeight)
+    await expect(list.locator('.fp-option').last()).toBeInViewport()
+  }
+})

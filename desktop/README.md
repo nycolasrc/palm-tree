@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.42
+# Palm Tree Desktop · 1.0.0-beta.43
+
+## Desktop 1.0.0-beta.43 · Seletor de fontes
+
+A lista de fontes usa a mesma barra fina dos formatos de formas, com trilho transparente e cor do tema. Testes em `tests/e2e/fonts.spec.ts` cobrem Padrão, Glass e Espaço. O sistema operacional pode controlar quando a barra aparece.
+
+Continua pendente de aprovação a medição da seleção em Trees grandes no Windows descrita na Beta 42.
 
 ## Desktop 1.0.0-beta.42 · Seleção por arraste
 

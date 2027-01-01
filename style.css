@@ -1989,7 +1989,7 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
   background:#252632;color:#eee;border:1px solid #45475c;font:13px Poppins,sans-serif;
 }
 
-#shape-formats, #shape-sizes { scrollbar-width:thin; scrollbar-color:var(--border2) transparent; color-scheme:dark }
+#font-picker-dropdown, #shape-formats, #shape-sizes { scrollbar-width:thin; scrollbar-color:var(--border2) transparent; color-scheme:dark }
 #shape-formats {
   position:fixed; inset:auto; margin:0; padding:10px;
   width:min(354px,calc(100vw - 12px)); max-height:calc(100dvh - 16px);
