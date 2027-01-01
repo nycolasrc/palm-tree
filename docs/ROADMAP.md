@@ -1,5 +1,9 @@
 # Plano de entregas do Palm Tree
 
+## Ajustes de foto de fundo
+
+Temas e Aparência compartilham os oito controles de foto, com prévia, persistência no dispositivo e restauração independente. O brilho passou a permitir valores acima de 100%. Os efeitos ficam isolados na camada de fundo do quadro. A preferência continua comum a todas as Trees. A validação do próximo pacote desktop permanece pendente.
+
 ## Preenchimento das formas e prévias de estilo
 
 O editor compartilha a sombra de texto, o degradê linear com dois a cinco pontos e a prévia de linhas, setas, bordas e cores entre web e desktop. O efeito de vidro passou a ser opcional no tema Glass. Formas geométricas guardam o degradê na Tree e o reproduzem nas miniaturas e exportações. Cartas, notas e ícones mantêm seus preenchimentos próprios. A sombra vale para o objeto inteiro. Validar a interface no próximo pacote desktop continua pendente.

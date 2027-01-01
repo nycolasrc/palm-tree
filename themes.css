@@ -169,9 +169,6 @@ html[data-theme=space] #grid-canvas {opacity:.34}
 #wallpaper #wall-remove {color:var(--ui-danger)}
 #wallpaper small {display:block;margin-top:6px;color:var(--ui-muted);font-size:11px}
 #wall-preview {height:112px;margin:12px 0 6px;border:1px solid var(--border2);border-radius:10px}
-#wall-preview,html[data-theme] #canvas-wrap.has-wallpaper {
-  background:linear-gradient(#05091540,#05091540),var(--wall-photo) center/cover no-repeat,var(--bg)
-}
 html[data-theme] #canvas-wrap.has-wallpaper #grid-canvas {mix-blend-mode:normal;opacity:.45}
 
 #pixel-sky {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}

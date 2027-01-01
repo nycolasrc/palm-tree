@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Foto de fundo
+
+Em **Temas → Fundo do quadro**, escolha uma foto e clique em **Ajustar foto**. Altere opacidade, brilho, contraste, saturação, desfoque, ampliação e posição com prévia imediata. **Concluir** volta à lista de temas. **Restaurar ajustes da foto** mantém a imagem e redefine apenas os controles da foto. Os mesmos ajustes ficam em **Configurações → Aparência**.
+
+A foto e os ajustes são locais, valem para todas as Trees e continuam ao trocar de imagem. As exportações não incluem esse fundo. Para retomar o fundo animado do tema, desative **Usar foto**.
+
 ## Estilo na barra flutuante
 
 - **Sombra no texto** fica ao lado do itálico e começa desligada. Aplica-se ao texto inteiro dos objetos selecionados. Nas cartas, cada face tem seu próprio ajuste.

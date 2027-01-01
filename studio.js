@@ -164,7 +164,8 @@
   by('lib-themes').after(gear)
   const key='palm-studio-v1'
   const tools={'new-node':'Novo nó','figure-button':'Formas','text-button':'Texto livre','tool-pencil':'Lápis','btn-insert-image':'Imagem','open-icons':'Ícones','elements-open':'Elementos','vector-button':'Linhas'}
-  const defaults={accent:'#68dba5',scale:100,glassShapes:false,blur:18,opacity:66,light:75,x:50,y:50,zoom:100,hidden:[]}
+  const photoDefaults={photoOpacity:100,light:75,contrast:100,saturation:100,photoBlur:0,x:50,y:50,zoom:100}
+  const defaults={accent:'#68dba5',scale:100,glassShapes:false,blur:18,opacity:66,...photoDefaults,hidden:[]}
   function read(){
     try{return {...defaults,...JSON.parse(localStorage.getItem(key))}}catch{return {...defaults}}
   }
@@ -173,7 +174,8 @@
   let ratio=0
   function fit(){
     for(const el of frames){
-      const width=Math.max(el.clientWidth,el.clientHeight*ratio)
+      const extra=4*prefs.photoBlur
+      const width=Math.max(el.clientWidth+extra,(el.clientHeight+extra)*ratio)
       if(ratio&&width)el.style.setProperty('--photo-size',width*prefs.zoom/100+'px auto')
       else el.style.removeProperty('--photo-size')
     }
@@ -208,7 +210,10 @@
     by('glass-shapes').checked=prefs.glassShapes===true
     set('blur',prefs.blur+'px')
     set('opacity',prefs.opacity/100)
-    set('shade',1-prefs.light/100)
+    set('photo-opacity',prefs.photoOpacity/100)
+    set('photo-filter','brightness('+prefs.light+'%) contrast('+prefs.contrast+'%) saturate('+prefs.saturation+'%)'+
+      (prefs.photoBlur?' blur('+prefs.photoBlur+'px)':''))
+    set('photo-bleed',2*prefs.photoBlur+'px')
     set('x',prefs.x+'%')
     set('y',prefs.y+'%')
     fit()
@@ -245,16 +250,17 @@
     input.onchange=()=>change(input.checked)
     fields.push(()=>input.checked=get())
   }
-  function range(box,id,name,min,max,unit='%'){
+  function range(box,id,name,min,max,unit='%',prefix='studio-'){
     const wrap=row(box,name)
     const input=element(wrap,'input'),out=element(wrap,'output')
     input.type='range'
     input.min=min;input.max=max
-    input.id='studio-'+id
+    input.id=prefix+id
     input.setAttribute('aria-label',name)
     const refresh=()=>{input.value=prefs[id];out.textContent=input.value+unit}
     fields.push(refresh)
     input.oninput=()=>{prefs[id]=+input.value;refresh();savePrefs()}
+    return refresh
   }
   function sync(){fields.forEach(fn=>fn())}
   if(launcherMode)toggle(general,'Restaurar abas ao iniciar',enabled,on=>{
@@ -287,15 +293,39 @@
   range(glass,'opacity','Opacidade',40,95)
   fields.push(()=>glass.hidden=document.documentElement.dataset.theme!=='glass')
   const photo=element(look,'div')
+  element(photo,'small','Foto de fundo')
   const sample=element(photo,'div')
   sample.id='studio-preview'
   frames.push(sample)
   const resize=new ResizeObserver(fit)
   frames.forEach(el=>resize.observe(el))
-  range(photo,'light','Luminosidade',10,100)
-  range(photo,'zoom','Ampliação',100,250)
-  range(photo,'x','Horizontal',0,100)
-  range(photo,'y','Vertical',0,100)
+  const adjustments=by('wall-controls'),adjust=by('wall-adjust')
+  const controls=[
+    ['photoOpacity','Opacidade',0,100],['light','Brilho',0,200],
+    ['contrast','Contraste',0,200],['saturation','Saturação',0,200],
+    ['photoBlur','Desfoque',0,24,' px'],['zoom','Ampliação',100,250],
+    ['x','Horizontal',0,100],['y','Vertical',0,100]
+  ]
+  const updates=[]
+  for(const [section,prefix] of [[photo,'studio-'],[adjustments,'wall-']]){
+    for(const [id,label,min,max,unit] of controls)
+      updates.push(range(section,id,label,min,max,unit,prefix))
+    action(section,'Restaurar ajustes da foto',()=>{
+      Object.assign(prefs,photoDefaults)
+      savePrefs()
+      updates.forEach(refresh=>refresh())
+    })
+  }
+  function editPhoto(open){
+    adjustments.hidden=!open
+    adjust.textContent=open?'Concluir':'Ajustar foto'
+    adjust.setAttribute('aria-expanded',String(open))
+    if(open)updates.forEach(refresh=>refresh())
+    by('theme-picker').scrollTop=0
+  }
+  adjust.onclick=()=>editPhoto(adjustments.hidden)
+  by('theme-picker').addEventListener('close',()=>editPhoto(false))
+  by('wall-remove').addEventListener('click',()=>editPhoto(false))
   fields.push(()=>{
     photo.hidden=by('wall-settings').hidden
     sample.style.setProperty('--wall-photo',by('wall-preview').style.getPropertyValue('--wall-photo'))

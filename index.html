@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="design.css?v=beta21">
 <script src="design.js?v=beta21"></script>
 <link rel="stylesheet" href="launcher.css?v=9">
-<link rel="stylesheet" href="themes.css?v=beta45">
-<link rel="stylesheet" href="studio.css?v=paint1">
+<link rel="stylesheet" href="themes.css?v=photo2">
+<link rel="stylesheet" href="studio.css?v=photo2">
 <script src="themes.js?v=paint1"></script>
 </head>
 <body>
@@ -41,8 +41,10 @@
       <div id="wall-preview" role="img" aria-label="Prévia da foto de fundo"></div>
       <div class="wall-row">
         <label><input type="checkbox" id="wall-enable" class="palm-switch"> Usar foto</label>
+        <button id="wall-adjust" aria-expanded="false" aria-controls="wall-controls">Ajustar foto</button>
         <button id="wall-remove">Remover</button>
       </div>
+      <div id="wall-controls" hidden></div>
     </div>
     <small id="wall-status" role="status">Foto local para todas as Trees. Não aparece nas exportações.</small>
   </section>
@@ -896,7 +898,7 @@
   <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
 </dialog>
 <script src="germinate.js?v=2"></script>
-<script src="studio.js?v=paint1"></script>
+<script src="studio.js?v=photo2"></script>
 <script src="sky.js?v=beta41"></script>
 <script src="launcher.js?v=beta45"></script>
 </body>
