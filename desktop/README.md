@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.48
+# Palm Tree Desktop · 1.0.0-beta.49
+
+## Desktop 1.0.0-beta.49 · Costa tropical
+
+Em **Temas → Tropical**, a praia agora combina luz fotográfica, aquarela e grão fino. O fundo local em WebP aparece na biblioteca e no quadro, inclusive offline. Em telas verticais o enquadramento prioriza os coqueiros e a faixa de areia. O recorte varia conforme a tela, sem esticar a paisagem. A mudança preserva as Trees e as fotos personalizadas.
+
+A [Beta 49](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.49) utiliza a mesma arte na web e no launcher. Próxima validação após aprovação do usuário é conferir contraste em monitores ultralargos e a atualização da Beta 48 em Windows real.
 
 ## Desktop 1.0.0-beta.48 · Tamanho e grade adaptativa
 

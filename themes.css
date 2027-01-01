@@ -185,14 +185,14 @@ html[data-theme=glass] body:has(> #glass-lamp) #library {backdrop-filter:none}
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical]) body:has(#canvas-wrap.panning,#transform-root.zooming)
 :is(#toolbar,#tree-tabs,#dock,#statusbar,#camera-tools,#context-bar) {backdrop-filter:none}
 
-[data-choice=tropical] span {background:#073941 url(tropical.svg) center/100% 100% no-repeat}
+[data-choice=tropical] span {background:#073941 url(tropical.webp) center/cover no-repeat}
 [data-choice=tropical] span::before,[data-choice=tropical] span::after {display:none}
 @media(max-width:480px){
   .theme-options {grid-template-columns:repeat(2,minmax(0,1fr))}
   .theme-options span {height:60px}
 }
 html[data-theme=tropical] {
-  --horizon:#083240 url(tropical.svg) center/100% 100% no-repeat;
+  --horizon:linear-gradient(#03151e12,#04152352),#083240 url(tropical.webp) var(--coast-position,center)/cover no-repeat;
   --bg:#08232a;--bg2:#0c3036;--bg3:#163f43;--panel:#103539;--panel2:#1a4749;
   --border:#2c5557;--border2:#507676;--rim:#83cabc55;
   --glass:linear-gradient(116deg,#103c40,#092a32);--frost:none;
@@ -207,4 +207,7 @@ html[data-theme=tropical] :is(#lib-themes,#library-open) svg {color:var(--jade)}
 html[data-theme=tropical] #library #lib-items article {background:#123d41}
 @media(prefers-reduced-transparency:reduce){
   html[data-theme=tropical] #library {background:var(--panel)}
+}
+@media (orientation:portrait) {
+  html[data-theme=tropical] {--coast-position:85% center}
 }
