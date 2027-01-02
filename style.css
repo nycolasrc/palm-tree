@@ -2049,10 +2049,8 @@ select option {background:var(--panel);color:var(--text);font:12px var(--ui-font
 #toolbar #new-node,#toolbar #export-open {width:auto;max-width:none;padding-inline:9px;white-space:nowrap;font:600 12px var(--ui-font)}
 #toolbar #new-node,#toolbar #insert-open {color:var(--accent);background:#4caf7d18}
 
-#elements-open,#insert-open,#figure-text,#quick-group,#quick-split,#arrange-open {font-size:18px}
-#context-bar.shape-mode:not(.show-type) .tb-format,
-#context-bar.shape-mode.show-type :is(.tb-node,#corner-tools,#edge-style-open,#edge-open){display:none!important}
-#figure-text[aria-pressed=true],.workspace-menu button[aria-pressed=true]{color:var(--accent);background:#4caf7d20}
+#elements-open,#insert-open,#quick-group,#quick-split,#arrange-open {font-size:18px}
+.workspace-menu button[aria-pressed=true]{color:var(--accent);background:#4caf7d20}
 #context-bar #btn-delete:hover {color:#ff777c;background:#ff505018}
 #context-bar #object-actions {order:10;border-right:0}
 #camera-tools {position:fixed;bottom:12px;right:12px;display:flex;align-items:center;background:var(--panel);padding:4px;z-index:101;border:1px solid var(--border);border-radius:12px;box-shadow:0 4px 18px #0003}
@@ -2095,7 +2093,6 @@ body.zen #camera-tools {display:none}
   #camera-tools{bottom:52px}
   #dock input{width:112px}
 }
-#context-bar.shape-mode:not(.show-type) #node-alignment,
 #context-bar.shape-mode .tb-node>span,
 #context-bar.image-batch :is(#ip-delete,#ip-duplicate) {display:none!important}
 #context-bar .tb-node{order:9}
@@ -2154,7 +2151,7 @@ body.zen #camera-tools {display:none}
 @media(max-width:420px){#photo-editor {padding:13px}#photo-editor button {padding:6px}#photo-editor form>div:first-child {flex-wrap:wrap}}
 
 .node.text-shadow :is(.node-title,.node-text) {text-shadow:0 2px 3px #000b}
-:is(#text-shadow,#gradient-open)[aria-pressed=true] {color:var(--accent);background:#4caf7d25}
+:is(#text-shadow,#text-outline,#gradient-open)[aria-pressed=true] {color:var(--accent);background:#4caf7d25}
 #gradient-menu {width:min(302px,95vw);padding:14px;font:12px var(--ui-font);color:var(--text)}
 #gradient-menu:popover-open {display:grid;gap:14px}
 #gradient-menu :is(header,footer,label,.gradient-row){display:flex;gap:7px;align-items:center;justify-content:space-between}
@@ -2215,3 +2212,11 @@ body.zen #camera-tools {display:none}
 #grid-options .grid-color-row {margin:8px 4px 0}
 #grid-options #grid-color {width:49px;height:23px;padding:0;border:1px solid var(--border2);border-radius:5px}
 #grid-options #grid-color:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+.node.has-text-outline :is(.node-title,.node-text) {
+  -webkit-text-stroke:var(--letter-stroke) #000;
+  paint-order:stroke fill;
+}
+#text-outline-menu {width:158px}
+#text-outline-menu button {padding:6px 10px}
+#text-outline-menu button[aria-pressed=true]::after {content:'✓';float:right}

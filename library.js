@@ -1497,7 +1497,7 @@ async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
       ctx.fillStyle=n.fontColor || '#dee5ec';
       ctx.font=(n.italic?'italic ':'')+'bold '+Math.min(n.h*.4,15*(n.factor||1))+'px sans-serif';
       ctx.textAlign='center';
-      ctx.fillText((n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h*(n.photo ? .72 : .5)+4,n.w*.9);
+      paintLetters(ctx,n,n.factor||1,(n.text || n.title || '').slice(0,42),n.x+n.w/2,n.y+n.h*(n.photo ? .72 : .5)+4,n.w*.9);
       ctx.restore();
     }
     for(const stroke of ink.filter(s=>s.layer===layer)) renderStroke(ctx,stroke,(x,y)=>({x,y}),1);

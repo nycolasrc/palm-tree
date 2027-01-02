@@ -235,7 +235,7 @@ function getStyle(source){
   const src={...defaultText,...typeDefaults,...n,...Sheets.current(),...(s?marks(n,s.key)[s.start]:{})};
   const text=Object.fromEntries(typeKeys.map(k=>[k,src[k]]));
   delete text.url;
-  const box={textShadow:!!n.textShadow,textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
+  const box={textOutline:outlineWidth(n.textOutline),textShadow:!!n.textShadow,textAlign:horizontalAlignment(n),verticalAlign:verticalAlignment(n)};
   if(n.figure!=='text')Object.assign(box,{color:n.color,border:n.border,bar:n.bar,headerColor:n.headerColor});
   if(Sheets.current())Object.assign(box,{border:src.border,color:src.color,textAlign:src.textAlign,verticalAlign:src.verticalAlign});
   const style={text,box};
@@ -491,7 +491,7 @@ function exportRich(ctx,el,n,key,x,y,scale){
         if(!line)return;
         const l=box.left-origin.left,top=box.top-origin.top,w=right-box.left,h=box.height;
         ctx.fillStyle=c.backgroundColor;ctx.fillRect(l,top,w,h);
-        ctx.fillStyle=c.color;ctx.fillText(line,l,top+h/2);
+        ctx.fillStyle=c.color;paintLetters(ctx,n,1,line,l,top+h/2);
         const decoration=base.textDecorationLine+' '+c.textDecorationLine;
         if(decoration.includes('underline'))ctx.fillRect(l,top+h*.86,w,Math.max(1,h/22));
         if(decoration.includes('line-through'))ctx.fillRect(l,top+h*.52,w,Math.max(1,h/22));

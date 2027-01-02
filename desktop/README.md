@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.59
+# Palm Tree Desktop · 1.0.0-beta.60
+
+## Desktop 1.0.0-beta.60 · Contorno do texto e barra unificada
+
+Selecione uma forma para acessar texto, preenchimento e bordas na mesma barra. Em telas estreitas os controles ocupam mais de uma linha. O A vazado ao lado de Sombra abre **Contorno do texto**. Passe o mouse pelas larguras de 0,25 a 4 px para conferir o efeito. **Sem contorno** desliga a borda preta, que vem desativada por padrão.
+
+A [Beta 60](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.60) aplica a largura ao objeto inteiro ou à face atual da carta. O contorno não é aplicado às células de tabelas ou aos gráficos. Próximo passo após aprovação é avaliar larguras personalizadas por trecho de texto.
 
 ## Desktop 1.0.0-beta.59 · Cor da grade
 

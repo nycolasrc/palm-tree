@@ -61,7 +61,7 @@ test('espaços nas referências sobrevivem a inserção e renomeação',async({p
   expect(await p.evaluate('[nodes.n2.sheet.rows[0][0].text,Sheets.chartGrid(nodes.n2.sheet).text[0][0]]')).toEqual(['=Pedidos ! A3','15'])
 })
 
-test('zero restaura 100% sem abrir o menu e ênfase fica na barra compacta',async({page:p})=>{
+test('zero restaura 100% sem abrir o menu e ênfase fica na barra unificada',async({page:p})=>{
   await p.evaluate('viewScale=.5;applyTransform()')
   await p.keyboard.press('0')
   expect(await p.evaluate('viewScale')).toBe(1)
@@ -70,8 +70,8 @@ test('zero restaura 100% sem abrir o menu e ênfase fica na barra compacta',asyn
   await p.click('#figure-menu [data-figure=rect]')
   await p.mouse.click(140,260)
   await expect(p.locator('#btn-italic')).toBeVisible()
-  await expect(p.locator('.tb-format')).toBeHidden()
-  await p.click('#figure-text')
+  await expect(p.locator('.tb-format')).toBeVisible()
+  await expect(p.locator('#edge-open')).toBeVisible()
   await expect(p.locator('.tb-format #btn-italic')).toBeVisible()
 })
 

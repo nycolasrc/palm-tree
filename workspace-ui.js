@@ -140,9 +140,6 @@
   by('corner-tools').before(properties);
   const styles=menu(button(properties,'edge-style-open','Estilo da borda',null,'┄'),'edge-styles');
   const widths=menu(button(properties,'edge-open','Espessura da borda',null,'☰'),'edge-options');
-  const text=button(properties,'figure-text','Formatação de texto',()=>{
-    context.classList.toggle('show-type');syncText();
-  },'T');
   const shapes=()=>selection().filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
   function previewOnHover(control,show,reset){
     control.onmouseenter=show;
@@ -167,6 +164,35 @@
     const list=texts(),on=!list.every(n=>n.textShadow);
     for(const n of list)by(n.id)?.classList.toggle('text-shadow',on);
   },()=>{for(const n of texts())by(n.id)?.classList.toggle('text-shadow',!!n.textShadow)});
+  const outline=button(properties,'text-outline','Contorno preto do texto',null,'A');
+  shadow.after(outline);
+  const outlineMenu=menu(outline,'text-outline-menu');
+  make(outlineMenu,'strong',null,'Contorno do texto');
+  const outlineTargets=()=>texts().filter(n=>!n.locked&&!n.tasks&&!n.portal);
+  function previewOutline(width){
+    for(const n of outlineTargets())setTextOutline(by(n.id),width??n.textOutline);
+  }
+  for(const width of [0,.25,.5,.75,1,1.5,2,3,4]){
+    const option=button(outlineMenu,null,width?width.toLocaleString('pt-BR')+' px':'Sem contorno',()=>{
+      const list=outlineTargets();
+      if(!list.some(n=>(n.textOutline||0)!==width))return;
+      saveUndo();
+      for(const n of list){
+        if(width)n.textOutline=width;
+        else delete n.textOutline;
+        setTextOutline(by(n.id),width);
+      }
+      updateStatus();scheduleDraft();resumeText();
+    });
+    option.dataset.width=width;
+    previewOnHover(option,()=>previewOutline(width),()=>previewOutline());
+  }
+  outlineMenu.addEventListener('beforetoggle',e=>{
+    if(e.newState==='closed'){previewOutline();return}
+    const list=outlineTargets();
+    for(const b of outlineMenu.querySelectorAll('button'))
+      b.setAttribute('aria-pressed',String(list.every(n=>(n.textOutline||0)===Number(b.dataset.width))));
+  });
   const paintable=()=>shapes().filter(n=>!['card','sticky'].includes(n.figure));
   const gradientGroup=make(by('node-bg-color').parentElement.parentElement,'div','gradient-group');
   by('stage-colors').after(gradientGroup);
@@ -317,41 +343,21 @@
       edges.addEventListener('beforetoggle',()=>b.setAttribute('aria-pressed',shapes().every(n=>(n[key]??(key==='edgeWidth'?2:''))===value)));
     }
   }
-  let last='';
-  const emphasis=[by('btn-bold'),by('btn-italic'),shadow];
-  const anchor=document.createComment('emphasis');
-  emphasis[0].before(anchor);
-  function syncText(){
-    const expanded=context.classList.contains('show-type');
-    text.setAttribute('aria-pressed',expanded);
-    const compact=context.classList.contains('shape-mode')&&!expanded;
-    if(compact&&emphasis[0].parentElement!==properties)text.before(...emphasis);
-    else if(!compact&&emphasis[0].parentElement===properties)anchor.after(...emphasis);
-  }
-  document.addEventListener('focusin',e=>{
-    if(e.target.matches('.node[data-figure] .node-text')&&e.target.isContentEditable){
-      context.classList.add('show-type');syncText();
-    }
-  });
   window.syncWorkspace=(cards,items=selection())=>{
     const blocks=items.length>1?movable(items):[];
-    const key=cards.map(n=>n.id).join(',');
-    if(last!==key){
-      last=key;
-      const field=document.activeElement;
-      context.classList.toggle('show-type',field.matches('.node[data-figure] .node-text')&&field.isContentEditable&&cards.some(n=>n.id===field.closest('.node').id));
-    }
     const geometric=cards.filter(n=>n.figure&&n.figure!=='text'&&!iconKinds.has(n.figure));
     properties.hidden=!geometric.length;
     const labels=texts(),fills=paintable();
     shadow.hidden=!labels.length;
+    const outlined=outlineTargets();
+    outline.hidden=!outlined.length;
+    outline.setAttribute('aria-pressed',String(!!outlined.length&&outlined.every(n=>n.textOutline>0)));
     shadow.setAttribute('aria-pressed',String(labels.length>0&&labels.every(n=>n.textShadow)));
     gradientGroup.hidden=!fills.length;
     gradient.style.backgroundImage=fills[0]?.gradient?rampColor(fills[0].gradient):'';
     gradient.setAttribute('aria-pressed',String(fills.length>0&&fills.every(n=>n.gradient)));
     if(targets.length&&targets.some(n=>!fills.includes(n)))panel.hidePopover();
     context.classList.toggle('shape-mode',!!geometric.length&&geometric.length===cards.length);
-    syncText();
     const imageOnly=items.length===1&&items[0].src&&!selectedWireIds.size;
     actions.hidden=!!imageOnly||(!items.length&&!selectedWireIds.size);
     context.classList.toggle('image-batch',selectedBgImageIds.size>0&&!actions.hidden);
@@ -376,7 +382,7 @@
     'quick-group':'M3 3H21V21H3ZM7 7H13V13H7ZM11 13V17H17V11H13',
     'quick-split':'M8 3H3V8M16 3H21V8M3 16V21H8M16 21H21V16M7 7H13V13H7ZM11 13V17H17V11H13',
     'text-shadow':'M4 5H16M10 5V17M7 17H13M19 8H21V11M16 11V21H10',
-    'figure-text':'M5 8V5H19V8M12 5V19M9 19H15'
+    'text-outline':'M2 21L9 3H15L22 21H17L15.5 17H8.5L7 21ZM10 13H14L12 7Z'
   };
   for(const [id,d] of Object.entries(icons))
     by(id).innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>';

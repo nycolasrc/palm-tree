@@ -388,6 +388,28 @@ function paintGradient(svg,gradient){
   svg.append(fill);
   svg.style.fill='url(#'+fill.id+')';
 }
+// Stroke first so only the outer half is visible and the glyph keeps its fill.
+function outlineWidth(value){
+  return Number.isFinite(value)?Math.max(0,Math.min(4,value)):0;
+}
+function setTextOutline(el,value){
+  if(!el)return;
+  const width=outlineWidth(value);
+  el.classList.toggle('has-text-outline',width>0);
+  if(width)el.style.setProperty('--letter-stroke',2*width+'px');
+  else el.style.removeProperty('--letter-stroke');
+}
+function paintLetters(ctx,n,scale,...args){
+  const width=outlineWidth(n.textOutline);
+  if(width){
+    ctx.save();
+    ctx.strokeStyle='#000';ctx.lineJoin='round';ctx.lineWidth=2*width*scale;
+    ctx.setLineDash([]);ctx.shadowColor='transparent';
+    ctx.strokeText(...args);
+    ctx.restore();
+  }
+  ctx.fillText(...args);
+}
 function shadowText(ctx,n,scale){
   if(n.textShadow){ctx.shadowColor='#000b';ctx.shadowBlur=3*scale;ctx.shadowOffsetY=2*scale}
 }
@@ -600,7 +622,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     ctx.fillStyle=style.color;
     ctx.textBaseline='middle';ctx.textAlign='center';
     const labels=n.text.split('\n');
-    labels.forEach((text,i)=>ctx.fillText(text,width/(2*scale),height*(i+.5)/(scale*labels.length),
+    labels.forEach((text,i)=>paintLetters(ctx,n,1,text,width/(2*scale),height*(i+.5)/(scale*labels.length),
       width/scale*stageWidth(n.figure,i,labels.length)/100));
     ctx.restore();return;
   }
@@ -628,7 +650,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   let cy = height / scale * (n.figure === 'triangle' ? .65 : .5);
   if (verticalAlignment(n)==='top') cy=textHeight/2;
   if (verticalAlignment(n)==='bottom') cy=height/scale-textHeight/2;
-  lines.forEach((line, i) => ctx.fillText(line, cx, cy + (i - (lines.length-1)/2) * lineHeight));
+  lines.forEach((line, i) => paintLetters(ctx,n,1,line, cx, cy + (i - (lines.length-1)/2) * lineHeight));
   ctx.restore();
 }
 
@@ -719,6 +741,7 @@ function renderNode(id,tableBatch) {
   if (Sheets.valid(n.sheet)) Sheets.mount(el,n,tableBatch);
   if (n.portal) mountPortal(el,n);
   // Bind title/text edit
+  setTextOutline(el,n.textOutline);
   el.classList.toggle('text-shadow',!!n.textShadow);
   const titleEl = el.querySelector('.node-title');
   const textEl = el.querySelector('.node-text');
@@ -1181,6 +1204,7 @@ function clearSelection() {
     const el = document.getElementById(id);
     if (el) {
       el.classList.remove('selected');
+      setTextOutline(el,nodes[id]?.textOutline);
       el.classList.toggle('text-shadow',!!nodes[id]?.textShadow);
     }
     if (el?.virtualControls && el.classList.contains('offscreen'))
@@ -2232,7 +2256,7 @@ function resumeText() {
   selection.addRange(range);
 }
 document.addEventListener('mousedown', e => {
-  if (!e.target.closest('.tb-format,#cp-popup,#node-alignment,#type-menu,#type-mini')) {
+  if (!e.target.closest('.tb-format,#cp-popup,#node-alignment,#type-menu,#type-mini,#text-outline-menu')) {
     textRange = null;
     return;
   }
@@ -3009,7 +3033,7 @@ function drawExportTile(canvas,minX,minY,scale,options) {
         ctx.font = `${n.italic ? 'italic ' : ''}${n.bold ? 'bold ' : ''}${fs}px ${ff}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(n.title, nx + nw/2, ny + headerH/2);
+        paintLetters(ctx,n,scale,n.title, nx + nw/2, ny + headerH/2);
       }
 
       // Body text
@@ -3052,7 +3076,7 @@ function drawExportTile(canvas,minX,minY,scale,options) {
       }
       const totalH = lines.length * lineH;
       const startY = cy - totalH/2 + lineH/2;
-      lines.forEach((l, i) => ctx.fillText(l, cx, startY + i * lineH));
+      lines.forEach((l, i) => paintLetters(ctx,n,scale,l, cx, startY + i * lineH));
     }
 
     const project = (x, y) => ({ x: ox + x * scale, y: oy + y * scale });
