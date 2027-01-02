@@ -4,6 +4,7 @@ test.beforeEach(async({page})=>{
   await page.route('https://**',r=>r.abort())
   await page.goto('/?launcher=1&theme=space')
   await page.click('#lib-close')
+  await page.waitForFunction('!library.open && !busy && !!activeProject')
   await page.evaluate(`(()=>{
     viewX=viewY=0;viewScale=1;applyTransform()
     Object.assign(nodes.n1,{x:240,y:230});renderNode('n1')
@@ -28,9 +29,11 @@ test('Retângulo atualiza uma vez por quadro e reaproveita a seleção',async({p
       await new Promise(requestAnimationFrame)
       result.push([calls,draws,selectedNodeIds.size,selectedWireIds.size])
     }
+    document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}))
+    result.push([calls,draws])
     return result
   })()`)
-  expect(counts).toEqual([[1,0,2,1],[1,0,2,1],[2,0,1,0],[3,0,0,0]])
+  expect(counts).toEqual([[0,0,2,1],[0,0,2,1],[0,0,1,0],[0,0,0,0],[1,0]])
   await page.mouse.up()
 })
 
@@ -76,4 +79,20 @@ test('Grupo misto inclui traço e foto e ignora imagem bloqueada e camada oculta
   await page.mouse.move(145,176)
   await page.mouse.up()
   expect(await page.evaluate('selection().length')).toBe(0)
+})
+
+test('zoom conserva as guias e alças da curva em escala de tela',async({page})=>{
+  expect(await page.evaluate(`(()=>{
+    treeGuides=[{axis:'x',position:200}]
+    drawCustomGuides()
+    selectedWireIds.add(wires[0].id)
+    updateStatus()
+    const grip=vectorOverlay.querySelector('.vector-grip'),guide=guideLayer.firstChild
+    for(const scale of [2,.5,1.25]){
+      viewScale=scale;applyTransform()
+      if(!guide.isConnected||!grip.isConnected||parseFloat(guide.style.left)!==200*scale||
+        Number(grip.getAttribute('r'))*scale!==4)return false
+    }
+    return true
+  })()`)).toBe(true)
 })

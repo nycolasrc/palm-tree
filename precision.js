@@ -374,11 +374,17 @@ function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   return delta;
 }
 
-function drawCustomGuides() {
+function drawCustomGuides(cameraOnly=false) {
+  if(cameraOnly===true && guideLayer.childElementCount===treeGuides.length &&
+     treeGuides.every((g,i)=>guideLayer.children[i].guide===g)){
+    treeGuides.forEach((g,i)=>guideLine(guideLayer,g.axis,g.position,guideLayer.children[i]));
+    return;
+  }
   if(!treeGuides.length && !guideLayer.childElementCount) return;
   guideLayer.replaceChildren();
   for(const g of treeGuides) {
     const line=guideLine(guideLayer,g.axis,g.position);
+    line.guide=g;
     line.title='Arraste para mover · duplo clique para remover';
     line.onmousedown=e=>{
       if(e.button || precisionPanel.hidden) return;

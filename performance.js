@@ -160,10 +160,10 @@ const wireViewport = (() => {
     view.slot=null;
     mounted.add(view);
   }
-  function sync(){
+  function sync(width,height){
     if(!active)return;
     const next=query({left:(-180-viewX)/viewScale,top:(-180-viewY)/viewScale,
-      right:(canvasWrap.clientWidth+180-viewX)/viewScale,bottom:(canvasWrap.clientHeight+180-viewY)/viewScale});
+      right:((width??canvasWrap.clientWidth)+180-viewX)/viewScale,bottom:((height??canvasWrap.clientHeight)+180-viewY)/viewScale});
     for(const id of selectedWireIds){
       const view=wireViews.get(id);
       if(view)next.add(view);
@@ -281,7 +281,7 @@ const nodeViewport = (() => {
   function inside(a,b){
     return a.x<=b.x+b.w && a.x+a.w>=b.x && a.y<=b.y+b.h && a.y+a.h>=b.y;
   }
-  function sync(){
+  function sync(width,height){
     if(pending){cancelAnimationFrame(pending);pending=0}
     // At overview zoom, only hovered, focused and selected cards need handles.
     if(compact!==dense()){
@@ -300,7 +300,7 @@ const nodeViewport = (() => {
     dirty.clear();
     const margin=240;
     const rect={x:(-viewX-margin)/viewScale,y:(-viewY-margin)/viewScale,
-      w:(canvasWrap.clientWidth+2*margin)/viewScale,h:(canvasWrap.clientHeight+2*margin)/viewScale};
+      w:((width??canvasWrap.clientWidth)+2*margin)/viewScale,h:((height??canvasWrap.clientHeight)+2*margin)/viewScale};
     const next=new Set();
     const add=v=>{if(inside(v.box,rect))next.add(v)};
     if(!buckets(rect,2048,key=>cells.get(key)?.forEach(add)))entries.forEach(add);
@@ -316,7 +316,7 @@ const nodeViewport = (() => {
     next.forEach(show);
   }
   function schedule(){
-    if(!pending)pending=requestAnimationFrame(sync);
+    if(!pending)pending=requestAnimationFrame(()=>sync());
   }
   function track(n,el){
     if(!el.virtualControls || n.cellLink){forget(n.id);return}

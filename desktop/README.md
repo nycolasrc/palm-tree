@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.62
+# Palm Tree Desktop · 1.0.0-beta.63
+
+## Desktop 1.0.0-beta.63 · Zoom e seleção múltipla
+
+A [Beta 63](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.63) reaproveita guias e alças de curvas durante o zoom e compartilha a medição da área visível entre nós e conexões. Rotas com segmentos que aparecem conforme a escala ainda recalculam as alças.
+
+Na web e no launcher, o retângulo destaca os itens durante o arraste e atualiza os painéis ao soltar o mouse. Selecionar traços preserva a pintura das camadas. A validação de desempenho foi feita em Linux sem tela. O próximo passo proposto, após aprovação, é medir o zoom com fotos grandes e aceleração gráfica no Windows.
 
 ## Desktop 1.0.0-beta.62 · Desempenho em Trees pequenas
 

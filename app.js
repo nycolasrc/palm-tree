@@ -160,15 +160,24 @@ function applyTransform() {
   if (cameraFrame) cancelAnimationFrame(cameraFrame);
   cameraFrame = 0;
   const W=canvasWrap.clientWidth,H=canvasWrap.clientHeight;
-  drawCustomGuides();
+  drawCustomGuides(true);
   const start=performance.now();
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
   svgLayer.style.transformOrigin = '0 0';
   window.pageEditor?.transform();
-  nodeViewport.sync();
-  wireViewport.sync();
-  drawVectorControls();
+  nodeViewport.sync(W,H);
+  wireViewport.sync(W,H);
+  // Curve points stay in world coordinates. Only handle radii depend on zoom.
+  // Routed segments also have a minimum screen length, so rebuild those.
+  if(!vectorMode && selectedWireIds.size===1){
+    const wire=wireViews.get(selectedWireIds.values().next().value)?.w;
+    if(vectorDrag || !wire || ['orthogonal','smart','smartCurve'].includes(wire.route))drawVectorControls();
+    else for(const grip of vectorOverlay.querySelectorAll('circle.vector-grip')){
+      const radius=String((grip.classList.contains('anchor')?5:4)/viewScale);
+      if(grip.getAttribute('r')!==radius)grip.setAttribute('r',radius);
+    }
+  }
   const percent = Math.round(viewScale * 100) + '%';
   if (!zoomText?.isConnected) {
     zoomText = [...zoomLabel.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.data.includes('%'))
@@ -1722,15 +1731,23 @@ function paintLasso(){
   if(!cards&&!links&&!images&&!ink)return;
   if(cards)nodeViewport.schedule();
   if(links)wireViewport.sync();
-  if(ink)redrawAllStrokes();
-  if(images||cards||ink){
-    selectedBgImageId=null;
-    if(next.images.size>1||next.images.size===1&&!next.nodes.size&&!next.ink.size){
-      selectedBgImageId=next.images.values().next().value;
-      if(next.images.size>1)showImgPanelMulti();
-      else showImgPanel(selectedBgImageId);
-    }else imgPanel.classList.remove('visible');
+  if(ink){
+    // Committed strokes live on independent layer canvases.
+    drawCtx.clearRect(0,0,drawCanvas.width,drawCanvas.height);
+    drawStrokeSelectionHighlight();
   }
+  lasso.changed=true;
+}
+
+// Keep highlights live, but synchronize editing panels only once after the drag.
+function syncLassoPanels(){
+  selectedBgImageId=null;
+  const count=selectedBgImageIds.size;
+  if(count>1 || (count===1 && !selectedNodeIds.size && !selectedStrokeIds.size)){
+    selectedBgImageId=selectedBgImageIds.values().next().value;
+    if(count>1)showImgPanelMulti();
+    else showImgPanel(selectedBgImageId);
+  }else imgPanel.classList.remove('visible');
   updateStatus();
   updateNodeColorPickers();
 }
@@ -1741,10 +1758,12 @@ function finishLasso(flush){
     cancelAnimationFrame(lassoFrame);
     if(flush)paintLasso();
   }
+  const changed=lasso.changed;
   lassoFrame=0;
   lasso=null;
   isSelecting=false;
   selRect.style.display='none';
+  if(flush&&changed)syncLassoPanels();
 }
 window.addEventListener('blur',()=>finishLasso(true));
 
@@ -2005,6 +2024,7 @@ canvasWrap.addEventListener('wheel', e => {
   const mx = e.clientX - r.left; const my = e.clientY - r.top;
   const delta = e.deltaY < 0 ? 1.1 : 0.9;
   const newScale = Math.min(4, Math.max(0.1, viewScale * delta));
+  if(newScale===viewScale)return;
   viewX = mx - (mx - viewX) * (newScale / viewScale);
   viewY = my - (my - viewY) * (newScale / viewScale);
   viewScale = newScale;
@@ -2230,6 +2250,7 @@ document.getElementById('btn-zoom-out').onclick = () => zoomBy(0.83);
 function zoomBy(f) {
   const cx = canvasWrap.clientWidth / 2; const cy = canvasWrap.clientHeight / 2;
   const newScale = Math.min(4, Math.max(0.1, viewScale * f));
+  if(newScale===viewScale)return;
   viewX = cx - (cx - viewX) * (newScale / viewScale);
   viewY = cy - (cy - viewY) * (newScale / viewScale);
   viewScale = newScale;
