@@ -1,5 +1,13 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.67 · Germinar
+
+Abra **Elementos → Germinar** ou pressione **Alt+G**. Com o campo vazio, use **Ver exemplo** ou escreva o tema na primeira linha. A prévia acompanha a digitação. Títulos seguidos de listas, cabeçalhos Markdown e ramos como “Roteiro: praia, trilha” ajudam a organizar o texto. **Uma ideia por linha** preserva frases sem separar pelas vírgulas.
+
+Em **Organizar**, revise os ramos antes de inserir. **Remover repetições** mantém a primeira ocorrência no mapa, inclusive quando há repetições entre ramos. Use **Desfazer limpeza** antes da próxima edição para recuperá-las. Os nós com filhos já incluem o atalho para recolher o ramo. Ctrl+Z desfaz a criação do mapa inteiro.
+
+A organização usa regras locais, com até 8.000 caracteres e 80 ideias, em dois níveis abaixo do tema. A próxima melhoria proposta é aceitar hierarquias mais profundas por recuo, sujeita a aprovação.
+
 ## Desktop 1.0.0-beta.66 · Predefinições
 
 Em **Configurações → Aparência**, escolha a cor de destaque com a paleta do Palm Tree ou digite o código hexadecimal. Pressione Esc para fechar a paleta e continuar nas configurações.

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="tables.css?v=gridreview5">
 <link rel="stylesheet" href="tasks.css?v=0177edges">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta58">
+<link rel="stylesheet" href="design.css?v=beta67">
 <script src="design.js?v=beta57"></script>
 <link rel="stylesheet" href="launcher.css?v=9">
 <link rel="stylesheet" href="themes.css?v=beta57">
@@ -905,22 +905,24 @@
 <dialog id="seed" aria-label="Germinar">
   <header><strong>Germinar</strong><small>Local · Alt+G</small></header>
   <section id="seed-write">
-    <p>Comece pelo tema. Para criar um ramo, escreva “Cenário: floresta, castelo”.</p>
+    <p>Comece pelo tema e cole suas ideias. Use títulos com dois-pontos para separar os ramos.</p>
     <textarea autofocus aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
     <div id="seed-options"><label><input type="checkbox" id="seed-lines"> Uma ideia por linha</label><small id="seed-count"></small></div>
-    <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button></div>
+    <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button><button id="seed-example">Ver exemplo</button></div>
+    <div id="seed-preview" hidden></div>
   </section>
   <section id="seed-review" hidden>
     <div id="seed-tools"><button id="seed-add">+ Ideia</button><button id="seed-group">+ Ramo</button><small id="seed-total"></small></div>
+    <button id="seed-dedupe" hidden>Remover repetições</button>
     <div id="seed-list"></div>
     <label id="seed-link" hidden><input type="checkbox"> <span></span></label>
   </section>
   <small role="status"></small>
   <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
 </dialog>
-<script src="germinate.js?v=2"></script>
+<script src="germinate.js?v=beta67"></script>
 <script src="studio.js?v=beta66"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta66"></script>
+<script src="launcher.js?v=beta67"></script>
 </body>
 </html>
