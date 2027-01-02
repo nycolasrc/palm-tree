@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.70 · Exclusão pelo cabeçalho
+
+Clique com o botão direito na letra de uma coluna ou no número de uma linha. Escolha **Deletar coluna B** ou **Deletar linha 3**, por exemplo. O menu indica o alvo e exclui só ele, mesmo com outra seleção ativa. No quadro, Ctrl+Z desfaz a exclusão. No editor completo, confirme com **Aplicar** ou descarte com **Cancelar**.
+
+Em tabelas filtradas ou ordenadas, a ação usa o índice original do cabeçalho. A tabela mantém ao menos uma linha e uma coluna. Desfaça mesclagens que cruzem o alvo antes de excluí-lo. Uma possível extensão, sujeita a aprovação, é incluir inserção antes ou depois no mesmo menu.
+
 ## Desktop 1.0.0-beta.69 · Gráficos e fórmulas pelo teclado
 
 Os gráficos com várias séries aceitam todas as séries numéricas visíveis do intervalo. Em **Dados**, marque e reordene as séries. Em **Aparência**, ajuste a cor de cada uma. A barra mostra atalhos para as seis primeiras. Com mais de 12 séries, a legenda resume as restantes, mantendo os dados no gráfico. Pizza e rosca continuam usando uma série por vez.

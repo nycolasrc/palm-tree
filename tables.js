@@ -3035,7 +3035,43 @@ const Sheets=(()=>{
   function singleColumnAxis(){
     return live.axis===false&&live.box?.[1]===live.box?.[3];
   }
+  function axisContext(e,label,row,index,n){
+    e.preventDefault();e.stopPropagation();
+    if(n&&(currentTool!=='select'||nodes[n.id]!==n||n.locked))return;
+    const table=n?n.sheet:s;
+    const menu=document.createElement('div'),button=document.createElement('button');
+    menu.className='sheet-axis-menu';
+    menu.popover='auto';
+    button.type='button';
+    button.innerHTML=PalmUI.icon('trash');
+    button.append(row?'Deletar linha '+(index+1):'Deletar coluna '+letter(index));
+    const axis=row?table.h:table.w;
+    if(axis.length===1){
+      button.disabled=true;
+      button.title='Mantenha pelo menos uma linha e uma coluna na tabela.';
+    }
+    menu.append(button);
+    (n?document.body:dialog).append(menu);
+    menu.ontoggle=event=>{if(event.newState==='closed')menu.remove()};
+    menu.onkeydown=event=>event.stopPropagation();
+    button.onclick=()=>{
+      menu.hidePopover();
+      // Use the source index captured by the header, even in a sorted view.
+      if(!label.isConnected||(n?nodes[n.id]!==n||n.sheet!==table||n.locked:s!==table))return;
+      if(!n)return resize(row,true,index);
+      const next=structuredClone(table);
+      const error=removeAxes(next,row,index,index);
+      if(error){PalmUI.notice(error);return}
+      applyGrid(n,next,axisChanges(row,index,index,true));
+      resumeView(n,row?index:0,row?0:index);
+    };
+    menu.showPopover();
+    menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-6))+'px';
+    menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-6))+'px';
+    button.focus({preventScroll:true});
+  }
   function bindAxis(label,row,index,n=null){
+    label.oncontextmenu=e=>axisContext(e,label,row,index,n);
     label.title='Clique para selecionar '+(row?'a linha '+(index+1):'a coluna '+letter(index))+' · Arraste para selecionar várias';
     label.style.cursor='pointer';
     label.style.touchAction='none';
@@ -3834,15 +3870,15 @@ const Sheets=(()=>{
       if(error)return error;
     }
   }
-  function resize(row,remove){
-    const batch=remove&&dialogAxis===row;
-    const start=row?r:c,end=batch?(row?endR:endC):start;
+  function resize(row,remove,index){
+    const batch=index==null&&remove&&dialogAxis===row;
+    const start=index??(row?r:c),end=batch?(row?endR:endC):start;
     const next=structuredClone(s);
     const error=remove?removeAxes(next,row,start,end):changeAxis(next,row,start+1,false);
     if(error){msg.textContent=error;return}
     pendingAxes.push(...axisChanges(row,start,end,remove));
     s=next;
-    r=endR=Math.min(r,s.h.length-1);c=endC=Math.min(c,s.w.length-1);
+    r=endR=Math.min(row?start:r,s.h.length-1);c=endC=Math.min(row?c:start,s.w.length-1);
     draw();
   }
   const picker=document.querySelector('#csv-file'),review=document.querySelector('#csv-review');
