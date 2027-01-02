@@ -49,7 +49,7 @@
   by('text-button').after(by('btn-insert-image'));
   const insert=menu(elements,'elements-menu');
   for(const [title,items] of [
-    ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva']]],
+    ['Elementos',[['card','insert-card','Carta'],['sticky','insert-note','Nota adesiva'],['funnel','insert-funnel','Funil'],['pyramid','insert-pyramid','Pirâmide']]],
     ['Organização',[['seed','germinate','Germinar'],['table','new-table','Tabela'],['task','add-task','Checklist']]],
   ]){
     make(insert,'strong',null,title);
@@ -64,10 +64,12 @@
       action.replaceChildren();
       if(symbol)action.append(symbol);
       else {
-        const path=key==='seed'?'M12 22v-8C12 7 3 7 3 7c0 7 6 7 9 7M12 11C12 3 21 3 21 3c0 8-6 8-9 8':key==='card'?'M6 2H18V19H6ZM3 6V22H15':'M3 3H21V15L15 21H3ZM15 21V15H21';
+        const path=key==='funnel'?'M2 3H22L15 21H9ZM4.33 9H19.67M6.67 15H17.33':
+          key==='pyramid'?'M9 3H15L22 21H2ZM6.67 9H17.33M4.33 15H19.67':key==='seed'?'M12 22v-8C12 7 3 7 3 7c0 7 6 7 9 7M12 11C12 3 21 3 21 3c0 8-6 8-9 8':key==='card'?'M6 2H18V19H6ZM3 6V22H15':'M3 3H21V15L15 21H3ZM15 21V15H21';
         action.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round"><path d="'+path+'"/></svg>';
       }
       action.append(label);
+      if(staged(key))action.onclick=()=>armFigure(key,{w:340,h:222});
       if(key==='sticky')action.onclick=()=>armFigure('sticky');
       if(key==='card')action.setAttribute('aria-haspopup','dialog');
     }

@@ -69,6 +69,7 @@ function runs(n,key){
 }
 function paintField(field,n,key){
   typeCSS(field,{...defaultText,...n});
+  if(key==='text'&&staged(n.figure))return stageLabels(field,n);
   const str=n[key]||'';
   const parts=runs(n,key);
   field.textContent='';

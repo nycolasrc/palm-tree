@@ -58,6 +58,7 @@ for(const [group,items] of Object.entries(iconSet))items.forEach(([name,path],i)
 });
 const creativeEl=id=>document.getElementById(id);
 function creativeDefaults(kind){
+  if(staged(kind))return {text:'Etapa 1\nEtapa 2\nEtapa 3',fontSize:16,fontColor:'#ebfff7'};
   if(kind==='sticky')return {color:'#ffdf89',border:'transparent',fontColor:'#392e22',fontSize:17};
   if(kind==='card')return {color:'#252530',border:'#4caf7d',fontSize:18};
   if(iconKinds.has(kind))return {color:'#81dfb4',border:'transparent'};
@@ -187,7 +188,7 @@ function paintCardCanvas(canvas,n){
 }
 function decorateCreative(el,n){
   const svg=el.firstElementChild;
-  if(n.figure==='polygon'||n.cornerRound)svg.firstElementChild.setAttribute('d',creativePath(n));
+  if(staged(n.figure)||n.figure==='polygon'||n.cornerRound)svg.firstElementChild.setAttribute('d',creativePath(n));
   if(iconKinds.has(n.figure)){
     svg.style.fill='none';svg.style.stroke=n.color;svg.style.strokeWidth=n.iconWeight||2;
     svg.style.strokeLinecap=svg.style.strokeLinejoin='round';
@@ -546,6 +547,7 @@ function cornerTargets(){
     n.figure!=='sticky' && !iconKinds.has(n.figure) && /^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]));
 }
 function creativePath(n){
+  if(staged(n.figure))return stagePath(n.figure,n.text.split('\n').length);
   const path=n.figure==='polygon'?polygonPath(n.sides):figures[n.figure][1];
   if(!n.cornerRound || !/^M[0-9 .LHV]+Z$/.test(path))return path;
   // Expand absolute M/L/H/V commands, including implicit line segments.
@@ -838,4 +840,86 @@ function setupShapeFormats(){
   }
   creativeEl('open-shape-formats').onclick=()=>open(false);
   creativeEl('insert-card').onclick=()=>open(true);
+}
+
+// One line per band keeps labels searchable and portable in the Tree.
+function staged(kind){return kind==='funnel'||kind==='pyramid'}
+function stageInset(kind,t){return 34*(kind==='funnel'?t:1-t)}
+function stagePath(kind,count){
+  const a=stageInset(kind,0),b=stageInset(kind,1);
+  let path='M'+a+' 0H'+(100-a)+'L'+(100-b)+' 100H'+b+'Z';
+  for(let i=1;i<count;i++){
+    const x=stageInset(kind,i/count);
+    path+='M'+x+' '+100*i/count+'H'+(100-x);
+  }
+  return path;
+}
+function stageWidth(kind,i,count){
+  return 96-2*Math.max(stageInset(kind,i/count),stageInset(kind,(i+1)/count));
+}
+function stageLabels(field,n){
+  const labels=n.text.split('\n');
+  field.replaceChildren();
+  labels.forEach((label,i)=>{
+    const row=document.createElement('span');
+    row.className='stage-label';
+    row.style.width=stageWidth(n.figure,i,labels.length)+'%';
+    row.textContent=label;
+    row.title=label||'Duplo clique para editar';
+    field.append(row);
+    row.ondblclick=e=>{
+      e.stopPropagation();
+      if(row.firstElementChild)return;
+      const input=document.createElement('input');
+      input.value=labels[i];
+      input.setAttribute('aria-label','Etapa '+(i+1));
+      for(const name of ['mousedown','click','input','beforeinput','compositionend','paste','copy','cut'])input.addEventListener(name,event=>event.stopPropagation());
+      let saved=false;
+      input.oninput=()=>{
+        if(!saved)saveUndo();
+        saved=true;
+        labels[i]=input.value;
+        n.text=labels.join('\n');
+        scheduleDraft();
+      };
+      input.onkeydown=event=>{
+        event.stopPropagation();
+        if(event.isComposing)return;
+        if(event.key==='Escape'){labels[i]=label;n.text=labels.join('\n');scheduleDraft()}
+        if(['Enter','Escape','Tab'].includes(event.key)){
+          event.preventDefault();
+          input.blur();
+          if(event.key==='Tab')field.children[i+(event.shiftKey?-1:1)]?.dispatchEvent(new MouseEvent('dblclick'));
+        }
+      };
+      input.onblur=()=>{row.textContent=labels[i];row.title=labels[i]||'Duplo clique para editar'};
+      row.replaceChildren(input);
+      input.focus();input.select();
+    };
+  });
+}
+function stageControls(el,n){
+  const controls=document.createElement('div');
+  controls.className='stage-controls';
+  el.append(controls);
+  const labels=n.text.split('\n');
+  for(const delta of [1,-1]){
+    const button=document.createElement('button');
+    button.title=delta>0?'Adicionar etapa':'Remover última etapa';
+    button.setAttribute('aria-label',button.title);
+    button.textContent=delta>0?'+':'−';
+    button.disabled=delta<0&&labels.length===1;
+    button.onmousedown=e=>e.stopPropagation();
+    button.onclick=e=>{
+      e.stopPropagation();
+      saveUndo();
+      const list=n.text.split('\n');
+      if(delta>0)list.push('Etapa '+(list.length+1));
+      else list.pop();
+      n.text=list.join('\n');
+      n.h=Math.max(n.h,list.length*((n.fontSize||16)*1.5+12));
+      renderNode(n.id);syncFrames();renderWires();scheduleDraft();
+    };
+    controls.append(button);
+  }
 }

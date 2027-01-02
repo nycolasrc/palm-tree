@@ -276,6 +276,8 @@ function updateJunctionArrow(id) {
 // Geometry shared by the menu, the editor and the PNG renderer.
 const figures = {
   ...creativeShapes,
+  funnel:['Funil',stagePath('funnel',3),''],
+  pyramid:['Pirâmide',stagePath('pyramid',3),''],
   rect: ['Retângulo', 'M0 0H100V100H0Z', ''],
   ellipse: ['Elipse', 'M0 50A50 50 0 1 0 100 50A50 50 0 1 0 0 50Z', ''],
   diamond: ['Losango', 'M50 0L100 50 50 100 0 50Z', ''],
@@ -313,7 +315,7 @@ function armFigure(kind,size=null) {
   figureMenu.hidePopover();
 }
 for (const [kind, [label, , shortcut]] of Object.entries(figures)) {
-  if (['text','card','sticky'].includes(kind)||iconKinds.has(kind)) continue;
+  if (staged(kind)||['text','card','sticky'].includes(kind)||iconKinds.has(kind)) continue;
   const option = document.createElement('button');
   option.dataset.figure = kind;
   option.innerHTML = figureSVG(kind) + label + (shortcut ? '<kbd>' + shortcut + '</kbd>' : '');
@@ -401,6 +403,11 @@ function decorateFigure(el, n, field) {
     if(n.gradient)paintGradient(svg,n.gradient);
     if(n.edgeWidth)svg.style.strokeWidth=n.edgeWidth;
     if(n.edgeDash)svg.style.strokeDasharray=n.edgeDash;
+  }
+  if(staged(n.figure)){
+    stageControls(el,n);
+    el.ondblclick=null;
+    return;
   }
   el.ondblclick = e => {
     if (iconKinds.has(n.figure))return;
@@ -578,6 +585,15 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
   const size = parseFloat(style.fontSize);
   ctx.scale(scale, scale);
   shadowText(ctx,n,scale);
+  if(staged(n.figure)){
+    ctx.font=style.fontStyle+' '+style.fontWeight+' '+size+'px '+style.fontFamily;
+    ctx.fillStyle=style.color;
+    ctx.textBaseline='middle';ctx.textAlign='center';
+    const labels=n.text.split('\n');
+    labels.forEach((text,i)=>ctx.fillText(text,width/(2*scale),height*(i+.5)/(scale*labels.length),
+      width/scale*stageWidth(n.figure,i,labels.length)/100));
+    ctx.restore();return;
+  }
   if (exportRich(ctx,el,n,'text',0,0,1)) { ctx.restore(); return; }
   ctx.font = style.fontStyle+' '+style.fontWeight + ' ' + size + 'px ' + style.fontFamily;
   ctx.fillStyle = style.color;

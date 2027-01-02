@@ -1,0 +1,43 @@
+import {test,expect} from '@playwright/test'
+for(const kind of ['funnel','pyramid'])test('Etapas · '+kind,async({page:p})=>{
+  await p.route('https://**',r=>r.abort())
+  await p.goto('/?launcher=1')
+  await p.click('#lib-close')
+  await p.waitForFunction('!library.open && !!activeProject && !busy')
+  await p.click('#elements-open')
+  await p.click('#insert-'+kind)
+  await p.mouse.click(400,350)
+  const row=p.locator('.stage-label')
+  await expect(row).toHaveCount(3)
+  await p.screenshot({path:'/tmp/'+kind+'.png'})
+  await row.nth(1).dblclick()
+  await p.locator('.stage-label input').fill('Conversão')
+  await p.keyboard.press('Enter')
+  await p.click('.stage-controls button:first-child')
+  await expect(row).toHaveCount(4)
+  await expect(row.nth(1)).toHaveText('Conversão')
+  await p.click('.stage-controls button:last-child')
+  await expect(row).toHaveCount(3)
+  await p.keyboard.press('Control+z')
+  await expect(row).toHaveCount(4)
+  await p.evaluate('writeDraft(true)')
+  await p.reload()
+  await p.waitForFunction('!!activeProject && !busy')
+  await expect(row).toHaveCount(4)
+  await expect(row.nth(1)).toHaveText('Conversão')
+  expect(await p.evaluate(`(()=>{
+    const n=Object.values(nodes).find(item=>item.figure==='${kind}')
+    const canvas=document.createElement('canvas')
+    canvas.width=n.w;canvas.height=n.h
+    const ctx=canvas.getContext('2d'),labels=[]
+    const draw=ctx.fillText.bind(ctx)
+    ctx.fillText=(...args)=>{labels.push(args[0]);draw(...args)}
+    renderExportTile(canvas,n.x,n.y,1,{only:new Set([n])})
+    return labels
+  })()`)).toEqual(['Etapa 1','Conversão','Etapa 3','Etapa 4'])
+  await row.first().click()
+  const minus=p.locator('.stage-controls button:last-child')
+  for(let i=0;i<3;i++)await minus.click()
+  await expect(row).toHaveCount(1)
+  await expect(minus).toBeDisabled()
+})

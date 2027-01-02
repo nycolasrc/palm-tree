@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.53 · Funil e Pirâmide
+
+Em **Elementos**, escolha Funil ou Pirâmide e clique no quadro. Ambos começam com três etapas. Selecione a forma para adicionar uma faixa com + ou remover a última com −. O mínimo é uma etapa. Dê dois cliques no rótulo para editar. Enter confirma, Esc cancela e Tab avança. Ctrl+Z desfaz a remoção.
+
+Cada diagrama é uma forma única. Os rótulos ficam em ordem de cima para baixo no campo de texto, separados por quebras de linha. Cores e tipografia valem para o conjunto. Aumente a forma para acomodar textos longos. Como próximo passo, avaliar cores por etapa e reordenação após aprovação.
+
 ## Desktop 1.0.0-beta.52 · Desvio em curva
 
 Selecione uma conexão e escolha **Desviar de obstáculos em curva** na barra contextual ou no editor da linha. A rota acompanha os elementos visíveis e volta à curva normal quando a região fica livre. O desvio ortogonal continua disponível.
