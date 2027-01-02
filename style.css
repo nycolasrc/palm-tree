@@ -1659,7 +1659,7 @@ html:not(.motion-off) .folder-toggle svg {transition:transform .18s ease}
 #guide-layer.editable .precision-line::after { content:''; position:absolute; inset:-4px; cursor:ew-resize; pointer-events:auto }
 #guide-layer.editable .y::after { cursor:ns-resize }
 .measure-segment { transform-origin:left; height:2px }
-#measure-label { position:fixed; pointer-events:none; z-index:1000; color:white; background:#403065; padding:5px 10px; font:12px Poppins,sans-serif; border-radius:6px }
+#measure-label { position:fixed; top:0; left:0; width:max-content; max-width:calc(100vw - 12px); box-sizing:border-box; pointer-events:none; z-index:1000; color:white; background:#403065; padding:5px 10px; font:12px Poppins,sans-serif; border-radius:6px }
 #canvas-wrap.measuring,#canvas-wrap.measuring * { cursor:crosshair!important }
 body.zen #precision-panel { display:none }
 

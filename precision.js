@@ -245,18 +245,21 @@ function paintPrecision(items){
   renderWires();redrawAllStrokes();
 }
 
-function guideLine(parent,axis,position) {
-  const el=document.createElement('div');
-  el.className='precision-line '+axis;
+function guideLine(parent,axis,position,el=document.createElement('div')) {
+  if(el.parentNode!==parent){
+    el.className='precision-line '+axis;
+    parent.append(el);
+  }
   el.style[axis==='x'?'left':'top']=(position*viewScale+(axis==='x'?viewX:viewY))+'px';
-  parent.append(el);
   return el;
 }
 function showMeasure(e,text) {
-  measureLabel.hidden=false;
-  measureLabel.textContent=text;
-  measureLabel.style.left=Math.max(4,Math.min(innerWidth-measureLabel.offsetWidth-8,e.clientX+15))+'px';
-  measureLabel.style.top=Math.max(4,Math.min(innerHeight-measureLabel.offsetHeight-8,e.clientY+16))+'px';
+  if(measureLabel.hidden)measureLabel.hidden=false;
+  const node=measureLabel.firstChild||measureLabel.appendChild(document.createTextNode(''));
+  if(node.data!==text)node.data=text;
+  // Percentages in translate refer to the label itself. Clamp without a layout read.
+  const x=Math.max(4,e.clientX+15),y=Math.max(4,e.clientY+16);
+  measureLabel.style.transform=`translate(clamp(4px,100vw - 100% - 8px,${x}px),clamp(4px,100vh - 100% - 8px,${y}px))`;
 }
 function endPrecisionGesture() {
   precisionOverlay.replaceChildren();
@@ -326,11 +329,17 @@ function invalidateGuideTargets() {
 }
 function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   if(!smartDrag) {
-    smartDrag={box:origin||extent(items),others:null};
+    precisionOverlay.replaceChildren();
+    smartDrag={box:origin||extent(items),others:null,lines:{}};
   }
-  precisionOverlay.replaceChildren();
-  measureLabel.hidden=true;
-  if(e.ctrlKey||e.metaKey) return [dx,dy];
+  const {lines}=smartDrag;
+  if(e.ctrlKey||e.metaKey){
+    lines.x?.remove();
+    lines.y?.remove();
+    measureLabel.hidden=true;
+    return [dx,dy];
+  }
+  let measure='';
   const enabled=precEl('smart-guides').checked;
   if (enabled) smartDrag.others??=guideTargets(items);
   const {box,others}=smartDrag;
@@ -338,12 +347,15 @@ function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
   const delta=['x','y'].map((axis,i)=>{
     const custom=treeGuides.filter(g=>g.axis===axis).map(g=>g.position);
     const match=PalmCore.guideMatch(r,enabled?others:[],axis,custom,5/viewScale);
-    if(!match) return i?gridY:gridX;
-    guideLine(precisionOverlay,axis,match.line);
-    if(match.gap!=null) showMeasure(e,(i?'↕ ':'↔ ')+formatDim(match.gap)+' px');
+    if(!match){
+      lines[axis]?.remove();
+      return i?gridY:gridX;
+    }
+    lines[axis]=guideLine(precisionOverlay,axis,match.line,lines[axis]);
+    if(match.gap!=null) measure=(i?'↕ ':'↔ ')+formatDim(match.gap)+' px';
     return (i?dy:dx)+match.delta;
   });
-  if(enabled&&items.length&&measureLabel.hidden){
+  if(enabled&&items.length&&!measure){
     const x=box.x+delta[0],y=box.y+delta[1];
     let horizontal=Infinity,vertical=Infinity;
     for(const t of others){
@@ -355,8 +367,10 @@ function smartMove(items,dx,dy,e,gridX=dx,gridY=dy,origin=null) {
     const gaps=[];
     if(horizontal*viewScale<=100)gaps.push('↔ '+formatDim(horizontal)+' px');
     if(vertical*viewScale<=100)gaps.push('↕ '+formatDim(vertical)+' px');
-    if(gaps.length)showMeasure(e,gaps.join(' · '));
+    measure=gaps.join(' · ');
   }
+  if(measure)showMeasure(e,measure);
+  else if(!measureLabel.hidden)measureLabel.hidden=true;
   return delta;
 }
 

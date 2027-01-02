@@ -1,4 +1,24 @@
-# Palm Tree Desktop · 1.0.0-beta.61
+# Palm Tree Desktop · 1.0.0-beta.62
+
+## Desktop 1.0.0-beta.62 · Desempenho em Trees pequenas
+
+A [Beta 62](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.62) reaproveita guias, setas e rótulos ao mover nós. O encaixe evita atualizar fios quando a posição continua igual. Durante a digitação, o indicador de salvamento só muda quando há uma nova mensagem ou estado. A frequência de gravação foi preservada.
+
+O zoom adia efeitos de desfoque e brilho até o movimento terminar. A câmera evita repintar a camada de desenho vazia. A web e o launcher usam o mesmo editor. O próximo passo proposto, após aprovação, é medir a fluidez no Windows com aceleração gráfica e a Tree de uso diário.
+
+### Medição no launcher
+
+Com as dependências da raiz instaladas, rode `node desktop/small-benchmark.cjs /caminho/para/palm-tree`. O teste usa um perfil temporário com oito nós e sete fios, em 1440 × 900, e confere a gravação. Cada operação tem cinco eventos de aquecimento e 50 amostras. Valores médios em milissegundos por evento de JavaScript e layout em três execuções por versão no mesmo Electron em Linux sem tela.
+
+| Operação | Beta 61 | Editor da Beta 62 |
+| --- | ---: | ---: |
+| Arraste com encaixe | 1,99 | 0,53 |
+| Arraste livre | 3,50 | 0,83 |
+| Digitação | 1,32 | 0,19 |
+| Deslocamento da câmera | 0,18 | 0,20 |
+| Zoom | 0,29 | 0,26 |
+
+Os tempos da câmera variaram pouco. O teste sintético não mede a apresentação de quadros pela GPU nem a latência total do mouse.
 
 ## Desktop 1.0.0-beta.61 · Contorno com um clique
 

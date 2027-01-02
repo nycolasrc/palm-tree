@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.62 · Desempenho em Trees pequenas
+
+A [Beta 62](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.62) reaproveita guias, setas e rótulos ao mover nós. O encaixe evita atualizar fios quando a posição continua igual. Durante a digitação, o indicador de salvamento só muda quando há uma nova mensagem ou estado. A frequência de gravação foi preservada.
+
+O zoom adia efeitos de desfoque e brilho até o movimento terminar. A câmera evita repintar a camada de desenho vazia. A web e o launcher usam o mesmo editor. As medições em Linux estão no guia do desktop. O próximo passo proposto, após aprovação, é medir a fluidez no Windows com aceleração gráfica e a Tree de uso diário.
+
 ## Desktop 1.0.0-beta.61 · Contorno com um clique
 
 O A vazado na barra liga o contorno preto de 1 px ou desliga o efeito. Para ajustar a largura, use **A+ → Contorno do texto**. O menu mostra a largura atual e oferece prévia de 0,25 a 4 px. Os textos existentes mantêm seus ajustes. Desligar e ligar novamente pelo atalho volta a 1 px.

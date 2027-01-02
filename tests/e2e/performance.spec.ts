@@ -143,6 +143,7 @@ test('grade fracionária mantém os pontos alinhados durante o deslocamento',asy
   const samples=await page.evaluate(`(()=>{
     pattern.value='dots'
     gridSize=20
+    adaptiveGrid=false;gridOpacity=100
     viewScale=.333
     viewX=-14.25
     viewY=9.25
@@ -153,4 +154,73 @@ test('grade fracionária mantém os pontos alinhados durante o deslocamento',asy
   expect(samples[0]).toBeGreaterThan(100)
   expect(samples[1]).toBeGreaterThan(100)
   expect(samples[2]).toBe(0)
+})
+
+test('guias reaproveitam elementos e mantêm as medidas dentro da tela',async({page})=>{
+  await page.setViewportSize({width:390,height:650})
+  const result=await page.evaluate(`(()=>{
+    viewX=viewY=0;viewScale=1;applyTransform()
+    const e={clientX:389,clientY:649}
+    treeGuides=[{axis:'x',position:100}]
+    const move=extra=>smartMove([],1,0,{...e,...extra},1,0,{x:100,y:80,w:50,h:50})
+    move()
+    const line=precisionOverlay.querySelector('.x')
+    move()
+    const reused=line && line===precisionOverlay.querySelector('.x')
+    const bypass=move({ctrlKey:true})[0]===1 && !precisionOverlay.childElementCount
+    move()
+    const back=line?.isConnected
+    showMeasure(e,'10 px')
+    const text=measureLabel.firstChild
+    showMeasure(e,'↔ 25 px · ↕ 70 px')
+    const r=measureLabel.getBoundingClientRect()
+    const fits=r.x>0 && r.y>0 && r.right<=innerWidth-7 && r.bottom<=innerHeight-7
+    endPrecisionGesture()
+    return {reused,bypass,back,fits,same:text===measureLabel.firstChild,hidden:measureLabel.hidden}
+  })()`)
+  expect(result).toEqual({reused:true,bypass:true,back:true,fits:true,same:true,hidden:true})
+})
+
+test('mover o nó preserva setas e rótulos e atualiza a geometria',async({page})=>{
+  const result=await page.evaluate(`(()=>{
+    moveNode('n1',50,200)
+    const to=createNode(650,200)
+    const w={id:wireIdCounter++,from:'n1',to,fromSide:'right',toSide:'left',direction:'both',dashed:true,label:'Conexão'}
+    wires.push(w)
+    renderWires()
+    const {group,path}=wireViews.get(w.id)
+    const [a,b,label]=[...group.children].slice(2)
+    const d=a.getAttribute('d'),y=label.getAttribute('y')
+    nodes.n1.y+=130
+    refreshWireGeometry(['n1'])
+    const kept=a===group.children[2]&&b===group.children[3]&&label===group.children[4]
+    const moved=d!==a.getAttribute('d')&&y!==label.getAttribute('y')&&path.getAttribute('d')===vectorPath(w)
+    delete w.direction
+    nodes.n1.y+=10
+    refreshWireGeometry(['n1'])
+    const clean=group.children.length===3&&!path.shaftPattern&&group.lastChild.textContent===w.label
+    delete w.label
+    nodes.n1.y+=10
+    refreshWireGeometry(['n1'])
+    return {kept,moved,clean,count:group.children.length}
+  })()`)
+  expect(result).toEqual({kept:true,moved:true,clean:true,count:2})
+})
+
+test('zoom adia efeitos e só repinta a camada de desenho quando necessário',async({page})=>{
+  const clears=await page.evaluate(`(()=>{
+    document.documentElement.dataset.theme='terminal'
+    applyTransform()
+    let count=0
+    const clear=drawCtx.clearRect.bind(drawCtx)
+    drawCtx.clearRect=(...args)=>{count++;clear(...args)}
+    viewScale=1.2;applyTransform()
+    const idle=count,zoom=transformRoot.classList.contains('zooming')
+    pencilDrawings.push({layer:activeLayer,points:[[100,100],[160,150]],size:4,color:'#fff'})
+    viewScale=1.4;applyTransform()
+    pencilDrawings.pop();redrawAllStrokes()
+    return {idle,count,zoom,removed:!transformRoot.querySelector('.ink-plane')}
+  })()`)
+  expect(clears).toEqual({idle:0,count:2,zoom:true,removed:true})
+  await expect(page.locator('#transform-root')).not.toHaveClass(/zooming/)
 })

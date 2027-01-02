@@ -89,8 +89,7 @@ let dotRow;
 let gridColor=null, gridPreview=null;
 const defaultGridColor=()=>pattern.value==='dots'?'#9093ac':'#62657d';
 let adaptiveGrid=true, gridOpacity=40, snapDefault=true;
-function drawGrid() {
-  const W=canvasWrap.clientWidth,H=canvasWrap.clientHeight;
+function drawGrid(W=canvasWrap.clientWidth,H=canvasWrap.clientHeight) {
   if(gridCanvas.width!==W)gridCanvas.width=W;
   if(gridCanvas.height!==H)gridCanvas.height=H;
   gridCtx.clearRect(0,0,W,H);
@@ -142,23 +141,25 @@ function paintGrid(ctx,W,H,step,x,y,color=gridColor){
 // Keep the exact camera state for every input, including successive wheels at
 // different anchors. Only the paint can be shared across events in one frame.
 let cameraFrame = 0;
-let glassRestTimer, paintedScale = viewScale;
+const explicitGlass=transformRoot.getElementsByClassName('explicit-glass');
+let zoomRestTimer, paintedScale = viewScale;
 function queueCameraPaint() {
   if (!cameraFrame) cameraFrame = requestAnimationFrame(applyTransform);
 }
 function applyTransform() {
-  // Keep the glass tint and outline, but defer expensive per-shape blur until zoom settles.
+  // Defer theme blur, wire glow and explicit glass filters until zoom settles.
   if (paintedScale !== viewScale) {
     paintedScale = viewScale;
     if(bgImages.length)boardPreviews.refresh();
-    if (document.documentElement.dataset.theme === "glass") {
-      transformRoot.classList.add("zooming");
-      clearTimeout(glassRestTimer);
-      glassRestTimer = setTimeout(() => transformRoot.classList.remove("zooming"), 220);
+    if (document.documentElement.dataset.theme !== "classic" || explicitGlass.length || zoomRestTimer) {
+      if(!zoomRestTimer)transformRoot.classList.add("zooming");
+      clearTimeout(zoomRestTimer);
+      zoomRestTimer = setTimeout(() => { transformRoot.classList.remove("zooming"); zoomRestTimer=0; }, 220);
     }
   }
   if (cameraFrame) cancelAnimationFrame(cameraFrame);
   cameraFrame = 0;
+  const W=canvasWrap.clientWidth,H=canvasWrap.clientHeight;
   drawCustomGuides();
   const start=performance.now();
   transformRoot.style.transform = `translate(${viewX}px,${viewY}px) scale(${viewScale})`;
@@ -174,8 +175,10 @@ function applyTransform() {
       || zoomLabel.appendChild(document.createTextNode(''));
   }
   if (zoomText.data !== percent) zoomText.data = percent;
-  drawGrid();
-  redrawAllStrokes();
+  drawGrid(W,H);
+  // Only skip empty ink on camera moves. Edits still clear the last stroke.
+  if(pencilDrawings.length || pencilIsDrawing || eraserCursorPos ||
+      drawCanvas.width!==W || drawCanvas.height!==H)redrawAllStrokes(W,H);
   editorStats.render=performance.now()-start;
 }
 
@@ -1332,12 +1335,9 @@ function refreshWireGeometry(ids) {
     if (view.path.getAttribute('d') !== d) changes.push({view,d});
   }
   for (const {view} of changes) wireViewport.show(view);
-  for (const {view:{path,hitPath,group},d} of changes) {
+  for (const {view:{path,hitPath},d} of changes) {
     path.setAttribute('d',d);
     hitPath.setAttribute('d',d);
-    while (group.lastChild !== hitPath) group.lastChild.remove();
-    path.style.strokeDasharray = '';
-    delete path.shaftPattern;
   }
   wireViewport.update(changes);
   for (const {view:{w,path,group}} of changes) {
@@ -1693,7 +1693,6 @@ function paintLasso(){
   selRect.style.transform='translate3d('+x+'px,'+y+'px,0)';
   selRect.style.width=w+'px';
   selRect.style.height=h+'px';
-  document.getElementById('st-pos').textContent=Math.round((cx-viewX)/viewScale)+', '+Math.round((cy-viewY)/viewScale);
 
   const next={nodes:new Set(),images:new Set(),ink:new Set(),wires:new Set()};
   const groups=new Set();
@@ -1776,20 +1775,13 @@ document.addEventListener('mousemove', e => {
     if(!lassoFrame)lassoFrame=requestAnimationFrame(paintLasso);
     return;
   }
-  // Update status pos
-  if (canvasWrap) {
+  // Only hit-test ink when the select cursor can change.
+  if (currentTool==='select' && !isDragging && !isResizing && !isPanning &&
+      (pencilDrawings.length || canvasWrap.style.cursor==='grab')) {
     const r = canvasWrap.getBoundingClientRect();
     const w = screenToWorld(e.clientX - r.left, e.clientY - r.top);
-    document.getElementById('st-pos').textContent = Math.round(w.x) + ', ' + Math.round(w.y);
-
-    // Stroke hover cursor in select mode
-    if (currentTool === 'select' && !isDragging && !isResizing && !isPanning) {
-      const wx = (e.clientX - r.left - viewX) / viewScale;
-      const wy = (e.clientY - r.top  - viewY) / viewScale;
-      const hovered = pencilDrawings.some(s => strokeHitsPoint(s, wx, wy));
-      if (hovered) canvasWrap.style.cursor = 'grab';
-      else if (canvasWrap.style.cursor === 'grab') canvasWrap.style.cursor = 'default';
-    }
+    if (pencilDrawings.some(s => strokeHitsPoint(s,w.x,w.y))) canvasWrap.style.cursor = 'grab';
+    else if (canvasWrap.style.cursor==='grab') canvasWrap.style.cursor = 'default';
   }
 
   if (isResizing) {
@@ -1878,6 +1870,12 @@ document.addEventListener('mousemove', e => {
     const anchor = dragNodes[ids[0]];
     const [moveX,moveY]=smartMove(ids.map(id=>nodes[id]),dx,dy,e,
       snap(anchor.ox+dx)-anchor.ox,snap(anchor.oy+dy)-anchor.oy);
+    // Pointer movement inside the same snap cell can still change a Shift splice.
+    const first=nodes[ids[0]];
+    if(!shiftChanged && first.x===anchor.ox+moveX && first.y===anchor.oy+moveY){
+      if(e.shiftKey&&ids.length===1)previewSplice(first,e);
+      return;
+    }
     ids.forEach(nid => {
       const ox = dragNodes[nid].ox + moveX;
       const oy = dragNodes[nid].oy + moveY;
@@ -3195,10 +3193,7 @@ function strokePath(stroke,project,zoom) {
 }
 
 // ─── Clear and redraw everything ───
-function redrawAllStrokes() {
-  // Reset canvas dimensions WITHOUT triggering resize recursion
-  const W = canvasWrap.clientWidth;
-  const H = canvasWrap.clientHeight;
+function redrawAllStrokes(W=canvasWrap.clientWidth,H=canvasWrap.clientHeight) {
   if (drawCanvas.width !== W)  drawCanvas.width  = W;
   if (drawCanvas.height !== H) drawCanvas.height = H;
   drawCtx.clearRect(0, 0, W, H);
@@ -5232,6 +5227,7 @@ const draftIndicator = document.getElementById('draft-status');
 let draftDB, draftState, draftView, draftName, draftTimer, draftDeadline;
 let writing = false;
 function draftStatus(message, state = 'pending') {
+  if(draftIndicator.dataset.state===state && draftIndicator.textContent===message)return;
   draftIndicator.textContent = message;
   draftIndicator.title = state==='error' ? message+' · Baixar cópia local em JSON' : message;
   draftIndicator.setAttribute('aria-label',draftIndicator.title);
@@ -5441,16 +5437,36 @@ window.addEventListener('resize', () => {
 
 // Use the same path geometry for SVG and PNG, including curved links.
 function decorateLink(w, path, ctx) {
-  if (!w.direction && !w.label) return;
-  const length = path.getTotalLength();
-  if (!length) return;
+  // SVG order is shaft, hit target, arrowheads, label. Keep those elements
+  // mounted while dragging and only change their geometry.
+  const group=ctx?null:path.parentNode;
+  let next=group?.children[2];
+  function removeRest(){
+    while(next){
+      const old=next;
+      next=old.nextElementSibling;
+      old.remove();
+    }
+  }
+  const length=(w.direction || w.label) ? path.getTotalLength() : 0;
+  if(group && (!length || !w.direction) && path.shaftPattern){
+    path.style.strokeDasharray='';
+    delete path.shaftPattern;
+  }
+  if(!length)return removeRest();
   const point = d => path.getPointAtLength(d);
   function svg(tag, attrs) {
-    const el = document.createElementNS(path.namespaceURI, tag);
-    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
-    el.style.pointerEvents = 'none';
-    el.dataset.wireId = w.id;
-    path.parentNode.appendChild(el);
+    let el=next;
+    if(el?.localName===tag)next=el.nextElementSibling;
+    else{
+      el=document.createElementNS(path.namespaceURI, tag);
+      el.style.pointerEvents='none';
+      el.dataset.wireId=w.id;
+      group.insertBefore(el,next||null);
+    }
+    for(const [key,value] of Object.entries(attrs)){
+      if(el.getAttribute(key)!==String(value))el.setAttribute(key,value);
+    }
     return el;
   }
   if(w.direction){
@@ -5467,7 +5483,7 @@ function decorateLink(w, path, ctx) {
       }else svg('path',{d,fill:w.color||'var(--wire)',class:'arrow-head'});
     }
   }
-  if (!w.label) return;
+  if (!w.label) return removeRest();
   const {x,y} = point(length/2);
   if (ctx) {
     ctx.font = 'bold 13px sans-serif';
@@ -5479,9 +5495,11 @@ function decorateLink(w, path, ctx) {
     ctx.fillStyle = '#d4d4e0';
     ctx.fillText(w.label,x,y);
   } else {
-    svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',
+    const label=svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'central',
       'font-size':13,'font-family':'sans-serif','font-weight':'bold',
-      fill:'var(--text)',stroke:'var(--bg)','stroke-width':6,'paint-order':'stroke'}).textContent = w.label;
+      fill:'var(--text)',stroke:'var(--bg)','stroke-width':6,'paint-order':'stroke'});
+    if(label.textContent!==w.label)label.textContent=w.label;
+    removeRest();
   }
 }
 
