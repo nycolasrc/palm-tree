@@ -674,7 +674,7 @@ transformRoot.addEventListener('pointerover',event=>{
 // Reuse measured markup for distant plain cards during bulk loads.
 // Preserve real text for geometry. Bind editors only when the card comes into view.
 function loadPlainCard(n,templates){
-  if(n.type!=='node'||n.figure||n.tasks||n.sheet||n.chart||n.portal||n.cellLink||
+  if(hasBranch(n)||n.type!=='node'||n.figure||n.tasks||n.sheet||n.chart||n.portal||n.cellLink||
      n.textRuns||n.titleRuns||n.angle||n.factor||n.group||n.frame||
      (n.x*viewScale+viewX<gridCanvas.width+300 && n.y*viewScale+viewY<gridCanvas.height+300))return false;
   const {id,x,y,text,title,...style}=n;
@@ -787,7 +787,7 @@ function renderNode(id,tableBatch) {
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   Tasks.mount(el,n);
-  if(n.foldBranch)syncBranchButton(el,n);
+  if(hasBranch(n))syncBranchButton(el,n);
   el.controlsInitialized=true;
   if (!deferControls) bindNodeControls(el,n);
   nodeViewport.track(n,el);
@@ -5589,13 +5589,15 @@ document.getElementById('ctx-visible-nodes').onclick = () => {
   updateNodeColorPickers();
 };
 
-function toggleBranch(item){
-  if(!item)return;
+function toggleBranch(item,remove=false){
+  if(!item||nodes[item.id]!==item)return;
   hideCtxMenu();
   saveUndo();
   clearSelection();
-  if(item.foldBranch)delete item.foldBranch;
-  else item.foldBranch=true;
+  if(remove)delete item.foldBranch;
+  else item.foldBranch=!item.foldBranch;
+  const el=nodeViewport.element(item.id);
+  if(el)syncBranchButton(el,item);
   invalidateGuideTargets();
   renderWires();
   markNode(item.id);
@@ -5612,9 +5614,13 @@ function positionMenu(x,y,card) {
   action.dataset.node = item && !item.figure && item.type !== 'junction' ? item.id : '';
   action.textContent = item?.portal ? '↗ Editar Link' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar Link';
   const fold=document.getElementById('ctx-fold');
-  fold.style.display=item&&(item.foldBranch||wires.some(w=>w.from===item.id))?'flex':'none';
+  fold.style.display=item&&(hasBranch(item)||wires.some(w=>w.from===item.id))?'flex':'none';
   fold.innerHTML=PalmUI.icon('branch')+(item?.foldBranch?'Expandir ramo':'Recolher ramo');
   fold.onclick=()=>toggleBranch(item);
+  const remove=document.getElementById('ctx-remove-branch');
+  remove.style.display=hasBranch(item)?'flex':'none';
+  remove.innerHTML=PalmUI.icon('close')+'Remover ramo';
+  remove.onclick=()=>toggleBranch(item,true);
   const child = document.getElementById('ctx-child');
   if (!item && ctxMenuWireId === null) {
     document.getElementById('ctx-add-junction').after(action, child);
@@ -5644,7 +5650,9 @@ function addBranch() {
       y = snap(box.y+box.h+32+gridSize/2);
   }
   saveUndo();
-  delete parent.foldBranch;
+  parent.foldBranch=false;
+  const el=nodeViewport.element(parent.id);
+  if(el)syncBranchButton(el,parent);
   const id = createNode(x,y,null,'',undefined,undefined,undefined,false,true);
   wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end'});
   clearSelection();

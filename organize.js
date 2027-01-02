@@ -1,26 +1,31 @@
 // Branches follow creation order (from -> to), independent of arrow styling.
 let foldedItems=new Set();
+// Missing = no shortcut, false = expanded, true = collapsed (including older Trees).
+function hasBranch(n){return typeof n?.foldBranch==='boolean'}
 function syncBranchButton(el,n){
-  const existing=el.querySelector(':scope > .branch-expand');
-  if(!n?.foldBranch){existing?.remove();return}
-  if(existing||!el.classList.contains('node'))return;
-  const button=document.createElement('button');
-  button.className='branch-expand';
-  button.type='button';
-  button.title='Expandir ramo';
+  let button=el.querySelector(':scope > .branch-expand');
+  if(!hasBranch(n)){button?.remove();return}
+  if(!el.classList.contains('node'))return;
+  if(!button){
+    button=document.createElement('button');
+    button.className='branch-expand';
+    button.type='button';
+    button.innerHTML=PalmUI.icon('branch');
+    button.onmousedown=e=>e.stopPropagation();
+    button.ondblclick=e=>e.stopPropagation();
+    button.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()};
+    button.onclick=e=>{e.stopPropagation();toggleBranch(nodes[el.id])};
+    el.append(button);
+  }
+  const expanded=String(!n.foldBranch);
+  if(button.getAttribute('aria-expanded')===expanded)return;
+  button.title=n.foldBranch?'Expandir ramo':'Recolher ramo';
+  button.setAttribute('aria-expanded',expanded);
   button.setAttribute('aria-label',button.title);
-  button.innerHTML=PalmUI.icon('branch');
-  button.onmousedown=e=>e.stopPropagation();
-  button.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()};
-  button.onclick=e=>{e.stopPropagation();toggleBranch(nodes[el.id])};
-  el.append(button);
 }
 function syncBranches(){
   const all=[...Object.values(nodes),...bgImages];
   const roots=all.filter(n=>n.foldBranch);
-  for(const button of transformRoot.querySelectorAll('.branch-expand')){
-    if(!nodes[button.parentElement.id]?.foldBranch)button.remove();
-  }
   if(!roots.length&&!foldedItems.size){
     return;
   }
@@ -49,7 +54,7 @@ function syncBranches(){
     const el=n.src?document.getElementById(n.id):nodeViewport.element(n.id);
     if(!el)continue;
     if(previous.has(n)||foldedItems.has(n))el.style.visibility=visibleNode(n)?'':'hidden';
-    if(n.foldBranch)syncBranchButton(el,n);
+
   }
 }
 // Layers use stable IDs so changing the stacking order preserves membership.

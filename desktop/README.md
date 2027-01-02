@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.64
+# Palm Tree Desktop · 1.0.0-beta.65
+
+## Desktop 1.0.0-beta.65 · Atalho de ramo permanente
+
+Use **Recolher ramo** em um nó com saídas ou crie um **Nó conectado** para manter o ícone acima do nó. Clique no ícone para expandir ou recolher a cadeia. **Remover ramo** no menu de contexto expande o ramo e retira o atalho sem apagar nós, conexões ou as escolhas dos sub-ramos.
+
+O campo foldBranch guarda o estado na Tree. Verdadeiro indica recolhido, falso indica expandido e a ausência do campo indica que não há atalho. O ramo segue as conexões atuais. O histórico permite desfazer e refazer a remoção. O próximo passo proposto, após aprovação, continua sendo otimizar o histórico de grupos mistos com fotos e desenhos.
 
 ## Desktop 1.0.0-beta.64 · Desfazer e refazer
 
