@@ -2203,3 +2203,6 @@ body.zen #camera-tools {display:none}
 .stage-controls button:disabled {opacity:.3;cursor:default}
 #shape-custom #shape-unit {min-width:36px;font-weight:500;font-variant-numeric:tabular-nums}
 #shape-custom #shape-unit:is(:hover,:focus-visible) {border-color:var(--accent);color:var(--accent)}
+#stage-colors:not([hidden]) {display:flex;gap:4px;align-items:center;flex:none}
+#stage-colors label {display:grid;text-align:center;font-size:8px;color:var(--text2);gap:2px}
+#stage-colors .cp-swatch {width:24px;height:20px;padding:0}

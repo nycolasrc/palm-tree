@@ -399,6 +399,7 @@ function decorateFigure(el, n, field) {
     svg.style.fill = n.color;
     svg.style.stroke = n.border;
     decorateCreative(el,n);
+    if(staged(n.figure))mountBands(svg,n);
     glassFigure(svg,n);
     if(n.gradient)paintGradient(svg,n.gradient);
     if(n.edgeWidth)svg.style.strokeWidth=n.edgeWidth;
@@ -561,15 +562,17 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
       ctx.strokeStyle=n.color;ctx.lineWidth=(n.iconWeight||2)*scale;
       ctx.lineJoin=ctx.lineCap='round';
     }
+    const bands=staged(n.figure)&&n.stageColors?.some(Boolean);
+    if(bands)paintBands(ctx,n,0,0,width,height,vector,region);
     if(vector&&n.figure!=='sticky'){
       ctx.save();
       ctx.scale(width/units,height/units);
-      vector.path(ctx,creativePath(n),region,{fill:icon?'none':n.gradient?vector.gradient(n.gradient):ctx.fillStyle,
+      vector.path(ctx,creativePath(n),region,{fill:icon||bands?'none':n.gradient?vector.gradient(n.gradient):ctx.fillStyle,
         'stroke-width':ctx.lineWidth,'vector-effect':'non-scaling-stroke',
         'stroke-linecap':ctx.lineCap,'stroke-linejoin':ctx.lineJoin});
       ctx.restore();
     }else{
-      if(!icon){
+      if(!icon&&!bands){
         if(n.figure==='sticky' && n.shadow!==false){
           ctx.shadowColor='#0006';ctx.shadowBlur=9*scale;ctx.shadowOffsetY=5*scale;
         }
@@ -2464,7 +2467,12 @@ function updateNodeColorPickers() {
     if((pid==='node-bg-color'||pid==='node-border-color')&&Sheets.format({[pid==='node-bg-color'?'color':'border']:color},false))return;
     selectedNodeIds.forEach(id => {
       if (nodes[id].type === 'junction' || nodes[id].figure === 'text') return;
-      if (pid === 'node-bg-color') {nodes[id].color=color;delete nodes[id].gradient}
+      if (pid === 'node-bg-color') {
+        nodes[id].color=color;
+        delete nodes[id].gradient;
+        delete nodes[id].stageColors;
+        if(selectedNodeIds.size===1)syncStageColors(nodes[id]);
+      }
       if (pid === 'node-border-color') nodes[id].border = color;
       if(pid==='node-bar-color'&&nodes[id].chart)return TreeCharts.setColor(nodes[id],0,color);
       if (pid === 'node-bar-color') nodes[id].bar = color;
@@ -4809,6 +4817,7 @@ savedState = _snapshotNow();
           if(key==='color')svg.style.stroke=color??n.color;
         }else if(key==='border')svg.style.stroke=color??n.border;
         else{
+          if(staged(n.figure))svg.querySelectorAll('[data-band]').forEach(b=>b.style.fill=color==null?n.stageColors?.[b.dataset.band]||'':'');
           const fill=svg.querySelector('linearGradient');
           svg.style.fill=color??(fill?'url(#'+fill.id+')':n.color);
         }
@@ -4971,7 +4980,7 @@ savedState = _snapshotNow();
         return;
       }
       // A mixed range can already have this color in its first cell.
-      const replacingGradient=currentTarget.id==='node-bg-color'&&[...selectedNodeIds].some(id=>nodes[id]?.gradient);
+      const replacingGradient=currentTarget.id==='node-bg-color'&&[...selectedNodeIds].some(id=>nodes[id]?.gradient||nodes[id]?.stageColors?.some(Boolean));
       if (!replacingGradient && currentTarget.dataset.value === color && !currentTarget.dataset.mixed && !(sheetColorKey()&&Sheets.current())) return;
       if (!['pencil-color','laser-color','marker-color'].includes(currentTarget.id) && !recorded) {
         saveUndo();

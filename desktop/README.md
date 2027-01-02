@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.54
+# Palm Tree Desktop · 1.0.0-beta.55
+
+## Desktop 1.0.0-beta.55 · Cores do Funil e da Pirâmide
+
+Selecione um diagrama para acessar **Geral** e as cores numeradas de cima para baixo. Geral substitui as cores individuais e o degradê por uma cor uniforme. Ctrl+Z recupera a paleta. Novas etapas herdam o fundo geral e a remoção descarta a cor da faixa excluída.
+
+As cores opcionais ficam em stageColors, na ordem dos rótulos. A geometria das faixas é compartilhada entre quadro, miniatura e exportação. A tipografia continua comum a todas as etapas. Próximo passo sugerido após aprovação é permitir reordenar etapas junto com suas cores.
 
 ## Desktop 1.0.0-beta.54 · Formas e cartas em centímetros
 

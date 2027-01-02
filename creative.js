@@ -416,8 +416,9 @@ function syncCreative(n){
   const panel=creativeEl('creative-controls');
   const icon=iconKinds.has(n?.figure);
   const color=creativeEl('node-bg-color');
-  color.previousElementSibling.textContent=icon?'Cor':'Fundo';
-  color.title=icon?'Cor do ícone':'Cor de Fundo';
+  syncStageColors(n);
+  color.previousElementSibling.textContent=staged(n?.figure)?'Geral':icon?'Cor':'Fundo';
+  color.title=staged(n?.figure)?'Cor de todas as etapas':icon?'Cor do ícone':'Cor de Fundo';
   creativeEl('node-border-color').parentElement.hidden=icon;
   const mode=n?.figure==='polygon'?'polygon':n?.figure==='card'?'card':n?.figure==='sticky'?'sticky':iconKinds.has(n?.figure)?'icon':'';
   panel.hidden=!mode;panel.dataset.mode=mode;
@@ -950,11 +951,95 @@ function stageControls(el,n){
       saveUndo();
       const list=n.text.split('\n');
       if(delta>0)list.push('Etapa '+(list.length+1));
-      else list.pop();
+      else {
+        list.pop();
+        if(n.stageColors)n.stageColors=n.stageColors.slice(0,list.length);
+      }
       n.text=list.join('\n');
       n.h=Math.max(n.h,list.length*((n.fontSize||16)*1.5+12));
-      renderNode(n.id);syncFrames();renderWires();scheduleDraft();
+      renderNode(n.id);syncFrames();renderWires();updateStatus();scheduleDraft();
     };
     controls.append(button);
+  }
+}
+
+// The same normalized trapezoids drive the editor, thumbnails and exports.
+function stageBands(n,draw){
+  const count=n.text.split('\n').length;
+  for(let i=0;i<count;i++){
+    const a=stageInset(n.figure,i/count),b=stageInset(n.figure,(i+1)/count);
+    const top=100*i/count,bottom=100*(i+1)/count;
+    draw('M'+a+' '+top+'H'+(100-a)+'L'+(100-b)+' '+bottom+'H'+b+'Z',n.stageColors?.[i],i);
+  }
+}
+function mountBands(svg,n){
+  const outline=svg.firstElementChild;
+  outline.setAttribute('fill','none');
+  outline.setAttribute('stroke','none');
+  stageBands(n,(d,color,i)=>{
+    const band=document.createElementNS(svg.namespaceURI,'path');
+    band.dataset.band=i;
+    band.setAttribute('d',d);
+    band.setAttribute('stroke','none');
+    band.style.fill=color||'';
+    svg.append(band);
+  });
+  const edge=outline.cloneNode();
+  edge.removeAttribute('stroke');
+  svg.append(edge);
+}
+function paintBands(ctx,n,x,y,w,h,vector,region){
+  ctx.save();
+  const base=ctx.fillStyle;
+  const fill=vector&&n.gradient?vector.gradient(n.gradient):base;
+  const transform=new DOMMatrix().translate(x,y).scale(w/100,h/100);
+  if(vector)ctx.transform(transform.a,0,0,transform.d,x,y);
+  stageBands(n,(d,color)=>{
+    if(vector)vector.path(ctx,d,region,{fill:color||fill,stroke:'none'});
+    else{
+      const path=new Path2D();
+      path.addPath(new Path2D(d),transform);
+      ctx.fillStyle=color||base;
+      ctx.fill(path);
+    }
+  });
+  ctx.restore();
+}
+function syncStageColors(n){
+  const box=creativeEl('stage-colors');
+  if(!staged(n?.figure)){
+    box.hidden=true;
+    box.owner=null;
+    return;
+  }
+  box.hidden=false;
+  const labels=n.text.split('\n');
+  if(box.owner!==n||box.childElementCount!==labels.length){
+    box.owner=n;
+    box.replaceChildren();
+    labels.forEach((_,i)=>{
+      const cell=document.createElement('label'),button=document.createElement('button');
+      cell.textContent=String(i+1);
+      button.className='cp-swatch';
+      button.type='button';
+      button.title='Cor da etapa '+(i+1);
+      button.setAttribute('aria-label',button.title);
+      button.previewColor=color=>{
+        const band=creativeEl(n.id)?.querySelector('[data-band="'+i+'"]');
+        if(band)band.style.fill=color??n.stageColors?.[i]??'';
+      };
+      button.addEventListener('cp-change',e=>{
+        if(nodes[n.id]!==n)return;
+        (n.stageColors??=[])[i]=e.detail;
+        button.previewColor(null);
+        scheduleDraft();
+      });
+      cpBindSwatch(button);
+      cell.append(button);box.append(cell);
+    });
+  }
+  for(const [i,cell] of Array.from(box.children).entries()){
+    const button=cell.firstElementChild;
+    button.style.background=button.dataset.value=n.stageColors?.[i]||n.color;
   }
 }

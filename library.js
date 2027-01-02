@@ -1473,7 +1473,9 @@ async function drawMiniature(canvas,state,scale=1,keep=()=>true) {
         if(icon){
           ctx.lineWidth=n.iconWeight||2;ctx.strokeStyle=n.color;ctx.stroke(path);
         }else{
-          ctx.fillStyle=canvasFill(ctx,n,n.x,n.y,n.w,n.h);ctx.fill(path);
+          ctx.fillStyle=canvasFill(ctx,n,n.x,n.y,n.w,n.h);
+          if(staged(n.figure)&&n.stageColors?.some(Boolean))paintBands(ctx,n,n.x,n.y,n.w,n.h);
+          else ctx.fill(path);
           if(n.edgeWidth)ctx.lineWidth=n.edgeWidth;
           if(n.edgeDash)ctx.setLineDash(n.edgeDash.split(" ").map(Number));
           ctx.strokeStyle=n.border || '#677789';ctx.stroke(path);

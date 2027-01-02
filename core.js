@@ -572,6 +572,9 @@ var PalmCore = (function(exports) {
         if (n.cornerRound != null) check(finite(n.cornerRound) && n.cornerRound >= 0 && n.cornerRound <= 100);
         n.showTitle = false;
       }
+      if (n.stageColors != null) {
+        check((n.figure === "funnel" || n.figure === "pyramid") && Array.isArray(n.stageColors) && n.stageColors.every((c) => c == null || c === "transparent" || typeof c === "string" && /^#[a-f0-9]{6}$/i.test(c)));
+      }
       if (n.figure === "card") {
         check(n.reverse == null || object(n.reverse));
         for (const face of [n, n.reverse]) {

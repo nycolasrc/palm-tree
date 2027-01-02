@@ -169,7 +169,7 @@
   },()=>{for(const n of texts())by(n.id)?.classList.toggle('text-shadow',!!n.textShadow)});
   const paintable=()=>shapes().filter(n=>!['card','sticky'].includes(n.figure));
   const gradientGroup=make(by('node-bg-color').parentElement.parentElement,'div','gradient-group');
-  by('node-bg-color').parentElement.after(gradientGroup);
+  by('stage-colors').after(gradientGroup);
   make(gradientGroup,'span',null,'Degradê');
   const gradient=button(gradientGroup,'gradient-open','Degradê',null,'◩');
   gradient.textContent='';
