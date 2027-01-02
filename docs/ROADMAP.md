@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.64 · Desfazer e refazer
+
+Na [Beta 64](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.64), editar a cor de uma conexão e usar Ctrl+Z ou Ctrl+Y preserva o fio e atualiza as setas. O editor reaproveita nós e imagens intactos ao restaurar edições compatíveis de curvas, formas e grupos. A web e o launcher mantêm o formato de histórico existente.
+
+A restauração completa continua disponível para mudanças estruturais, edições em mais de 32 nós e alterações de fotos, traços ou tabelas. Em quadros com virtualização de fios, mudanças de geometria podem reconstruir a camada de conexões. O próximo passo proposto, após aprovação, é otimizar o histórico de grupos mistos com fotos e desenhos.
+
 ## Desktop 1.0.0-beta.63 · Zoom e seleção múltipla
 
 A [Beta 63](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.63) reaproveita guias e alças de curvas durante o zoom e compartilha a medição da área visível entre nós e conexões. Rotas com segmentos que aparecem conforme a escala ainda recalculam as alças.

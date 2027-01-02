@@ -1356,27 +1356,8 @@ function refreshWireGeometry(ids) {
   drawVectorControls();
 }
 
-function renderWires() {
-  syncBranches();
-  nodeViewport.refresh();
-  syncFrames();
-  wireWatcher.disconnect();
-  wireViewport.reset();
-  indexedWires = wires;
-  wireViews.clear();
-  incidentWires.clear();
-  obstacleRoutes.clear();
-  // Calcule todas as rotas antes de inserir o SVG. Medir as portas entre
-  // inserções força o navegador a recalcular o layout a cada conexão.
-  const fragment=document.createDocumentFragment();
-  const pending=[];
-  wires.forEach(w => {
-    if (!visibleWire(w)) return;
-    if (linkPreview?.id === w.id) w = linkPreview;
-    if(wireHover?.ids.has(w.id))w={...w,[wireHover.key]:wireHover.value};
-    if(vectorDrag?.draft?.id===w.id)w=vectorDrag.draft;
+function createWireView(w) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    if(widthPreview && selectedWireIds.has(w.id))w={...w,width:widthPreview};
     path.setAttribute('d',vectorPath(w));
     if(w.color)path.style.stroke=w.color;
     if(w.free)path.style.cursor='move';
@@ -1441,6 +1422,30 @@ function renderWires() {
     });
     const group=document.createElementNS(path.namespaceURI,'g');
     group.append(path,hitPath);
+    return {w,path,hitPath,group};
+}
+
+function renderWires() {
+  syncBranches();
+  nodeViewport.refresh();
+  syncFrames();
+  wireWatcher.disconnect();
+  wireViewport.reset();
+  indexedWires = wires;
+  wireViews.clear();
+  incidentWires.clear();
+  obstacleRoutes.clear();
+  // Calcule todas as rotas antes de inserir o SVG. Medir as portas entre
+  // inserções força o navegador a recalcular o layout a cada conexão.
+  const fragment=document.createDocumentFragment();
+  const pending=[];
+  wires.forEach(w => {
+    if (!visibleWire(w)) return;
+    if (linkPreview?.id === w.id) w = linkPreview;
+    if(wireHover?.ids.has(w.id))w={...w,[wireHover.key]:wireHover.value};
+    if(vectorDrag?.draft?.id===w.id)w=vectorDrag.draft;
+    if(widthPreview && selectedWireIds.has(w.id))w={...w,width:widthPreview};
+    const {path,hitPath,group}=createWireView(w);
     fragment.appendChild(group);
     wireViews.set(w.id,{w,path,hitPath,group});
     if (!w.free) for (const id of [w.from,w.to]) {
@@ -2692,17 +2697,48 @@ function saveUndo() { editorHistory.record(_snapshotNow()); }
 function capturePendingUndo() { editorHistory.begin(_snapshotNow()); }
 function commitPendingUndo() { editorHistory.commit(_snapshotNow()); }
 function discardPendingUndo() { editorHistory.cancel(); }
-// The serializer writes nodes first. Only read this section when everything
-// after it matches byte for byte, including images, ink and connections.
+// Undo may replace a wire in place only when its endpoints and membership
+// are stable. Keep the other SVG groups, event handlers and paint order.
+function restoreWireViews(edits){
+  if(wireViewport.active || indexedWires!==wires || edits.some(i=>!wireViews.get(wires[i].id)?.group.isConnected)){
+    renderWires();
+    return;
+  }
+  for(const i of edits){
+    const w=wires[i],old=wireViews.get(w.id),view=createWireView(w);
+    wireWatcher.unobserve(old.group);
+    old.group.replaceWith(view.group);
+    wireViews.set(w.id,view);
+    if(isSmartRoute(w))obstacleRoutes.add(w.id);
+    else obstacleRoutes.delete(w.id);
+    wireWatcher.observe(view.group);
+    decorateLink(w,view.path);
+    window.pageEditor?.clipWire(w,view.group);
+  }
+  syncFrames();
+}
+
 function restoreNodeEdits(snapshot,current){
   if(drawingCard||cropImageId||isDragging||isResizing||bgImgDragging||bgImgResizing||
-     pencilIsDrawing||cameraFrame||exportReaders||!current)return false;
-  const prefix='{"nodes":';
-  const start=prefix+JSON.stringify(nodes);
-  if(!current.startsWith(start)||!snapshot.startsWith(prefix))return false;
-  const tail=current.slice(start.length);
-  if(!tail.startsWith(',"layers":')||!snapshot.endsWith(tail))return false;
-  const previous=JSON.parse(snapshot.slice(prefix.length,-tail.length));
+     pencilIsDrawing||cameraFrame||exportReaders||vectorDrag||wireHover||widthPreview||linkPreview||!current)return false;
+  // Check the serializer boundary before skipping potentially large image and ink banks.
+  const fields=snapshotFields();
+  const prefix=JSON.stringify({nodes,layers,activeLayer,pageBook:fields.pageBook,guides:fields.guides,wires}).slice(0,-1);
+  const tail=current.slice(prefix.length);
+  if(!current.startsWith(prefix)||!tail.startsWith(',"nodeIdCounter":')||!snapshot.endsWith(tail))return false;
+  const {nodes:previous,wires:links,...meta}=JSON.parse(snapshot.slice(0,-tail.length)+'}');
+  if(JSON.stringify(meta)!==JSON.stringify({layers,activeLayer,pageBook:fields.pageBook,guides:fields.guides})||
+     !Array.isArray(links)||links.length!==wires.length)return false;
+  const edits=[],colors=[];
+  for(let i=0;i<wires.length;i++){
+    const w=wires[i],old=links[i];
+    if(JSON.stringify(w)===JSON.stringify(old))continue;
+    if(['id','from','to','group','frame','layer','locked','hidden'].some(k=>w[k]!==old[k])||
+       !!w.free!==!!old.free)return false;
+    const view=wireViews.get(w.id);
+    if(view?.w===w && JSON.stringify({...w,color:old.color})===JSON.stringify(old))colors.push(i);
+    else edits.push(i);
+  }
   const ids=Object.keys(nodes),order=Object.keys(previous);
   if(ids.length!==order.length)return false;
   const changed=[];
@@ -2711,12 +2747,12 @@ function restoreNodeEdits(snapshot,current){
     if(order[i]!==id)return false;
     const n=nodes[id],old=previous[id];
     if(JSON.stringify(n)===JSON.stringify(old))continue;
-    if(n.foldBranch!==old.foldBranch||changed.length>=32||[n,old].some(item=>item.id!==id||item.type!=='node'||
-       item.figure||item.sheet||item.tasks||item.chart||item.portal||item.cellLink||
-       item.group||item.frame||item.angle||item.factor)||n.layer!==old.layer)return false;
+    if(foldedItems.has(n)||n.foldBranch!==old.foldBranch||changed.length>=32||[n,old].some(item=>item.id!==id||item.type!=='node'||
+       item.figure==='card'||item.sheet||item.tasks||item.chart||item.portal||item.cellLink)||
+       n.figure!==old.figure||n.layer!==old.layer)return false;
     changed.push(id);
   }
-  if(!changed.length)return false;
+  if(!changed.length&&!edits.length&&!colors.length)return false;
   stopPan();
   clearSelection();
   invalidateGuideTargets();
@@ -2725,7 +2761,17 @@ function restoreNodeEdits(snapshot,current){
     renderNode(id);
     styleLayer(nodes[id],nodeViewport.element(id));
   }
-  refreshWireGeometry(changed);
+  // Color alone does not invalidate routing, hit targets or viewport bounds.
+  for(const i of colors){
+    const w=wires[i],view=wireViews.get(w.id);
+    if(links[i].color===undefined)delete w.color;
+    else w.color=links[i].color;
+    view.path.style.stroke=w.color||'';
+    for(const head of view.group.querySelectorAll('.arrow-head'))head.setAttribute('fill',w.color||'var(--wire)');
+  }
+  for(const i of edits)wires[i]=links[i];
+  if(edits.length)restoreWireViews(edits);
+  if(changed.length)refreshWireGeometry(changed);
   nodeViewport.sync();
   updateStatus();
   updatePencilHistoryBtns();
