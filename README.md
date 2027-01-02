@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.58 · Cores das formas
+
+Padrão, Vidro e À mão usam as mesmas cores iniciais de fundo, borda e texto. Vidro conserva a transparência e À mão altera o contorno. Mudar apenas o estilo preserva as cores e o degradê da seleção. Escolher uma cor de vidro nesta abertura do menu e aplicar substitui o preenchimento. A seta ao lado da amostra restaura a cor padrão para novas formas.
+
+A [Beta 58](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.58) preserva as formas já salvas. A preferência antiga igual ao tom de fábrica (#46b9a8) passa ao novo padrão, pois versões anteriores não distinguiam essa escolha manual. Próximo passo após aprovação é revisar a legibilidade do vidro sobre fundos claros.
+
 ## Desktop 1.0.0-beta.57 · Ramos e Terminal
 
 O símbolo de ramificação aparece acima do canto direito do nó recolhido. Clique nele para expandir ou use o menu de contexto para recolher e expandir. O botão acompanha a escala e a rotação do nó.

@@ -530,7 +530,7 @@ canvasWrap.addEventListener('mousedown', event => {
     clearSelection();
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
-      color:'#243f38', border:'#67cea0', bar:'#4caf7d', ...defaultText,
+      ...shapeLook.palette, bar:'#4caf7d', ...defaultText,
       fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind), ...shapeLook.defaults(kind) };
     if (text) newTexts.add(nodes[id]);
     if (text && !dragging) nodes[id].autoWidth = true;

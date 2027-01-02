@@ -1047,18 +1047,20 @@ function syncStageColors(n){
 // A local preference for new geometry. Existing shapes only change on Apply.
 const shapeLook=(()=>{
   const key='palm-shape-look-v1';
-  let mode='auto',tint='#46b9a8';
+  const palette={color:'#243f38',border:'#67cea0'};
+  let mode='auto',tint=palette.color;
   try{
     const saved=JSON.parse(localStorage.getItem(key));
     if(['plain','glass','ink'].includes(saved?.mode))mode=saved.mode;
-    if(/^#[0-9a-f]{6}$/i.test(saved?.tint))tint=saved.tint;
+    // Older builds persisted their factory tint even when only changing styles.
+    if(/^#[0-9a-f]{6}$/i.test(saved?.tint)&&
+       (saved.customTint||saved.tint.toLowerCase()!=='#46b9a8'))tint=saved.tint;
   }catch{}
   const eligible=kind=>kind&&!['text','card','sticky'].includes(kind)&&!iconKinds.has(kind)&&!staged(kind);
   const targets=()=>[...selectedNodeIds].map(id=>nodes[id]).filter(n=>eligible(n?.figure)&&!n.locked);
   function defaults(kind){
     if(!eligible(kind)||mode==='auto')return {};
-    if(mode==='glass')return {shapeLook:mode,color:tint,border:'#d4f4ff',fontColor:'#ffffff'};
-    if(mode==='ink')return {shapeLook:mode,color:'#72b9da',border:'#493526',fontColor:'#30261f'};
+    if(mode==='glass')return {shapeLook:mode,color:tint};
     return {shapeLook:mode};
   }
   function setup(menu){
@@ -1072,18 +1074,26 @@ const shapeLook=(()=>{
     panel.innerHTML='<div id="look-options"></div><div id="look-tint">Cor do vidro<button class="cp-swatch" data-opaque="true" aria-label="Cor do vidro"></button></div><button id="look-apply">Aplicar à seleção</button>';
     const options=panel.firstElementChild,swatch=panel.querySelector('.cp-swatch');
     const apply=panel.lastElementChild;
+    const reset=document.createElement('button');
+    reset.id='look-reset';
+    PalmUI.replace(reset,'undo','Restaurar cor padrão do vidro');
+    swatch.after(reset);
+    let tintChosen=false;
+    options.style.setProperty('--shape-fill',palette.color);
+    options.style.setProperty('--shape-edge',palette.border);
     function sync(){
       const inherited=document.documentElement.matches('[data-theme=glass][data-glass-shapes]');
       const active=mode==='auto'?(inherited?'glass':'plain'):mode;
       for(const b of options.children)b.setAttribute('aria-pressed',String(b.dataset.look===active));
       swatch.parentElement.hidden=active!=='glass';
+      reset.hidden=tint===palette.color;
       swatch.style.background=swatch.dataset.value=tint;
       options.style.setProperty('--tint',tint);
       apply.hidden=!targets().length;
       gear.setAttribute('aria-expanded',String(!panel.hidden));
     }
     function save(){
-      try{localStorage.setItem(key,JSON.stringify({mode,tint}))}catch{}
+      try{localStorage.setItem(key,JSON.stringify({mode,tint,customTint:tint!==palette.color}))}catch{}
       sync();
     }
     for(const [value,label] of [['plain','Padrão'],['glass','Vidro'],['ink','À mão']]){
@@ -1094,7 +1104,8 @@ const shapeLook=(()=>{
       options.append(b);
     }
     swatch.previewColor=c=>options.style.setProperty('--tint',c||tint);
-    swatch.commitDraft=c=>{tint=c;mode='glass';save()};
+    swatch.commitDraft=c=>{tint=c;tintChosen=true;mode='glass';save()};
+    reset.onclick=()=>{tint=palette.color;tintChosen=false;save()};
     cpBindSwatch(swatch);
     gear.onclick=()=>{
       panel.hidden=!panel.hidden;sync();
@@ -1106,15 +1117,16 @@ const shapeLook=(()=>{
       saveUndo();
       for(const n of list){
         n.shapeLook=options.querySelector('[aria-pressed=true]').dataset.look;
-        if(n.shapeLook==='glass'){n.color=tint;delete n.gradient}
+        // A saved glass tint is a creation preference, not a recolor command.
+        if(n.shapeLook==='glass'&&tintChosen){n.color=tint;delete n.gradient}
         renderNode(n.id);
       }
       menu.hidePopover();updateNodeColorPickers();updateStatus();scheduleDraft();
     };
-    menu.addEventListener('beforetoggle',()=>{panel.hidden=true;sync()});
+    menu.addEventListener('beforetoggle',()=>{panel.hidden=true;tintChosen=false;sync()});
     sync();
   }
-  return {defaults,setup};
+  return {palette,defaults,setup};
 })();
 
 // Sample each closed contour twice with smooth, repeatable pen drift.
