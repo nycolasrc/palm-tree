@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="tables.css?v=beta70">
 <link rel="stylesheet" href="tasks.css?v=beta68">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta71">
+<link rel="stylesheet" href="design.css?v=beta72">
 <script src="design.js?v=beta57"></script>
 <link rel="stylesheet" href="launcher.css?v=beta68">
 <link rel="stylesheet" href="themes.css?v=beta68">
@@ -903,6 +903,7 @@
 <script src="pages-ui.js?v=paint1"></script>
 <script src="workspace-ui.js?v=beta61"></script>
 <dialog id="seed" aria-label="Germinar">
+  <div id="seed-editor">
   <header><strong>Germinar</strong><button id="seed-help" aria-controls="seed-legend" aria-expanded="false">Legenda</button></header>
   <section id="seed-legend" aria-label="Legenda do Germinar" hidden>
     <div role="group" aria-label="Consultar legenda">
@@ -940,7 +941,6 @@ Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
     <textarea autofocus aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
     <div id="seed-options"><label><input type="checkbox" id="seed-lines"> Uma ideia por linha</label><small id="seed-count"></small></div>
     <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button><button id="seed-example">Ver exemplo</button></div>
-    <div id="seed-preview" hidden></div>
   </section>
   <section id="seed-review" hidden>
     <div id="seed-tools"><button id="seed-add">+ Ideia</button><button id="seed-group">+ Ramo</button><small id="seed-total"></small></div>
@@ -950,10 +950,15 @@ Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
   </section>
   <small role="status"></small>
   <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
+  </div>
+  <section id="seed-view" aria-labelledby="seed-view-title">
+    <strong id="seed-view-title">Visualização</strong>
+    <div id="seed-preview" tabindex="0" aria-label="Prévia dos ramos"></div>
+  </section>
 </dialog>
-<script src="germinate.js?v=beta71"></script>
+<script src="germinate.js?v=beta72"></script>
 <script src="studio.js?v=beta68"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta71"></script>
+<script src="launcher.js?v=beta72"></script>
 </body>
 </html>

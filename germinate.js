@@ -270,12 +270,21 @@
   function showPreview(){
     by('seed-example').hidden=!!draft.value.trim();
     const tree=draft.value.length<=maxLength&&(plan&&source===signature()?plan:outline(draft.value));
+    const top=preview.scrollTop;
+    const closed=[...preview.querySelectorAll('details')].map(node=>node.open?null:node.firstElementChild.textContent);
     preview.replaceChildren();
-    preview.hidden=!tree;
+    preview.dataset.hint=draft.value.trim()?'Revise o texto para visualizar os ramos.':'Escreva suas ideias ou use “Ver exemplo”.';
     draft.setAttribute('aria-invalid',String(!!tree?.error));
-    if(tree?.error){status.textContent=tree.error;preview.hidden=true;return}
+    if(tree?.error){status.textContent=tree.error;return}
     if(!tree)return;
-    if(tree.deep){renderBranch(preview,tree.deep);return}
+    if(tree.deep)renderBranch(preview,tree.deep);
+    else renderGroups(tree);
+    preview.querySelectorAll('details').forEach((node,i)=>{
+      if(closed[i]===node.firstElementChild.textContent)node.open=false;
+    });
+    preview.scrollTop=top;
+  }
+  function renderGroups(tree){
     const row=(tag,text)=>{
       const el=document.createElement(tag);
       el.textContent=el.title=text;
@@ -320,6 +329,7 @@
     by('seed-count').textContent=length+' / 8.000';
     clear.hidden=editing||!length;
     status.textContent='';
+    showPreview();
     if(editing&&plan.deep){
       const size=list.children.length;
       const repeats=scanSiblings(plan.deep);
@@ -352,7 +362,6 @@
       by('seed-add').disabled=by('seed-group').disabled=count()>=limit||plan.groups.length>=limit;
       next.disabled=!root.value.trim();
     }else{
-      showPreview();
       next.disabled=draft.getAttribute("aria-invalid")==="true"||!draft.value.trim()||length>maxLength;
       if(length>maxLength)status.textContent='Divida o texto em partes de até 8.000 caracteres.';
       else if(!status.textContent&&plan&&source!==signature())status.textContent='Organizar novamente substituirá a revisão anterior.';
@@ -532,6 +541,7 @@
     if(document.querySelector('dialog[open]'))return;
     by('elements-menu').hidePopover();
     dialog.classList.add('palm-dialog');
+    preview.replaceChildren();
     dialog.showModal();restore();
   }
   dialog.onclose=()=>{if(!dialog.open)dialog.classList.remove('palm-dialog')};

@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.72 · Visualização lateral do Germinar
+
+Em **Germinar** (Alt+G), escreva ou revise as ideias à esquerda e acompanhe a hierarquia à direita. A visualização tem rolagem própria e permite recolher ramos sem removê-los do mapa. A legenda abre junto ao editor. Abaixo de 760 px de largura, a visualização fica abaixo dos controles para preservar a leitura.
+
+A criação do mapa continua dependendo do botão **Germinar**. O formato dos dados e os limites de interpretação permanecem iguais. Um ajuste manual da largura dos painéis fica para avaliação futura, mediante aprovação.
+
 ## Desktop 1.0.0-beta.71 · Legenda do Germinar
 
 Abra **Germinar → Legenda**. Em **Símbolos**, cada sinal tem uma explicação e um exemplo. Em **Exemplo**, compare o texto da viagem com os ramos que ele cria e clique nos títulos para recolhê-los. Em **Atalhos**, consulte as teclas de recuo e navegação.
