@@ -2201,3 +2201,5 @@ body.zen #camera-tools {display:none}
 .stage-controls button:last-child {color:#ff9188}
 .stage-controls button:hover {background:var(--border)}
 .stage-controls button:disabled {opacity:.3;cursor:default}
+#shape-custom #shape-unit {min-width:36px;font-weight:500;font-variant-numeric:tabular-nums}
+#shape-custom #shape-unit:is(:hover,:focus-visible) {border-color:var(--accent);color:var(--accent)}

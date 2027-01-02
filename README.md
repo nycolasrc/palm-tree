@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.54 · Formas e cartas em centímetros
+
+Em Formas personalizadas ou Elementos → Carta, clique em **px** ou **cm** junto às medidas para converter largura, altura e a lista de formatos. A escolha vale para os dois menus durante a sessão. Use vírgula ou ponto decimal. A rotação e a troca de unidade preservam os valores internos.
+
+A referência é 96 px para 2,54 cm. As cartas predefinidas mantêm o arredondamento original em pixels e indicam os milímetros no título. A escala de impressão depende da exportação e da impressora. Próximo passo sugerido, após aprovação, é avaliar a mesma alternância nas medidas de elementos já inseridos.
+
 ## Desktop 1.0.0-beta.53 · Funil e Pirâmide
 
 Em **Elementos**, escolha Funil ou Pirâmide e clique no quadro. Ambos começam com três etapas. Selecione a forma para adicionar uma faixa com + ou remover a última com −. O mínimo é uma etapa. Dê dois cliques no rótulo para editar. Enter confirma, Esc cancela e Tab avança. Ctrl+Z desfaz a remoção.

@@ -784,18 +784,47 @@ function setupShapeFormats(){
   const panel=creativeEl('shape-formats'), grid=creativeEl('shape-sizes');
   const standard=creativeEl('card-default'),rotate=creativeEl('shape-rotate');
   const form=creativeEl('shape-custom'), [width,height]=form.querySelectorAll('input');
-  let cards=false,landscape=false;
+  const toggle=creativeEl('shape-unit'), fields=[width,height];
+  const pxPerCm=96/2.54;
+  let cards=false,landscape=false,unit='px';
+  // Keep the unrounded dimensions when switching units or rotating.
+  const values=new Map();
+  const display=px=>String(+(px/(unit==='cm'?pxPerCm:1)).toFixed(4)).replace('.',',');
+  function read(field){
+    const raw=field.value.trim().replace(',','.');
+    const px=/^(?:\d+\.?\d*|\.\d+)$/.test(raw)?Number(raw)*(unit==='cm'?pxPerCm:1):NaN;
+    values.set(field,px);
+    field.setCustomValidity(!field.value||px>=1&&px<=32768?'':'Use uma medida entre '+(unit==='cm'?'0,0265':'1')+' e '+(unit==='cm'?'866,9866':'32768')+' '+unit+'.');
+  }
+  for(const field of fields)field.oninput=()=>read(field);
+  function redraw(){
+    for(const field of fields){
+      const px=values.get(field);
+      field.value=Number.isFinite(px)?display(px):'';
+    }
+    list();
+  }
+  toggle.onclick=()=>{
+    if(fields.some(field=>field.value&&!field.reportValidity()))return;
+    unit=unit==='px'?'cm':'px';
+    const scroll=grid.scrollTop;
+    redraw();
+    grid.scrollTop=scroll;
+  };
   function choose(w,h){
-    const pixels=value=>cards?Math.round(value*96/25.4):value;
     panel.hidePopover();
-    armFigure(cards?'card':'rect',{w:pixels(w),h:pixels(h)});
+    armFigure(cards?'card':'rect',{w,h});
   }
   function list(){
     grid.replaceChildren();
-
     rotate.setAttribute('aria-pressed',String(landscape));
-    const unit=cards?'mm':'px';
-    creativeEl('shape-unit').textContent=unit;
+    toggle.textContent=unit;
+    toggle.title=unit==='px'?'Converter para centímetros':'Converter para pixels';
+    toggle.setAttribute('aria-label',unit+' · '+toggle.title);
+    const format=value=>{
+      const px=cards?value*pxPerCm/10:value;
+      return unit==='px'?String(Math.round(px)):(px/pxPerCm).toLocaleString('pt-BR',{maximumFractionDigits:2});
+    };
     for(const [name,size] of Object.entries(cards?cardFormats:sheetFormats)){
       if(!size)continue;
       const [w,h]=landscape?[size[1],size[0]]:size;
@@ -805,23 +834,27 @@ function setupShapeFormats(){
       sample.style.width=w*scale+'px';
       sample.style.height=h*scale+'px';
       label.textContent=name;
-      measure.textContent=w.toLocaleString('pt-BR')+' × '+h.toLocaleString('pt-BR')+' '+unit;
+      measure.textContent=format(w)+' × '+format(h)+' '+unit;
       button.title=name+' · '+measure.textContent;
       button.append(sample,label,measure);
-      button.onclick=()=>choose(w,h);
+      button.onclick=()=>cards?choose(Math.round(w*pxPerCm/10),Math.round(h*pxPerCm/10)):choose(w,h);
+      if(cards)button.title+=' ('+w+' × '+h+' mm)';
       grid.append(button);
     }
     grid.scrollTop=0;
   }
   standard.onclick=()=>{panel.hidePopover();armFigure('card')};
   rotate.onclick=()=>{
+    if(fields.some(field=>field.value&&!field.reportValidity()))return;
     landscape=!landscape;
-    [width.value,height.value]=[height.value,width.value];
-    list();
+    const w=values.get(width);
+    values.set(width,values.get(height));
+    values.set(height,w);
+    redraw();
   };
   form.onsubmit=e=>{
     e.preventDefault();
-    choose(width.valueAsNumber,height.valueAsNumber);
+    choose(values.get(width),values.get(height));
   };
   panel.onkeydown=e=>e.stopPropagation();
   function open(asCard){
@@ -832,7 +865,9 @@ function setupShapeFormats(){
     standard.hidden=!cards;
     creativeEl('format-heading').textContent=cards?'Cartas':'Formatos';
     panel.setAttribute('aria-label',cards?'Cartas':'Formas personalizadas');
-    landscape=false;form.reset();list();
+    landscape=false;form.reset();values.clear();
+    for(const field of fields)field.setCustomValidity('');
+    list();
     panel.showPopover();
     panel.style.left=Math.max(6,Math.min(r.left,innerWidth-panel.offsetWidth-6))+'px';
     panel.style.top=Math.max(6,Math.min(r.bottom+6,innerHeight-panel.offsetHeight-6))+'px';
