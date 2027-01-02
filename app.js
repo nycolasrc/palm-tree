@@ -45,6 +45,52 @@ let editorHistory = new PalmCore.EditorHistory();
 const defaultText = Object.freeze({
   fontFamily: "'Poppins', sans-serif", fontSize: 12, fontColor: '#d4d4e0'
 });
+// Creation preferences are deliberately separate from rendering fallbacks:
+// old Trees with missing style fields must keep their original appearance.
+const creationPrefs=(()=>{
+  const key='palm.creation.v1';
+  const fonts=Object.fromEntries(Array.from(document.querySelectorAll('#font-picker-dropdown [data-font]'),o=>[o.dataset.font,o.textContent.trim()]));
+  const factory={
+    ...defaultText,textSize:20,shapeSize:14,cardSize:18,noteSize:17,
+    node:'#282832',border:'#3a3a50',bar:'#4caf7d',header:'#2f2f3d',title:false,
+    shape:'#243f38',edge:'#67cea0',edgeWidth:2,card:'#252530',cardBorder:'#4caf7d',
+    note:'#ffdf89',noteText:'#392e22',icon:'#81dfb4',
+    wire:'#c8c8d8',width:1.5,route:'',direction:'auto',dashed:false
+  };
+  const choices={fontFamily:fonts,route:{'':'Curva',line:'Reta',orthogonal:'Ortogonal',smart:'Desvio ortogonal',smartCurve:'Desvio em curva'},
+    direction:{auto:'Automático','':'Sem seta',end:'Destino',start:'Origem',both:'Ambos'},
+    width:[1,1.5,2,3,4,6,8,12,16],edgeWidth:[1,2,3,4,6,8]};
+  const prefs={...factory};
+  function valid(k,v){
+    const options=choices[k];
+    if(options)return Array.isArray(options)?options.includes(v):typeof v==='string'&&Object.hasOwn(options,v);
+    if(typeof factory[k]==='number')return Number.isInteger(v)&&v>=8&&v<=512;
+    if(typeof factory[k]==='boolean')return typeof v==='boolean';
+    return typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
+  }
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(saved)for(const k of Object.keys(factory))if(valid(k,saved[k]))prefs[k]=saved[k];
+  }catch{}
+  function save(){localStorage.setItem(key,JSON.stringify(prefs))}
+  function line(free=false){
+    const style={};
+    for(const k of ['width','dashed','direction','route'])if(prefs[k]!==factory[k]&&(!free||k!=='route'))style[k]=prefs[k];
+    if(prefs.wire!==factory.wire)style.color=prefs.wire;
+    return style;
+  }
+  function figure(kind){
+    const {fontFamily,fontColor}=prefs;
+    if(iconKinds.has(kind))return {color:prefs.icon};
+    if(kind==='text')return {fontFamily,fontColor,fontSize:prefs.textSize};
+    if(kind==='sticky')return {fontFamily,fontColor:prefs.noteText,color:prefs.note,fontSize:prefs.noteSize};
+    if(kind==='card')return {fontFamily,fontColor,color:prefs.card,border:prefs.cardBorder,fontSize:prefs.cardSize};
+    return {fontFamily,color:prefs.shape,border:prefs.edge,
+      ...(prefs.edgeWidth!==2?{edgeWidth:prefs.edgeWidth}:{}),
+      ...(staged(kind)?{}:{fontColor,fontSize:prefs.shapeSize})};
+  }
+  return {factory,prefs,choices,save,line,figure};
+})();
 let {fontFamily, fontSize, fontColor} = defaultText;
 let fontBold = false;
 
@@ -206,11 +252,13 @@ function snap(v) {
 function visibleFontColor() {
   return fontColor === 'transparent' ? defaultText.fontColor : fontColor;
 }
-function createNode(x, y, title = null, text = '', color = '#282832', border = '#3a3a50', bar = '#4caf7d', showTitle = false, skipUndo = false) {
+function createNode(x, y, title = null, text = '', color = creationPrefs.prefs.node, border = creationPrefs.prefs.border, bar = creationPrefs.prefs.bar, showTitle = creationPrefs.prefs.title, skipUndo = false) {
   if (!skipUndo) saveUndo();
   const id = 'n' + (nodeIdCounter++);
   const sx = snap(x); const sy = snap(y);
-  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, ...defaultText, title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
+  const {fontFamily,fontSize,fontColor,header}=creationPrefs.prefs;
+  nodes[id] = { layer:activeLayer, id, x: sx, y: sy, fontFamily,fontSize,fontColor,
+    ...(header!==creationPrefs.factory.header?{headerColor:header}:{}), title: title || 'Nó ' + Object.keys(nodes).length, text, color, border, bar, w: 140, h: null, showTitle, type: 'node' };
   renderNode(id);
   updateStatus();
   return id;
@@ -567,7 +615,7 @@ canvasWrap.addEventListener('mousedown', event => {
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
       ...shapeLook.palette, bar:'#4caf7d', ...defaultText,
-      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind), ...shapeLook.defaults(kind) };
+      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind), ...creationPrefs.figure(kind), ...shapeLook.defaults(kind) };
     if (text) newTexts.add(nodes[id]);
     if (text && !dragging) nodes[id].autoWidth = true;
     renderNode(id);
@@ -1503,7 +1551,7 @@ function addWire(from, fromSide, to, toSide) {
   const exists = wires.find(w => w.from === from && w.to === to && w.fromSide === fromSide && w.toSide === toSide);
   if (exists) return;
   saveUndo();
-  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide });
+  wires.push({ id: wireIdCounter++, from, fromSide, to, toSide, ...creationPrefs.line() });
   scheduleDraft();
   renderWires();
 }
@@ -4652,7 +4700,7 @@ function init() {
   const cx = canvasWrap.clientWidth / 2;
   const cy = canvasWrap.clientHeight / 2;
   const w = screenToWorld(cx, cy);
-  createNode(w.x - 70, w.y - 20, 'Nó 1', '', undefined, undefined, undefined, false, true);
+  createNode(w.x - 70, w.y - 20, 'Nó 1', '', undefined, undefined, undefined, undefined, true);
   clearSelection();
   editorHistory.reset();
 }
@@ -5115,6 +5163,7 @@ savedState = _snapshotNow();
       if(popup.matches(':popover-open'))popup.hidePopover();
       popup.removeAttribute('popover');
     }
+    if(popup.closest('#studio'))document.body.append(popup);
     if (currentTarget?.id==='font-color') resumeText();
     currentTarget = null;
   }
@@ -5200,7 +5249,9 @@ savedState = _snapshotNow();
     else setHex(color);
     renderRecents();
     popup.classList.add('cp-visible');
-    if(swatchEl.closest(':popover-open')){
+    const modal=swatchEl.closest('#studio:modal');
+    if(modal)modal.append(popup);
+    if(modal||swatchEl.closest(':popover-open')){
       popup.popover='auto';
       popup.showPopover({source:swatchEl});
     }
@@ -5653,8 +5704,8 @@ function addBranch() {
   parent.foldBranch=false;
   const el=nodeViewport.element(parent.id);
   if(el)syncBranchButton(el,parent);
-  const id = createNode(x,y,null,'',undefined,undefined,undefined,false,true);
-  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end'});
+  const id = createNode(x,y,null,'',undefined,undefined,undefined,undefined,true);
+  wires.push({id:wireIdCounter++,from:parent.id,fromSide:orientedSide(parent,'right',true),to:id,toSide:'left',direction:'end',...creationPrefs.line()});
   clearSelection();
   selectNode(id);
   renderWires();

@@ -1082,6 +1082,8 @@ const shapeLook=(()=>{
     options.style.setProperty('--shape-fill',palette.color);
     options.style.setProperty('--shape-edge',palette.border);
     function sync(){
+      options.style.setProperty('--shape-fill',creationPrefs.prefs.shape);
+      options.style.setProperty('--shape-edge',creationPrefs.prefs.edge);
       const inherited=document.documentElement.matches('[data-theme=glass][data-glass-shapes]');
       const active=mode==='auto'?(inherited?'glass':'plain'):mode;
       for(const b of options.children)b.setAttribute('aria-pressed',String(b.dataset.look===active));
@@ -1126,7 +1128,12 @@ const shapeLook=(()=>{
     menu.addEventListener('beforetoggle',()=>{panel.hidden=true;tintChosen=false;sync()});
     sync();
   }
-  return {palette,defaults,setup};
+  return {palette,defaults,setup,get mode(){return mode},get tint(){return tint},
+    configure(next,color){
+      mode=next;tint=color;
+      localStorage.setItem(key,JSON.stringify({mode,tint,customTint:tint!==palette.color}));
+    }};
+
 })();
 
 // Sample each closed contour twice with smooth, repeatable pen drift.

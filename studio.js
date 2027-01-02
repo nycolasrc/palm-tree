@@ -222,7 +222,7 @@
   function savePrefs(){
     apply()
     try{localStorage.setItem(key,JSON.stringify(prefs))}
-    catch{dialog.querySelector('small').textContent='Alterações válidas apenas nesta janela.'}
+    catch{dialog.querySelector('[role=status]').textContent='Alterações válidas apenas nesta janela.'}
   }
   function row(box,label){
     const wrap=element(box,'label')
@@ -278,17 +278,156 @@
   action(general,'Personalizar atalhos',()=>{dialog.close();showShortcuts()})
   const focus=action(general,'Modo foco',()=>{dialog.close();toggleZen()})
   fields.push(()=>focus.hidden=library.open)
-  const color=element(row(look,'Cor de destaque'),'input')
-  color.type='color'
-  color.oninput=()=>{prefs.accent=color.value;savePrefs()}
-  fields.push(()=>color.value=prefs.accent)
+  function swatch(box,label,id,get,set,preview){
+    const b=element(row(box,label),'button',null,'cp-swatch')
+    b.type='button';b.id=id;b.dataset.opaque='true'
+    b.setAttribute('aria-label',label)
+    const refresh=()=>cpSetSwatch(id,get())
+    b.previewColor=value=>{cpSetSwatch(id,value||get());preview?.(value)}
+    b.commitDraft=value=>{set(value);refresh()}
+    cpBindSwatch(b)
+    fields.push(refresh)
+  }
+  swatch(look,'Cor de destaque','studio-accent',()=>prefs.accent,value=>{
+    prefs.accent=value;savePrefs()
+  },value=>document.documentElement.style.setProperty('--studio-accent',value||prefs.accent))
+  dialog.addEventListener('close',()=>cpCancelWithin(dialog))
+
+  const presets=section('Predefinições')
+  presets.id='creation-settings'
+  const {prefs:values,choices,factory}=creationPrefs
+  function write(fn){
+    try{fn()}catch{dialog.querySelector('[role=status]').textContent='Alterações válidas apenas nesta janela.'}
+  }
+  function set(k,v){
+    values[k]=v
+    write(()=>creationPrefs.save())
+  }
+  function group(label){
+    const box=element(presets,'details')
+    box.name='studio-presets'
+    element(box,'summary',label)
+    return box
+  }
+  function choice(box,label,items,get,change){
+    const select=element(row(box,label),'select')
+    select.setAttribute('aria-label',label)
+    for(const [v,name] of Object.entries(items)){
+      const option=new Option(name,v)
+      if(items===choices.fontFamily)option.style.fontFamily=v
+      select.add(option)
+    }
+    const refresh=()=>{
+      select.value=String(get())
+      if(items===choices.fontFamily)select.style.fontFamily=select.value
+    }
+    select.onchange=()=>{change(select.value);refresh()}
+    fields.push(refresh)
+  }
+  function number(box,label,get,change,min,max){
+    const input=element(row(box,label),'input')
+    input.type='number';input.min=min;input.max=max;input.step='1'
+    input.setAttribute('aria-label',label)
+    const refresh=()=>input.value=get()
+    input.onchange=()=>{
+      if(input.value&&input.checkValidity())change(input.valueAsNumber)
+      refresh()
+    }
+    input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
+    fields.push(refresh)
+  }
+  function setting(box,label,k){
+    const get=()=>values[k],change=v=>set(k,v),items=choices[k]
+    if(Array.isArray(items))choice(box,label,Object.fromEntries(items.map(v=>[v,v+' px'])),get,v=>change(+v))
+    else if(items)choice(box,label,items,get,change)
+    else if(typeof factory[k]==='number')number(box,label,get,change,8,512)
+    else if(typeof factory[k]==='boolean')toggle(box,label,get,change)
+    else swatch(box,label,'default-'+k,get,change)
+  }
+  const type=group('Texto e fonte')
+  type.open=true
+  setting(type,'Fonte padrão','fontFamily')
+  setting(type,'Cor do texto','fontColor')
+  setting(type,'Tamanho em nós','fontSize')
+  setting(type,'Tamanho do texto livre','textSize')
+  setting(type,'Tamanho em formas','shapeSize')
+  const node=group('Nós')
+  setting(node,'Fundo do nó','node')
+  setting(node,'Borda do nó','border')
+  setting(node,'Barra superior','bar')
+  setting(node,'Fundo do título','header')
+  setting(node,'Exibir título ao criar','title')
+  const shape=group('Formas e ícones')
+  choice(shape,'Estilo das formas',{auto:'Seguir tema',plain:'Padrão',glass:'Vidro',ink:'À mão'},()=>shapeLook.mode,
+    v=>write(()=>shapeLook.configure(v,shapeLook.tint)))
+  swatch(shape,'Cor do vidro','default-tint',()=>shapeLook.tint,v=>write(()=>shapeLook.configure(shapeLook.mode,v)))
+  setting(shape,'Preenchimento','shape')
+  setting(shape,'Contorno','edge')
+  setting(shape,'Espessura do contorno','edgeWidth')
+  setting(shape,'Cor dos ícones','icon')
+  const cards=group('Cartas e notas adesivas')
+  setting(cards,'Fundo da carta','card')
+  setting(cards,'Borda da carta','cardBorder')
+  setting(cards,'Tamanho do texto da carta','cardSize')
+  setting(cards,'Fundo da nota','note')
+  setting(cards,'Texto da nota','noteText')
+  setting(cards,'Tamanho do texto da nota','noteSize')
+  const lines=group('Conexões e linhas')
+  setting(lines,'Cor da linha','wire')
+  setting(lines,'Espessura','width')
+  setting(lines,'Traçado das conexões','route')
+  setting(lines,'Setas','direction')
+  setting(lines,'Linha tracejada','dashed')
+  const pens=group('Lápis, marca-texto e laser')
+  function paintTool(id,color){
+    const b=by(id+'-color')
+    cpSetSwatch(b.id,color)
+    b.dispatchEvent(new CustomEvent('cp-change',{detail:color}))
+  }
+  function toolSize(id,value){
+    const input=by(id)
+    input.value=value;input.dispatchEvent(new Event('input'))
+  }
+  function toolColor(id,label){
+    swatch(pens,label,'default-'+id,()=>by(id+'-color').dataset.value,v=>paintTool(id,v))
+  }
+  toolColor('pencil','Cor do lápis')
+  choice(pens,'Ponta do lápis',{gel:'Gel',fountain:'Fountain',brush:'Brush'},()=>pencilStyle,v=>by('pen-style-'+v).click())
+  number(pens,'Espessura do lápis',()=>pencilSize,v=>toolSize('pencil-size',v),1,30)
+  toolColor('marker','Cor do marca-texto')
+  number(pens,'Largura do marca-texto',()=>markerPrefs().size,v=>toolSize('marker-size',v),4,64)
+  number(pens,'Opacidade do marca-texto (%)',()=>Math.round(markerPrefs().opacity*100),v=>toolSize('marker-opacity',v/100),5,95)
+  toggle(pens,'Ponta quadrada',()=>markerPrefs().square,v=>toolSize('marker-square',v))
+  toolColor('laser','Cor do laser')
+  const grid=group('Grade e encaixe')
+  function updateGrid(){syncGridSettings();syncGridMenu();drawGrid();storeGrid()}
+  choice(grid,'Padrão da grade',{dots:'Pontos',squares:'Quadrados',lines:'Linhas',none:'Sem grade'},()=>pattern.value,v=>{pattern.value=v;updateGrid()})
+  swatch(grid,'Cor da grade','default-grid',()=>gridColor||defaultGridColor(),gridSwatch.commitDraft,gridSwatch.previewColor)
+  number(grid,'Espaçamento',()=>gridSize,v=>{gridSize=v;updateGrid()},10,80)
+  number(grid,'Opacidade da grade (%)',()=>gridOpacity,v=>{gridOpacity=v;updateGrid()},0,100)
+  for(const id of ['grid-adaptive','grid-snap','grid-guides','grid-default']){
+    const control=by(id)
+    toggle(grid,control.parentElement.textContent.trim(),()=>control.checked,v=>{
+      control.checked=v;control.dispatchEvent(new Event('input',{bubbles:true}))
+    })
+  }
+  action(presets,'Restaurar predefinições',()=>{
+    Object.assign(values,factory)
+    write(()=>creationPrefs.save())
+    write(()=>shapeLook.configure('auto',shapeLook.palette.color))
+    paintTool('pencil','#e8e8f0');paintTool('laser','#ff424e');paintTool('marker','#ffdc45')
+    by('pen-style-gel').click()
+    toolSize('pencil-size',2);toolSize('marker-size',22);toolSize('marker-opacity',.36);toolSize('marker-square',false)
+    setGlassShapes(false);by('grid-reset').click()
+    sync()
+  })
   range(look,'scale','Escala da interface',85,115)
   const themes=action(look,'Temas e foto de fundo',()=>{dialog.close();by('lib-themes').click()})
   const glass=element(look,'div')
   element(glass,'small','Glass')
   function setGlassShapes(on){prefs.glassShapes=on;savePrefs()}
   by('glass-shapes').onchange=e=>setGlassShapes(e.target.checked)
-  toggle(glass,'Vidro nas formas',()=>prefs.glassShapes,setGlassShapes)
+  toggle(shape,'Vidro ao seguir o tema Glass',()=>prefs.glassShapes,setGlassShapes)
   range(glass,'blur','Desfoque',0,36,' px')
   range(glass,'opacity','Opacidade',40,95)
   fields.push(()=>glass.hidden=document.documentElement.dataset.theme!=='glass')
@@ -330,7 +469,7 @@
     photo.hidden=by('wall-settings').hidden
     sample.style.setProperty('--wall-photo',by('wall-preview').style.getPropertyValue('--wall-photo'))
   })
-  action(look,'Restaurar aparência',()=>{prefs={...defaults,hidden:prefs.hidden};savePrefs();sync()})
+  action(look,'Restaurar aparência',()=>{prefs={...defaults,hidden:prefs.hidden,glassShapes:prefs.glassShapes};savePrefs();sync()})
   for(const [id,name] of Object.entries(tools)){
     if(by(id))toggle(bar,name,()=>!prefs.hidden.includes(id),visible=>{
       prefs.hidden=visible?prefs.hidden.filter(k=>k!==id):[...prefs.hidden,id]

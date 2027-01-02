@@ -1,5 +1,13 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.66 · Predefinições
+
+Em **Configurações → Aparência**, escolha a cor de destaque com a paleta do Palm Tree ou digite o código hexadecimal. Pressione Esc para fechar a paleta e continuar nas configurações.
+
+Em **Configurações → Predefinições**, abra uma seção para ajustar fonte, tamanhos, cores, nós, formas, ícones, cartas, notas, linhas e conexões. Os padrões de criação valem para novos elementos. As ferramentas de desenho e a grade compartilham os ajustes com seus atalhos no editor e podem mudar imediatamente. **Restaurar predefinições** repõe os padrões desses grupos sem recolorir elementos existentes.
+
+As escolhas ficam no dispositivo, separadas entre navegador e desktop. A próxima etapa proposta, salvar conjuntos nomeados de predefinições, aguarda aprovação.
+
 ## Desktop 1.0.0-beta.65 · Atalho de ramo permanente
 
 Use **Recolher ramo** em um nó com saídas ou crie um **Nó conectado** para manter o ícone acima do nó. Clique no ícone para expandir ou recolher a cadeia. **Remover ramo** no menu de contexto expande o ramo e retira o atalho sem apagar nós, conexões ou as escolhas dos sub-ramos.

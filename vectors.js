@@ -193,7 +193,7 @@ function cancelVector(){
   if(repaint)renderWires();
 }
 function makeVector(points,route,handles){
-  const v={layer:activeLayer,route,free:[points[0],points.at(-1)]};
+  const v={...creationPrefs.line(true),layer:activeLayer,route,free:[points[0],points.at(-1)]};
   if(points.length>2)v.via=points.slice(1,-1);
   if(handles)v.handles=handles;
   return v;
