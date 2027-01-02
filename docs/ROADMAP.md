@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.61 · Contorno com um clique
+
+O A vazado na barra liga o contorno preto de 1 px ou desliga o efeito. Para ajustar a largura, use **A+ → Contorno do texto**. O menu mostra a largura atual e oferece prévia de 0,25 a 4 px. Os textos existentes mantêm seus ajustes. Desligar e ligar novamente pelo atalho volta a 1 px.
+
+A [Beta 61](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.61) compartilha o controle entre web e launcher. A largura continua valendo para o objeto inteiro. Próximo passo após aprovação é avaliar ajustes por trecho.
+
 ## Desktop 1.0.0-beta.60 · Contorno do texto e barra unificada
 
 Selecione uma forma para acessar texto, preenchimento e bordas na mesma barra. Em telas estreitas os controles ocupam mais de uma linha. O A vazado ao lado de Sombra abre **Contorno do texto**. Passe o mouse pelas larguras de 0,25 a 4 px para conferir o efeito. **Sem contorno** desliga a borda preta, que vem desativada por padrão.

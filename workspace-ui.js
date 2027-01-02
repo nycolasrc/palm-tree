@@ -166,23 +166,46 @@
   },()=>{for(const n of texts())by(n.id)?.classList.toggle('text-shadow',!!n.textShadow)});
   const outline=button(properties,'text-outline','Contorno preto do texto',null,'A');
   shadow.after(outline);
-  const outlineMenu=menu(outline,'text-outline-menu');
+  const customize=button(properties,'outline-width','Espessura do contorno',null);
+  customize.className='type-tool';
+  customize.hidden=true;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const typeMenu=by('type-menu');
+    typeMenu.querySelector('.type-tool').before(customize);
+    customize.style.gridColumn='1 / -1';
+    typeMenu.addEventListener('beforetoggle',()=>syncOutline(outlineTargets()));
+  });
+  const outlineMenu=menu(customize,'text-outline-menu');
   make(outlineMenu,'strong',null,'Contorno do texto');
   const outlineTargets=()=>texts().filter(n=>!n.locked&&!n.tasks&&!n.portal);
   function previewOutline(width){
     for(const n of outlineTargets())setTextOutline(by(n.id),width??n.textOutline);
   }
+  function syncOutline(list){
+    customize.hidden=outline.hidden=!list.length;
+    const first=list[0]?.textOutline||0;
+    const mixed=list.some(n=>(n.textOutline||0)!==first);
+    const value=mixed?'Vários':first?first.toLocaleString('pt-BR')+' px':'Desligado';
+    customize.textContent='Contorno do texto · '+value+' ▾';
+    outline.setAttribute('aria-pressed',mixed?'mixed':String(first>0));
+  }
+  function applyOutline(list,width){
+    if(!list.some(n=>(n.textOutline||0)!==width))return;
+    saveUndo();
+    for(const n of list){
+      if(width)n.textOutline=width;
+      else delete n.textOutline;
+      setTextOutline(by(n.id),width);
+    }
+    updateStatus();scheduleDraft();resumeText();
+  }
+  outline.onclick=()=>{
+    const list=outlineTargets();
+    applyOutline(list,list.every(n=>n.textOutline>0)?0:1);
+  };
   for(const width of [0,.25,.5,.75,1,1.5,2,3,4]){
     const option=button(outlineMenu,null,width?width.toLocaleString('pt-BR')+' px':'Sem contorno',()=>{
-      const list=outlineTargets();
-      if(!list.some(n=>(n.textOutline||0)!==width))return;
-      saveUndo();
-      for(const n of list){
-        if(width)n.textOutline=width;
-        else delete n.textOutline;
-        setTextOutline(by(n.id),width);
-      }
-      updateStatus();scheduleDraft();resumeText();
+      applyOutline(outlineTargets(),width);
     });
     option.dataset.width=width;
     previewOnHover(option,()=>previewOutline(width),()=>previewOutline());
@@ -349,9 +372,7 @@
     properties.hidden=!geometric.length;
     const labels=texts(),fills=paintable();
     shadow.hidden=!labels.length;
-    const outlined=outlineTargets();
-    outline.hidden=!outlined.length;
-    outline.setAttribute('aria-pressed',String(!!outlined.length&&outlined.every(n=>n.textOutline>0)));
+    syncOutline(outlineTargets());
     shadow.setAttribute('aria-pressed',String(labels.length>0&&labels.every(n=>n.textShadow)));
     gradientGroup.hidden=!fills.length;
     gradient.style.backgroundImage=fills[0]?.gradient?rampColor(fills[0].gradient):'';
