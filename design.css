@@ -264,3 +264,7 @@ aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
   #seed-preview {max-height:36dvh;min-height:90px}
 }
 #seed-legend b,#seed-preview summary {color:var(--ui-ink)}
+:is(#seed-preview,.seed-tree) [data-marker]::before {content:attr(data-marker);display:inline-block;min-width:1.5em;text-align:center;margin-right:7px;padding:0 4px;border-radius:5px;background:var(--ui-selected);color:var(--ui-ink);font:500 11px/1.65 'JetBrains Mono',monospace}
+:is(#seed-preview,.seed-tree) [data-heading] {font-weight:600;color:var(--ui-ink)}
+:is(#seed-preview,.seed-tree) [data-heading="1"] {font-size:16px}
+:is(#seed-preview,.seed-tree) [data-heading="2"] {font-size:14px}

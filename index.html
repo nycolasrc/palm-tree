@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="tables.css?v=beta70">
 <link rel="stylesheet" href="tasks.css?v=beta68">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta72">
+<link rel="stylesheet" href="design.css?v=beta73">
 <script src="design.js?v=beta57"></script>
 <link rel="stylesheet" href="launcher.css?v=beta68">
 <link rel="stylesheet" href="themes.css?v=beta68">
@@ -916,14 +916,20 @@
         <dt>:</dt><dd>Abra um ramo<code>Orçamento<b>:</b> Transporte</code></dd>
         <dt>, &nbsp; ;</dt><dd>Separe ideias do mesmo nível<code>Transporte<b>,</b> Alimento</code></dd>
         <dt>( )</dt><dd>Agrupe ideias dentro de outra<code>Alimento <b>(</b>Pão, Ovo<b>)</b></code></dd>
-        <dt>#</dt><dd>Marque títulos e subtítulos<code><b>#</b> Viagem<br><b>##</b> Orçamento</code></dd>
-        <dt>- &nbsp; •</dt><dd>Crie uma lista com -, *, • ou 1.<code><b>-</b> Pão<br><b>-</b> Ovo</code></dd>
+        <dt>#</dt><dd>Use o primeiro título como tema. Cada # a mais abre um nível.<code><b>#</b> Viagem<br><b>##</b> Orçamento<br><b>###</b> Alimento</code></dd>
+        <dt>- &nbsp; •</dt><dd>Use -, *, +, • ou 1. para criar itens no mesmo nível. Tab cria um subitem.<code><b>-</b> Pão<br><b>*</b> Ovo</code></dd>
       </dl>
     </div>
     <div id="seed-demo" hidden>
       <h4>Como escrever</h4>
-      <pre>Viagem
-Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
+      <pre># Viagem de férias
+## Orçamento
+### Alimento
+- Pão
+* Ovo
+## Transporte
+1. Ônibus
+2. Avião</pre>
       <h4>Como fica no mapa</h4>
       <div class="seed-tree"></div>
     </div>
@@ -956,9 +962,9 @@ Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
     <div id="seed-preview" tabindex="0" aria-label="Prévia dos ramos"></div>
   </section>
 </dialog>
-<script src="germinate.js?v=beta72"></script>
+<script src="germinate.js?v=beta73"></script>
 <script src="studio.js?v=beta68"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta72"></script>
+<script src="launcher.js?v=beta73"></script>
 </body>
 </html>

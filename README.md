@@ -1,5 +1,13 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.73 · Títulos e listas no Germinar
+
+Abra **Germinar → Ver exemplo**. A primeira linha define o tema. Use `# Viagem`, `## Orçamento` e `### Alimento` em linhas separadas para criar níveis. Repita `##` para voltar ao nível de Orçamento. A prévia mostra os marcadores e o quadro destaca títulos pelo peso e tamanho do texto.
+
+Use `-`, `*`, `+`, `•`, `1.` ou `1)` para listar ideias no mesmo nível. Tab cria um subitem. Uma lista com vários itens sem título recebe o tema editável “Lista”. Os marcadores orientam as conexões e ficam fora do texto dos nós. Desmarque **Uma ideia por linha** para ativar a interpretação.
+
+O limite continua em 80 nós na hierarquia explícita. Uma opção para personalizar a aparência dos títulos fica para avaliação e aprovação futura.
+
 ## Desktop 1.0.0-beta.72 · Visualização lateral do Germinar
 
 Em **Germinar** (Alt+G), escreva ou revise as ideias à esquerda e acompanhe a hierarquia à direita. A visualização tem rolagem própria e permite recolher ramos sem removê-los do mapa. A legenda abre junto ao editor. Abaixo de 760 px de largura, a visualização fica abaixo dos controles para preservar a leitura.

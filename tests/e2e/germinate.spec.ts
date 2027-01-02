@@ -141,7 +141,8 @@ test('prévia, títulos e limpeza reversível',async({page:p})=>{
   await p.click('#seed-example')
   await expect(p.locator('#seed-preview')).toContainText('Viagem de férias')
   await p.fill('#seed textarea','# Férias\n## Roteiro\n- Praia\n- praia\nCustos:\n1. Hotel\n2. R$ 15,50')
-  await expect(p.locator('#seed-preview')).toContainText('Custos → Hotel · R$ 15,50')
+  const costs=p.locator('#seed-preview details').filter({has:p.locator('summary:text-is("Custos")')}).last()
+  await expect(costs.locator(':scope > span')).toHaveText(['Hotel','R$ 15,50'])
   await p.click('#seed-next')
   await expect(p.locator('#seed .branch')).toHaveCount(2)
   await p.click('#seed-dedupe')
@@ -254,4 +255,33 @@ test('visualização lateral acompanha a escrita e a revisão sem mover o editor
   await expect(preview).toContainText('Viagem revisada')
   await p.setViewportSize({width:360,height:640})
   expect(await p.locator('#seed').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+})
+
+test('títulos e marcadores mantêm os níveis no mapa',async({page:p})=>{
+  await p.keyboard.press('Alt+g')
+  await p.fill('#seed textarea','#Viagem\n##Orçamento\n### Alimento\n- Pão\n* Ovo\n• Café\n## Transporte\n1. Ônibus\n2) Avião\n+ Táxi')
+  const markers=p.locator('#seed-preview [data-marker]')
+  expect(await markers.evaluateAll(els=>els.map(el=>el.getAttribute('data-marker')))).toEqual(['#','##','###','-','*','•','##','1.','2)','+'])
+  await p.click('#seed-next')
+  await p.click('#seed-next')
+  expect(await p.evaluate('wires.map(w=>nodes[w.from].text+"→"+nodes[w.to].text)')).toEqual([
+    'Viagem→Orçamento','Orçamento→Alimento','Alimento→Pão','Alimento→Ovo','Alimento→Café',
+    'Viagem→Transporte','Transporte→Ônibus','Transporte→Avião','Transporte→Táxi'])
+  const sizes=await p.evaluate<number[]>('["Viagem","Orçamento","Alimento","Pão"].map(t=>Object.values(nodes).find(n=>n.text===t).fontSize)')
+  expect(sizes[0]).toBeGreaterThan(sizes[1])
+  expect(sizes[1]).toBeGreaterThan(sizes[2])
+  expect(sizes[2]).toBeGreaterThan(sizes[3])
+})
+test('listas avulsas e títulos simples ignoram a classificação automática',async({page:p})=>{
+  await p.keyboard.press('Alt+g')
+  const draft=p.locator('#seed textarea')
+  await draft.fill('- Design\n* Equipe\n1. Preço, prazo')
+  await expect(p.locator('#seed-preview summary')).toHaveText('Lista')
+  await expect(p.locator('#seed-preview span')).toHaveText(['Design','Equipe','Preço, prazo'])
+  await draft.fill('# Jogo\n## Design\n- Logotipo\n- Orçamento\n## Equipe\n* Marketing')
+  await expect(p.locator('#seed-preview summary')).toHaveText(['Jogo','Design','Equipe'])
+  await p.click('#seed-next')
+  await p.click('#seed-next')
+  expect(await p.evaluate('wires.map(w=>nodes[w.from].text+"→"+nodes[w.to].text)')).toEqual([
+    'Jogo→Design','Design→Logotipo','Design→Orçamento','Jogo→Equipe','Equipe→Marketing'])
 })

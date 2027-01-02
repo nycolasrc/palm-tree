@@ -28,13 +28,16 @@
   }
   // Advanced syntax is opt-in via structure. Keep free prose on the original classifier.
   function hierarchy(text){
-    const rows=text.split(/\r?\n/).map((line,i)=>({
-      label:clean(line).replace(/^\[[ xX]\]\s+/,'').replace(/^\*\*(.+?)\*\*$/,'$1'),
-      indent:line.match(/^\s*/)[0].replaceAll('\t','  ').length,
-      heading:line.match(/^\s*(#{1,6})\s+/)?.[1].length,
-      bullet:/^\s*(?:[-*+•]|\d+[.)])\s+/.test(line),line:i+1
-    })).filter(r=>r.label);
-    if(!rows.some(r=>r.indent>rows[0].indent||r.heading>2||
+    const rows=text.split(/\r?\n/).map((line,i)=>{
+      const value=line.trim();
+      const marker=value.match(/^(#{1,6}(?!#)|[-*+•]|\d+[.)])(?:\s+|(?=\p{L})|$)/u)?.[1];
+      const heading=marker?.startsWith('#')?marker.length:0;
+      const label=(marker?value.slice(marker.length).trim():value)
+        .replace(/^\[[ xX]\]\s+/,'').replace(/^\*\*(.+?)\*\*$/,'$1');
+      return {label,marker,heading,bullet:!!marker&&!heading,line:i+1,
+        indent:line.match(/^\s*/)[0].replaceAll('\t','  ').length};
+    }).filter(r=>r.label);
+    if(!rows.some(r=>r.marker||r.indent>rows[0].indent||
       /:\s*[^:]+:\s*[^/]|\([^)]*[,;]|\)\s*,/.test(r.label)||
       (/[()]/.test(r.label)&&!/^https?:/.test(r.label)&&!/^\d+\)/.test(r.label))))return;
     let total=0,at;
@@ -84,18 +87,29 @@
       return parts;
     }
     const stack=[],headers=[];
-    let tree,section;
-    for(const row of rows){
+    // A pasted list has no explicit topic. Keep its first item beside its peers.
+    let tree=rows[0].bullet&&rows.length>1?make('Lista'):null;
+    let section;
+    for(const [index,row] of rows.entries()){
       at=row.line;
-      const parts=/^https?:\/\//i.test(row.label)?[make(row.label)]:parse(row.label.replace(/\.$/,''));
+      const next=rows[index+1];
+      const group=!row.marker&&!row.indent&&
+        (row.label.endsWith(':')||next?.bullet&&!next.indent);
+      const literal=row.marker&&!/[():]/.test(row.label);
+      const parts=literal||/^https?:\/\//i.test(row.label)?[make(row.label)]:parse(row.label.replace(/\.$/,''));
       const item=parts.at(-1);
+      if(row.marker){
+        parts[0].marker=row.marker;
+        if(row.heading)parts[0].heading=row.heading;
+      }
       if(!tree){
         tree=parts.shift();tree.children.push(...parts);
         continue;
       }
-      if(row.heading){
-        while(headers.length&&headers.at(-1).heading>=row.heading)headers.pop();
+      if(row.heading||group){
         stack.length=0;section=null;
+        const level=row.heading||2;
+        while(headers.length&&headers.at(-1).heading>=level)headers.pop();
       }
       while(stack.length&&stack.at(-1).indent>=row.indent)stack.pop();
       if(!row.bullet&&!stack.length)section=null;
@@ -118,6 +132,11 @@
       label.textContent=node.text;el.append(label);
       node.children.forEach(child=>renderBranch(el,child));
     }else el.textContent=node.text;
+    if(node.marker){
+      const label=node.children.length?el.firstElementChild:el;
+      label.dataset.marker=node.marker;
+      if(node.heading)label.dataset.heading=node.heading;
+    }
     parent.append(el);
   }
   // Only merge identical subtrees under the same parent. Never discard distinct descendants.
@@ -126,7 +145,7 @@
     const seen=new Set();
     const kept=[];
     for(const child of node.children){
-      const key=fold(JSON.stringify(child));
+      const key=fold(JSON.stringify(child,(key,value)=>key==='marker'?undefined:value));
       if(seen.has(key)){repeats++;if(remove)continue}
       seen.add(key);
       kept.push(child);
@@ -141,7 +160,7 @@
     branches=[];
     function visit(node,parent,depth){
       const input=field(node.text,!parent?'topic':node.children.length?'branch':'leaf',
-        parent?'Nível '+depth+' · '+node.text:'Tema central',v=>node.text=v);
+        parent&&!node.children.length?parent.text+' '+(parent.children.indexOf(node)+1):parent?'Nível '+depth+' · '+node.text:'Tema central',v=>node.text=v);
       input.parentElement.style.marginLeft=Math.min(depth*12,96)+'px';
       if(!parent)root=input;
       const menu=document.createElement('select');
@@ -363,6 +382,7 @@
       next.disabled=!root.value.trim();
     }else{
       next.disabled=draft.getAttribute("aria-invalid")==="true"||!draft.value.trim()||length>maxLength;
+      if(lines.checked&&/^\s*(?:#{1,6}|[-*+•]|\d+[.)])\s+/m.test(draft.value))status.textContent='Desmarque “Uma ideia por linha” para visualizar títulos e listas.';
       if(length>maxLength)status.textContent='Divida o texto em partes de até 8.000 caracteres.';
       else if(!status.textContent&&plan&&source!==signature())status.textContent='Organizar novamente substituirá a revisão anterior.';
     }
@@ -512,6 +532,10 @@
       const id=createNode(cx,cy,null,part.text,undefined,undefined,depth===0?'#65d6ab':undefined,false,true);
       const n=nodes[id];
       if(part.children.length)n.foldBranch=false;
+      if(part.heading){
+        n.bold=true;
+        n.fontSize=Math.min(512,n.fontSize+Math.max(0,8-2*part.heading));
+      }
       n.w=200;renderNode(id);
       const h=Math.max(72,itemRect(n).h);
       const top=height;
@@ -551,7 +575,7 @@
   by('seed-prompts').onclick=e=>{
     if(e.target.tagName!=='BUTTON')return;
     if(e.target.id==='seed-example'){
-      draft.value='Viagem de férias\nRoteiro: praia, trilha\nLogística: passagens, hotel\nOrçamento: transporte, alimentação';
+      draft.value=legend.querySelector('pre').textContent;
       draft.focus();draft.select();dialog.oninput();return;
     }
     draft.value+=(draft.value?'\n':'')+e.target.textContent.replace(/[?…]/,'')+' ';
