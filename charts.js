@@ -116,7 +116,7 @@ const TreeCharts=(()=>{
     const active=order.filter(j=>numericCols.includes(j));
     const chosen=round?[config.metric??active.find(j=>cols.includes(j))]:active;
     if(round&&chosen[0]!=null&&!cols.includes(chosen[0]))return fail('Série oculta · reexiba a coluna ou escolha outra série');
-    const series=chosen.filter(j=>cols.includes(j)&&ys.some(i=>Number.isFinite(raw[i][j]))).slice(0,round?1:4);
+    const series=chosen.filter(j=>cols.includes(j)&&ys.some(i=>Number.isFinite(raw[i][j])));
     if(!series.length)return fail('Selecione dados numéricos visíveis');
     const names=series.map(name);
     const points=ys.map(i=>({
@@ -137,12 +137,21 @@ const TreeCharts=(()=>{
       series.map((j,i)=>({key:(transpose?'r':'c')+j,name:names[i],rank:numericCols.indexOf(j)}));
     return {names,points,entries,available,series,round};
   }
+  // Spread extra hues around the wheel while keeping the original six colors.
+  for(let i=defaults.length;i<50;i++){
+    const h=i*137.508/60;
+    const channels=[0,4,2].map(offset=>{
+      const k=(offset+h)%6;
+      return Math.round(255*(.65-.3*Math.max(-1,Math.min(k-1,3-k,1))));
+    });
+    defaults.push('#'+channels.map(c=>c.toString(16).padStart(2,'0')).join(''));
+  }
   function colorOf(config,entry,style){
     return config.colors?.[entry.key]??(entry.rank===0&&style?.bar||defaults[entry.rank%defaults.length]);
   }
   const first=document.getElementById('node-bar-color');
   const buttons=[first];
-  for(let i=2;i<=4;i++){
+  for(let i=2;i<=6;i++){
     const box=first.parentElement.cloneNode(true),btn=box.querySelector('.cp-swatch');
     btn.id='chart-color-'+i;
     box.style.display='none';
@@ -311,11 +320,16 @@ const TreeCharts=(()=>{
       }
     }else{
       const type=config.type,stack=type==='stack'||type==='percent',horizontal=type==='bars';
-      if(legend!=='none')names.forEach((name,i)=>{
-        const x=22+i*405/names.length,y=legend==='bottom'?255:50;
-        dot(x,y,4,palette[i]);label(name,x+10,y+4,405/names.length-20);
+      // Reserve up to three rows. All series remain available in the editor.
+      const slots=names.length>12?[...names.slice(0,11),'+'+(names.length-11)]:names;
+      const columns=Math.ceil(slots.length/Math.ceil(slots.length/4));
+      const extra=(Math.ceil(slots.length/columns)-1)*16;
+      if(legend!=='none')slots.forEach((name,i)=>{
+        const x=22+i%columns*405/columns,y=(legend==='bottom'?255-extra:50)+Math.floor(i/columns)*16;
+        if(i<11||names.length<=12)dot(x,y,4,palette[i]);
+        label(name,x+10,y+4,405/columns-20);
       });
-      const top=legend==='top'?76:56,bottom=legend==='bottom'?216:227,H=bottom-top;
+      const top=legend==='top'?76+extra:56,bottom=legend==='bottom'?216-extra:227,H=bottom-top;
       const totals=points.map(p=>[p.values.reduce((s,v)=>s+Math.min(0,v),0),p.values.reduce((s,v)=>s+Math.max(0,v),0)]);
       const values=stack?totals.flat():points.flatMap(p=>p.values).filter(Number.isFinite);
       const lo=type==='percent'?0:config.min??Math.min(0,...values);
@@ -428,10 +442,11 @@ const TreeCharts=(()=>{
     const cache=new Map();
     function resetSeries(){delete draft.metric;delete draft.order;delete draft.aliases}
     function seriesControls(model){
+      const scroll=seriesBox.scrollTop;
       seriesBox.replaceChildren();
       const ring=['ring','pie'].includes(draft.type);
       const options=model.available||[];
-      const rows=draft.order||options.filter(s=>!s.hidden).slice(0,4).map(s=>s.j);
+      const rows=draft.order||options.filter(s=>!s.hidden).map(s=>s.j);
       if(ring){
         const select=document.createElement('select');select.setAttribute('aria-label','Série do gráfico');
         options.forEach(s=>select.add(new Option(s.name+(s.hidden?' · oculta':''),s.j)));
@@ -442,12 +457,12 @@ const TreeCharts=(()=>{
         const ordered=[...options].sort((a,b)=>(rows.includes(a.j)?rows.indexOf(a.j):99)-(rows.includes(b.j)?rows.indexOf(b.j):99));
         for(const opt of ordered){
           const row=document.createElement('div'),check=document.createElement('input'),alias=document.createElement('input');
-          check.type='checkbox';check.checked=rows.includes(opt.j)&&rows.indexOf(opt.j)<4;
-          check.disabled=opt.hidden||(!check.checked&&rows.length>=4);
+          check.type='checkbox';check.checked=rows.includes(opt.j);
+          check.disabled=opt.hidden;
           check.title=opt.hidden?'Coluna oculta':'Mostrar série';
           check.oninput=e=>{
             e.stopPropagation();
-            draft.order=check.checked?[...rows.slice(0,4),opt.j]:rows.slice(0,4).filter(j=>j!==opt.j);refresh();
+            draft.order=check.checked?[...rows,opt.j]:rows.filter(j=>j!==opt.j);refresh();
           };
           alias.value=opt.name;alias.maxLength=40;alias.setAttribute('aria-label','Nome da série '+opt.name);
           alias.oninput=e=>{
@@ -458,9 +473,9 @@ const TreeCharts=(()=>{
           for(const delta of [-1,1]){
             const button=document.createElement('button'),at=rows.indexOf(opt.j);
             button.type='button';PalmUI.replace(button,delta<0?'up':'down',delta<0?'Subir série':'Descer série');
-            button.disabled=!check.checked||at+delta<0||at+delta>=Math.min(4,rows.length);
+            button.disabled=!check.checked||at+delta<0||at+delta>=rows.length;
             button.onclick=()=>{
-              const order=rows.slice(0,4);
+              const order=rows.slice();
               [order[at],order[at+delta]]=[order[at+delta],order[at]];
               draft.order=order;refresh();
             };
@@ -468,12 +483,13 @@ const TreeCharts=(()=>{
           }
           seriesBox.append(row);
         }
+        seriesBox.scrollTop=scroll;
       }
     }
     find('#chart-palettes').replaceChildren();
     palettes.forEach((list,i)=>{
       const btn=document.createElement('button');btn.type='button';btn.title='Paleta '+(i+1);
-      btn.style.background='linear-gradient(90deg,'+list.join(',')+')';
+      btn.style.background='linear-gradient(90deg,'+list.slice(0,6).join(',')+')';
       function recolor(){
         const colors={...draft.colors};
         find('canvas').chartModel.entries?.forEach((e,k)=>colors[e.key]=list[k%list.length]);
@@ -535,7 +551,7 @@ const TreeCharts=(()=>{
         colors.append(label);
       }
       submit.disabled=!!model.error;
-      find('small').textContent=model.error|| (model.round?model.names[0]:'Até 4 séries')+' · '+model.points.length+' categorias';
+      find('small').textContent=model.error|| (model.round?model.names[0]:model.names.length+(model.names.length===1?' série':' séries'))+' · '+model.points.length+(model.points.length===1?' categoria':' categorias');
     }
     for(const btn of panel.querySelectorAll('nav button')){
       btn.onmouseenter=()=>render(find('canvas'),{...draft,type:btn.dataset.type},cache,item||defaultText);

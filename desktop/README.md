@@ -1,4 +1,12 @@
-# Palm Tree Desktop · 1.0.0-beta.68
+# Palm Tree Desktop · 1.0.0-beta.69
+
+## Desktop 1.0.0-beta.69 · Gráficos e fórmulas pelo teclado
+
+Os gráficos com várias séries aceitam todas as séries numéricas visíveis do intervalo. Em **Dados**, marque e reordene as séries. Em **Aparência**, ajuste a cor de cada uma. A barra mostra atalhos para as seis primeiras. Com mais de 12 séries, a legenda resume as restantes, mantendo os dados no gráfico. Pizza e rosca continuam usando uma série por vez.
+
+Para somar B2 até F2, em G2 digite `=SOMA(`, pressione ← e estenda a seleção até B2 com Shift + ←. Ctrl + Shift + seta vai até a borda do bloco de dados. Use Enter para confirmar ou ponto e vírgula para iniciar outro argumento. A seleção funciona no quadro e na grade original, pela célula ou pela barra de fórmulas. Os intervalos seguem os endereços originais e podem incluir linhas ocultas.
+
+Como próximo passo, a legenda de gráficos densos poderá ganhar uma lista expansível, após aprovação.
 
 ## Desktop 1.0.0-beta.68 · Germinar com subníveis e cor de destaque
 

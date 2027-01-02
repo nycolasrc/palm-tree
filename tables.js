@@ -1497,6 +1497,67 @@ const Sheets=(()=>{
       input.dispatchEvent(new Event('input',{bubbles:true}));
     };
   }
+  // Keep focus on the formula. Each arrow replaces only the operand being picked.
+  const arrowSteps={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
+  let keyPick;
+  function stopKeyPick(){keyPick=null}
+  document.addEventListener('focusout',stopKeyPick,true);
+  document.addEventListener('pointerdown',stopKeyPick,true);
+  document.addEventListener('input',stopKeyPick,true);
+  function formulaArrows(e,full){
+    const input=e.target;
+    if(!(input instanceof HTMLTextAreaElement)||input.readOnly||e.isComposing||e.altKey)return false;
+    if(!input.value.startsWith('=')||plainTextCell()||(!full&&!live.editing))return false;
+    const table=full?s:live.n.sheet;
+    const origin=full?[r,c]:[live.a,live.b];
+    const current=keyPick?.input===input&&keyPick.table===table&&keyPick.value===input.value&&
+      keyPick.pos===input.selectionStart&&input.selectionStart===input.selectionEnd?keyPick:null;
+    if(!Object.hasOwn(arrowSteps,e.key)){
+      if(current&&['Enter','Tab'].includes(e.key)&&current.pos===input.value.length){
+        const expression=input.value.replace(/"(?:[^"]|"")*"/g,'');
+        const missing=expression.split('(').length-expression.split(')').length;
+        if(missing>0){
+          input.setRangeText(')'.repeat(missing),current.pos,current.pos,'end');
+          input.dispatchEvent(new Event('input',{bubbles:true}));
+        }
+      }
+      if(!['Shift','Control','Meta'].includes(e.key))stopKeyPick();
+      return false;
+    }
+    const anchor=current?.anchor||origin.slice();
+    const write=current?.write||referenceWriter(input,anchor);
+    if(!write)return false;
+    e.preventDefault();
+    const grid=full?{rows:table.h.map((_,i)=>i),cols:table.w.map((_,i)=>i)}:visibleGrid(live.canvas,table);
+    const [di,dj]=arrowSteps[e.key],from=current?.end||origin;
+    let y=grid.rows.indexOf(from[0]),x=grid.cols.indexOf(from[1]);
+    if(y<0||x<0)return true;
+    function step(){
+      while(grid.rows[y+di]!=null&&grid.cols[x+dj]!=null){
+        y+=di;x+=dj;
+        const i=grid.rows[y],j=grid.cols[x];
+        const span=table.spans.find(a=>inside(a,i,j));
+        const point=span?span.slice(0,2):[i,j];
+        if(point[0]!==from[0]||point[1]!==from[1])return point;
+      }
+    }
+    let end=step();
+    if(!end)return true;
+    if(e.ctrlKey||e.metaKey){
+      const filled=([i,j])=>!!table.rows[i][j].text.trim();
+      const continuous=filled(from)&&filled(end);
+      while(continuous||!filled(end)){
+        const next=step();
+        if(!next||continuous&&!filled(next))break;
+        end=next;
+      }
+    }
+    if(!current||!e.shiftKey)[anchor[0],anchor[1]]=end;
+    write(end);
+    keyPick={input,table,anchor,end,write,value:input.value,pos:input.selectionStart};
+    if(full)area.querySelector('textarea[data-i="'+end[0]+'"][data-j="'+end[1]+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    return true;
+  }
   function beginEdit(){
     const {field,v}=live;
     if(field.readOnly)return;
@@ -1931,6 +1992,7 @@ const Sheets=(()=>{
   function keys(e){
     e.stopPropagation();
     if(!live||e.isComposing)return;
+    if(formulaArrows(e,false))return;
     if(live.field.readOnly&&!live.box&&e.key==='F2'){e.preventDefault();return}
     if(!live.editing&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
       e.preventDefault();
@@ -3930,7 +3992,7 @@ const Sheets=(()=>{
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
-    if((e.target===entry||area.contains(e.target)||e.target===dialog)&&(fillShortcut(e,true)||lockReference(e)))return;
+    if((e.target===entry||area.contains(e.target)||e.target===dialog)&&(formulaArrows(e,true)||fillShortcut(e,true)||lockReference(e)))return;
     if(e.altKey&&e.key==='Enter'&&(e.target===entry||area.contains(e.target))){
       e.preventDefault();
       e.target.setRangeText('\n',e.target.selectionStart,e.target.selectionEnd,'end');
