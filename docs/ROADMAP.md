@@ -1,5 +1,15 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.68 · Germinar com subníveis e cor de destaque
+
+Em **Elementos → Germinar** (Alt+G), abra **Legenda** para consultar símbolos e atalhos. Escreva “Viagem” na primeira linha e “Orçamento: Transporte, Alimento: Pão, Ovo.” na segunda. O segundo par de filhos pertence a Alimento. Para voltar ao nível anterior na mesma linha, use “Orçamento: Transporte (Ônibus, Avião), Alimento (Pão, Ovo)”.
+
+Use Tab e Shift+Tab para ajustar o recuo da linha. Enter mantém o recuo. A prévia permite recolher ramos. Listas e títulos Markdown básicos também funcionam. Erros de agrupamento indicam a linha. Para manter a pontuação como texto, marque **Uma ideia por linha**. O limite continua em 8.000 caracteres e 80 nós na hierarquia explícita. Na revisão aninhada, o menu de cada nó permite adicionar filhos e a limpeza remove apenas subárvores repetidas sob o mesmo pai.
+
+Em **Configurações → Aparência**, confira a amostra ao alterar o destaque. A escolha alcança a biblioteca, menus, ferramentas, seleção e controles de tabelas, inclusive no Terminal. Cores muito escuras recebem uma variação mais clara na interface para manter o contraste. Os fundos dos temas e as cores salvas nas Trees permanecem independentes.
+
+A próxima melhoria proposta é reordenar ramos por arraste na revisão, sujeita a aprovação.
+
 ## Desktop 1.0.0-beta.67 · Germinar
 
 Abra **Elementos → Germinar** ou pressione **Alt+G**. Com o campo vazio, use **Ver exemplo** ou escreva o tema na primeira linha. A prévia acompanha a digitação. Títulos seguidos de listas, cabeçalhos Markdown e ramos como “Roteiro: praia, trilha” ajudam a organizar o texto. **Uma ideia por linha** preserva frases sem separar pelas vírgulas.

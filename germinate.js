@@ -20,13 +20,171 @@
   ];
   const lines=by('seed-lines'),clear=by('seed-clear');
   const limit=80, maxLength=8000;
-  const clean=s=>s.trim().replace(/^(?:[-*•]|\d+[.)]|#{1,6})\s+/,'').trim();
+  const clean=s=>s.trim().replace(/^(?:[-*+•]|\d+[.)]|#{1,6})\s+/,'').trim();
   function splitIdeas(line){
     if(lines.checked||/^https?:\/\//i.test(line))return [line];
     return line.split(/[;•]+|,(?=\s)|(?<=[.!?])\s+|\s+(?:e|mas)\s+(?=(?:em como|como|com|sem|preciso|quero|a|o|os|as)\b)/i)
       .map(clean).filter(Boolean);
   }
+  // Advanced syntax is opt-in via structure. Keep free prose on the original classifier.
+  function hierarchy(text){
+    const rows=text.split(/\r?\n/).map((line,i)=>({
+      label:clean(line).replace(/^\[[ xX]\]\s+/,'').replace(/^\*\*(.+?)\*\*$/,'$1'),
+      indent:line.match(/^\s*/)[0].replaceAll('\t','  ').length,
+      heading:line.match(/^\s*(#{1,6})\s+/)?.[1].length,
+      bullet:/^\s*(?:[-*+•]|\d+[.)])\s+/.test(line),line:i+1
+    })).filter(r=>r.label);
+    if(!rows.some(r=>r.indent>rows[0].indent||r.heading>2||
+      /:\s*[^:]+:\s*[^/]|\([^)]*[,;]|\)\s*,/.test(r.label)||
+      (/[()]/.test(r.label)&&!/^https?:/.test(r.label)&&!/^\d+\)/.test(r.label))))return;
+    let total=0,at;
+    function fail(reason){throw new SyntaxError('Linha '+at+' · '+reason)}
+    function make(value){
+      if(!value.trim())fail('Falta o nome de uma ideia.');
+      if(++total>limit)fail('Use até 80 ideias.');
+      return {text:value.trim(),children:[]};
+    }
+    // A colon owns the remaining siblings up to the enclosing closing parenthesis.
+    function parse(value){
+      let pos=0;
+      function sequence(){
+        const result=[];
+        while(pos<value.length){
+          let start=pos;
+          while(pos<value.length){
+            const c=value[pos];
+            if(c==='('||c===')'||c===';'||
+              (c===','&&!(/\d/.test(value[pos-1])&&/\d/.test(value[pos+1])))||
+              (c===':'&&value[pos+1]!=='/'&&!/\d/.test(value[pos+1])))break;
+            pos++;
+          }
+          const n=make(value.slice(start,pos));
+          result.push(n);
+          if(value[pos]===':'){
+            pos++;
+            if(value.slice(pos).trim())n.children=sequence();
+            return result;
+          }
+          if(value[pos]==='('){
+            pos++;
+            n.children=sequence();
+            if(value[pos]!==')')fail('Falta fechar o parêntese “)”.');
+            pos++;
+          }
+          while(/\s/.test(value[pos]||''))pos++;
+          if(pos===value.length||value[pos]===')')break;
+          if(!',;'.includes(value[pos]))fail('Separe as ideias com vírgula.');
+          pos++;
+          if(pos===value.length)fail('Falta uma ideia depois do separador.');
+        }
+        return result;
+      }
+      const parts=sequence();
+      if(pos!==value.length)fail('Parêntese “)” sem abertura.');
+      return parts;
+    }
+    const stack=[],headers=[];
+    let tree,section;
+    for(const row of rows){
+      at=row.line;
+      const parts=/^https?:\/\//i.test(row.label)?[make(row.label)]:parse(row.label.replace(/\.$/,''));
+      const item=parts.at(-1);
+      if(!tree){
+        tree=parts.shift();tree.children.push(...parts);
+        continue;
+      }
+      if(row.heading){
+        while(headers.length&&headers.at(-1).heading>=row.heading)headers.pop();
+        stack.length=0;section=null;
+      }
+      while(stack.length&&stack.at(-1).indent>=row.indent)stack.pop();
+      if(!row.bullet&&!stack.length)section=null;
+      const parent=stack.at(-1)?.item||section||headers.at(-1)?.item||tree;
+      parent.children.push(...parts);
+      if(row.heading)headers.push({...row,item});
+      else{
+        if(!row.bullet&&!stack.length)section=item;
+        stack.push({...row,item});
+      }
+    }
+    return {deep:tree};
+  }
+
+  function renderBranch(parent,node){
+    const el=document.createElement(node.children.length?'details':'span');
+    if(node.children.length){
+      el.open=true;
+      const label=document.createElement('summary');
+      label.textContent=node.text;el.append(label);
+      node.children.forEach(child=>renderBranch(el,child));
+    }else el.textContent=node.text;
+    parent.append(el);
+  }
+  // Only merge identical subtrees under the same parent. Never discard distinct descendants.
+  function scanSiblings(node,remove=false){
+    let repeats=0;
+    const seen=new Set();
+    const kept=[];
+    for(const child of node.children){
+      const key=fold(JSON.stringify(child));
+      if(seen.has(key)){repeats++;if(remove)continue}
+      seen.add(key);
+      kept.push(child);
+      repeats+=scanSiblings(child,remove);
+    }
+    if(remove)node.children=kept;
+    return repeats;
+  }
+  function reviewTree(target,keepUndo=false){
+    if(!keepUndo)previous=null;
+    list.replaceChildren();
+    branches=[];
+    function visit(node,parent,depth){
+      const input=field(node.text,!parent?'topic':node.children.length?'branch':'leaf',
+        parent?'Nível '+depth+' · '+node.text:'Tema central',v=>node.text=v);
+      input.parentElement.style.marginLeft=Math.min(depth*12,96)+'px';
+      if(!parent)root=input;
+      const menu=document.createElement('select');
+      menu.setAttribute('aria-label','Ações de '+node.text);
+      menu.add(new Option('⋯',''));
+      menu.add(new Option('Adicionar subnó','child'));
+      const siblings=parent?.children,i=siblings?.indexOf(node);
+      if(parent){
+        if(i)menu.add(new Option('Subir','up'));
+        if(i<siblings.length-1)menu.add(new Option('Descer','down'));
+        menu.add(new Option(node.children.length?'Desagrupar':'Excluir ideia','remove'));
+      }
+      menu.onchange=()=>{
+        const op=menu.value;
+        if(op==='child'){appendChild(node);menu.value='';return}
+        if(!op)return;
+        if(op==='remove')siblings.splice(i,1,...node.children);
+        else{siblings.splice(i,1);siblings.splice(i+(op==='up'?-1:1),0,node)}
+        reviewTree(op==='remove'?parent:node);
+      };
+      input.parentElement.append(menu);
+      if(target===node){input.focus();input.select()}
+      node.children.forEach(child=>visit(child,node,depth+1));
+    }
+    visit(plan.deep,null,0);
+    update();save();
+  }
+  function appendChild(parent,branch=false){
+    if(list.children.length+(branch?2:1)>limit){status.textContent='Use até 80 ideias.';return}
+    const node={text:branch?'Novo ramo':'Nova ideia',children:[]};
+    if(branch)node.children.push({text:'Nova ideia',children:[]});
+    parent.children.push(node);reviewTree(node);
+  }
   function outline(text){
+    if(!lines.checked){
+      try{
+        const nested=hierarchy(text);
+        if(nested)return nested;
+      }catch(e){
+        if(!(e instanceof SyntaxError))throw e;
+        return {error:e.message};
+      }
+    }
     const rawLines=text.split(/\r?\n/).filter(line=>clean(line));
     const rows=rawLines.map(clean);
     if(!rows.length)return;
@@ -114,7 +272,10 @@
     const tree=draft.value.length<=maxLength&&(plan&&source===signature()?plan:outline(draft.value));
     preview.replaceChildren();
     preview.hidden=!tree;
+    draft.setAttribute('aria-invalid',String(!!tree?.error));
+    if(tree?.error){status.textContent=tree.error;preview.hidden=true;return}
     if(!tree)return;
+    if(tree.deep){renderBranch(preview,tree.deep);return}
     const row=(tag,text)=>{
       const el=document.createElement(tag);
       el.textContent=el.title=text;
@@ -123,10 +284,26 @@
     row('strong',tree.topic);
     for(const group of tree.groups){
       const ideas=group.items.filter(Boolean);
-      if(ideas.length)row('div',(group.title?group.title+' → ':'')+ideas.join(' · '));
+      if(!ideas.length)continue;
+      if(group.title){
+        const part=document.createElement('details');
+        part.open=true;
+        const title=document.createElement('summary');
+        title.textContent=group.title;
+        part.append(title,document.createTextNode(' → '+ideas.join(' · ')));
+        preview.append(part);
+      }else row('div',ideas.join(' · '));
     }
   }
   dedupe.onclick=()=>{
+    if(plan.deep){
+      if(previous){plan=previous;previous=null}
+      else{
+        previous=structuredClone(plan);
+        scanSiblings(plan.deep,true);
+      }
+      reviewTree(null,true);return;
+    }
     if(previous){plan=previous;previous=null}
     else{
       previous=structuredClone(plan);
@@ -143,6 +320,18 @@
     by('seed-count').textContent=length+' / 8.000';
     clear.hidden=editing||!length;
     status.textContent='';
+    if(editing&&plan.deep){
+      const size=list.children.length;
+      const repeats=scanSiblings(plan.deep);
+      dedupe.hidden=!previous&&!repeats;
+      dedupe.textContent=previous?'Desfazer limpeza':'Remover repetições ('+repeats+')';
+      by('seed-total').textContent=size+' nós';
+      by('seed-add').disabled=size>=limit;
+      by('seed-group').disabled=size>=limit-1;
+      next.disabled=[...list.querySelectorAll('input')].some(el=>!el.value.trim());
+      if(next.disabled)status.textContent='Preencha os nomes vazios antes de germinar.';
+      return;
+    }
     if(editing){
       const seen=new Set();
       let duplicates=0,total=0;
@@ -164,9 +353,9 @@
       next.disabled=!root.value.trim();
     }else{
       showPreview();
-      next.disabled=!draft.value.trim()||length>maxLength;
+      next.disabled=draft.getAttribute("aria-invalid")==="true"||!draft.value.trim()||length>maxLength;
       if(length>maxLength)status.textContent='Divida o texto em partes de até 8.000 caracteres.';
-      else if(plan&&source!==signature())status.textContent='Organizar novamente substituirá a revisão anterior.';
+      else if(!status.textContent&&plan&&source!==signature())status.textContent='Organizar novamente substituirá a revisão anterior.';
     }
   }
   function field(value,kind,label,change){
@@ -254,16 +443,19 @@
     }
   }
   by('seed-add').onclick=()=>{
+    if(plan.deep)return appendChild(plan.deep);
     const group=direct();
     redraw(group,group.items.push('')-1);
   };
   by('seed-group').onclick=()=>{
+    if(plan.deep)return appendChild(plan.deep,true);
     const group={title:'Novo ramo',items:['']};
     plan.groups.push(group);redraw(group,null);
   };
   function review(){
     if(!plan||source!==signature()){
       const fresh=outline(draft.value);
+      if(fresh?.error){status.textContent=fresh.error;return}
       if(!fresh){status.textContent='Use entre 1 e 80 ideias. Experimente “Uma ideia por linha”.';return}
       plan=fresh;source=signature();
     }
@@ -271,7 +463,8 @@
     check.checked=false;link.hidden=!parent;
     if(parent)link.querySelector('span').textContent='Conectar a “'+(parent.text||parent.title||parent.id).slice(0,55)+'”';
     by('seed-write').hidden=true;
-    redraw();stage(true);
+    if(plan.deep)reviewTree();else redraw();
+    stage(true);
     list.scrollTop=0;
   }
   function stage(reviewing){
@@ -289,7 +482,7 @@
   function plant(){
     if(!visibleNode({layer:activeLayer})){status.textContent='Ative uma camada visível para criar o mapa.';return}
     const anchor=check.checked&&parent&&nodes[parent.id]===parent?parent:null;
-    const tree={text:root.value.trim(),children:[]};
+    const tree=plan.deep||{text:root.value.trim(),children:[]};
     for(const {title,items} of branches){
       const children=items.map(i=>i.value.trim()).filter(Boolean).map(text=>({text,children:[]}));
       const label=title?.value.trim();
@@ -356,6 +549,26 @@
   };
   back.onclick=()=>by('seed-write').hidden?stage(false):dialog.close();
   next.onclick=()=>by('seed-write').hidden?plant():review();
+  const legend=by('seed-legend');
+  by('seed-help').onclick=()=>{
+    legend.hidden=!legend.hidden;
+    by('seed-help').setAttribute('aria-expanded',String(!legend.hidden));
+  };
+  draft.onkeydown=e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    const start=draft.selectionStart,end=draft.selectionEnd;
+    const line=draft.value.slice(0,start).lastIndexOf('\n')+1;
+    const indent=draft.value.slice(line).match(/^[ \t]*/)[0];
+    if(e.key==='Tab'&&(!e.shiftKey||indent)){
+      e.preventDefault();
+      const remove=e.shiftKey?(indent.startsWith('  ')?2:1):0;
+      draft.setRangeText(remove?'':'  ',line,line+remove,'preserve');
+      if(start===line&&!remove)draft.setSelectionRange(start+2,end+2);
+    }else if(e.key==='Enter'&&indent){
+      e.preventDefault();draft.setRangeText('\n'+indent,start,end,'end');
+    }else return;
+    dialog.oninput();
+  };
   dialog.onkeydown=e=>{
     e.stopPropagation();
     if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();next.click()}

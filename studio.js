@@ -201,10 +201,17 @@
     sections[0][0].click()
     dialog.showModal()
   }
+  function applyAccent(hex){
+    // Ensure dark picks remain legible on panels and behind dark button labels.
+    const rgb=(/^#[0-9a-f]{6}$/i.test(hex)?hex:defaults.accent).slice(1).match(/../g).map(v=>parseInt(v,16))
+    const light=()=>rgb.reduce((sum,c,i)=>sum+[.2126,.7152,.0722][i]*((c/255+.055)/1.055)**2.4,0)
+    while(light()<.31)rgb.forEach((c,i)=>rgb[i]=Math.ceil(c+(255-c)*.05))
+    document.documentElement.style.setProperty('--studio-accent','#'+rgb.map(c=>c.toString(16).padStart(2,'0')).join(''))
+  }
   function apply(){
     const root=document.documentElement.style
     const set=(k,v)=>root.setProperty('--studio-'+k,v)
-    set('accent',prefs.accent)
+    applyAccent(prefs.accent)
     set('scale',prefs.scale/100)
     document.documentElement.toggleAttribute('data-glass-shapes',prefs.glassShapes===true)
     by('glass-shapes').checked=prefs.glassShapes===true
@@ -290,7 +297,12 @@
   }
   swatch(look,'Cor de destaque','studio-accent',()=>prefs.accent,value=>{
     prefs.accent=value;savePrefs()
-  },value=>document.documentElement.style.setProperty('--studio-accent',value||prefs.accent))
+  },value=>applyAccent(value||prefs.accent))
+  const sampleAccent=element(look,'div',null,'accent-sample')
+  sampleAccent.setAttribute('aria-hidden','true')
+  element(sampleAccent,'span','Selecionado')
+  element(sampleAccent,'progress').value=.68
+  element(sampleAccent,'strong','Destaque')
   dialog.addEventListener('close',()=>cpCancelWithin(dialog))
 
   const presets=section('Predefinições')

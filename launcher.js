@@ -6,7 +6,7 @@
   const checkButton=document.createElement('button');
   checkButton.id='launch-update';
   checkButton.textContent='Verificar atualizações';
-  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 67':'Prévia web');
+  checkButton.title='Palm Tree · '+(desktop?'1.0 beta 68':'Prévia web');
   by('lib-new').before(checkButton);
   const status=document.createElement('div');
   status.id='launch-notice';

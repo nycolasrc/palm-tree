@@ -32,7 +32,7 @@ body.switching-tree{pointer-events:none}
   background:var(--wall-photo,none) var(--studio-x,50%) var(--studio-y,50%)/var(--photo-size,cover) no-repeat;
   opacity:var(--studio-photo-opacity,1);filter:var(--studio-photo-filter,brightness(75%))
 }
-#theme-picker{max-height:92dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+#theme-picker{max-height:92dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
 #wallpaper #wall-adjust{border-color:var(--border2);color:var(--ui-ink)}
 #wallpaper #wall-adjust[aria-expanded=true]{border-color:var(--accent);background:var(--ui-selected)}
 #wall-controls:not([hidden]){display:grid;gap:8px;margin:12px 0;border-top:1px solid var(--border2);padding-top:12px}
@@ -42,7 +42,6 @@ body.switching-tree{pointer-events:none}
 #wall-controls output{text-align:right;min-width:46px;font-variant-numeric:tabular-nums;color:var(--ui-muted)}
 #wall-controls button,#studio #studio-preview~button{background:var(--bg3);color:var(--text);padding:7px 10px}
 #studio #studio-preview~button{width:100%;margin-top:8px}
-:is(#toolbar,#dock,#camera-tools,#tree-tabs,#library,#studio,#theme-picker,#context-bar,#pencil-subtoolbar){--accent:var(--studio-accent);--ui-ink:color-mix(in srgb,var(--accent) 68%,white);--ui-selected:color-mix(in srgb,var(--accent) 21%,var(--bg))}
 :is(#toolbar,#dock,#camera-tools,#tree-tabs,#studio,#theme-picker){zoom:var(--studio-scale,1)}
 @media(prefers-reduced-motion:no-preference){html:not(.motion-off) #studio[open]{animation:panel-enter .18s var(--panel-ease)}}
 @media not (prefers-reduced-transparency:reduce){
@@ -119,3 +118,27 @@ html[data-theme=glass] #glass-shapes-row {display:flex;justify-content:space-bet
 #creation-settings input[type=number],#creation-settings select {background:var(--bg);color:var(--text);border:1px solid var(--border2);border-radius:6px;padding:5px 7px;font-size:12px;max-width:55%}
 #creation-settings input[type=number] {width:72px;text-align:right;cursor:text}
 @media(max-width:450px){#studio nav{display:grid;grid-template-columns:1fr 1fr}}
+
+/* Editor chrome inherits the device accent, including detached popovers. */
+html:root, html:root[data-theme] {
+  --accent:var(--studio-accent,#68dba5);
+  --accent2:var(--accent);
+  --accent3:var(--accent);
+  --jade:var(--accent);
+  --wire-hover:var(--accent);
+  --selection:color-mix(in srgb,var(--accent) 15%,transparent);
+  --ui-ink:color-mix(in srgb,var(--accent) 68%,white);
+  --ui-selected:color-mix(in srgb,var(--accent) 21%,var(--bg));
+  --ui-hover:color-mix(in srgb,var(--accent) 10%,transparent);
+  --thumb:color-mix(in srgb,var(--accent) 52%,var(--border2));
+  accent-color:var(--accent);
+}
+::-webkit-scrollbar-thumb {background:var(--thumb)}
+::-webkit-scrollbar-thumb:hover {background:var(--accent)}
+:is(dialog,[popover],#toolbar,#context-bar,#camera-tools,#library,#dock) :is(button,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+:is(dialog,[popover],#toolbar,#context-bar,#camera-tools,#library,#dock) button:enabled:active {box-shadow:inset 0 0 0 50px color-mix(in srgb,var(--accent) 22%,transparent)}
+#studio .accent-sample {display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px}
+#studio .accent-sample span {background:var(--ui-selected);color:var(--ui-ink);padding:5px 10px;border-radius:6px}
+#studio .accent-sample strong {background:var(--accent);color:#101518;font-size:12px;border-radius:6px;padding:5px 10px}
+#studio .accent-sample progress {flex:1;min-width:0}
+html[data-theme] #library #lib-views button[aria-pressed=true] {color:var(--ui-ink);background:var(--ui-selected)}

@@ -8,16 +8,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="tracos.js"></script>
 
-<link rel="stylesheet" href="style.css?v=beta65">
-<link rel="stylesheet" href="components.css?v=help1">
-<link rel="stylesheet" href="tables.css?v=gridreview5">
-<link rel="stylesheet" href="tasks.css?v=0177edges">
+<link rel="stylesheet" href="style.css?v=beta68">
+<link rel="stylesheet" href="components.css?v=beta68">
+<link rel="stylesheet" href="tables.css?v=beta68">
+<link rel="stylesheet" href="tasks.css?v=beta68">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta67">
+<link rel="stylesheet" href="design.css?v=beta68">
 <script src="design.js?v=beta57"></script>
-<link rel="stylesheet" href="launcher.css?v=9">
-<link rel="stylesheet" href="themes.css?v=beta57">
-<link rel="stylesheet" href="studio.css?v=beta66">
+<link rel="stylesheet" href="launcher.css?v=beta68">
+<link rel="stylesheet" href="themes.css?v=beta68">
+<link rel="stylesheet" href="studio.css?v=beta68">
 <script src="themes.js?v=beta57"></script>
 </head>
 <body>
@@ -903,7 +903,19 @@
 <script src="pages-ui.js?v=paint1"></script>
 <script src="workspace-ui.js?v=beta61"></script>
 <dialog id="seed" aria-label="Germinar">
-  <header><strong>Germinar</strong><small>Local · Alt+G</small></header>
+  <header><strong>Germinar</strong><button id="seed-help" aria-controls="seed-legend" aria-expanded="false">Legenda</button></header>
+  <section id="seed-legend" hidden>
+    <div><b>:</b> Cria filhos da última ideia até o fim da linha ou do grupo.</div>
+    <div><b>, ou ;</b> Separa ideias no mesmo nível.</div>
+    <div><b>( )</b> Agrupa filhos e volta ao nível anterior ao fechar.</div>
+    <div><b># · ## · ###</b> Títulos e subtítulos Markdown.</div>
+    <div><b>- · * · • · 1.</b> Marcadores de lista. Use recuos para aninhar.</div>
+    <div><b>Tab / Shift + Tab</b> Aumenta ou diminui o recuo. Enter mantém o nível.</div>
+    <div><b>Ctrl + Enter</b> Avança. Alt + G abre o Germinar.</div>
+    <pre>Viagem
+Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
+    Desmarque “Uma ideia por linha” para interpretar os símbolos.
+  </section>
   <section id="seed-write">
     <p>Comece pelo tema e cole suas ideias. Use títulos com dois-pontos para separar os ramos.</p>
     <textarea autofocus aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
@@ -920,9 +932,9 @@
   <small role="status"></small>
   <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
 </dialog>
-<script src="germinate.js?v=beta67"></script>
-<script src="studio.js?v=beta66"></script>
+<script src="germinate.js?v=beta68"></script>
+<script src="studio.js?v=beta68"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta67"></script>
+<script src="launcher.js?v=beta68"></script>
 </body>
 </html>

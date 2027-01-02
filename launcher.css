@@ -1,6 +1,6 @@
 #library #lib-new {
   display:grid;place-items:center;flex:none;width:34px;height:34px;
-  border:1px solid #79dbaa52;border-radius:9px;background:#79dbaa18;
+  border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);border-radius:9px;background:color-mix(in srgb,var(--accent) 9%,transparent);
   color:var(--accent);padding:0;margin:0;
 }
 #library #lib-new:is(:hover,:focus-visible),#library #launch-update.available {

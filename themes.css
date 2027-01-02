@@ -15,7 +15,7 @@
 .theme-options {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 #theme-picker [data-choice] {padding:5px 5px 9px;text-align:left;text-indent:6px;border-color:var(--border2);font-weight:500}
 #theme-picker button:is(:hover,:focus-visible) {background:#ffffff0d;outline:1px solid var(--accent)}
-#theme-picker [aria-pressed=true] {border-color:var(--accent);background:#63d69c16}
+#theme-picker [aria-pressed=true] {border-color:var(--accent);background:var(--ui-selected)}
 #theme-picker [aria-pressed=true]::after {content:'✓';float:right;color:var(--accent);margin-right:7px}
 .theme-options span {display:block;position:relative;height:84px;border-radius:6px;margin-bottom:9px;background:radial-gradient(#414452 1px,transparent 1px) 0 0/10px 10px,#191a22}
 .theme-options span::before,.theme-options span::after {content:'';position:absolute;inset:22% 35% 22% 14%;background:#282832;border:1px solid #515166;border-radius:6px;border-top:4px solid #4caf7d}
@@ -59,15 +59,15 @@ html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library :is(input:not([type=range]),select,#lib-files summary,#lib-views) {background:#041e193d;border-color:var(--rim);color:var(--text)}
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #lib-search::placeholder {color:#c4e0d2b8}
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library :is(nav,#lib-folders) button.current,
-html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #lib-views button[aria-pressed=true] {background:#b7e5ba24;color:#d1ffda}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #lib-views button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 14%,transparent);color:#d1ffda}
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library #lib-items article {
   background:linear-gradient(135deg,#eefffa17,#cbfff007);border-color:var(--rim);
   box-shadow:inset 0 1px #ffffff0d,0 6px 18px #04161023
 }
-html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:#b7e5ba13}
-html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library .lib-preview {background:radial-gradient(#b7e5ba25 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library #lib-items article:is(:hover,:focus-within) {border-color:var(--jade);background-color:color-mix(in srgb,var(--accent) 7%,transparent)}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library .lib-preview {background:radial-gradient(color-mix(in srgb,var(--accent) 15%,transparent) 1px,transparent 1px) 0 0/15px 15px,#07261d6b}
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #lib-items .lib-info {background:#07261d42}
-html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library #lib-new:not(:hover){color:var(--jade);border-color:#b7e5ba59;background:#b7e5ba16}
+html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) #library #lib-new:not(:hover){color:var(--jade);border-color:color-mix(in srgb,var(--accent) 35%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
 
 /* Blur the outer surface only. Avoid compositing every row, cell or Tree. */
 html:is([data-theme=glass],[data-theme=space],[data-theme=tropical],[data-theme=terminal]) :is(dialog:not(#library),[popover]:not(#measure-label),
@@ -217,7 +217,7 @@ html[data-theme=tropical] #library #lib-items article {background:#123d41}
 [data-choice=terminal] span {background:repeating-linear-gradient(#031207 0 2px,#051c0a 2px 3px)}
 [data-choice=terminal] span::before {content:'>_';background:none;border:none;color:#82ff90;font:700 22px 'JetBrains Mono',monospace;text-shadow:0 0 6px #51fa79}
 [data-choice=terminal] span::after {display:none}
-#theme-picker{max-height:94dvh;overflow:auto;color-scheme:dark;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
+#theme-picker{max-height:94dvh;overflow:auto;color-scheme:dark;scrollbar-width:thin;scrollbar-color:var(--thumb) transparent}
 @media(max-width:560px){
   .theme-options{grid-template-columns:repeat(3,minmax(0,1fr))}
   #theme-picker [data-choice]{text-indent:0;text-align:center;font-size:11px}
@@ -276,7 +276,6 @@ html[data-theme=terminal] body:not(.zen):not(:has(#library[open])) #terminal-pro
   html:not(.motion-off):has(#background-motion:checked).crt-typing #terminal-prompt span{white-space:nowrap;overflow:hidden;animation:crt-type .65s steps(19)}
   html:not(.motion-off):has(#background-motion:checked).crt-glitch #terminal-prompt{animation:crt-shift 14s steps(1) infinite}
 }
-html[data-theme=terminal] :is(#toolbar,#dock,#camera-tools,#tree-tabs,#library,#studio,#theme-picker,#context-bar,#pencil-subtoolbar){--accent:var(--ph);--ui-ink:var(--ph)}
 html[data-theme=terminal] .node-green-bar[style*="background: rgb(76, 175, 125)"]{background:var(--ph)!important}
 html[data-theme=terminal] #library-open svg {display:none}
 html[data-theme=terminal] #library-open::before {

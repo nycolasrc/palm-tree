@@ -10,7 +10,7 @@
   outline:2px solid var(--accent); outline-offset:1px;
 }
 :is(#precision-panel,#layers-panel,#photo-editor,#sheet,#chart-editor,.pt-pages,#more-actions,#figure-menu,.palm-dialog) {
-  border-radius:var(--ui-panel-radius); color-scheme:dark; scrollbar-width:thin; scrollbar-color:var(--border2) transparent;
+  border-radius:var(--ui-panel-radius); color-scheme:dark; scrollbar-width:thin; scrollbar-color:var(--thumb) transparent;
 }
 :is(#precision-panel,#layers-panel,#photo-editor,#sheet,#chart-editor,.pt-pages,#more-actions,#figure-menu,.palm-dialog) button:not(:disabled):hover {
   border-color:var(--accent); color:var(--ui-ink); background:var(--ui-selected);
@@ -89,7 +89,7 @@
 #layers-panel .layer-members button.nested {padding-left:18px}
 #layers-panel .layer-members span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #layers-panel .layer-members svg {flex:none;color:var(--accent)}
-#lib-items article.palm-current {border-color:var(--accent);box-shadow:inset 0 0 0 1px #65dca22b}
+#lib-items article.palm-current {border-color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 17%,transparent)}
 #lib-items .lib-info small,#library .folder-hint,#lib-items>p {color:var(--ui-muted)}
 #library .folder-hint,#lib-items>p,.pt-pages .pt-list>p {padding:14px;line-height:1.6;border:1px dashed var(--border2);border-radius:10px;text-align:center;font-size:12px}
 #library .folder-hint svg {display:block;margin:0 auto 7px;color:var(--accent);width:20px;height:20px}
@@ -134,7 +134,7 @@
 @media(max-width:819px){
  #chart-editor canvas {position:sticky;top:0;z-index:2;max-height:32dvh;object-fit:contain;background:var(--panel)}
 }
-aside.pt-pages .page-sample {display:inline-block;box-sizing:border-box;border:1px solid var(--accent);background:#67d9ab1a;border-radius:2px}
+aside.pt-pages .page-sample {display:inline-block;box-sizing:border-box;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:2px}
 aside.pt-pages .page-create button {display:inline-flex;gap:4px;align-items:center;justify-content:center;min-height:30px}
 aside.pt-pages .page-create svg {width:14px;height:14px}
 aside.pt-pages .page-downloads {border-top:1px solid var(--border2);padding:9px 2px 1px}
@@ -215,3 +215,16 @@ aside.pt-pages .page-downloads[open] summary {margin-bottom:9px}
 #seed-preview div {padding-left:8px;color:var(--text2);border-left:1px solid var(--border2)}
 #seed #seed-dedupe {font-size:12px;color:var(--accent)}
 #seed #seed-example {margin-left:auto}
+#seed #seed-help {font-size:12px;color:var(--ui-ink);background:var(--ui-selected)}
+#seed-legend {font-size:12px;line-height:1.65;background:var(--bg);padding:10px;border-radius:8px;max-height:30dvh;overflow:auto}
+#seed-legend b,#seed-preview summary {color:var(--ui-ink)}
+#seed-legend pre {white-space:pre-wrap;margin:6px 0;color:var(--accent)}
+#seed-preview summary {cursor:pointer}
+#seed-preview details details,#seed-preview span {display:block;margin-left:12px;padding-left:6px;border-left:1px solid var(--border2)}
+#seed-preview details {overflow-wrap:anywhere}
+#seed textarea[aria-invalid=true] {outline-color:var(--ui-danger);border-color:var(--ui-danger)}
+#seed textarea {tab-size:2}
+#seed-legend:not([hidden]) + #seed-write > p {display:none}
+#seed-legend {margin:6px 0 10px}
+#seed-legend:not([hidden]) + #seed-write textarea {min-height:72px}
+#seed-legend:not([hidden]) + #seed-write #seed-prompts {display:none}

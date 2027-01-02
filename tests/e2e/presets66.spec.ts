@@ -64,3 +64,27 @@ test('Predefinições em janela compacta',async({page:p})=>{
   await p.keyboard.press('Escape')
   expect(await settings.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true)
 })
+
+test('destaque alcança menus destacados, biblioteca, seleção e Terminal',async({page:p})=>{
+  await p.goto('/?launcher=1')
+  await p.click('#lib-settings')
+  await p.locator('#studio nav').getByText('Aparência').click()
+  const read=()=>p.evaluate(()=>['#lib-new','#tool-select','#figure-menu svg','#grid-options [aria-pressed=true]','#cp-popup','#studio .accent-sample strong'].map(s=>{
+    const css=getComputedStyle(document.querySelector(s)!)
+    return [css.getPropertyValue('--accent'),css.color,css.stroke,css.backgroundColor,css.borderColor]
+  }))
+  const before=await read()
+  await p.click('#studio-accent')
+  await p.fill('#cp-hex-input','#FF85CF')
+  await p.press('#cp-hex-input','Enter')
+  await p.waitForTimeout(300)
+  const after=await read()
+  expect(after.every(a=>a[0].trim().toLowerCase()==='#ff85cf')).toBeTruthy()
+  for(const i of [0,1,2,3,5])expect(after[i].slice(1)).not.toEqual(before[i].slice(1))
+  await p.keyboard.press('Escape')
+  await p.click('#lib-themes')
+  await p.click('[data-choice=terminal]')
+  await p.reload()
+  expect((await read()).every(a=>a[0].trim().toLowerCase()==='#ff85cf')).toBeTruthy()
+  expect(await p.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent3').trim()")).toBe('#ff85cf')
+})

@@ -161,3 +161,57 @@ test('listas sem dois-pontos criam ramos recolhíveis',async({page:p})=>{
   await p.click('#seed-next')
   await expect(p.locator('.node .branch-expand')).toHaveCount(3)
 })
+
+for(const [name,source] of Object.entries({
+  encadeado:'Viagem\nOrçamento: Transporte, Alimento: Pão, Ovo.',
+  grupos:'Viagem\nOrçamento: Transporte (Ônibus, Avião), Alimento (Pão, Ovo)',
+  recuo:'Viagem\n  Orçamento\n    Transporte\n    Alimento\n      Pão\n      Ovo',
+  markdown:'# Viagem\n## Orçamento\n- Transporte\n- Alimento\n  - Pão\n  - Ovo'
+})){
+  test('subníveis · '+name,async({page:p})=>{
+    await p.keyboard.press('Alt+g')
+    await p.click('#seed-help')
+    await expect(p.locator('#seed-legend')).toContainText('Tab')
+    await p.click('#seed-help')
+    await p.fill('#seed textarea',source)
+    const summary=p.locator('#seed-preview summary',{hasText:'Alimento'})
+    await summary.click()
+    await expect(p.locator('#seed-preview span',{hasText:'Pão'})).toBeHidden()
+    await summary.click()
+    await p.click('#seed-next')
+    await p.click('#seed-next')
+    const links=await p.evaluate<string[]>('wires.map(w=>nodes[w.from].text+"→"+nodes[w.to].text)')
+    expect(links).toEqual(expect.arrayContaining(['Viagem→Orçamento','Orçamento→Transporte','Orçamento→Alimento','Alimento→Pão','Alimento→Ovo']))
+    expect(links.length).toBe(name==='grupos'?7:5)
+    await p.keyboard.press('Control+z')
+    expect(await p.evaluate('wires.length')).toBe(0)
+  })
+}
+test('recuo por teclado e validação',async({page:p})=>{
+  await p.keyboard.press('Alt+g')
+  const text=p.locator('#seed textarea')
+  await text.fill('Viagem\nOrçamento: Alimento (Pão, Ovo')
+  await expect(p.locator('#seed-next')).toBeDisabled()
+  await expect(p.locator('#seed [role=status]')).toContainText('Linha 2')
+  await text.fill('Viagem\n')
+  await text.press('Tab')
+  await text.pressSequentially('Hotel')
+  await text.press('Enter')
+  await expect(text).toHaveValue('Viagem\n  Hotel\n  ')
+  await text.press('Shift+Tab')
+  await expect(text).toHaveValue('Viagem\n  Hotel\n')
+})
+
+test('revisão aninhada mantém filhos diferentes e recupera a edição',async({page:p})=>{
+  await p.keyboard.press('Alt+g')
+  await p.fill('#seed textarea','Viagem\nOrçamento: Alimento (Ovo, Ovo), Alimento (Pão)')
+  await p.click('#seed-next')
+  await p.click('#seed-dedupe')
+  await expect(p.locator('#seed .leaf')).toHaveCount(2)
+  await p.locator('#seed-list select[aria-label="Ações de Pão"]').selectOption('child')
+  await p.locator('#seed-list input:focus').fill('Integral')
+  await p.keyboard.press('Escape')
+  await p.keyboard.press('Alt+g')
+  await p.click('#seed-next')
+  expect(await p.evaluate('wires.some(w=>nodes[w.from].text==="Pão"&&nodes[w.to].text==="Integral")')).toBe(true)
+})
