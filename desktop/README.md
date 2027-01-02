@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.70
+# Palm Tree Desktop · 1.0.0-beta.71
+
+## Desktop 1.0.0-beta.71 · Legenda do Germinar
+
+Abra **Germinar → Legenda**. Em **Símbolos**, cada sinal tem uma explicação e um exemplo. Em **Exemplo**, compare o texto da viagem com os ramos que ele cria e clique nos títulos para recolhê-los. Em **Atalhos**, consulte as teclas de recuo e navegação.
+
+A legenda aparece ao lado do editor em janelas largas e acima do rascunho nas estreitas. O exemplo é independente do rascunho. As regras de interpretação continuam iguais. A inclusão de outros exemplos fica para avaliação e aprovação futura.
 
 ## Desktop 1.0.0-beta.70 · Exclusão pelo cabeçalho
 

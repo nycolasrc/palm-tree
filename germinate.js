@@ -550,6 +550,17 @@
   back.onclick=()=>by('seed-write').hidden?stage(false):dialog.close();
   next.onclick=()=>by('seed-write').hidden?plant():review();
   const legend=by('seed-legend');
+  const guides=legend.querySelectorAll('button[aria-controls]');
+  for(const guide of guides)guide.onclick=()=>{
+    for(const button of guides){
+      button.setAttribute('aria-pressed',String(button===guide));
+      by(button.getAttribute('aria-controls')).hidden=button!==guide;
+    }
+    const sample=legend.querySelector('.seed-tree');
+    if(!by('seed-demo').hidden&&!sample.childElementCount){
+      renderBranch(sample,hierarchy(legend.querySelector('pre').textContent).deep);
+    }
+  };
   by('seed-help').onclick=()=>{
     legend.hidden=!legend.hidden;
     by('seed-help').setAttribute('aria-expanded',String(!legend.hidden));

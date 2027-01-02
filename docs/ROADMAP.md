@@ -1,5 +1,11 @@
 # Plano de entregas do Palm Tree
 
+## Desktop 1.0.0-beta.71 · Legenda do Germinar
+
+Abra **Germinar → Legenda**. Em **Símbolos**, cada sinal tem uma explicação e um exemplo. Em **Exemplo**, compare o texto da viagem com os ramos que ele cria e clique nos títulos para recolhê-los. Em **Atalhos**, consulte as teclas de recuo e navegação.
+
+A legenda aparece ao lado do editor em janelas largas e acima do rascunho nas estreitas. O exemplo é independente do rascunho. As regras de interpretação continuam iguais. A inclusão de outros exemplos fica para avaliação e aprovação futura.
+
 ## Desktop 1.0.0-beta.70 · Exclusão pelo cabeçalho
 
 Clique com o botão direito na letra de uma coluna ou no número de uma linha. Escolha **Deletar coluna B** ou **Deletar linha 3**, por exemplo. O menu indica o alvo e exclui só ele, mesmo com outra seleção ativa. No quadro, Ctrl+Z desfaz a exclusão. No editor completo, confirme com **Aplicar** ou descarte com **Cancelar**.

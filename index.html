@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="tables.css?v=beta70">
 <link rel="stylesheet" href="tasks.css?v=beta68">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="design.css?v=beta68">
+<link rel="stylesheet" href="design.css?v=beta71">
 <script src="design.js?v=beta57"></script>
 <link rel="stylesheet" href="launcher.css?v=beta68">
 <link rel="stylesheet" href="themes.css?v=beta68">
@@ -904,20 +904,39 @@
 <script src="workspace-ui.js?v=beta61"></script>
 <dialog id="seed" aria-label="Germinar">
   <header><strong>Germinar</strong><button id="seed-help" aria-controls="seed-legend" aria-expanded="false">Legenda</button></header>
-  <section id="seed-legend" hidden>
-    <div><b>:</b> Cria filhos da última ideia até o fim da linha ou do grupo.</div>
-    <div><b>, ou ;</b> Separa ideias no mesmo nível.</div>
-    <div><b>( )</b> Agrupa filhos e volta ao nível anterior ao fechar.</div>
-    <div><b># · ## · ###</b> Títulos e subtítulos Markdown.</div>
-    <div><b>- · * · • · 1.</b> Marcadores de lista. Use recuos para aninhar.</div>
-    <div><b>Tab / Shift + Tab</b> Aumenta ou diminui o recuo. Enter mantém o nível.</div>
-    <div><b>Ctrl + Enter</b> Avança. Alt + G abre o Germinar.</div>
-    <pre>Viagem
+  <section id="seed-legend" aria-label="Legenda do Germinar" hidden>
+    <div role="group" aria-label="Consultar legenda">
+      <button aria-controls="seed-symbols" aria-pressed="true">Símbolos</button>
+      <button aria-controls="seed-demo" aria-pressed="false">Exemplo</button>
+      <button aria-controls="seed-keys" aria-pressed="false">Atalhos</button>
+    </div>
+    <div id="seed-symbols">
+      <dl>
+        <dt>:</dt><dd>Abra um ramo<code>Orçamento<b>:</b> Transporte</code></dd>
+        <dt>, &nbsp; ;</dt><dd>Separe ideias do mesmo nível<code>Transporte<b>,</b> Alimento</code></dd>
+        <dt>( )</dt><dd>Agrupe ideias dentro de outra<code>Alimento <b>(</b>Pão, Ovo<b>)</b></code></dd>
+        <dt>#</dt><dd>Marque títulos e subtítulos<code><b>#</b> Viagem<br><b>##</b> Orçamento</code></dd>
+        <dt>- &nbsp; •</dt><dd>Crie uma lista com -, *, • ou 1.<code><b>-</b> Pão<br><b>-</b> Ovo</code></dd>
+      </dl>
+    </div>
+    <div id="seed-demo" hidden>
+      <h4>Como escrever</h4>
+      <pre>Viagem
 Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
-    Desmarque “Uma ideia por linha” para interpretar os símbolos.
+      <h4>Como fica no mapa</h4>
+      <div class="seed-tree"></div>
+    </div>
+    <dl id="seed-keys" hidden>
+      <dt>Tab</dt><dd>Avançar um nível</dd>
+      <dt>Shift + Tab</dt><dd>Voltar um nível</dd>
+      <dt>Enter</dt><dd>Manter o recuo na próxima linha</dd>
+      <dt>Ctrl + Enter</dt><dd>Organizar ou germinar</dd>
+      <dt>Alt + G</dt><dd>Abrir o Germinar</dd>
+    </dl>
+    <div class="seed-tip">Desmarque “Uma ideia por linha” para usar os símbolos.</div>
   </section>
   <section id="seed-write">
-    <p>Comece pelo tema e cole suas ideias. Use títulos com dois-pontos para separar os ramos.</p>
+    <p>Escreva o tema na primeira linha. Nas próximas, use dois-pontos para abrir ramos.</p>
     <textarea autofocus aria-label="Ideias" placeholder="Jogo de cartas, mundo medieval, economia própria, criaturas evolutivas…"></textarea>
     <div id="seed-options"><label><input type="checkbox" id="seed-lines"> Uma ideia por linha</label><small id="seed-count"></small></div>
     <div id="seed-prompts"><button>E se…</button><button>Por quê?</button><button>Como?</button><button id="seed-example">Ver exemplo</button></div>
@@ -932,9 +951,9 @@ Orçamento: Transporte, Alimento (Pão, Ovo)</pre>
   <small role="status"></small>
   <footer><button hidden id="seed-clear">Limpar</button><button id="seed-back">Fechar</button><button type="submit" id="seed-next">Organizar</button></footer>
 </dialog>
-<script src="germinate.js?v=beta68"></script>
+<script src="germinate.js?v=beta71"></script>
 <script src="studio.js?v=beta68"></script>
 <script src="sky.js?v=beta41"></script>
-<script src="launcher.js?v=beta70"></script>
+<script src="launcher.js?v=beta71"></script>
 </body>
 </html>
