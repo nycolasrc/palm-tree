@@ -1,5 +1,11 @@
 # Palm Tree
 
+## Desktop 1.0.0-beta.59 · Cor da grade
+
+No menu da grade, abra **Cor da grade** para escolher uma amostra ou digitar um código hexadecimal. Esc cancela a prévia. A cor vale para pontos, quadrados e linhas, inclusive em exportações com grade. A opacidade continua independente. Restaurar padrões recupera as cores originais e as demais configurações da grade.
+
+A [Beta 59](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.59) mantém a preferência no perfil local da web ou do launcher. Cada tema pode suavizar a intensidade da grade. Próxima avaliação após aprovação é conferir o contraste com fotos claras.
+
 ## Desktop 1.0.0-beta.58 · Cores das formas
 
 Padrão, Vidro e À mão usam as mesmas cores iniciais de fundo, borda e texto. Vidro conserva a transparência e À mão altera o contorno. Mudar apenas o estilo preserva as cores e o degradê da seleção. Escolher uma cor de vidro nesta abertura do menu e aplicar substitui o preenchimento. A seta ao lado da amostra restaura a cor padrão para novas formas.

@@ -86,17 +86,19 @@ const drawCtx = drawCanvas.getContext('2d');
 //  GRID
 // ═══════════════════════════════════════════════
 let dotRow;
+let gridColor=null, gridPreview=null;
+const defaultGridColor=()=>pattern.value==='dots'?'#9093ac':'#62657d';
 let adaptiveGrid=true, gridOpacity=40, snapDefault=true;
 function drawGrid() {
   const W=canvasWrap.clientWidth,H=canvasWrap.clientHeight;
   if(gridCanvas.width!==W)gridCanvas.width=W;
   if(gridCanvas.height!==H)gridCanvas.height=H;
   gridCtx.clearRect(0,0,W,H);
-  paintGrid(gridCtx,W,H,gridSize*viewScale,viewX,viewY);
+  paintGrid(gridCtx,W,H,gridSize*viewScale,viewX,viewY,gridPreview??gridColor);
 }
 
 // Both levels share the world origin, including when panning across zero.
-function paintGrid(ctx,W,H,step,x,y){
+function paintGrid(ctx,W,H,step,x,y,color=gridColor){
   if(pattern.value==='none'||!(step>0)||!Number.isFinite(step)||!W||!H||!gridOpacity)return;
   if(adaptiveGrid){
     while(step<16)step*=2;
@@ -115,11 +117,11 @@ function paintGrid(ctx,W,H,step,x,y){
       if(dotRow.height!==4)dotRow.height=4;
       const row=dotRow.getContext('2d');
       row.clearRect(0,0,W,4);
-      row.fillStyle='#9093ac';
+      row.fillStyle=color??defaultGridColor();
       for(let i=ox-spacing;i<W+1;i+=spacing)row.fillRect(i-.8,1.2,1.6,1.6);
       for(let j=oy-spacing;j<H+1;j+=spacing)ctx.drawImage(dotRow,0,j-2);
     }else{
-      ctx.fillStyle='#62657d';
+      ctx.fillStyle=color??defaultGridColor();
       for(const vertical of pattern.value==='squares'?[false,true]:[false]){
         const origin=vertical?x:y,limit=vertical?W:H;
         for(let k=Math.ceil(-origin/spacing);k*spacing+origin<limit;k++){
@@ -4576,7 +4578,7 @@ const gridField = document.getElementById('grid-size-input');
 const snapButton = document.getElementById('btn-grid-toggle');
 function storeGrid() {
   try {
-    localStorage.setItem('palm-grid', JSON.stringify({mode: pattern.value, gridSize, snapEnabled, adaptiveGrid, gridOpacity, snapDefault, guides:precEl('smart-guides').checked}));
+    localStorage.setItem('palm-grid', JSON.stringify({mode: pattern.value, gridSize, snapEnabled, adaptiveGrid, gridOpacity, gridColor, snapDefault, guides:precEl('smart-guides').checked}));
   } catch { /* Continue editing when browser storage is disabled. */ }
 }
 try {
@@ -4589,6 +4591,7 @@ try {
     adaptiveGrid=prefs.adaptiveGrid!==false;
     snapDefault=prefs.snapDefault!==false;
     precEl('smart-guides').checked=prefs.guides!==false;
+    if(typeof prefs.gridColor==="string"&&/^#[0-9a-f]{6}$/i.test(prefs.gridColor))gridColor=prefs.gridColor;
     if(Number.isFinite(prefs.gridOpacity))gridOpacity=Math.max(0,Math.min(100,prefs.gridOpacity));
   }
 } catch { /* Keep defaults. */ }
@@ -4596,6 +4599,18 @@ gridField.value = gridSize;
 snapButton.classList.toggle('active', snapEnabled);
 const gridMenu = document.getElementById('grid-menu');
 const gridOptions = document.getElementById('grid-options');
+const gridSwatch=precEl('grid-color');
+function syncGridColor(){
+  gridSwatch.dataset.value=gridSwatch.style.background=gridColor??defaultGridColor();
+}
+gridSwatch.previewColor=color=>{
+  gridPreview=color;
+  drawGrid();
+};
+gridSwatch.commitDraft=color=>{
+  gridColor=color;
+  syncGridColor();drawGrid();storeGrid();
+};
 function syncGridSettings(){
   gridField.value=gridSize;
   snapButton.classList.toggle('active',snapEnabled);
@@ -4619,7 +4634,7 @@ gridOptions.addEventListener('input',e=>{
   syncGridSettings();drawGrid();storeGrid();
 });
 precEl('grid-reset').onclick=()=>{
-  gridSize=20;gridOpacity=40;pattern.value='dots';
+  gridColor=gridPreview=null;gridSize=20;gridOpacity=40;pattern.value='dots';
   adaptiveGrid=snapEnabled=snapDefault=precEl('smart-guides').checked=true;
   syncGridSettings();syncGridMenu();drawGrid();storeGrid();
 };
@@ -4663,6 +4678,7 @@ reducedMotion.addEventListener('change', syncMotion);
 syncMotion();
 
 function syncGridMenu() {
+  syncGridColor();
   for (const button of gridOptions.querySelectorAll('[data-mode]')) {
     const selected = button.dataset.mode === pattern.value;
     button.setAttribute('aria-pressed', selected);

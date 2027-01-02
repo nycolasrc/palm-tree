@@ -53,3 +53,32 @@ test('menu de contexto e encaixe padrão independente do espaçamento',async({pa
   expect(await p.evaluate('[nodes.n1.w,nodes.n1.h]')).toEqual([140,null])
   expect(await p.evaluate(`[false,true].map(ctrlKey=>magneticSize(nodes.n1,{ctrlKey},143,45,false,false,true,{x:200,y:200,w:220,h:45}).w)`)).toEqual([140,143])
 })
+
+test('cor da grade em todos os estilos, prévia, recarga e restauração',async({page:p})=>{
+  await p.setViewportSize({width:390,height:680})
+  const swatch=p.locator('#grid-color')
+  await p.click('#grid-menu')
+  await swatch.click()
+  await p.locator('.cp-preset').nth(2).hover()
+  expect(await p.evaluate('gridPreview')).toBeTruthy()
+  await p.keyboard.press('Escape')
+  expect(await p.evaluate('[gridPreview,gridColor]')).toEqual([null,null])
+  await swatch.press('Enter')
+  await p.fill('#cp-hex-input','#ff0000')
+  await p.press('#cp-hex-input','Enter')
+  await expect(swatch).toHaveCSS('background-color','rgb(255, 0, 0)')
+  await p.reload()
+  await p.click('#lib-close')
+  for(const mode of ['dots','squares','lines']){
+    await p.click('#grid-menu')
+    await p.click('#grid-'+mode)
+    expect(await p.evaluate(`(()=>{
+      viewX=viewY=0;drawGrid()
+      return [...gridCtx.getImageData(0,0,1,1).data].slice(0,3)
+    })()`)).toEqual([255,0,0])
+  }
+  await p.click('#grid-menu')
+  await p.click('#grid-reset')
+  await expect(swatch).toHaveAttribute('data-value','#9093ac')
+  expect(await p.evaluate('JSON.parse(localStorage.getItem("palm-grid")).gridColor')).toBeNull()
+})

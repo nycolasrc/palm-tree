@@ -2212,3 +2212,6 @@ body.zen #camera-tools {display:none}
 #stage-colors:not([hidden]) {display:flex;gap:4px;align-items:center;flex:none}
 #stage-colors label {display:grid;text-align:center;font-size:8px;color:var(--text2);gap:2px}
 #stage-colors .cp-swatch {width:24px;height:20px;padding:0}
+#grid-options .grid-color-row {margin:8px 4px 0}
+#grid-options #grid-color {width:49px;height:23px;padding:0;border:1px solid var(--border2);border-radius:5px}
+#grid-options #grid-color:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
