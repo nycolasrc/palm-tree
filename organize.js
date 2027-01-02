@@ -1,10 +1,27 @@
 // Branches follow creation order (from -> to), independent of arrow styling.
 let foldedItems=new Set();
+function syncBranchButton(el,n){
+  const existing=el.querySelector(':scope > .branch-expand');
+  if(!n?.foldBranch){existing?.remove();return}
+  if(existing||!el.classList.contains('node'))return;
+  const button=document.createElement('button');
+  button.className='branch-expand';
+  button.type='button';
+  button.title='Expandir ramo';
+  button.setAttribute('aria-label',button.title);
+  button.innerHTML=PalmUI.icon('branch');
+  button.onmousedown=e=>e.stopPropagation();
+  button.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')e.stopPropagation()};
+  button.onclick=e=>{e.stopPropagation();toggleBranch(nodes[el.id])};
+  el.append(button);
+}
 function syncBranches(){
   const all=[...Object.values(nodes),...bgImages];
   const roots=all.filter(n=>n.foldBranch);
+  for(const button of transformRoot.querySelectorAll('.branch-expand')){
+    if(!nodes[button.parentElement.id]?.foldBranch)button.remove();
+  }
   if(!roots.length&&!foldedItems.size){
-    transformRoot.querySelectorAll('.branch-folded').forEach(el=>el.classList.remove('branch-folded'));
     return;
   }
   const children=new Map(),hidden=new Set(),protectedIds=new Set();
@@ -32,7 +49,7 @@ function syncBranches(){
     const el=n.src?document.getElementById(n.id):nodeViewport.element(n.id);
     if(!el)continue;
     if(previous.has(n)||foldedItems.has(n))el.style.visibility=visibleNode(n)?'':'hidden';
-    el.classList.toggle('branch-folded',!!n.foldBranch);
+    if(n.foldBranch)syncBranchButton(el,n);
   }
 }
 // Layers use stable IDs so changing the stacking order preserves membership.
@@ -539,7 +556,7 @@ function hitItem(e) {
 const board = document.getElementById('canvas-wrap');
 board.addEventListener('mousedown',e => {
   if (currentTool !== 'select' || placing || cropImageId || e.button || e.altKey ||
-      e.target.closest('.stage-controls,.stage-label input,.precision-line,.portal-chip,.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
+      e.target.closest('.branch-expand,.stage-controls,.stage-label input,.precision-line,.portal-chip,.grip,.tree-frame,.port,.img-lock-badge,#svg-layer')) return;
   const n = hitItem(e);
   if (!n || n.locked) return;
   const additive = e.shiftKey || e.ctrlKey || e.metaKey;

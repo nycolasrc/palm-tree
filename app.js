@@ -750,6 +750,7 @@ function renderNode(id,tableBatch) {
   textEl.addEventListener('mousedown', e => { if (textEl.isContentEditable) e.stopPropagation(); });
 
   Tasks.mount(el,n);
+  if(n.foldBranch)syncBranchButton(el,n);
   el.controlsInitialized=true;
   if (!deferControls) bindNodeControls(el,n);
   nodeViewport.track(n,el);
@@ -5463,6 +5464,20 @@ document.getElementById('ctx-visible-nodes').onclick = () => {
   updateNodeColorPickers();
 };
 
+function toggleBranch(item){
+  if(!item)return;
+  hideCtxMenu();
+  saveUndo();
+  clearSelection();
+  if(item.foldBranch)delete item.foldBranch;
+  else item.foldBranch=true;
+  invalidateGuideTargets();
+  renderWires();
+  markNode(item.id);
+  updateStatus();
+  scheduleDraft();
+}
+
 function positionMenu(x,y,card) {
   const item = card && nodes[card.id];
   precEl('ctx-size').hidden=ctxMenuWireId!=null||!movable().flat().some(standardSize);
@@ -5473,19 +5488,8 @@ function positionMenu(x,y,card) {
   action.textContent = item?.portal ? '↗ Editar Link' : action.dataset.node ? '↗ Vincular a Tree' : '↗ Criar Link';
   const fold=document.getElementById('ctx-fold');
   fold.style.display=item&&(item.foldBranch||wires.some(w=>w.from===item.id))?'flex':'none';
-  fold.textContent=item?.foldBranch?'⊕ Expandir ramo':'⊖ Recolher ramo';
-  fold.onclick=()=>{
-    hideCtxMenu();
-    saveUndo();
-    clearSelection();
-    if(item.foldBranch)delete item.foldBranch;
-    else item.foldBranch=true;
-    invalidateGuideTargets();
-    renderWires();
-    markNode(item.id);
-    updateStatus();
-    scheduleDraft();
-  };
+  fold.innerHTML=PalmUI.icon('branch')+(item?.foldBranch?'Expandir ramo':'Recolher ramo');
+  fold.onclick=()=>toggleBranch(item);
   const child = document.getElementById('ctx-child');
   if (!item && ctxMenuWireId === null) {
     document.getElementById('ctx-add-junction').after(action, child);

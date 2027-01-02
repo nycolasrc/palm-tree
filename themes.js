@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   function load(raw){
     let prefs;
     try{prefs=JSON.parse(raw)}catch{}
-    tone.value=['green','amber','white'].includes(prefs?.tone)?prefs.tone:'green';
+    tone.value=['green','amber','white','bios'].includes(prefs?.tone)?prefs.tone:'green';
     for(const c of controls)c.checked=prefs?.[c.dataset.crt]??c.defaultChecked;
     apply();
   }

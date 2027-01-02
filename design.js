@@ -1,6 +1,7 @@
 // Shared, local UI primitives. Icon paths are internal constants, never document data.
 const PalmUI=(()=>{
   const paths={
+    branch:'M2 12h4c6 0 4-7 10-7h1M6 12c6 0 4 7 10 7h1M22 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0',
     settings:"M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M13 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
     trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     copy:'M9 9h12v12H9zM15 6V3H3v12h3',

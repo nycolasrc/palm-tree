@@ -82,3 +82,17 @@ test('Linhas sobrepostas em quadro grande e cancelamento com Shift',async({page:
     await p.keyboard.press('Control+z')
   }
 })
+
+test('ícone externo permite expandir e tem o mesmo tamanho dos demais no menu',async({page:p})=>{
+  const node=p.locator('#n1')
+  await node.click({button:'right',position:{x:18,y:10}})
+  await expect(p.locator('#ctx-fold svg')).toHaveCSS('width','13px')
+  await expect(p.locator("#ctx-fold")).toHaveCSS("font-size","12px")
+  await p.click('#ctx-fold')
+  const expand=node.getByRole('button',{name:'Expandir ramo'})
+  const box=(await expand.boundingBox())!
+  expect(box.y+box.height).toBeLessThan((await node.boundingBox())!.y)
+  await expand.click()
+  await expect(p.locator('#n2')).toBeVisible()
+  await expect(expand).toHaveCount(0)
+})

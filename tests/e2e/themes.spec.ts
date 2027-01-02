@@ -348,7 +348,7 @@ test('Terminal persiste cores e efeitos sem alterar a Tree',async({page})=>{
   await page.goto('/?launcher=1')
   await page.click('#lib-themes')
   await page.click('[data-choice=terminal]')
-  for(const tone of ['amber','green','white']){
+  for(const tone of ['amber','green','white','bios']){
     await page.selectOption('#terminal-tone',tone)
     await expect(page.locator('html')).toHaveAttribute('data-phosphor',tone)
   }
@@ -359,7 +359,7 @@ test('Terminal persiste cores e efeitos sem alterar a Tree',async({page})=>{
   await page.click('#lib-close')
   const root=page.locator('html')
   await expect(root).toHaveAttribute('data-theme','terminal')
-  await expect(root).toHaveAttribute('data-phosphor','white')
+  await expect(root).toHaveAttribute('data-phosphor','bios')
   await expect(root).not.toHaveClass(/crt-lines/)
   const prompt=page.locator('#terminal-prompt')
   await expect(prompt).toBeVisible()

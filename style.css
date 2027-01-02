@@ -2184,8 +2184,14 @@ body.zen #camera-tools {display:none}
 #ctx-size[hidden] { display:none }
 
 .wire.splice-target{stroke:var(--accent)!important;stroke-width:4px!important;filter:drop-shadow(0 0 4px var(--accent))}
-.node.branch-folded::after{content:'⊕';position:absolute;right:3px;top:2px;font:15px/1 var(--ui-font);background:var(--panel);color:var(--accent);border-radius:50%;pointer-events:none}
-#ctx-fold{background:none;border:none;font:inherit;color:inherit;width:100%}
+.node > .branch-expand {
+  position:absolute;bottom:calc(100% + 3px);right:0;z-index:4;
+  display:grid;place-items:center;width:24px;height:22px;padding:0;
+  border:0;border-radius:5px;background:transparent;color:var(--text);cursor:pointer;
+}
+.branch-expand .palm-icon {width:19px;height:19px;filter:drop-shadow(0 1px 2px #000a)}
+.node > .branch-expand:is(:hover,:focus-visible){background:var(--panel);color:var(--accent)}
+#ctx-fold .palm-icon {width:13px;height:13px;flex:none}
 
 .node:is([data-figure=funnel],[data-figure=pyramid]) .node-body {
   position:absolute;inset:0;width:100%;height:100%;padding:0;

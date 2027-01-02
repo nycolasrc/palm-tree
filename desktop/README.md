@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.56
+# Palm Tree Desktop · 1.0.0-beta.57
+
+## Desktop 1.0.0-beta.57 · Ramos e Terminal
+
+O símbolo de ramificação aparece acima do canto direito do nó recolhido. Clique nele para expandir ou use o menu de contexto para recolher e expandir. O botão acompanha a escala e a rotação do nó.
+
+Em **Temas → Terminal → Paleta**, escolha Phosphor (verde), Amber (âmbar), DOS (branco) ou BIOS (branco sobre azul). As preferências CRT ficam no dispositivo. A [Beta 57](https://github.com/nycolasrc/palm-tree/releases/tag/v1.0.0-beta.57) compartilha o editor entre web e launcher. Próximo passo sugerido após aprovação é avaliar a legibilidade do indicador em mapas densos com zoom distante.
 
 ## Desktop 1.0.0-beta.56 · Estilos das formas
 
