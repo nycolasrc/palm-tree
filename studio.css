@@ -81,6 +81,7 @@ html[data-theme=glass] :is(#toolbar,#statusbar,#tree-tabs) {
         rgb(4 34 27 / calc(var(--studio-opacity,.66) * .82));
     }
     html[data-theme=glass] select option:not(:hover,:checked) {background:transparent}
+    .node:has(> .explicit-glass)::before,
     html[data-theme=glass][data-glass-shapes] .node:has(> .glass-shape)::before {
       content:"";position:absolute;inset:0;pointer-events:none;
       clip-path:var(--figure-mask);
@@ -88,9 +89,12 @@ html[data-theme=glass] :is(#toolbar,#statusbar,#tree-tabs) {
         linear-gradient(180deg,#ebfff833,transparent 24%);
       backdrop-filter:blur(min(10px,var(--studio-blur,18px))) saturate(140%);
     }
+    .node > svg.explicit-glass,
     html[data-theme=glass][data-glass-shapes] .node > svg.glass-shape {
       fill-opacity:calc(var(--studio-opacity,.66) * .8);
     }
+    :is(.dense-view,.panning,.zooming) .node:has(> .explicit-glass)::before,
+    .node.offscreen:has(> .explicit-glass)::before,
     html[data-theme=glass][data-glass-shapes] :is(.dense-view,.panning,.zooming) .node:has(> .glass-shape)::before,
     html[data-theme=glass][data-glass-shapes] .node.offscreen:has(> .glass-shape)::before {backdrop-filter:none}
   }

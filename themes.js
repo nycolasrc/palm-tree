@@ -123,7 +123,8 @@ const glassFigure=(()=>{
   const root=document.documentElement
   let serial=0
   function prepare(svg){
-    if(root.dataset.theme!=='glass'||!root.hasAttribute('data-glass-shapes')||svg.querySelector('clipPath'))return
+    if(svg.querySelector('clipPath'))return
+    if(!svg.classList.contains('explicit-glass')&&(root.dataset.theme!=='glass'||!root.hasAttribute('data-glass-shapes')))return
     const path=svg.firstElementChild
     const key='frost-'+(++serial)
     path.id=key
@@ -143,7 +144,9 @@ const glassFigure=(()=>{
   }).observe(root,{attributes:true,attributeFilter:['data-theme','data-glass-shapes']})
   return (svg,n)=>{
     if(n.figure==='card'||n.figure==='sticky'||iconKinds.has(n.figure)||n.color==='transparent'||!n.color)return
+    if(n.shapeLook==='ink'||n.shapeLook==='plain')return
     svg.classList.add('glass-shape')
+    if(n.shapeLook==='glass')svg.classList.add('explicit-glass')
     prepare(svg)
   }
 })()

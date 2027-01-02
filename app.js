@@ -398,6 +398,7 @@ function decorateFigure(el, n, field) {
     const svg = el.firstElementChild;
     svg.style.fill = n.color;
     svg.style.stroke = n.border;
+    if(n.shapeLook==="ink")svg.style.strokeLinejoin="round";
     decorateCreative(el,n);
     if(staged(n.figure))mountBands(svg,n);
     glassFigure(svg,n);
@@ -530,7 +531,7 @@ canvasWrap.addEventListener('mousedown', event => {
     const id = 'n' + nodeIdCounter++;
     nodes[id] = { layer:activeLayer, ...box, id, type:'node', figure:kind, title:'', text:'', showTitle:false,
       color:'#243f38', border:'#67cea0', bar:'#4caf7d', ...defaultText,
-      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind) };
+      fontSize: kind === 'text' ? 20 : 14, ...creativeDefaults(kind), ...shapeLook.defaults(kind) };
     if (text) newTexts.add(nodes[id]);
     if (text && !dragging) nodes[id].autoWidth = true;
     renderNode(id);
@@ -558,6 +559,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
     ctx.strokeStyle = n.border;
     ctx.lineWidth = (n.edgeWidth||2) * scale;
     if(n.edgeDash)ctx.setLineDash(n.edgeDash.split(' ').map(v=>+v*scale));
+    if(n.shapeLook==="ink")ctx.lineJoin="round";
     if(icon){
       ctx.strokeStyle=n.color;ctx.lineWidth=(n.iconWeight||2)*scale;
       ctx.lineJoin=ctx.lineCap='round';
@@ -568,6 +570,7 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
       ctx.save();
       ctx.scale(width/units,height/units);
       vector.path(ctx,creativePath(n),region,{fill:icon||bands?'none':n.gradient?vector.gradient(n.gradient):ctx.fillStyle,
+        'fill-opacity':n.shapeLook==='glass' ? .53 : 1,
         'stroke-width':ctx.lineWidth,'vector-effect':'non-scaling-stroke',
         'stroke-linecap':ctx.lineCap,'stroke-linejoin':ctx.lineJoin});
       ctx.restore();
@@ -576,7 +579,9 @@ function exportFigure(ctx, n, el, x, y, width, height, scale,vector,region) {
         if(n.figure==='sticky' && n.shadow!==false){
           ctx.shadowColor='#0006';ctx.shadowBlur=9*scale;ctx.shadowOffsetY=5*scale;
         }
-        ctx.fill(path);ctx.shadowColor='transparent';
+        ctx.save();
+        if(n.shapeLook==='glass')ctx.globalAlpha*=.53;
+        ctx.fill(path);ctx.restore();ctx.shadowColor='transparent';
       }
       ctx.stroke(path);
     }

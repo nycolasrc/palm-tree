@@ -188,7 +188,7 @@ function paintCardCanvas(canvas,n){
 }
 function decorateCreative(el,n){
   const svg=el.firstElementChild;
-  if(staged(n.figure)||n.figure==='polygon'||n.cornerRound)svg.firstElementChild.setAttribute('d',creativePath(n));
+  if(n.shapeLook==="ink"||staged(n.figure)||n.figure==='polygon'||n.cornerRound)svg.firstElementChild.setAttribute('d',creativePath(n));
   if(iconKinds.has(n.figure)){
     svg.style.fill='none';svg.style.stroke=n.color;svg.style.strokeWidth=n.iconWeight||2;
     svg.style.strokeLinecap=svg.style.strokeLinejoin='round';
@@ -547,7 +547,7 @@ function cornerTargets(){
   return [...selectedNodeIds].map(id=>nodes[id]).filter(n=>n?.figure &&
     n.figure!=='sticky' && !iconKinds.has(n.figure) && /^M[0-9 .LHV]+Z$/.test(figures[n.figure][1]));
 }
-function creativePath(n){
+function baseShapePath(n){
   if(staged(n.figure))return stagePath(n.figure,n.text.split('\n').length);
   const path=n.figure==='polygon'?polygonPath(n.sides):figures[n.figure][1];
   if(!n.cornerRound || !/^M[0-9 .LHV]+Z$/.test(path))return path;
@@ -1042,4 +1042,108 @@ function syncStageColors(n){
     const button=cell.firstElementChild;
     button.style.background=button.dataset.value=n.stageColors?.[i]||n.color;
   }
+}
+
+// A local preference for new geometry. Existing shapes only change on Apply.
+const shapeLook=(()=>{
+  const key='palm-shape-look-v1';
+  let mode='auto',tint='#46b9a8';
+  try{
+    const saved=JSON.parse(localStorage.getItem(key));
+    if(['plain','glass','ink'].includes(saved?.mode))mode=saved.mode;
+    if(/^#[0-9a-f]{6}$/i.test(saved?.tint))tint=saved.tint;
+  }catch{}
+  const eligible=kind=>kind&&!['text','card','sticky'].includes(kind)&&!iconKinds.has(kind)&&!staged(kind);
+  const targets=()=>[...selectedNodeIds].map(id=>nodes[id]).filter(n=>eligible(n?.figure)&&!n.locked);
+  function defaults(kind){
+    if(!eligible(kind)||mode==='auto')return {};
+    if(mode==='glass')return {shapeLook:mode,color:tint,border:'#d4f4ff',fontColor:'#ffffff'};
+    if(mode==='ink')return {shapeLook:mode,color:'#72b9da',border:'#493526',fontColor:'#30261f'};
+    return {shapeLook:mode};
+  }
+  function setup(menu){
+    const footer=document.createElement('div'),panel=document.createElement('section');
+    footer.id='shape-footer';panel.id='shape-look';panel.hidden=true;
+    footer.append(creativeEl('open-shape-formats'));
+    const gear=document.createElement('button');
+    PalmUI.replace(gear,'settings','Estilo das formas');
+    gear.id='shape-settings';gear.setAttribute('aria-controls',panel.id);
+    footer.append(gear);menu.append(footer,panel);
+    panel.innerHTML='<div id="look-options"></div><div id="look-tint">Cor do vidro<button class="cp-swatch" data-opaque="true" aria-label="Cor do vidro"></button></div><button id="look-apply">Aplicar à seleção</button>';
+    const options=panel.firstElementChild,swatch=panel.querySelector('.cp-swatch');
+    const apply=panel.lastElementChild;
+    function sync(){
+      const inherited=document.documentElement.matches('[data-theme=glass][data-glass-shapes]');
+      const active=mode==='auto'?(inherited?'glass':'plain'):mode;
+      for(const b of options.children)b.setAttribute('aria-pressed',String(b.dataset.look===active));
+      swatch.parentElement.hidden=active!=='glass';
+      swatch.style.background=swatch.dataset.value=tint;
+      options.style.setProperty('--tint',tint);
+      apply.hidden=!targets().length;
+      gear.setAttribute('aria-expanded',String(!panel.hidden));
+    }
+    function save(){
+      try{localStorage.setItem(key,JSON.stringify({mode,tint}))}catch{}
+      sync();
+    }
+    for(const [value,label] of [['plain','Padrão'],['glass','Vidro'],['ink','À mão']]){
+      const b=document.createElement('button');
+      b.dataset.look=value;
+      b.innerHTML='<svg viewBox="-6 -10 112 120" preserveAspectRatio="none"><path d="'+creativePath({figure:'rect',shapeLook:value})+'"/></svg>'+label;
+      b.onclick=()=>{mode=value;save()};
+      options.append(b);
+    }
+    swatch.previewColor=c=>options.style.setProperty('--tint',c||tint);
+    swatch.commitDraft=c=>{tint=c;mode='glass';save()};
+    cpBindSwatch(swatch);
+    gear.onclick=()=>{
+      panel.hidden=!panel.hidden;sync();
+      if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
+    };
+    apply.onclick=()=>{
+      const list=targets();
+      if(!list.length)return;
+      saveUndo();
+      for(const n of list){
+        n.shapeLook=options.querySelector('[aria-pressed=true]').dataset.look;
+        if(n.shapeLook==='glass'){n.color=tint;delete n.gradient}
+        renderNode(n.id);
+      }
+      menu.hidePopover();updateNodeColorPickers();updateStatus();scheduleDraft();
+    };
+    menu.addEventListener('beforetoggle',()=>{panel.hidden=true;sync()});
+    sync();
+  }
+  return {defaults,setup};
+})();
+
+// Sample each closed contour twice with smooth, repeatable pen drift.
+// Cache by geometry so moving or zooming a shape never changes its ink.
+const inkContours=new Map();
+function creativePath(n){
+  const source=baseShapePath(n);
+  if(n.shapeLook!=='ink')return source;
+  if(inkContours.has(source))return inkContours.get(source);
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  let result='';
+  for(const part of source.split(/(?=M)/)){
+    path.setAttribute('d',part);
+    const length=path.getTotalLength(),steps=Math.ceil(length/3);
+    if(!steps)continue;
+    const closed=part.endsWith('Z');
+    for(let pass=0;pass<(closed?2:1);pass++){
+      for(let i=0;i<=steps;i++){
+        const t=i/steps,s=t*length;
+        const p=path.getPointAtLength(s);
+        const wave=k=>Math.sin(t*2*Math.PI*k+pass*3.7+k);
+        const x=p.x+.68*wave(4)+.35*wave(11)+.16*wave(29);
+        const y=p.y+.75*wave(3)+.32*wave(9)+.17*wave(26);
+        result+=(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2);
+      }
+      if(closed)result+='Z';
+    }
+  }
+  if(inkContours.size>=128)inkContours.delete(inkContours.keys().next().value);
+  inkContours.set(source,result);
+  return result;
 }

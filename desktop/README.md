@@ -1,4 +1,10 @@
-# Palm Tree Desktop · 1.0.0-beta.55
+# Palm Tree Desktop · 1.0.0-beta.56
+
+## Desktop 1.0.0-beta.56 · Estilos das formas
+
+Em **Formas**, abra os ajustes ao lado de **Personalizadas**. Padrão, Vidro e À mão definem a aparência das próximas formas. A escolha e a cor do vidro ficam neste dispositivo. **Aplicar à seleção** altera formas selecionadas em uma ação reversível. Vidro substitui o preenchimento pela cor escolhida. Padrão e À mão conservam as cores existentes.
+
+A opção anterior do tema Glass continua valendo para formas sem estilo explícito. Estilos explícitos acompanham a Tree em qualquer tema. O traçado à mão é estável e reutilizado na exportação. O vidro exportado usa transparência fixa, sem desfoque do quadro. Cartas, notas, diagramas por etapas, textos, ícones e conexões mantêm seus próprios controles. Próximo passo sugerido após aprovação é avaliar traços orgânicos para conexões.
 
 ## Desktop 1.0.0-beta.55 · Cores do Funil e da Pirâmide
 

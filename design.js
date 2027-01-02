@@ -168,6 +168,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     menu.append(group);
   }
-  menu.append(by('open-shape-formats'));
+  shapeLook.setup(menu);
   menu.addEventListener('beforetoggle',e=>{if(e.newState==='open')recents()});
 });
